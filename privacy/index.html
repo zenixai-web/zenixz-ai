@@ -295,7 +295,7 @@
         <div class="container hero-content">
             <div class="hero-tag glow-badge fade-in">Legal & Compliance</div>
             <h1 class="hero-title fade-in">Privacy <span class="shimmer-text">Policy</span></h1>
-            <p class="hero-desc fade-in">Last updated: November 2026. Your data security and privacy are our top priorities at Zenix AI.</p>
+            <p class="hero-desc fade-in">Last updated: December 2026. Data privacy, manual business verification rules, trial terms, and platform policies for Zenix AI.</p>
         </div>
     </section>
 
@@ -306,27 +306,42 @@
 
                 <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px; margin-top: 0;"><i class="fa-solid fa-shield-halved" style="color: var(--accent-cyan);"></i> 1. Information We Collect</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    When you interact with Zenix AI services, visit our website at <strong>zenixai.online</strong>, or contact our support team, we may collect basic technical data, communication logs, and contact details (such as your name, email address, and inquiry messages) submitted voluntarily through our contact forms or AI assistant channels.
+                    When you use Zenix AI or visit <strong>zenixai.online</strong>, we collect account registration details (such as email, client ID, username, name, business links, and an encrypted password), submitted business registration documents, chatbot order details (item, customer name, village/city, address, and order ID), uploaded payment slips, and basic technical logs (including IP address and usage metrics) needed to operate and secure the platform.
                 </p>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-microchip" style="color: var(--accent-cyan);"></i> 2. How We Use Your Data</h3>
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-user-check" style="color: var(--accent-cyan);"></i> 2. Manual Verification, Duplicate Accounts & Anti-Fraud Rules</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    The information collected is utilized strictly to provide, maintain, and improve our custom AI solutions and customer support workflows. We use your data to respond to inquiries, configure tailored automation pipelines, and ensure seamless integration with personal messaging apps as requested by you.
+                    All business verification and account checks are reviewed <strong>manually</strong> by our team using clear scanned business registration documents recorded in our verification sheet and cross-checked against your account details and links. Because chatbot orders do not expose a personal WhatsApp number or direct phone line to buyers, buyers may lack direct contact proof during a dispute—requiring valid business registration helps stop fraudulent accounts from using bank transfers to scam customers and disappear. Please <strong>do not create multiple accounts at once</strong> or attempt to bypass verification; duplicate business registration numbers, mismatched details, or repeated free-trial attempts can be detected through our manual checks and IP tracking, and may cause inconvenience or account suspension.
                 </p>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-lock" style="color: var(--accent-cyan);"></i> 3. Data Security & Protection</h3>
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-cyan);"></i> 3. Free Trial & Strict No-Refund Policy</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    We implement robust, industry-standard encryption and security measures to protect your enterprise data and personal conversations against unauthorized access, alteration, disclosure, or destruction. Your proprietary business data is never shared with unauthorized third parties.
+                    Eligible verified accounts may receive a limited <strong>free trial (up to 3 days with capped trial usage/orders)</strong> before making a payment so you can test the system and decide if it fits your business. Once a payment is made after or outside the trial, all setup fees and subscription payments are <strong>strictly non-refundable</strong>. If a technical issue occurs on our side, our team will work to fix and support the service rather than issuing cash refunds.
                 </p>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-cookie-bite" style="color: var(--accent-cyan);"></i> 4. Cookies and Tracking</h3>
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-ban" style="color: var(--accent-cyan);"></i> 4. No VPN Usage & Prohibited Activity</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Our website may use standard cookies to enhance user experience, analyze site traffic, and optimize rendering performance across devices. You can choose to disable cookies through your browser settings if preferred.
+                    Using a <strong>VPN or proxy</strong> to access or operate Zenix AI services is not allowed and may trigger security blocks or account suspension. Fake payment slips, scams, illegal products, or abusive/automated attempts to drain credits will result in immediate account removal without notice.
                 </p>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan);"></i> 5. Contact Us Regarding Privacy</h3>
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-credit-card" style="color: var(--accent-cyan);"></i> 5. Card Payments & Payment Gateway Rule</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    Direct <strong>card payments are not accepted</strong> inside the chatbot order flow; supported order flows are Cash on Delivery (COD) and Bank Transfer (with slip check). Payment gateway setup is a separate paid service and can only be integrated into your <strong>business website</strong>—not inside the chatbot—to prevent security risks, redirect problems, and wasted customer time.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-lock" style="color: var(--accent-cyan);"></i> 6. Encryption, Webhooks & Client-Side Responsibility</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    Sensitive data and passwords stored on our system are encrypted so unauthorized parties cannot decrypt them from our side, and dashboard orders/slips follow our refresh and 30-day retention rules. However, once order variables are sent to a client's <strong>Webhook URL</strong> (such as a Google Sheet or external endpoint), Zenix AI is <strong>not responsible</strong> for leaks, hacks, malware, or security issues on the client's own computer, account, or third-party tools.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-cookie-bite" style="color: var(--accent-cyan);"></i> 7. Cookies & Tracking</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    Essential cookies and basic analytics are used to maintain site functionality, security, and performance. Disabling cookies in your browser may affect how certain pages or features behave.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan);"></i> 8. Contact Us</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8;">
-                    If you have any questions, concerns, or requests regarding this Privacy Policy or how your data is handled, please feel free to reach out to our official support team at <a href="mailto:support@zenixai.online" style="color: var(--accent-cyan); text-decoration: none;">support@zenixai.online</a> or call us directly at <strong>+94 71 795 3018</strong>.
+                    For privacy inquiries, business verification, or support, contact us at <a href="mailto:support@zenixai.online" style="color: var(--accent-cyan); text-decoration: none;">support@zenixai.online</a> or call <strong>+94 71 795 3018</strong>.
                 </p>
 
             </div>
