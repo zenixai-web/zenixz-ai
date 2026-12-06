@@ -7,6 +7,7 @@ import json
 import mimetypes
 import os
 import random
+import re
 import secrets
 import time
 import urllib.error
@@ -43,10 +44,20 @@ AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_API_URL = os.environ.get("AI_API_URL", "").strip()
 AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini").strip()
 
-# Token pricing per 1,000 tokens in USD (includes slight profit margin over model cost)
-INPUT_USD_PER_1K_TOKENS = float(os.environ.get("INPUT_USD_PER_1K_TOKENS", "0.00035"))
-OUTPUT_USD_PER_1K_TOKENS = float(os.environ.get("OUTPUT_USD_PER_1K_TOKENS", "0.00140"))
-MIN_CHARGE_USD = float(os.environ.get("MIN_CHARGE_USD", "0.0002"))
+# Exact real token rates per 1M tokens converted to per 1K tokens (no random/forced minimum charge)
+MODEL_RATES_PER_1K_USD: Dict[str, tuple[float, float]] = {
+    "gpt-4o-mini": (0.00015, 0.00060),
+    "gpt-4o": (0.00250, 0.01000),
+    "gpt-4.1-mini": (0.00040, 0.00160),
+    "gpt-4.1-nano": (0.00010, 0.00040),
+    "gpt-4.1": (0.00200, 0.00800),
+    "gemini-2.5-flash": (0.00030, 0.00250),
+    "gemini-2.5-flash-lite": (0.00010, 0.00040),
+    "gemini-2.0-flash": (0.00010, 0.00040),
+}
+
+INPUT_USD_PER_1K_TOKENS = float(os.environ.get("INPUT_USD_PER_1K_TOKENS", "0.00015"))
+OUTPUT_USD_PER_1K_TOKENS = float(os.environ.get("OUTPUT_USD_PER_1K_TOKENS", "0.00060"))
 
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "").strip()
@@ -60,6 +71,9 @@ OTP_STORE: Dict[str, Dict[str, Any]] = {}
 OTP_TTL_SECONDS = 300
 IP_OTP_HISTORY: Dict[str, List[float]] = defaultdict(list)
 SEEN_CONV_SESSIONS = set()
+
+# Customer orders live window: 15 minutes for IP-scoped customer view; 30 days cleanup retention
+CUSTOMER_ORDER_WINDOW_MINUTES = int(os.environ.get("CUSTOMER_ORDER_WINDOW_MINUTES", "15"))
 BOARD_WINDOW_HOURS = 24
 ORDER_RETENTION_DAYS = 30
 
@@ -367,7 +381,7 @@ def _get_client_quota(entry: Dict[str, Any]) -> Dict[str, Any]:
 
     def _safe_usd(val: Any, default: float = 0.0) -> float:
         try:
-            return max(0.0, round(float(val), 6))
+            return max(0.0, round(float(val), 8))
         except (TypeError, ValueError):
             return default
 
@@ -398,19 +412,30 @@ def _get_client_quota(entry: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _calculate_token_cost_usd(
-    prompt_tokens: int, completion_tokens: int, total_tokens: int
+def _get_model_rates_per_1k(model_id: str) -> tuple[float, float]:
+    m_low = (model_id or "").strip().lower()
+    if m_low in MODEL_RATES_PER_1K_USD:
+        return MODEL_RATES_PER_1K_USD[m_low]
+    for k, rates in MODEL_RATES_PER_1K_USD.items():
+        if k in m_low:
+            return rates
+    env_in = os.environ.get("INPUT_USD_PER_1K_TOKENS")
+    env_out = os.environ.get("OUTPUT_USD_PER_1K_TOKENS")
+    in_rate = float(env_in) if env_in is not None else INPUT_USD_PER_1K_TOKENS
+    out_rate = float(env_out) if env_out is not None else OUTPUT_USD_PER_1K_TOKENS
+    return max(0.0, in_rate), max(0.0, out_rate)
+
+
+def _calculate_exact_token_cost_usd(
+    prompt_tokens: int, completion_tokens: int, model_id: str
 ) -> float:
     p_tok = max(0, int(prompt_tokens or 0))
     c_tok = max(0, int(completion_tokens or 0))
-    if p_tok == 0 and c_tok == 0 and total_tokens > 0:
-        p_tok = int(total_tokens * 0.7)
-        c_tok = max(0, int(total_tokens) - p_tok)
-    raw_cost = (p_tok / 1000.0) * INPUT_USD_PER_1K_TOKENS + (
-        c_tok / 1000.0
-    ) * OUTPUT_USD_PER_1K_TOKENS
-    charged = max(MIN_CHARGE_USD, raw_cost) if (p_tok + c_tok) > 0 else MIN_CHARGE_USD
-    return round(charged, 6)
+    if p_tok == 0 and c_tok == 0:
+        return 0.0
+    in_rate, out_rate = _get_model_rates_per_1k(model_id)
+    exact_cost = (p_tok / 1000.0) * in_rate + (c_tok / 1000.0) * out_rate
+    return round(max(0.0, exact_cost), 8)
 
 
 def _is_client_active(entry: Dict[str, Any]) -> tuple[bool, str, bool]:
@@ -748,6 +773,7 @@ def _cleanup_expired_orders(cid_filter: Optional[str] = None) -> List[Dict[str, 
         for oid in expired_ids[:100]:
             try:
                 db.collection("orders").document(oid).delete()
+                db.collection("customer_orders").document(oid).delete()
             except Exception:
                 pass
 
@@ -800,14 +826,41 @@ def _filter_orders_24h_or_30d_search(
     return recent_24h
 
 
+def _filter_customer_orders_15m_by_ip(
+    orders: List[Dict[str, Any]], customer_ip: str
+) -> List[Dict[str, Any]]:
+    clean_ip = (customer_ip or "").strip()
+    if not clean_ip or clean_ip == "Unknown":
+        return []
+    cutoff_15m = _utc_now() - timedelta(minutes=CUSTOMER_ORDER_WINDOW_MINUTES)
+    result: List[Dict[str, Any]] = []
+    for o in orders:
+        o_ip = str(o.get("customer_ip") or "").strip()
+        if o_ip != clean_ip:
+            continue
+        dt = _parse_iso_dt(o.get("created_at"))
+        if dt is None or dt >= cutoff_15m:
+            exp_dt = (dt or _utc_now()) + timedelta(minutes=CUSTOMER_ORDER_WINDOW_MINUTES)
+            rem_sec = max(0, int((exp_dt - _utc_now()).total_seconds()))
+            item_copy = dict(o)
+            item_copy["expires_in_seconds"] = rem_sec
+            result.append(item_copy)
+    return result
+
+
 def _save_client_order(cid: str, order_obj: Dict[str, Any]) -> Dict[str, Any]:
     clean_cid = cid.upper()
+    now_dt = _utc_now()
     record = dict(order_obj)
     record["client_id"] = clean_cid
+    record["customer_ip"] = str(record.get("customer_ip") or "Unknown").strip()
     record.setdefault(
         "order_id", f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}"
     )
-    record.setdefault("created_at", _utc_now_iso())
+    record.setdefault("created_at", now_dt.isoformat())
+    record["expires_at_15m"] = (
+        now_dt + timedelta(minutes=CUSTOMER_ORDER_WINDOW_MINUTES)
+    ).isoformat()
 
     orders = _cleanup_expired_orders()
     oid = str(record["order_id"]).strip()
@@ -819,6 +872,7 @@ def _save_client_order(cid: str, order_obj: Dict[str, Any]) -> Dict[str, Any]:
     if db:
         try:
             db.collection("orders").document(oid).set(record, merge=True)
+            db.collection("customer_orders").document(oid).set(record, merge=True)
         except Exception:
             pass
 
@@ -851,6 +905,9 @@ def _update_order_status(
     if db:
         try:
             db.collection("orders").document(clean_oid).set(updated_order, merge=True)
+            db.collection("customer_orders").document(clean_oid).set(
+                updated_order, merge=True
+            )
         except Exception:
             pass
 
@@ -880,29 +937,142 @@ def _deduct_stock_if_present(
             break
 
 
-def _apply_token_credit_deduction(
+def _is_blocked_off_topic(message: str) -> bool:
+    """Blocks irrelevant personal/casual questions so AI is never called or charged for them."""
+    txt = (message or "").strip().lower()
+    if not txt:
+        return False
+
+    blocked_phrases = (
+        "කෑවද",
+        "කෑවේ",
+        "බිව්වද",
+        "බිව්වේ",
+        "මොනවද කන්න",
+        "මොනවාද කන්න",
+        "කන්න ඕනේ",
+        "කන්න ඕන",
+        "කන්නේ මොනවා",
+        "නාන්න",
+        "නාන්නද",
+        "නාලද",
+        "නිදාගත්තද",
+        "නිදියන්නද",
+        "කොහෙද ඉන්නේ",
+        "වයස කීයද",
+        "girlfriend",
+        "boyfriend",
+        "love",
+        "movie",
+        "film",
+        "song",
+        "game",
+        "cricket",
+        "football",
+        "politics",
+        "weather",
+        "joke",
+    )
+    if any(bp in txt for bp in blocked_phrases):
+        # Allow if the user explicitly mentions store/order/item/price alongside
+        store_signals = (
+            "order",
+            "price",
+            "stock",
+            "item",
+            "product",
+            "ඇණවුම්",
+            "මිල",
+            "ගාන",
+            "භාණ්ඩ",
+            "නිෂ්පාදන",
+        )
+        if not any(sig in txt for sig in store_signals):
+            return True
+
+    return False
+
+
+def _needs_ai_call(message: str, has_order: bool) -> bool:
+    """Calls AI only for valid store/product/order/support messages."""
+    if has_order:
+        return True
+    txt = (message or "").strip().lower()
+    if not txt:
+        return False
+
+    trivial_exact = {
+        "hi",
+        "hello",
+        "hey",
+        "ok",
+        "okay",
+        "k",
+        "thanks",
+        "thank you",
+        "bye",
+        "ආයුබෝවන්",
+        "හෙලෝ",
+        "ඔව්",
+        "හරි",
+        "ස්තූතියි",
+    }
+    if txt in trivial_exact or len(txt) <= 2:
+        return False
+
+    return True
+
+
+def _extract_kb_answer_fallback(message: str, kb_text: str, store_name: str) -> str:
+    """Fair, helpful answer from client's Knowledge Base if external AI provider fails."""
+    clean_kb = (kb_text or "").strip()
+    if not clean_kb:
+        return (
+            f"{store_name} වෙත සාදරයෙන් පිළිගනිමු. ඔබට අවශ්‍ය නිෂ්පාදනය හෝ ඇණවුම ගැන "
+            f"පැහැදිලිව සඳහන් කරන්න, අපි උදව් කරන්නම්."
+        )
+
+    q_words = [
+        w
+        for w in re.findall(r"[\w\u0D80-\u0DFF]+", (message or "").lower())
+        if len(w) >= 2
+    ]
+    lines = [ln.strip() for ln in clean_kb.splitlines() if ln.strip()]
+    matched_lines: List[str] = []
+    for ln in lines:
+        ln_low = ln.lower()
+        if any(qw in ln_low for qw in q_words):
+            matched_lines.append(ln)
+
+    if matched_lines:
+        snippet = "\n".join(matched_lines[:5])
+        return f"{store_name} විස්තර අනුව:\n{snippet}"
+
+    preview = "\n".join(lines[:4])
+    return (
+        f"දැනට AI සේවාවේ තාවකාලික ප්‍රමාදයක් පවතී; {store_name} හි මූලික විස්තර පහත පරිදිය:\n"
+        f"{preview}"
+    )
+
+
+def _apply_real_token_cost_deduction(
     entry: Dict[str, Any],
     cid: str,
     prompt_tokens: int,
     completion_tokens: int,
     total_tokens: int,
-    fallback_text: str = "",
-) -> float:
+    model_id: str,
+) -> Dict[str, Any]:
     quota = _get_client_quota(entry)
     p_tok = max(0, int(prompt_tokens or 0))
     c_tok = max(0, int(completion_tokens or 0))
-    t_tok = max(0, int(total_tokens or 0))
+    t_tok = max(p_tok + c_tok, int(total_tokens or 0))
 
-    if t_tok == 0 and fallback_text:
-        t_tok = max(1, len(fallback_text) // 4)
-        p_tok = int(t_tok * 0.4)
-        c_tok = max(1, t_tok - p_tok)
-
-    cost_usd = _calculate_token_cost_usd(p_tok, c_tok, t_tok)
+    real_cost_usd = _calculate_exact_token_cost_usd(p_tok, c_tok, model_id)
     remaining_usd = quota["ai_credits_usd"]
-    charged_usd = min(remaining_usd, cost_usd)
-    new_bal_usd = round(max(0.0, remaining_usd - charged_usd), 6)
-    new_used_usd = round(quota["ai_credits_used_usd"] + charged_usd, 6)
+    charged_usd = round(min(remaining_usd, real_cost_usd), 8)
+    new_bal_usd = round(max(0.0, remaining_usd - charged_usd), 8)
+    new_used_usd = round(quota["ai_credits_used_usd"] + charged_usd, 8)
 
     entry["ai_credits"] = new_bal_usd
     entry["ai_credits_usd"] = new_bal_usd
@@ -910,7 +1080,15 @@ def _apply_token_credit_deduction(
     entry["ai_credits_used_usd"] = new_used_usd
     entry["total_tokens_used"] = quota["total_tokens_used"] + t_tok
     _save_client_record(cid, entry)
-    return charged_usd
+
+    return {
+        "model": model_id,
+        "prompt_tokens": p_tok,
+        "completion_tokens": c_tok,
+        "total_tokens": t_tok,
+        "cost_usd": charged_usd,
+        "remaining_credits_usd": new_bal_usd,
+    }
 
 
 def _call_ai_with_credit_check(
@@ -918,54 +1096,64 @@ def _call_ai_with_credit_check(
     history: List[Dict[str, Any]],
     entry: Dict[str, Any],
     cid: str,
-) -> tuple[str, bool, str]:
+) -> tuple[str, bool, str, Dict[str, Any]]:
     quota = _get_client_quota(entry)
     remaining_usd = quota["ai_credits_usd"]
     kb_instruction = str(entry.get("knowledge_base") or "").strip()
     store_name = entry.get("store_name") or cid
 
-    if remaining_usd <= 0:
-        fallback = (
-            f"AI credits balance අවසන් වී ඇත. "
-            + (f"({store_name} Knowledge Base: {kb_instruction})" if kb_instruction else "")
-        ).strip()
-        return fallback, False, "no_ai_credits"
-
-    api_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
-    if not api_key_env:
-        reply = (
-            f"{store_name}: {kb_instruction}"
-            if kb_instruction
-            else f"{store_name} AI assistant ready."
-        )
-        _apply_token_credit_deduction(
-            entry,
-            cid,
-            prompt_tokens=max(10, len(message) // 4),
-            completion_tokens=max(10, len(reply) // 4),
-            total_tokens=max(20, (len(message) + len(reply)) // 4),
-            fallback_text=reply,
-        )
-        return reply, True, ""
-
-    system_prompt = (
-        f"You are the dedicated AI assistant for '{store_name}'. "
-        f"Greet politely, explain products clearly using ONLY the client's knowledge base "
-        f"(honoring any specially highlighted items/instructions), and help customers place orders.\n"
-        f"If the user asks about something not in the Knowledge Base, politely say you don't have that info in the store's Knowledge Base and ask about available products/orders.\n"
-        f"Client Knowledge Base & Instructions:\n"
-        f"{kb_instruction or 'No custom knowledge base provided yet; use general polite store assistant behavior.'}"
-    )
-
     raw_model = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-4o-mini"
+    api_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
     api_url_env = os.environ.get("AI_API_URL", AI_API_URL).strip()
-
     is_openai_key = api_key_env.startswith("sk-")
-    if is_openai_key and (not api_url_env or "generativelanguage.googleapis.com" in api_url_env):
+    if is_openai_key and (
+        not api_url_env or "generativelanguage.googleapis.com" in api_url_env
+    ):
         api_url_env = "https://api.openai.com/v1/chat/completions"
 
+    active_model = (
+        raw_model
+        if is_openai_key and not raw_model.lower().startswith("gemini")
+        else ("gpt-4o-mini" if is_openai_key else raw_model)
+    )
+
+    empty_usage = {
+        "model": active_model,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "cost_usd": 0.0,
+        "remaining_credits_usd": remaining_usd,
+    }
+
+    if remaining_usd <= 0:
+        fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
+        return (
+            f"{fair_reply}\n\n(Note: AI credits balance is $0.00.)",
+            False,
+            "no_ai_credits",
+            empty_usage,
+        )
+
+    if not api_key_env:
+        fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
+        return fair_reply, False, "missing_ai_api_key", empty_usage
+
+    system_prompt = (
+        f"You are the dedicated store AI assistant for '{store_name}'.\n"
+        f"1. Understand user messages even if there are spelling mistakes, typos, or mixed Sinhala/English phrasing "
+        f"(for example 'මිල ගනන්', 'කීයද', 'price', 'stock', 'order', 'delivery').\n"
+        f"2. Answer fairly, clearly, and politely using the Store Knowledge Base below.\n"
+        f"3. Only answer questions related to '{store_name}', its products, prices, availability, and orders. "
+        f"Politely decline unrelated personal or off-topic questions.\n"
+        f"Store Knowledge Base:\n"
+        f"{kb_instruction or 'No custom knowledge base configured yet.'}"
+    )
+
     if not api_url_env or "generativelanguage.googleapis.com" in api_url_env:
-        model_id = raw_model if raw_model.lower().startswith("gemini") else "gemini-2.5-flash"
+        model_id = (
+            raw_model if raw_model.lower().startswith("gemini") else "gemini-2.5-flash"
+        )
         gem_url = api_url_env
         if not gem_url:
             q_key = urllib.parse.quote(api_key_env)
@@ -974,7 +1162,7 @@ def _call_ai_with_credit_check(
                 f"{urllib.parse.quote(model_id)}:generateContent?key={q_key}"
             )
         contents: List[Dict[str, Any]] = []
-        for h in (history or [])[-6:]:
+        for h in (history or [])[-4:]:
             role = "model" if h.get("role") == "assistant" else "user"
             txt = str(h.get("content") or "").strip()
             if txt:
@@ -1003,33 +1191,44 @@ def _call_ai_with_credit_check(
                     parts = ((cands[0].get("content") or {}).get("parts")) or []
                     content = "".join(str(p.get("text") or "") for p in parts).strip()
                     if content:
-                        _apply_token_credit_deduction(
+                        usage_info = _apply_real_token_cost_deduction(
                             entry,
                             cid,
                             prompt_tokens=p_tok,
                             completion_tokens=c_tok,
                             total_tokens=t_tok,
-                            fallback_text=content,
+                            model_id=model_id,
                         )
-                        return content, True, ""
-                return "AI service temporarily unavailable.", False, "empty_candidates"
+                        return (
+                            content,
+                            usage_info["cost_usd"] > 0,
+                            "",
+                            usage_info,
+                        )
+                fair_reply = _extract_kb_answer_fallback(
+                    message, kb_instruction, store_name
+                )
+                return fair_reply, False, "empty_candidates", empty_usage
         except urllib.error.HTTPError as exc:
             body_txt = ""
             try:
                 body_txt = exc.read().decode("utf-8", errors="replace")[:300]
             except Exception:
                 pass
+            fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
             return (
-                "AI service temporarily unavailable.",
+                fair_reply,
                 False,
                 f"HTTP {exc.code} ({model_id}): {body_txt}",
+                empty_usage,
             )
         except Exception as exc:
-            return "AI service temporarily unavailable.", False, f"AI error: {exc}"
+            fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
+            return fair_reply, False, f"AI error: {exc}", empty_usage
 
-    model_id = raw_model if not raw_model.lower().startswith("gemini") else "gpt-4o-mini"
+    model_id = active_model
     msgs: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
-    for h in (history or [])[-6:]:
+    for h in (history or [])[-4:]:
         role = "assistant" if h.get("role") == "assistant" else "user"
         txt = str(h.get("content") or "").strip()
         if txt:
@@ -1060,29 +1259,38 @@ def _call_ai_with_credit_check(
                     (choices[0].get("message") or {}).get("content") or ""
                 ).strip()
                 if content:
-                    _apply_token_credit_deduction(
+                    usage_info = _apply_real_token_cost_deduction(
                         entry,
                         cid,
                         prompt_tokens=p_tok,
                         completion_tokens=c_tok,
                         total_tokens=t_tok,
-                        fallback_text=content,
+                        model_id=model_id,
                     )
-                    return content, True, ""
-            return "AI service temporarily unavailable.", False, "empty_choices"
+                    return (
+                        content,
+                        usage_info["cost_usd"] > 0,
+                        "",
+                        usage_info,
+                    )
+            fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
+            return fair_reply, False, "empty_choices", empty_usage
     except urllib.error.HTTPError as exc:
         body_txt = ""
         try:
             body_txt = exc.read().decode("utf-8", errors="replace")[:300]
         except Exception:
             pass
+        fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
         return (
-            "AI service temporarily unavailable.",
+            fair_reply,
             False,
             f"HTTP {exc.code} ({model_id}): {body_txt}",
+            empty_usage,
         )
     except Exception as exc:
-        return "AI service temporarily unavailable.", False, f"AI error: {exc}"
+        fair_reply = _extract_kb_answer_fallback(message, kb_instruction, store_name)
+        return fair_reply, False, f"AI error: {exc}", empty_usage
 
 
 # --- Request Models ---
@@ -1201,7 +1409,7 @@ class OtpVerifyIn(BaseModel):
 
 # --- App ---
 
-app = FastAPI(title="Zenix AI Client Server", version="4.6.1")
+app = FastAPI(title="Zenix AI Client Server", version="4.8.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -1302,11 +1510,11 @@ def admin_update_client(
     if payload.conversations_used is not None:
         entry["conversations_used"] = max(0, int(payload.conversations_used))
     if payload.ai_credits_usd is not None:
-        val_usd = max(0.0, round(float(payload.ai_credits_usd), 6))
+        val_usd = max(0.0, round(float(payload.ai_credits_usd), 8))
         entry["ai_credits_usd"] = val_usd
         entry["ai_credits"] = val_usd
     elif payload.ai_credits is not None:
-        val_usd = max(0.0, round(float(payload.ai_credits), 6))
+        val_usd = max(0.0, round(float(payload.ai_credits), 8))
         entry["ai_credits_usd"] = val_usd
         entry["ai_credits"] = val_usd
     if payload.file_storage_mb is not None:
@@ -1460,7 +1668,7 @@ def activate_client_plan(
     entry["plan"] = payload.plan.strip().lower()
     entry["plan_active"] = True
     entry["conversations_limit"] = max(0, int(payload.conversations_limit))
-    usd_val = max(0.0, round(float(payload.ai_credits), 6))
+    usd_val = max(0.0, round(float(payload.ai_credits), 8))
     entry["ai_credits"] = usd_val
     entry["ai_credits_usd"] = usd_val
     entry["file_storage_limit_mb"] = max(0, int(payload.file_storage_limit_mb))
@@ -1868,7 +2076,7 @@ def widget_status(client_id: str = Query(...)):
 
 
 @app.post("/api/chat")
-def chat_endpoint(payload: ChatIn):
+def chat_endpoint(payload: ChatIn, request: Request):
     maint = _get_maintenance_state()
     if maint.get("maintenance_mode"):
         msg = maint.get("maintenance_message") or (
@@ -1879,6 +2087,7 @@ def chat_endpoint(payload: ChatIn):
     cid = payload.client_id.strip().upper()
     msg_text = (payload.message or "").strip()
     session_id = (payload.session_id or "").strip()
+    customer_ip = _extract_client_ip(request)
 
     if not msg_text and not payload.order:
         raise HTTPException(status_code=400, detail="Message or order required")
@@ -1909,6 +2118,44 @@ def chat_endpoint(payload: ChatIn):
             "reply": "Conversation limit reached.",
         }
 
+    has_order = bool(
+        isinstance(payload.order, dict)
+        and (payload.order.get("item") or payload.order.get("customer_name"))
+    )
+
+    if not has_order and _is_blocked_off_topic(msg_text):
+        store_name = entry.get("store_name") or resolved_cid
+        q_now = _get_client_quota(entry)
+        return {
+            "ok": True,
+            "blocked": True,
+            "reason": "off_topic_blocked",
+            "client_id": resolved_cid,
+            "reply": (
+                f"සමාවෙන්න, මට {store_name} හි නිෂ්පාදන, මිල ගනන්, ලබා ගත හැකි බව සහ ඇණවුම් "
+                f"සම්බන්ධ ප්‍රශ්නවලට පමණක් පිළිතුරු දිය හැකියි."
+            ),
+            "ai_error": "",
+            "order": None,
+            "credit_used": False,
+            "usage": {
+                "model": "",
+                "prompt_tokens": 0,
+                "completion_tokens": 0,
+                "total_tokens": 0,
+                "cost_usd": 0.0,
+                "remaining_credits_usd": q_now["ai_credits_usd"],
+            },
+            "conversations_used": q_now["conversations_used"],
+            "conversations_limit": q_now["conversations_limit"],
+            "ai_credits": q_now["ai_credits_usd"],
+            "ai_credits_usd": q_now["ai_credits_usd"],
+            "ai_credits_used": q_now["ai_credits_used_usd"],
+            "ai_credits_used_usd": q_now["ai_credits_used_usd"],
+            "total_tokens_used": q_now["total_tokens_used"],
+            "plan_active": bool(entry.get("plan_active", False)),
+        }
+
     dedup_key = f"{resolved_cid}:{session_id}" if session_id else ""
     if not dedup_key or dedup_key not in SEEN_CONV_SESSIONS:
         if dedup_key:
@@ -1920,9 +2167,7 @@ def chat_endpoint(payload: ChatIn):
         _save_client_record(resolved_cid, entry)
 
     saved_order = None
-    if isinstance(payload.order, dict) and (
-        payload.order.get("item") or payload.order.get("customer_name")
-    ):
+    if has_order:
         qty = max(1, int(payload.order.get("quantity", 1) or 1))
         item_name = str(payload.order.get("item") or "").strip()
         pay_method = str(payload.order.get("payment_method") or "COD").strip()
@@ -1951,6 +2196,7 @@ def chat_endpoint(payload: ChatIn):
                     payload.order.get("payment_proof_name") or ""
                 ).strip(),
                 "status": req_status,
+                "customer_ip": customer_ip,
             },
         )
         _deduct_stock_if_present(entry, resolved_cid, item_name, qty)
@@ -1968,31 +2214,82 @@ def chat_endpoint(payload: ChatIn):
                     "quantity": saved_order.get("quantity"),
                     "payment_method": saved_order.get("payment_method"),
                     "status": saved_order.get("status"),
+                    "customer_ip": customer_ip,
                     "created_at": saved_order.get("created_at"),
                     "order": saved_order,
                 },
             )
 
-    reply_text, credit_used, ai_err = _call_ai_with_credit_check(
-        message=msg_text or f"Order {saved_order['order_id']} captured",
-        history=payload.history,
-        entry=entry,
-        cid=resolved_cid,
+    query_for_ai = msg_text or (
+        f"Customer placed order {saved_order['order_id']} for {saved_order.get('item')} "
+        f"(qty {saved_order.get('quantity')}). Give a polite confirmation and helpful next step."
     )
+
+    if _needs_ai_call(msg_text, has_order):
+        reply_text, credit_used, ai_err, usage_info = _call_ai_with_credit_check(
+            message=query_for_ai,
+            history=payload.history,
+            entry=entry,
+            cid=resolved_cid,
+        )
+    else:
+        store_name = entry.get("store_name") or resolved_cid
+        reply_text = (
+            f"ආයුබෝවන්! {store_name} වෙත සාදරයෙන් පිළිගනිමු. "
+            f"ඔබට අවශ්‍ය නිෂ්පාදන, මිල ගනන් හෝ ඇණවුම් ගැන අහන්න."
+        )
+        credit_used = False
+        ai_err = ""
+        q_now = _get_client_quota(entry)
+        usage_info = {
+            "model": "",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "cost_usd": 0.0,
+            "remaining_credits_usd": q_now["ai_credits_usd"],
+        }
 
     updated_quota = _get_client_quota(entry)
     return {
         "ok": True,
+        "blocked": False,
         "client_id": resolved_cid,
         "reply": reply_text,
         "ai_error": ai_err,
         "order": saved_order,
         "credit_used": credit_used,
+        "usage": usage_info,
         "conversations_used": updated_quota["conversations_used"],
         "conversations_limit": updated_quota["conversations_limit"],
         "ai_credits": updated_quota["ai_credits_usd"],
         "ai_credits_usd": updated_quota["ai_credits_usd"],
+        "ai_credits_used": updated_quota["ai_credits_used_usd"],
+        "ai_credits_used_usd": updated_quota["ai_credits_used_usd"],
+        "total_tokens_used": updated_quota["total_tokens_used"],
         "plan_active": bool(entry.get("plan_active", False)),
+    }
+
+
+@app.get("/api/customer/orders")
+def customer_orders_15m_by_ip(
+    request: Request,
+    client_id: str = Query(...),
+):
+    """Returns client's customer orders placed within the last 15 minutes matching the caller's IP."""
+    cid = client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="client_id required")
+    customer_ip = _extract_client_ip(request)
+    mine = _cleanup_expired_orders(cid_filter=cid)
+    ip_15m_orders = _filter_customer_orders_15m_by_ip(mine, customer_ip)
+    return {
+        "ok": True,
+        "client_id": cid,
+        "customer_ip": customer_ip,
+        "window_minutes": CUSTOMER_ORDER_WINDOW_MINUTES,
+        "orders": ip_15m_orders,
+        "count": len(ip_15m_orders),
     }
 
 
@@ -2076,7 +2373,10 @@ def my_dashboard(
 
 @app.get("/api/my/orders")
 def my_orders(
+    request: Request,
     client_id: Optional[str] = Query(default=None),
+    customer_ip: Optional[str] = Query(default=None),
+    window_15m: bool = Query(default=False),
     search: Optional[str] = Query(default=None),
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
@@ -2087,7 +2387,11 @@ def my_orders(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     mine = _cleanup_expired_orders(cid_filter=target_cid)
-    filtered = _filter_orders_24h_or_30d_search(mine, search_query=search)
+    if window_15m or customer_ip:
+        target_ip = (customer_ip or _extract_client_ip(request)).strip()
+        filtered = _filter_customer_orders_15m_by_ip(mine, target_ip)
+    else:
+        filtered = _filter_orders_24h_or_30d_search(mine, search_query=search)
 
     return {
         "ok": True,
