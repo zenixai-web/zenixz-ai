@@ -1,8 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap");
+
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  font-family: "Inter", "Noto Sans Sinhala", sans-serif;
+  font-family: "Noto Sans Sinhala", "Inter", sans-serif;
 }
 
 body {
@@ -102,6 +104,23 @@ body {
   border-bottom-left-radius: 4px;
 }
 
+.typing-indicator {
+  align-self: flex-start;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  margin: 0 16px 8px;
+  border-radius: 12px;
+  background: #222936;
+  color: #cbd5e1;
+  font-size: 12.5px;
+}
+
+.typing-indicator.active {
+  display: inline-flex;
+}
+
 .attached-preview {
   padding: 6px 14px;
   background: #171d27;
@@ -181,6 +200,7 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .payment-cards {
   padding: 8px 14px;
   gap: 8px;
