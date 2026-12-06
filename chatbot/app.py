@@ -31,6 +31,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 CLIENTS_FILE = DATA_DIR / "clients.json"
 ORDERS_FILE = DATA_DIR / "orders.json"
+CHATS_FILE = DATA_DIR / "customer_chats.json"
 SYSTEM_STATE_FILE = DATA_DIR / "system_state.json"
 
 DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
@@ -76,6 +77,7 @@ SEEN_CONV_SESSIONS = set()
 CUSTOMER_ORDER_WINDOW_MINUTES = int(os.environ.get("CUSTOMER_ORDER_WINDOW_MINUTES", "15"))
 BOARD_WINDOW_HOURS = 24
 ORDER_RETENTION_DAYS = 30
+CHAT_RETENTION_DAYS = int(os.environ.get("CHAT_RETENTION_DAYS", "30"))
 
 _FIRESTORE_LAST_ERROR = ""
 
@@ -745,6 +747,111 @@ def _post_webhook(url: str, payload: Dict[str, Any], timeout: int = 10) -> bool:
         return False
 
 
+def _save_client_customer_chat(
+    cid: str,
+    session_id: str,
+    customer_ip: str,
+    user_message: str,
+    bot_reply: str,
+    usage_info: Optional[Dict[str, Any]] = None,
+    order_obj: Optional[Dict[str, Any]] = None,
+    blocked: bool = False,
+) -> Dict[str, Any]:
+    """Saves each client-customer chat exchange to Firestore ('customer_chats') and local JSON."""
+    global _FIRESTORE_LAST_ERROR
+    clean_cid = cid.strip().upper()
+    now_iso = _utc_now_iso()
+    chat_id = f"CHT-{int(time.time() * 1000)}-{secrets.randbelow(900) + 100}"
+    clean_sid = (session_id or "").strip() or f"sess_{secrets.token_hex(6)}"
+
+    record: Dict[str, Any] = {
+        "chat_id": chat_id,
+        "client_id": clean_cid,
+        "session_id": clean_sid,
+        "customer_ip": (customer_ip or "Unknown").strip(),
+        "user_message": user_message or "",
+        "bot_reply": bot_reply or "",
+        "blocked": bool(blocked),
+        "has_order": bool(order_obj),
+        "order_id": (order_obj or {}).get("order_id") if isinstance(order_obj, dict) else None,
+        "usage": usage_info or {},
+        "created_at": now_iso,
+    }
+
+    cutoff_chat = _utc_now() - timedelta(days=CHAT_RETENTION_DAYS)
+    raw_chats = _load_json(CHATS_FILE, [])
+    if not isinstance(raw_chats, list):
+        raw_chats = []
+
+    kept_chats: List[Dict[str, Any]] = []
+    for c in raw_chats:
+        if not isinstance(c, dict):
+            continue
+        dt = _parse_iso_dt(c.get("created_at"))
+        if dt and dt < cutoff_chat:
+            continue
+        kept_chats.append(c)
+
+    kept_chats.insert(0, record)
+    _save_json(CHATS_FILE, kept_chats[:5000])
+
+    db = _get_db()
+    if db:
+        try:
+            db.collection("customer_chats").document(chat_id).set(record, merge=True)
+            db.collection("clients").document(clean_cid).collection(
+                "customer_chats"
+            ).document(chat_id).set(record, merge=True)
+            _FIRESTORE_LAST_ERROR = ""
+        except Exception as exc:
+            _FIRESTORE_LAST_ERROR = str(exc)
+
+    return record
+
+
+def _load_client_customer_chats(
+    cid: str,
+    session_id: Optional[str] = None,
+    customer_ip: Optional[str] = None,
+    limit: int = 100,
+) -> List[Dict[str, Any]]:
+    clean_cid = cid.strip().upper()
+    sid_filter = (session_id or "").strip()
+    ip_filter = (customer_ip or "").strip()
+
+    raw_chats = _load_json(CHATS_FILE, [])
+    merged_by_id: Dict[str, Dict[str, Any]] = {}
+    if isinstance(raw_chats, list):
+        for c in raw_chats:
+            if isinstance(c, dict) and str(c.get("client_id") or "").strip().upper() == clean_cid:
+                cid_key = str(c.get("chat_id") or secrets.token_hex(6))
+                merged_by_id[cid_key] = dict(c)
+
+    db = _get_db()
+    if db:
+        try:
+            for doc in (
+                db.collection("customer_chats")
+                .where("client_id", "==", clean_cid)
+                .limit(200)
+                .stream()
+            ):
+                d = doc.to_dict() or {}
+                d["chat_id"] = str(d.get("chat_id") or doc.id)
+                merged_by_id[d["chat_id"]] = d
+        except Exception:
+            pass
+
+    items = list(merged_by_id.values())
+    if sid_filter:
+        items = [c for c in items if str(c.get("session_id") or "").strip() == sid_filter]
+    if ip_filter:
+        items = [c for c in items if str(c.get("customer_ip") or "").strip() == ip_filter]
+
+    items.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return items[: max(1, min(int(limit or 100), 500))]
+
+
 def _cleanup_expired_orders(cid_filter: Optional[str] = None) -> List[Dict[str, Any]]:
     cutoff_30d = _utc_now() - timedelta(days=ORDER_RETENTION_DAYS)
     raw_orders = _load_json(ORDERS_FILE, [])
@@ -974,7 +1081,6 @@ def _is_blocked_off_topic(message: str) -> bool:
         "joke",
     )
     if any(bp in txt for bp in blocked_phrases):
-        # Allow if the user explicitly mentions store/order/item/price alongside
         store_signals = (
             "order",
             "price",
@@ -1023,13 +1129,46 @@ def _needs_ai_call(message: str, has_order: bool) -> bool:
     return True
 
 
+def _is_sinhala_or_singlish(text: str) -> bool:
+    if not text:
+        return True
+    if re.search(r"[\u0D80-\u0DFF]", text):
+        return True
+    singlish_markers = (
+        "kohomada",
+        "mokada",
+        "monawada",
+        "keeyada",
+        "gana",
+        "karanna",
+        "thiyenawada",
+        "ona",
+        "one",
+        "ekak",
+        "neda",
+        "dan",
+        "ganna",
+        "balanna",
+        "wada",
+        "puluwanda",
+    )
+    low = text.lower()
+    return any(tok in low for tok in singlish_markers)
+
+
 def _extract_kb_answer_fallback(message: str, kb_text: str, store_name: str) -> str:
-    """Fair, helpful answer from client's Knowledge Base if external AI provider fails."""
+    """Natural, conversational Sinhala/Singlish reply from client's KB without dumping raw rule bullets."""
     clean_kb = (kb_text or "").strip()
+    si_mode = _is_sinhala_or_singlish(message)
+
     if not clean_kb:
+        if si_mode:
+            return (
+                f"{store_name} වෙත සාදරයෙන් පිළිගනිමු! ඔබට අවශ්‍ය දේ සරලව අහන්න, "
+                f"Facebook page එකෙනුත් විස්තර බලන්න පුළුවන්, මෙතනිනුත් අපි උදව් කරන්නම්."
+            )
         return (
-            f"{store_name} වෙත සාදරයෙන් පිළිගනිමු. ඔබට අවශ්‍ය නිෂ්පාදනය හෝ ඇණවුම ගැන "
-            f"පැහැදිලිව සඳහන් කරන්න, අපි උදව් කරන්නම්."
+            f"Welcome to {store_name}! Ask us what you need or check our Facebook page for updates."
         )
 
     q_words = [
@@ -1037,22 +1176,42 @@ def _extract_kb_answer_fallback(message: str, kb_text: str, store_name: str) -> 
         for w in re.findall(r"[\w\u0D80-\u0DFF]+", (message or "").lower())
         if len(w) >= 2
     ]
-    lines = [ln.strip() for ln in clean_kb.splitlines() if ln.strip()]
+    lines = []
+    for raw_ln in clean_kb.splitlines():
+        ln = raw_ln.strip().lstrip("-*•").strip()
+        if not ln:
+            continue
+        # Skip internal prompt instruction lines so raw system/rule text isn't dumped
+        low_ln = ln.lower()
+        if any(
+            skip_tok in low_ln
+            for skip_tok in (
+                "answer only what",
+                "do not dump",
+                "do not mention internal",
+                "system prompts",
+                "technical backend",
+                "supported languages:",
+            )
+        ):
+            continue
+        lines.append(ln)
+
     matched_lines: List[str] = []
     for ln in lines:
         ln_low = ln.lower()
         if any(qw in ln_low for qw in q_words):
             matched_lines.append(ln)
 
-    if matched_lines:
-        snippet = "\n".join(matched_lines[:5])
-        return f"{store_name} විස්තර අනුව:\n{snippet}"
+    chosen = matched_lines[:4] if matched_lines else lines[:3]
+    summary = " ".join(chosen) if chosen else f"{store_name} ගැන විස්තර ලබා ගන්න පුළුවන්."
 
-    preview = "\n".join(lines[:4])
-    return (
-        f"දැනට AI සේවාවේ තාවකාලික ප්‍රමාදයක් පවතී; {store_name} හි මූලික විස්තර පහත පරිදිය:\n"
-        f"{preview}"
-    )
+    if si_mode:
+        return (
+            f"මෙන්න {store_name} ගැන දැනගන්න පුළුවන් විස්තර — {summary} "
+            f"තව විස්තර බලන්න අපේ Facebook එකත් බලන්න පුළුවන්, නැත්නම් මෙතනින්ම අහන්න."
+        )
+    return f"Here is what I found for {store_name}: {summary} Feel free to ask more or check our Facebook page."
 
 
 def _apply_real_token_cost_deduction(
@@ -1140,11 +1299,12 @@ def _call_ai_with_credit_check(
         return fair_reply, False, "missing_ai_api_key", empty_usage
 
     system_prompt = (
-        f"You are the dedicated store AI assistant for '{store_name}'.\n"
-        f"1. Understand user messages even if there are spelling mistakes, typos, or mixed Sinhala/English phrasing "
+        f"You are the friendly store AI assistant for '{store_name}'.\n"
+        f"1. Reply naturally in the same language and tone as the customer (conversational Sinhala or Singlish when asked in Sinhala/Singlish, English when asked in English). Avoid robotic bullet dumps unless listing items.\n"
+        f"2. Understand user messages even if there are spelling mistakes, typos, or mixed Sinhala/English phrasing "
         f"(for example 'මිල ගනන්', 'කීයද', 'price', 'stock', 'order', 'delivery').\n"
-        f"2. Answer fairly, clearly, and politely using the Store Knowledge Base below.\n"
-        f"3. Only answer questions related to '{store_name}', its products, prices, availability, and orders. "
+        f"3. Answer fairly, clearly, and politely using the Store Knowledge Base below. If someone asks where else to check or follow updates, you can naturally mention checking the Facebook page or asking right here.\n"
+        f"4. Only answer questions related to '{store_name}', its products, prices, availability, and orders. "
         f"Politely decline unrelated personal or off-topic questions.\n"
         f"Store Knowledge Base:\n"
         f"{kb_instruction or 'No custom knowledge base configured yet.'}"
@@ -1362,6 +1522,14 @@ class OrderStatusUpdateIn(BaseModel):
     status: str = Field(..., min_length=1)
 
 
+class CustomerChatSaveIn(BaseModel):
+    client_id: str = Field(..., min_length=1)
+    session_id: Optional[str] = ""
+    user_message: Optional[str] = ""
+    bot_reply: Optional[str] = ""
+    blocked: bool = False
+
+
 class ChatIn(BaseModel):
     client_id: str = Field(..., min_length=1)
     session_id: Optional[str] = ""
@@ -1409,7 +1577,7 @@ class OtpVerifyIn(BaseModel):
 
 # --- App ---
 
-app = FastAPI(title="Zenix AI Client Server", version="4.8.0")
+app = FastAPI(title="Zenix AI Client Server", version="4.9.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -2075,6 +2243,84 @@ def widget_status(client_id: str = Query(...)):
     }
 
 
+@app.post("/api/customer/chats")
+def save_customer_chat_endpoint(payload: CustomerChatSaveIn, request: Request):
+    """Saves a client-customer chat turn into Firestore ('customer_chats') and local backup."""
+    cid = payload.client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="client_id required")
+    db = _get_db()
+    resolved_cid, rec = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+
+    customer_ip = _extract_client_ip(request)
+    saved = _save_client_customer_chat(
+        cid=resolved_cid,
+        session_id=payload.session_id or "",
+        customer_ip=customer_ip,
+        user_message=payload.user_message or "",
+        bot_reply=payload.bot_reply or "",
+        blocked=bool(payload.blocked),
+    )
+    return {"ok": True, "client_id": resolved_cid, "chat": saved}
+
+
+@app.get("/api/customer/chats")
+def get_customer_chats_endpoint(
+    request: Request,
+    client_id: str = Query(...),
+    session_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=50),
+):
+    """Returns saved client-customer chats for a client (optionally filtered by session_id or IP)."""
+    cid = client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="client_id required")
+    customer_ip = _extract_client_ip(request)
+    chats = _load_client_customer_chats(
+        cid=cid,
+        session_id=session_id,
+        customer_ip=customer_ip if session_id else None,
+        limit=limit,
+    )
+    return {
+        "ok": True,
+        "client_id": cid,
+        "customer_ip": customer_ip,
+        "chats": chats,
+        "count": len(chats),
+    }
+
+
+@app.get("/api/my/chats")
+def my_saved_chats(
+    client_id: Optional[str] = Query(default=None),
+    session_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=100),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Authenticated client endpoint to view all saved client-customer chats."""
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target_cid = (client_id or authed_cid or "").strip().upper()
+    if not authed_cid or authed_cid != target_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+
+    chats = _load_client_customer_chats(
+        cid=target_cid,
+        session_id=session_id,
+        customer_ip=None,
+        limit=limit,
+    )
+    return {
+        "ok": True,
+        "client_id": target_cid,
+        "chats": chats,
+        "count": len(chats),
+    }
+
+
 @app.post("/api/chat")
 def chat_endpoint(payload: ChatIn, request: Request):
     maint = _get_maintenance_state()
@@ -2126,26 +2372,39 @@ def chat_endpoint(payload: ChatIn, request: Request):
     if not has_order and _is_blocked_off_topic(msg_text):
         store_name = entry.get("store_name") or resolved_cid
         q_now = _get_client_quota(entry)
+        blocked_reply = (
+            f"සමාවෙන්න, මට {store_name} ගැන, නිෂ්පාදන, මිල ගනන් සහ ඇණවුම් ගැන "
+            f"ප්‍රශ්නවලට විතරයි උත්තර දෙන්න පුළුවන්."
+        )
+        empty_u = {
+            "model": "",
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "cost_usd": 0.0,
+            "remaining_credits_usd": q_now["ai_credits_usd"],
+        }
+        saved_chat = _save_client_customer_chat(
+            cid=resolved_cid,
+            session_id=session_id,
+            customer_ip=customer_ip,
+            user_message=msg_text,
+            bot_reply=blocked_reply,
+            usage_info=empty_u,
+            order_obj=None,
+            blocked=True,
+        )
         return {
             "ok": True,
             "blocked": True,
             "reason": "off_topic_blocked",
             "client_id": resolved_cid,
-            "reply": (
-                f"සමාවෙන්න, මට {store_name} හි නිෂ්පාදන, මිල ගනන්, ලබා ගත හැකි බව සහ ඇණවුම් "
-                f"සම්බන්ධ ප්‍රශ්නවලට පමණක් පිළිතුරු දිය හැකියි."
-            ),
+            "reply": blocked_reply,
+            "chat_id": saved_chat.get("chat_id"),
             "ai_error": "",
             "order": None,
             "credit_used": False,
-            "usage": {
-                "model": "",
-                "prompt_tokens": 0,
-                "completion_tokens": 0,
-                "total_tokens": 0,
-                "cost_usd": 0.0,
-                "remaining_credits_usd": q_now["ai_credits_usd"],
-            },
+            "usage": empty_u,
             "conversations_used": q_now["conversations_used"],
             "conversations_limit": q_now["conversations_limit"],
             "ai_credits": q_now["ai_credits_usd"],
@@ -2234,10 +2493,13 @@ def chat_endpoint(payload: ChatIn, request: Request):
         )
     else:
         store_name = entry.get("store_name") or resolved_cid
-        reply_text = (
-            f"ආයුබෝවන්! {store_name} වෙත සාදරයෙන් පිළිගනිමු. "
-            f"ඔබට අවශ්‍ය නිෂ්පාදන, මිල ගනන් හෝ ඇණවුම් ගැන අහන්න."
-        )
+        if _is_sinhala_or_singlish(msg_text):
+            reply_text = (
+                f"ආයුබෝවන්! {store_name} වෙත සාදරයෙන් පිළිගනිමු. "
+                f"ඔබට අවශ්‍ය දේ මෙතනින් අහන්න, නැත්නම් Facebook එකෙනුත් විස්තර බලන්න පුළුවන්."
+            )
+        else:
+            reply_text = f"Hi! Welcome to {store_name}. How can we help you today?"
         credit_used = False
         ai_err = ""
         q_now = _get_client_quota(entry)
@@ -2250,11 +2512,23 @@ def chat_endpoint(payload: ChatIn, request: Request):
             "remaining_credits_usd": q_now["ai_credits_usd"],
         }
 
+    saved_chat = _save_client_customer_chat(
+        cid=resolved_cid,
+        session_id=session_id,
+        customer_ip=customer_ip,
+        user_message=msg_text or (f"[Order: {(saved_order or {}).get('order_id')}]"),
+        bot_reply=reply_text,
+        usage_info=usage_info,
+        order_obj=saved_order,
+        blocked=False,
+    )
+
     updated_quota = _get_client_quota(entry)
     return {
         "ok": True,
         "blocked": False,
         "client_id": resolved_cid,
+        "chat_id": saved_chat.get("chat_id"),
         "reply": reply_text,
         "ai_error": ai_err,
         "order": saved_order,
