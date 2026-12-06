@@ -90,18 +90,18 @@
     }
   }
 
-  function ensureFont() {
-    if (document.getElementById("zenix-gemini-font")) return;
+  function ensureGeminiFont() {
+    if (document.getElementById("zenix-gemini-font-link")) return;
     const link = document.createElement("link");
-    link.id = "zenix-gemini-font";
+    link.id = "zenix-gemini-font-link";
     link.rel = "stylesheet";
     link.href =
-      "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
-    document.head.appendChild(link);
+      "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Google+Sans+Text:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
+    (document.head || document.documentElement).appendChild(link);
   }
 
   function injectStyles() {
-    ensureFont();
+    ensureGeminiFont();
     if (document.getElementById("zenix-widget-styles")) return;
     const style = document.createElement("style");
     style.id = "zenix-widget-styles";
@@ -128,6 +128,12 @@
         transform: translateY(-2px) scale(1.03);
         box-shadow: 0 14px 30px rgba(37, 99, 235, 0.55);
       }
+      #zenix-chat-panel,
+      #zenix-chat-panel * {
+        font-family: "Google Sans Text", "Google Sans", "Noto Sans Sinhala", system-ui, -apple-system, sans-serif !important;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
       #zenix-chat-panel {
         position: fixed;
         right: 20px;
@@ -141,8 +147,6 @@
         display: none;
         flex-direction: column;
         z-index: 2147483647;
-        font-family: "Google Sans", "Inter", "Noto Sans Sinhala", system-ui, -apple-system, sans-serif;
-        -webkit-font-smoothing: antialiased;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
         border: 1px solid rgba(148, 163, 184, 0.22);
       }
@@ -157,6 +161,14 @@
         background: #f8fafc;
         color: #0f172a;
       }
+      [data-zenix-score],
+      [data-zenix-score-bar],
+      .zx-score-bar,
+      .zx-score-wrap,
+      .score-bar,
+      .confidence-bar {
+        display: none !important;
+      }
       .zx-header {
         background: linear-gradient(135deg, #2563eb, #1d4ed8);
         color: #ffffff;
@@ -169,8 +181,9 @@
       }
       .zx-brand-title {
         font-size: 14px;
-        font-weight: 700;
-        line-height: 1.25;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
       }
       .zx-brand-sub {
         font-size: 11px;
@@ -193,7 +206,6 @@
         cursor: pointer;
         font-size: 12px;
         font-weight: 600;
-        font-family: inherit;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -215,7 +227,8 @@
         padding: 10px 13px;
         border-radius: 14px;
         font-size: 13.5px;
-        line-height: 1.55;
+        font-weight: 400;
+        line-height: 1.62;
         white-space: pre-wrap;
         word-break: break-word;
       }
@@ -309,7 +322,6 @@
         border-radius: 11px;
         padding: 9px 12px;
         cursor: pointer;
-        font-family: inherit;
         border: 1px solid rgba(59, 130, 246, 0.45);
         transition: all 0.15s ease;
       }
@@ -327,7 +339,7 @@
       }
       .zx-choice-title {
         font-size: 12.5px;
-        font-weight: 700;
+        font-weight: 600;
       }
       .zx-footer {
         padding: 10px 12px;
@@ -368,7 +380,6 @@
         border-radius: 10px;
         padding: 9px 11px;
         font-size: 13px;
-        font-family: inherit;
         outline: none;
         border: 1px solid rgba(148, 163, 184, 0.35);
       }
@@ -388,7 +399,6 @@
         padding: 9px 13px;
         font-size: 13px;
         font-weight: 600;
-        font-family: inherit;
         cursor: pointer;
         flex-shrink: 0;
       }
@@ -397,7 +407,7 @@
         cursor: not-allowed;
       }
     `;
-    document.head.appendChild(style);
+    (document.head || document.documentElement).appendChild(style);
   }
 
   let ui = {};
