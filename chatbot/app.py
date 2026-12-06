@@ -41,7 +41,7 @@ DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
 
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_API_URL = os.environ.get("AI_API_URL", "").strip()
-AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o").strip()
+AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini").strip()
 
 # Token pricing per 1,000 tokens in USD (includes slight profit margin over model cost)
 INPUT_USD_PER_1K_TOKENS = float(os.environ.get("INPUT_USD_PER_1K_TOKENS", "0.00035"))
@@ -636,7 +636,6 @@ def _resolve_client(
     em = (email or "").strip().lower()
     usr = (username or "").strip()
 
-    # Check if `username` actually contains an email or client_id format
     if not em and usr and "@" in usr:
         em = usr.lower()
     if not cid and usr and usr.upper().startswith(("CLT-", "USR-")):
@@ -932,7 +931,8 @@ def _call_ai_with_credit_check(
         ).strip()
         return fallback, False, "no_ai_credits"
 
-    if not AI_API_KEY:
+    api_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
+    if not api_key_env:
         reply = (
             f"{store_name}: {kb_instruction}"
             if kb_instruction
@@ -952,15 +952,20 @@ def _call_ai_with_credit_check(
         f"You are the dedicated AI assistant for '{store_name}'. "
         f"Greet politely, explain products clearly using ONLY the client's knowledge base "
         f"(honoring any specially highlighted items/instructions), and help customers place orders.\n"
+        f"If the user asks about something not in the Knowledge Base, politely say you don't have that info in the store's Knowledge Base and ask about available products/orders.\n"
         f"Client Knowledge Base & Instructions:\n"
         f"{kb_instruction or 'No custom knowledge base provided yet; use general polite store assistant behavior.'}"
     )
 
-    model_id = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gemini-4-hydrogen"
+    raw_model = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-4o-mini"
     api_url_env = os.environ.get("AI_API_URL", AI_API_URL).strip()
-    api_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
+
+    is_openai_key = api_key_env.startswith("sk-")
+    if is_openai_key and (not api_url_env or "generativelanguage.googleapis.com" in api_url_env):
+        api_url_env = "https://api.openai.com/v1/chat/completions"
 
     if not api_url_env or "generativelanguage.googleapis.com" in api_url_env:
+        model_id = raw_model if raw_model.lower().startswith("gemini") else "gemini-2.5-flash"
         gem_url = api_url_env
         if not gem_url:
             q_key = urllib.parse.quote(api_key_env)
@@ -1022,6 +1027,7 @@ def _call_ai_with_credit_check(
         except Exception as exc:
             return "AI service temporarily unavailable.", False, f"AI error: {exc}"
 
+    model_id = raw_model if not raw_model.lower().startswith("gemini") else "gpt-4o-mini"
     msgs: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
     for h in (history or [])[-6:]:
         role = "assistant" if h.get("role") == "assistant" else "user"
@@ -1195,7 +1201,7 @@ class OtpVerifyIn(BaseModel):
 
 # --- App ---
 
-app = FastAPI(title="Zenix AI Client Server", version="4.6.0")
+app = FastAPI(title="Zenix AI Client Server", version="4.6.1")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
