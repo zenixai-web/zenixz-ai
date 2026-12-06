@@ -1,70 +1,483 @@
 (() => {
   const scriptEl =
     document.currentScript ||
-    document.querySelector('script[data-client-id]');
+    document.querySelector("script[data-client-id]");
   if (!scriptEl) return;
 
   const API_BASE = (
     scriptEl.getAttribute("data-api-base") || "https://zenixz-ai-1.onrender.com"
   ).replace(/\/+$/, "");
-  const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "").trim().toUpperCase();
-  const CLIENT_NAME = (scriptEl.getAttribute("data-client-name") || CLIENT_ID).trim();
+  const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
+    .trim()
+    .toUpperCase();
+  const CLIENT_NAME = (
+    scriptEl.getAttribute("data-client-name") ||
+    CLIENT_ID ||
+    "Zenix AI"
+  ).trim();
 
-  const STORAGE_KEY = `zenix_chat_${CLIENT_ID}`;
+  if (!CLIENT_ID) return;
+
+  const STORAGE_KEY = `zenix_widget_state_${CLIENT_ID}`;
   const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
   let sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   let chatHistory = [];
+  let isOpen = false;
+  let isDark = true;
+  let lang = "si";
+  let isSending = false;
 
-  function createResetButton() {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.title = "Reset chat / අලුත් චැට් එකක්";
-    btn.setAttribute("aria-label", "Reset chat");
-    btn.innerHTML = "↻";
-    btn.style.cssText =
-      "background:rgba(255,255,255,0.18);color:#fff;border:none;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;margin-right:6px;";
+  const I18N = {
+    si: {
+      subtitle: "AI Assistant • Online",
+      placeholder: "ඔබේ පණිවිඩය මෙතන ලියන්න...",
+      send: "Send",
+      resetTitle: "අලුත් චැට් එකක් (Reset)",
+      welcome: `ආයුබෝවන්! මම ${CLIENT_NAME} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
+      choice1Title: "🛒 ඇණවුමක් දාන්න",
+      choice1Sub: "Order එකක් සඳහා විස්තර අහන්න",
+      choice1Msg: "මට ඇණවුමක් දාන්න අවශ්‍යයි, කොහොමද කරන්නේ?",
+      choice2Title: "📦 විස්තර දැනගන්න",
+      choice2Sub: "සේවා / භාණ්ඩ විස්තර බලන්න",
+      choice2Msg: "ඔබේ සේවා සහ විස්තර ගැන පැහැදිලි කරන්න.",
+      errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
+    },
+    en: {
+      subtitle: "AI Assistant • Online",
+      placeholder: "Type your message here...",
+      send: "Send",
+      resetTitle: "Reset chat",
+      welcome: `Hello! I'm the ${CLIENT_NAME} AI assistant. Ask me anything about our products or services.`,
+      choice1Title: "🛒 Place an Order",
+      choice1Sub: "Ask how to order",
+      choice1Msg: "I would like to place an order. How does it work?",
+      choice2Title: "📦 Learn More",
+      choice2Sub: "Explore details & services",
+      choice2Msg: "Tell me more about your services and details.",
+      errNet: "Connection issue occurred. Please try again.",
+    },
+  };
 
-    btn.addEventListener("click", () => {
-      sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      chatHistory = [];
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch (_) {}
-      const msgBox = document.querySelector("[data-zenix-messages]");
-      if (msgBox) msgBox.innerHTML = "";
-    });
-    return btn;
+  function saveLocalCache() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          savedAt: Date.now(),
+          sessionId,
+          messages: chatHistory,
+          lang,
+          isDark,
+        })
+      );
+    } catch (_) {}
   }
 
-  function mountResetIconInHeader() {
-    const header = document.querySelector("[data-zenix-header]");
-    if (!header || header.querySelector("[data-zenix-reset]")) return;
-    const btn = createResetButton();
-    btn.setAttribute("data-zenix-reset", "1");
-    header.appendChild(btn);
-  }
-
-  async function restore15MinIpChats(renderMessageFn) {
-    // 1. Check local cache first if still within 15 minutes
+  function loadLocalCache() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Date.now() - Number(parsed.savedAt || 0) <= FIFTEEN_MIN_MS) {
-          chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
-          chatHistory.forEach((m) => renderMessageFn(m.role, m.content));
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-        }
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      if (!parsed || Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS) {
+        localStorage.removeItem(STORAGE_KEY);
+        return false;
       }
-    } catch (_) {}
+      if (parsed.sessionId) sessionId = parsed.sessionId;
+      if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
+      if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
+      chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
-    // 2. Sync with backend 15-minute IP-scoped chat history on refresh
-    if (!CLIENT_ID) return;
+  function injectStyles() {
+    if (document.getElementById("zenix-widget-styles")) return;
+    const style = document.createElement("style");
+    style.id = "zenix-widget-styles";
+    style.textContent = `
+      #zenix-fab-btn {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        width: 58px;
+        height: 58px;
+        border-radius: 999px;
+        border: none;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #ffffff;
+        box-shadow: 0 10px 25px rgba(37, 99, 235, 0.45);
+        cursor: pointer;
+        z-index: 2147483646;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      #zenix-fab-btn:hover {
+        transform: translateY(-2px) scale(1.03);
+        box-shadow: 0 14px 30px rgba(37, 99, 235, 0.55);
+      }
+      #zenix-chat-panel {
+        position: fixed;
+        right: 20px;
+        bottom: 90px;
+        width: 375px;
+        max-width: calc(100vw - 24px);
+        height: 540px;
+        max-height: calc(100vh - 115px);
+        border-radius: 18px;
+        overflow: hidden;
+        display: none;
+        flex-direction: column;
+        z-index: 2147483647;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+      }
+      #zenix-chat-panel.open {
+        display: flex;
+      }
+      #zenix-chat-panel.dark {
+        background: #0b1220;
+        color: #f1f5f9;
+      }
+      #zenix-chat-panel.light {
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      .zx-header {
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: #ffffff;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .zx-brand-title {
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .zx-brand-sub {
+        font-size: 11px;
+        opacity: 0.9;
+        margin-top: 2px;
+      }
+      .zx-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .zx-icon-btn {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        height: 28px;
+        min-width: 28px;
+        padding: 0 7px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.15s ease;
+      }
+      .zx-icon-btn:hover {
+        background: rgba(255, 255, 255, 0.28);
+      }
+      .zx-messages {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .zx-msg {
+        max-width: 84%;
+        padding: 10px 13px;
+        border-radius: 14px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .zx-msg.user {
+        align-self: flex-end;
+        background: #2563eb;
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+      }
+      .dark .zx-msg.bot {
+        align-self: flex-start;
+        background: #162033;
+        color: #e2e8f0;
+        border-bottom-left-radius: 4px;
+      }
+      .light .zx-msg.bot {
+        align-self: flex-start;
+        background: #e2e8f0;
+        color: #0f172a;
+        border-bottom-left-radius: 4px;
+      }
+      .zx-choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 0 14px 10px;
+        flex-shrink: 0;
+      }
+      .zx-choice-card {
+        text-align: left;
+        border-radius: 11px;
+        padding: 9px 10px;
+        cursor: pointer;
+        border: 1px solid rgba(59, 130, 246, 0.45);
+        transition: all 0.15s ease;
+      }
+      .dark .zx-choice-card {
+        background: rgba(37, 99, 235, 0.12);
+        color: #f8fafc;
+      }
+      .light .zx-choice-card {
+        background: #eff6ff;
+        color: #0f172a;
+      }
+      .zx-choice-card:hover {
+        border-color: #2563eb;
+        transform: translateY(-1px);
+      }
+      .zx-choice-title {
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .zx-choice-sub {
+        font-size: 10.5px;
+        opacity: 0.78;
+        margin-top: 2px;
+      }
+      .zx-footer {
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+        flex-shrink: 0;
+      }
+      .dark .zx-footer {
+        background: #0f172a;
+      }
+      .light .zx-footer {
+        background: #ffffff;
+      }
+      .zx-input {
+        flex: 1;
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 13px;
+        outline: none;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+      }
+      .dark .zx-input {
+        background: #1e293b;
+        color: #f8fafc;
+      }
+      .light .zx-input {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+      .zx-send-btn {
+        background: #2563eb;
+        color: #ffffff;
+        border: none;
+        border-radius: 10px;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .zx-send-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let ui = {};
+
+  function buildUI() {
+    injectStyles();
+
+    const fab = document.createElement("button");
+    fab.id = "zenix-fab-btn";
+    fab.type = "button";
+    fab.setAttribute("aria-label", "Open chat");
+    fab.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`;
+
+    const panel = document.createElement("div");
+    panel.id = "zenix-chat-panel";
+    panel.className = isDark ? "dark" : "light";
+
+    panel.innerHTML = `
+      <div class="zx-header" data-zenix-header="1">
+        <div>
+          <div class="zx-brand-title">${CLIENT_NAME} Assistant</div>
+          <div class="zx-brand-sub" data-zx-sub></div>
+        </div>
+        <div class="zx-header-actions">
+          <button type="button" class="zx-icon-btn" data-zx-lang>සිං / EN</button>
+          <button type="button" class="zx-icon-btn" data-zx-theme>${isDark ? "☀️" : "🌙"}</button>
+          <button type="button" class="zx-icon-btn" data-zx-reset title="Reset chat">↻</button>
+          <button type="button" class="zx-icon-btn" data-zx-close title="Close">✕</button>
+        </div>
+      </div>
+      <div class="zx-messages" data-zenix-messages="1"></div>
+      <div class="zx-choices" data-zx-choices>
+        <button type="button" class="zx-choice-card" data-zx-c1>
+          <div class="zx-choice-title" data-zx-c1-t></div>
+          <div class="zx-choice-sub" data-zx-c1-s></div>
+        </button>
+        <button type="button" class="zx-choice-card" data-zx-c2>
+          <div class="zx-choice-title" data-zx-c2-t></div>
+          <div class="zx-choice-sub" data-zx-c2-s></div>
+        </button>
+      </div>
+      <form class="zx-footer" data-zx-form>
+        <input type="text" class="zx-input" data-zx-input autocomplete="off" />
+        <button type="submit" class="zx-send-btn" data-zx-send></button>
+      </form>
+    `;
+
+    document.body.appendChild(fab);
+    document.body.appendChild(panel);
+
+    ui = {
+      fab,
+      panel,
+      sub: panel.querySelector("[data-zx-sub]"),
+      langBtn: panel.querySelector("[data-zx-lang]"),
+      themeBtn: panel.querySelector("[data-zx-theme]"),
+      resetBtn: panel.querySelector("[data-zx-reset]"),
+      closeBtn: panel.querySelector("[data-zx-close]"),
+      messagesEl: panel.querySelector("[data-zenix-messages]"),
+      choicesEl: panel.querySelector("[data-zx-choices]"),
+      c1Btn: panel.querySelector("[data-zx-c1]"),
+      c1Title: panel.querySelector("[data-zx-c1-t]"),
+      c1Sub: panel.querySelector("[data-zx-c1-s]"),
+      c2Btn: panel.querySelector("[data-zx-c2]"),
+      c2Title: panel.querySelector("[data-zx-c2-t]"),
+      c2Sub: panel.querySelector("[data-zx-c2-s]"),
+      form: panel.querySelector("[data-zx-form]"),
+      input: panel.querySelector("[data-zx-input]"),
+      sendBtn: panel.querySelector("[data-zx-send]"),
+    };
+
+    applyTexts();
+    bindEvents();
+  }
+
+  function applyTexts() {
+    const t = I18N[lang] || I18N.si;
+    ui.sub.textContent = t.subtitle;
+    ui.input.placeholder = t.placeholder;
+    ui.sendBtn.textContent = t.send;
+    ui.resetBtn.title = t.resetTitle;
+    ui.c1Title.textContent = t.choice1Title;
+    ui.c1Sub.textContent = t.choice1Sub;
+    ui.c2Title.textContent = t.choice2Title;
+    ui.c2Sub.textContent = t.choice2Sub;
+    ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
+    ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
+  }
+
+  function appendBubble(role, text) {
+    if (!text || !ui.messagesEl) return;
+    const bubble = document.createElement("div");
+    bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
+    bubble.textContent = text;
+    ui.messagesEl.appendChild(bubble);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
+  function renderAllMessages() {
+    if (!ui.messagesEl) return;
+    ui.messagesEl.innerHTML = "";
+    const t = I18N[lang] || I18N.si;
+    if (!chatHistory.length) {
+      appendBubble("bot", t.welcome);
+      return;
+    }
+    chatHistory.forEach((m) => appendBubble(m.role, m.content));
+  }
+
+  function resetConversation() {
+    sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    chatHistory = [];
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (_) {}
+    renderAllMessages();
+  }
+
+  async function sendMessage(text) {
+    const clean = (text || "").trim();
+    if (!clean || isSending) return;
+
+    isSending = true;
+    ui.sendBtn.disabled = true;
+    ui.input.value = "";
+
+    appendBubble("user", clean);
+    const historySnapshot = chatHistory.slice(-8);
+    chatHistory.push({ role: "user", content: clean });
+    saveLocalCache();
+
+    const t = I18N[lang] || I18N.si;
+
+    try {
+      const res = await fetch(`${API_BASE}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_id: CLIENT_ID,
+          session_id: sessionId,
+          message: clean,
+          history: historySnapshot,
+        }),
+      });
+      const data = await res.json();
+      const reply =
+        data && typeof data.reply === "string" && data.reply.trim()
+          ? data.reply.trim()
+          : t.errNet;
+      appendBubble("bot", reply);
+      chatHistory.push({ role: "assistant", content: reply });
+      saveLocalCache();
+    } catch (_) {
+      appendBubble("bot", t.errNet);
+      chatHistory.push({ role: "assistant", content: t.errNet });
+      saveLocalCache();
+    } finally {
+      isSending = false;
+      ui.sendBtn.disabled = false;
+      ui.input.focus();
+    }
+  }
+
+  async function restore15MinIpHistory() {
     try {
       const res = await fetch(
-        `${API_BASE}/api/customer/chats?client_id=${encodeURIComponent(CLIENT_ID)}&window_15m=true&limit=50`
+        `${API_BASE}/api/customer/chats?client_id=${encodeURIComponent(
+          CLIENT_ID
+        )}&window_15m=true&limit=50`
       );
       if (!res.ok) return;
       const data = await res.json();
@@ -80,36 +493,70 @@
         });
         if (restored.length > 0) {
           chatHistory = restored;
-          const msgBox = document.querySelector("[data-zenix-messages]");
-          if (msgBox) msgBox.innerHTML = "";
-          chatHistory.forEach((m) => renderMessageFn(m.role, m.content));
-          try {
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({ savedAt: Date.now(), messages: chatHistory })
-            );
-          } catch (_) {}
+          saveLocalCache();
+          renderAllMessages();
         }
       }
     } catch (_) {}
   }
 
-  window.ZenixChatHelper = {
-    CLIENT_ID,
-    CLIENT_NAME,
-    getSessionId: () => sessionId,
-    getHistory: () => chatHistory,
-    pushTurn: (userMsg, botReply) => {
-      if (userMsg) chatHistory.push({ role: "user", content: userMsg });
-      if (botReply) chatHistory.push({ role: "assistant", content: botReply });
-      try {
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ savedAt: Date.now(), messages: chatHistory })
-        );
-      } catch (_) {}
-    },
-    mountResetIconInHeader,
-    restore15MinIpChats,
-  };
+  function bindEvents() {
+    ui.fab.addEventListener("click", () => {
+      isOpen = !isOpen;
+      applyTexts();
+      if (isOpen) {
+        ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+        ui.input.focus();
+      }
+    });
+
+    ui.closeBtn.addEventListener("click", () => {
+      isOpen = false;
+      applyTexts();
+    });
+
+    ui.resetBtn.addEventListener("click", () => {
+      resetConversation();
+    });
+
+    ui.langBtn.addEventListener("click", () => {
+      lang = lang === "si" ? "en" : "si";
+      applyTexts();
+      saveLocalCache();
+    });
+
+    ui.themeBtn.addEventListener("click", () => {
+      isDark = !isDark;
+      applyTexts();
+      saveLocalCache();
+    });
+
+    ui.c1Btn.addEventListener("click", () => {
+      const t = I18N[lang] || I18N.si;
+      sendMessage(t.choice1Msg);
+    });
+
+    ui.c2Btn.addEventListener("click", () => {
+      const t = I18N[lang] || I18N.si;
+      sendMessage(t.choice2Msg);
+    });
+
+    ui.form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(ui.input.value);
+    });
+  }
+
+  function init() {
+    loadLocalCache();
+    buildUI();
+    renderAllMessages();
+    restore15MinIpHistory();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
