@@ -1,8 +1,8 @@
 /* Custom CSS Variables */
 :root {
     --bg-color: #040406;
-    --surface-color: #0a0a0e;
-    --card-bg: rgba(15, 15, 22, 0.7);
+    --surface-color: rgba(10, 12, 18, 0.82);
+    --card-bg: rgba(13, 15, 24, 0.74);
     --border-color: #1a1a24;
     --border-glow: #3b82f6;
     --text-primary: #f3f4f6;
@@ -43,25 +43,26 @@ body {
     z-index: -1;
     overflow: hidden;
     pointer-events: none;
+    background: radial-gradient(circle at 50% 12%, #0a1630 0%, #040406 78%);
 }
 
 .bg-grid-overlay {
     position: absolute;
     width: 100%;
     height: 100%;
-    background-image: 
-        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
     background-size: 50px 50px;
-    mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
-    -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+    mask-image: radial-gradient(circle at center, black 42%, transparent 85%);
+    -webkit-mask-image: radial-gradient(circle at center, black 42%, transparent 85%);
 }
 
 /* Dynamic Moving & Color-Shifting Ambient Background */
 .glow-orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(100px);
+    filter: blur(105px);
     opacity: 0.5;
     will-change: transform, background-color;
     animation-duration: 12s;
@@ -115,43 +116,64 @@ body {
     100% { transform: translate(-60%, -40%) scale(1); opacity: 0.4; }
 }
 
-/* Header & Glassmorphic Navbar */
+/* Header & Long Slim Glassmorphic Pill Navbar (Desktop) */
 .site-header {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     position: sticky;
-    top: 0;
-    background: rgba(4, 4, 6, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    top: 12px;
+    width: 100%;
+    padding: 0 clamp(12px, 2.5vw, 24px);
+    background: transparent;
     z-index: 1000;
+    pointer-events: none;
 }
 
 .nav-container {
+    pointer-events: auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    height: 75px;
-    width: 90%;
-    max-width: 1200px;
+    min-height: 52px;
+    padding: 6px 18px 6px 22px;
+    width: 96%;
+    max-width: 1320px;
     margin: 0 auto;
     position: relative;
+    border-radius: 999px;
+    background: rgba(10, 14, 24, 0.68);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.48),
+        0 0 20px rgba(59, 130, 246, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.nav-container:hover {
+    border-color: rgba(6, 182, 212, 0.35);
+    box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.58),
+        0 0 24px rgba(6, 182, 212, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .brand-box {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     text-decoration: none;
+    flex-shrink: 0;
 }
 
 .brand-box img {
-    height: 38px;
+    height: 36px;
     width: auto;
     object-fit: contain;
 }
 
 .brand-text {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
     font-weight: 800;
     color: var(--text-primary);
     letter-spacing: -0.02em;
@@ -165,36 +187,52 @@ body {
 .nav-menu {
     display: flex;
     align-items: center;
-    gap: 32px;
+    gap: clamp(10px, 1.8vw, 26px);
 }
 
 .nav-menu a,
 .nav-menu .dropdown-link {
     text-decoration: none;
     color: var(--text-secondary);
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     font-weight: 500;
-    transition: color 0.3s ease;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: color 0.25s ease, background 0.25s ease, text-shadow 0.25s ease;
 }
 
 .nav-menu a:hover,
 .nav-menu .dropdown-link:hover {
     color: #ffffff;
-    text-shadow: 0 0 10px rgba(255,255,255,0.5);
+    background: rgba(6, 182, 212, 0.1);
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
 }
 
-/* Mobile Toggle Button (Hidden on Desktop) */
+/* Mobile Toggle Button (3 Dots on Mobile, Hidden on Desktop) */
 .mobile-menu-toggle {
     display: none;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 8px;
+    border-radius: 999px;
     color: #ffffff;
-    font-size: 1.35rem;
+    font-size: 1.15rem;
     cursor: pointer;
-    padding: 7px 11px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
     z-index: 1060;
     touch-action: manipulation;
+    transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.mobile-menu-toggle:hover {
+    background: rgba(6, 182, 212, 0.14);
+    border-color: rgba(6, 182, 212, 0.4);
+}
+
+.mobile-menu-toggle:active {
+    transform: scale(0.92);
 }
 
 .nav-menu .nav-login-btn .mobile-login-label {
@@ -203,7 +241,7 @@ body {
 
 /* Hero Section & Glowing Text Animations */
 .hero-section {
-    padding: 140px 0 100px;
+    padding: 130px 0 95px;
     text-align: center;
     position: relative;
 }
@@ -250,11 +288,11 @@ body {
 /* Eye-Catching Shimmer Text Animation */
 .shimmer-text {
     background: linear-gradient(
-        90deg, 
-        #ffffff 0%, 
-        var(--accent-blue) 25%, 
-        var(--accent-cyan) 50%, 
-        var(--accent-purple) 75%, 
+        90deg,
+        #ffffff 0%,
+        var(--accent-blue) 25%,
+        var(--accent-cyan) 50%,
+        var(--accent-purple) 75%,
         #ffffff 100%
     );
     background-size: 200% auto;
@@ -322,9 +360,10 @@ body {
 }
 
 .btn-secondary {
-    background: var(--surface-color);
+    background: rgba(12, 16, 26, 0.78);
     color: var(--text-primary);
     border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(10px);
 }
 
 .btn-secondary:hover {
@@ -333,10 +372,10 @@ body {
     transform: translateY(-3px);
 }
 
-/* Services Glassmorphic Cards Hover Animation */
+/* Services & Contact Sections (Seamless Background Without Harsh Border Cuts) */
 .services-section, .contact-section {
-    padding: 100px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 95px 0;
+    background: transparent;
 }
 
 .section-header {
@@ -367,6 +406,7 @@ body {
     padding: 36px;
     border-radius: 16px;
     backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     overflow: hidden;
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -414,11 +454,13 @@ body {
 }
 
 .contact-card {
-    background: var(--surface-color);
+    background: var(--card-bg);
     border: 1px solid rgba(255, 255, 255, 0.08);
     padding: 36px;
     border-radius: 16px;
     text-align: center;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     transition: all 0.3s ease;
 }
 
@@ -466,8 +508,10 @@ body {
 
 /* Footer */
 footer {
-    padding: 45px 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 40px 0;
+    background: rgba(6, 9, 17, 0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 
 .footer-content {
@@ -538,13 +582,15 @@ img {
 .dropdown-menu {
     display: none;
     position: absolute;
-    top: 100%;
+    top: calc(100% + 8px);
     left: 50%;
-    transform: translateX(-50%) translateY(15px);
+    transform: translateX(-50%) translateY(12px);
     min-width: 270px;
-    background: rgba(10, 12, 18, 0.98);
+    background: rgba(10, 12, 18, 0.96);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
     border: 1px solid rgba(6, 182, 212, 0.3);
-    border-radius: 12px;
+    border-radius: 14px;
     padding: 10px;
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7), 0 0 15px rgba(6, 182, 212, 0.15);
     opacity: 0;
@@ -560,7 +606,7 @@ img {
     flex-direction: column;
     opacity: 1;
     visibility: visible;
-    transform: translateX(-50%) translateY(5px);
+    transform: translateX(-50%) translateY(4px);
 }
 
 .dropdown-menu a {
@@ -588,12 +634,29 @@ img {
 }
 
 /* ==========================================
-   Mobile & Tablet Responsive Drawer + Dropdown
+   Mobile & Tablet Responsive Drawer + 3-Dot Toggle
    ========================================== */
 @media (max-width: 768px) {
     html, body {
         overflow-x: hidden;
         max-width: 100vw;
+    }
+
+    .site-header {
+        top: 8px;
+        padding: 0 10px;
+    }
+
+    .nav-container {
+        width: 100%;
+        min-height: 48px;
+        padding: 5px 12px 5px 16px;
+        gap: 8px;
+        border-radius: 999px;
+    }
+
+    .brand-box img {
+        height: 30px;
     }
 
     .mobile-menu-toggle {
@@ -602,13 +665,8 @@ img {
         justify-content: center;
     }
 
-    .nav-container {
-        padding: 0 14px;
-        gap: 8px;
-    }
-
     .hero-section {
-        padding: 100px 0 70px;
+        padding: 96px 0 70px;
     }
 
     .bg-grid-overlay {
@@ -616,7 +674,7 @@ img {
     }
 
     .glow-orb {
-        opacity: 0.25;
+        opacity: 0.32;
     }
 
     .nav-menu {
@@ -625,20 +683,20 @@ img {
         align-items: stretch;
         gap: 6px;
         position: fixed !important;
-        top: 75px !important;
-        left: 0 !important;
-        right: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        max-height: calc(100vh - 75px) !important;
+        top: 66px !important;
+        left: 10px !important;
+        right: 10px !important;
+        width: calc(100% - 20px) !important;
+        max-width: calc(100% - 20px) !important;
+        max-height: calc(100vh - 80px) !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
-        background: rgba(8, 11, 20, 0.99) !important;
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-        border-bottom: 1px solid rgba(6, 182, 212, 0.3);
-        padding: 14px 16px 28px !important;
+        background: rgba(8, 12, 22, 0.96) !important;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(6, 182, 212, 0.3);
+        padding: 14px 16px 24px !important;
+        border-radius: 18px !important;
         box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
         z-index: 1045 !important;
         box-sizing: border-box !important;
@@ -655,7 +713,7 @@ img {
         align-items: center;
         justify-content: space-between;
         padding: 11px 12px;
-        border-radius: 9px;
+        border-radius: 10px;
         font-size: 0.95rem;
         color: var(--text-primary);
     }
@@ -672,7 +730,6 @@ img {
         max-width: 100% !important;
     }
 
-    /* Dropdown fitted cleanly INSIDE mobile menu without clipping */
     .nav-menu .dropdown-menu {
         display: none !important;
         position: static !important;
@@ -738,7 +795,7 @@ img {
         align-items: center !important;
         justify-content: flex-start !important;
         gap: 12px !important;
-        border-radius: 8px !important;
+        border-radius: 10px !important;
         background: rgba(6, 182, 212, 0.12) !important;
         border: 1px solid rgba(6, 182, 212, 0.3) !important;
         transform: none !important;
