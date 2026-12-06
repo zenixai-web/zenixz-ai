@@ -41,7 +41,7 @@ DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
 
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_API_URL = os.environ.get("AI_API_URL", "").strip()
-AI_MODEL = os.environ.get("AI_MODEL", "gemini-4-hydrogen").strip()
+AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o").strip()
 
 # Token pricing per 1,000 tokens in USD (includes slight profit margin over model cost)
 INPUT_USD_PER_1K_TOKENS = float(os.environ.get("INPUT_USD_PER_1K_TOKENS", "0.00035"))

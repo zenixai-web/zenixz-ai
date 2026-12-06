@@ -713,3 +713,49 @@ img {
         gap: 4px !important;
     }
 }
+
+/* ==========================================
+   Snowfall Effect Styling
+   ========================================== */
+.snowfall-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 999;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.snowflake {
+    position: absolute;
+    top: -12px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    opacity: 0.8;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+    will-change: transform;
+    animation-name: snowfallFall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+}
+
+@keyframes snowfallFall {
+    0% {
+        transform: translate3d(0, -12px, 0);
+    }
+    50% {
+        transform: translate3d(18px, 50vh, 0);
+    }
+    100% {
+        transform: translate3d(-12px, 105vh, 0);
+    }
+}
+
+@media (max-width: 768px) {
+    .snowflake {
+        box-shadow: none;
+        opacity: 0.6;
+    }
+}

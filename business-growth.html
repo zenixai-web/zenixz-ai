@@ -307,6 +307,7 @@
     </style>
 </head>
 <body>
+    <div class="snowfall-container" id="snowfallContainer" aria-hidden="true"></div>
 
     <!-- Dynamic Tech Ambient Background -->
     <div class="bg-glow-container">
@@ -544,6 +545,26 @@
                 menuIcon.classList.add('fa-bars');
             }
         });
+
+        (function initSnowfall() {
+            const container = document.getElementById('snowfallContainer');
+            if (!container) return;
+            const flakeCount = window.innerWidth <= 768 ? 28 : 55;
+            for (let i = 0; i < flakeCount; i++) {
+                const flake = document.createElement('span');
+                flake.className = 'snowflake';
+                const size = (Math.random() * 4 + 2).toFixed(1);
+                flake.style.width = `${size}px`;
+                flake.style.height = `${size}px`;
+                flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+                flake.style.opacity = (Math.random() * 0.5 + 0.35).toFixed(2);
+                const duration = (Math.random() * 7 + 7).toFixed(2);
+                const delay = (Math.random() * -12).toFixed(2);
+                flake.style.animationDuration = `${duration}s`;
+                flake.style.animationDelay = `${delay}s`;
+                container.appendChild(flake);
+            }
+        })();
     </script>
     <script src="script.js"></script>
     <script
