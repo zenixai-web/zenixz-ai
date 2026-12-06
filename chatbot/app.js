@@ -38,12 +38,8 @@
       attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
       resetTitle: "අලුත් චැට් එකක් (Reset)",
       welcome: `ආයුබෝවන්! මම ${CLIENT_NAME} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
-      choice1Title: "🛒 ඇණවුමක් දාන්න",
-      choice1Sub: "Order එකක් සඳහා විස්තර අහන්න",
-      choice1Msg: "මට ඇණවුමක් දාන්න අවශ්‍යයි, කොහොමද කරන්නේ?",
-      choice2Title: "📦 විස්තර දැනගන්න",
-      choice2Sub: "සේවා / භාණ්ඩ විස්තර බලන්න",
-      choice2Msg: "ඔබේ සේවා සහ විස්තර ගැන පැහැදිලි කරන්න.",
+      choiceTitle: "සේවා ගැන විස්තර දැනගන්න",
+      choiceMsg: "ඔබේ සේවා ගැන විස්තර පැහැදිලි කරන්න.",
       errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
     },
     en: {
@@ -53,13 +49,9 @@
       typing: "Typing...",
       attachTitle: "Attach file",
       resetTitle: "Reset chat",
-      welcome: `Hello! I'm the ${CLIENT_NAME} AI assistant. Ask me anything about our products or services.`,
-      choice1Title: "🛒 Place an Order",
-      choice1Sub: "Ask how to order",
-      choice1Msg: "I would like to place an order. How does it work?",
-      choice2Title: "📦 Learn More",
-      choice2Sub: "Explore details & services",
-      choice2Msg: "Tell me more about your services and details.",
+      welcome: `Hello! I'm the ${CLIENT_NAME} AI assistant. Ask me anything about our services.`,
+      choiceTitle: "Learn About Services",
+      choiceMsg: "Tell me more about your services.",
       errNet: "Connection issue occurred. Please try again.",
     },
   };
@@ -98,18 +90,18 @@
     }
   }
 
-  function ensureSinhalaFont() {
-    if (document.getElementById("zenix-sinhala-font")) return;
+  function ensureFont() {
+    if (document.getElementById("zenix-gemini-font")) return;
     const link = document.createElement("link");
-    link.id = "zenix-sinhala-font";
+    link.id = "zenix-gemini-font";
     link.rel = "stylesheet";
     link.href =
-      "https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
+      "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
     document.head.appendChild(link);
   }
 
   function injectStyles() {
-    ensureSinhalaFont();
+    ensureFont();
     if (document.getElementById("zenix-widget-styles")) return;
     const style = document.createElement("style");
     style.id = "zenix-widget-styles";
@@ -144,12 +136,13 @@
         max-width: calc(100vw - 24px);
         height: 550px;
         max-height: calc(100vh - 115px);
-        border-radius: 18px;
+        border-radius: 20px;
         overflow: hidden;
         display: none;
         flex-direction: column;
         z-index: 2147483647;
-        font-family: "Noto Sans Sinhala", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: "Google Sans", "Inter", "Noto Sans Sinhala", system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
         border: 1px solid rgba(148, 163, 184, 0.22);
       }
@@ -306,16 +299,15 @@
         color: #1d4ed8;
       }
       .zx-choices {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
+        display: flex;
         padding: 0 14px 10px;
         flex-shrink: 0;
       }
       .zx-choice-card {
+        width: 100%;
         text-align: left;
         border-radius: 11px;
-        padding: 9px 10px;
+        padding: 9px 12px;
         cursor: pointer;
         font-family: inherit;
         border: 1px solid rgba(59, 130, 246, 0.45);
@@ -334,13 +326,8 @@
         transform: translateY(-1px);
       }
       .zx-choice-title {
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 700;
-      }
-      .zx-choice-sub {
-        font-size: 10.5px;
-        opacity: 0.78;
-        margin-top: 2px;
       }
       .zx-footer {
         padding: 10px 12px;
@@ -453,11 +440,6 @@
       <div class="zx-choices" data-zx-choices>
         <button type="button" class="zx-choice-card" data-zx-c1>
           <div class="zx-choice-title" data-zx-c1-t></div>
-          <div class="zx-choice-sub" data-zx-c1-s></div>
-        </button>
-        <button type="button" class="zx-choice-card" data-zx-c2>
-          <div class="zx-choice-title" data-zx-c2-t></div>
-          <div class="zx-choice-sub" data-zx-c2-s></div>
         </button>
       </div>
       <form class="zx-footer" data-zx-form>
@@ -494,10 +476,6 @@
       choicesEl: panel.querySelector("[data-zx-choices]"),
       c1Btn: panel.querySelector("[data-zx-c1]"),
       c1Title: panel.querySelector("[data-zx-c1-t]"),
-      c1Sub: panel.querySelector("[data-zx-c1-s]"),
-      c2Btn: panel.querySelector("[data-zx-c2]"),
-      c2Title: panel.querySelector("[data-zx-c2-t]"),
-      c2Sub: panel.querySelector("[data-zx-c2-s]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       sendBtn: panel.querySelector("[data-zx-send]"),
@@ -516,10 +494,7 @@
     ui.attachBtn.title = t.attachTitle;
     ui.attachBtn.setAttribute("aria-label", t.attachTitle);
     ui.resetBtn.title = t.resetTitle;
-    ui.c1Title.textContent = t.choice1Title;
-    ui.c1Sub.textContent = t.choice1Sub;
-    ui.c2Title.textContent = t.choice2Title;
-    ui.c2Sub.textContent = t.choice2Sub;
+    ui.c1Title.textContent = t.choiceTitle;
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
   }
@@ -703,12 +678,7 @@
 
     ui.c1Btn.addEventListener("click", () => {
       const t = I18N[lang] || I18N.si;
-      sendMessage(t.choice1Msg);
-    });
-
-    ui.c2Btn.addEventListener("click", () => {
-      const t = I18N[lang] || I18N.si;
-      sendMessage(t.choice2Msg);
+      sendMessage(t.choiceMsg);
     });
 
     ui.form.addEventListener("submit", (e) => {
