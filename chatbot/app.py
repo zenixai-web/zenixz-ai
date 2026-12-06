@@ -45,6 +45,9 @@ AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_API_URL = os.environ.get("AI_API_URL", "").strip()
 AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini").strip()
 
+gemini_api_key = os.environ.get("gemini_api_key", "").strip()
+gemini_model = os.environ.get("gemini_model", "gemini-2.5-flash").strip()
+
 MODEL_RATES_PER_1K_USD: Dict[str, tuple[float, float]] = {
     "gpt-4o-mini": (0.00015, 0.00060),
     "gpt-4o": (0.00250, 0.01000),
@@ -1325,8 +1328,11 @@ def _call_ai_with_credit_check(
     kb_instruction = str(entry.get("knowledge_base") or "").strip()
     store_name = entry.get("store_name") or cid
 
+    gem_key_env = (os.environ.get("gemini_api_key") or gemini_api_key or "").strip()
+    gem_model_env = (os.environ.get("gemini_model") or gemini_model or "gemini-2.5-flash").strip()
+
     raw_model = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-4o-mini"
-    api_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
+    api_key_env = (gem_key_env or os.environ.get("AI_API_KEY", AI_API_KEY)).strip()
     api_url_env = os.environ.get("AI_API_URL", AI_API_URL).strip()
     is_openai_key = api_key_env.startswith("sk-")
     if is_openai_key and (
@@ -1337,7 +1343,15 @@ def _call_ai_with_credit_check(
     active_model = (
         raw_model
         if is_openai_key and not raw_model.lower().startswith("gemini")
-        else ("gpt-4o-mini" if is_openai_key else raw_model)
+        else (
+            "gpt-4o-mini"
+            if is_openai_key
+            else (
+                raw_model
+                if raw_model.lower().startswith("gemini")
+                else gem_model_env
+            )
+        )
     )
 
     empty_usage = {
@@ -1374,7 +1388,7 @@ def _call_ai_with_credit_check(
 
     if not api_url_env or "generativelanguage.googleapis.com" in api_url_env:
         model_id = (
-            raw_model if raw_model.lower().startswith("gemini") else "gemini-2.5-flash"
+            raw_model if raw_model.lower().startswith("gemini") else gem_model_env
         )
         gem_url = api_url_env
         if not gem_url:
