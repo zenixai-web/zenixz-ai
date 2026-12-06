@@ -27,12 +27,15 @@
   let isDark = true;
   let lang = "si";
   let isSending = false;
+  let attachedFile = null;
 
   const I18N = {
     si: {
       subtitle: "AI Assistant • Online",
       placeholder: "ඔබේ පණිවිඩය මෙතන ලියන්න...",
       send: "Send",
+      typing: "ටයිප් කරමින්...",
+      attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
       resetTitle: "අලුත් චැට් එකක් (Reset)",
       welcome: `ආයුබෝවන්! මම ${CLIENT_NAME} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
       choice1Title: "🛒 ඇණවුමක් දාන්න",
@@ -47,6 +50,8 @@
       subtitle: "AI Assistant • Online",
       placeholder: "Type your message here...",
       send: "Send",
+      typing: "Typing...",
+      attachTitle: "Attach file",
       resetTitle: "Reset chat",
       welcome: `Hello! I'm the ${CLIENT_NAME} AI assistant. Ask me anything about our products or services.`,
       choice1Title: "🛒 Place an Order",
@@ -93,7 +98,18 @@
     }
   }
 
+  function ensureSinhalaFont() {
+    if (document.getElementById("zenix-sinhala-font")) return;
+    const link = document.createElement("link");
+    link.id = "zenix-sinhala-font";
+    link.rel = "stylesheet";
+    link.href =
+      "https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
+    document.head.appendChild(link);
+  }
+
   function injectStyles() {
+    ensureSinhalaFont();
     if (document.getElementById("zenix-widget-styles")) return;
     const style = document.createElement("style");
     style.id = "zenix-widget-styles";
@@ -124,16 +140,16 @@
         position: fixed;
         right: 20px;
         bottom: 90px;
-        width: 375px;
+        width: 380px;
         max-width: calc(100vw - 24px);
-        height: 540px;
+        height: 550px;
         max-height: calc(100vh - 115px);
         border-radius: 18px;
         overflow: hidden;
         display: none;
         flex-direction: column;
         z-index: 2147483647;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: "Noto Sans Sinhala", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
         border: 1px solid rgba(148, 163, 184, 0.22);
       }
@@ -184,6 +200,7 @@
         cursor: pointer;
         font-size: 12px;
         font-weight: 600;
+        font-family: inherit;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -201,11 +218,11 @@
         gap: 10px;
       }
       .zx-msg {
-        max-width: 84%;
+        max-width: 85%;
         padding: 10px 13px;
         border-radius: 14px;
         font-size: 13.5px;
-        line-height: 1.5;
+        line-height: 1.55;
         white-space: pre-wrap;
         word-break: break-word;
       }
@@ -227,6 +244,67 @@
         color: #0f172a;
         border-bottom-left-radius: 4px;
       }
+      .zx-typing-wrap {
+        align-self: flex-start;
+        display: none;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        margin: 0 14px 6px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 500;
+        flex-shrink: 0;
+      }
+      .zx-typing-wrap.active {
+        display: inline-flex;
+      }
+      .dark .zx-typing-wrap {
+        background: #162033;
+        color: #cbd5e1;
+      }
+      .light .zx-typing-wrap {
+        background: #e2e8f0;
+        color: #334155;
+      }
+      .zx-dots {
+        display: inline-flex;
+        gap: 3px;
+      }
+      .zx-dots span {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: zxBounce 1.1s infinite ease-in-out;
+      }
+      .zx-dots span:nth-child(2) { animation-delay: 0.18s; }
+      .zx-dots span:nth-child(3) { animation-delay: 0.36s; }
+      @keyframes zxBounce {
+        0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+        40% { transform: translateY(-4px); opacity: 1; }
+      }
+      .zx-attach-preview {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 12px;
+        font-size: 12px;
+        border-top: 1px solid rgba(148, 163, 184, 0.18);
+        flex-shrink: 0;
+      }
+      .zx-attach-preview.active {
+        display: flex;
+      }
+      .dark .zx-attach-preview {
+        background: #111b2e;
+        color: #93c5fd;
+      }
+      .light .zx-attach-preview {
+        background: #eff6ff;
+        color: #1d4ed8;
+      }
       .zx-choices {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -239,6 +317,7 @@
         border-radius: 11px;
         padding: 9px 10px;
         cursor: pointer;
+        font-family: inherit;
         border: 1px solid rgba(59, 130, 246, 0.45);
         transition: all 0.15s ease;
       }
@@ -267,7 +346,7 @@
         padding: 10px 12px;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         border-top: 1px solid rgba(148, 163, 184, 0.18);
         flex-shrink: 0;
       }
@@ -277,11 +356,32 @@
       .light .zx-footer {
         background: #ffffff;
       }
+      .zx-attach-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: all 0.15s ease;
+      }
+      .zx-attach-btn:hover {
+        border-color: #2563eb;
+        color: #3b82f6;
+        background: rgba(37, 99, 235, 0.1);
+      }
       .zx-input {
         flex: 1;
+        min-width: 0;
         border-radius: 10px;
-        padding: 9px 12px;
+        padding: 9px 11px;
         font-size: 13px;
+        font-family: inherit;
         outline: none;
         border: 1px solid rgba(148, 163, 184, 0.35);
       }
@@ -298,10 +398,12 @@
         color: #ffffff;
         border: none;
         border-radius: 10px;
-        padding: 9px 14px;
+        padding: 9px 13px;
         font-size: 13px;
         font-weight: 600;
+        font-family: inherit;
         cursor: pointer;
+        flex-shrink: 0;
       }
       .zx-send-btn:disabled {
         opacity: 0.6;
@@ -340,6 +442,14 @@
         </div>
       </div>
       <div class="zx-messages" data-zenix-messages="1"></div>
+      <div class="zx-typing-wrap" data-zx-typing>
+        <span data-zx-typing-text></span>
+        <span class="zx-dots"><span></span><span></span><span></span></span>
+      </div>
+      <div class="zx-attach-preview" data-zx-attach-bar>
+        <span data-zx-attach-name></span>
+        <button type="button" class="zx-icon-btn" data-zx-attach-clear style="height:22px;min-width:22px;color:inherit;">✕</button>
+      </div>
       <div class="zx-choices" data-zx-choices>
         <button type="button" class="zx-choice-card" data-zx-c1>
           <div class="zx-choice-title" data-zx-c1-t></div>
@@ -351,6 +461,12 @@
         </button>
       </div>
       <form class="zx-footer" data-zx-form>
+        <input type="file" data-zx-file accept="image/*,.pdf,.doc,.docx,.txt" style="display:none" />
+        <button type="button" class="zx-attach-btn" data-zx-attach-btn>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+          </svg>
+        </button>
         <input type="text" class="zx-input" data-zx-input autocomplete="off" />
         <button type="submit" class="zx-send-btn" data-zx-send></button>
       </form>
@@ -368,6 +484,13 @@
       resetBtn: panel.querySelector("[data-zx-reset]"),
       closeBtn: panel.querySelector("[data-zx-close]"),
       messagesEl: panel.querySelector("[data-zenix-messages]"),
+      typingWrap: panel.querySelector("[data-zx-typing]"),
+      typingText: panel.querySelector("[data-zx-typing-text]"),
+      fileInput: panel.querySelector("[data-zx-file]"),
+      attachBtn: panel.querySelector("[data-zx-attach-btn]"),
+      attachBar: panel.querySelector("[data-zx-attach-bar]"),
+      attachName: panel.querySelector("[data-zx-attach-name]"),
+      attachClear: panel.querySelector("[data-zx-attach-clear]"),
       choicesEl: panel.querySelector("[data-zx-choices]"),
       c1Btn: panel.querySelector("[data-zx-c1]"),
       c1Title: panel.querySelector("[data-zx-c1-t]"),
@@ -389,6 +512,9 @@
     ui.sub.textContent = t.subtitle;
     ui.input.placeholder = t.placeholder;
     ui.sendBtn.textContent = t.send;
+    ui.typingText.textContent = t.typing;
+    ui.attachBtn.title = t.attachTitle;
+    ui.attachBtn.setAttribute("aria-label", t.attachTitle);
     ui.resetBtn.title = t.resetTitle;
     ui.c1Title.textContent = t.choice1Title;
     ui.c1Sub.textContent = t.choice1Sub;
@@ -396,6 +522,23 @@
     ui.c2Sub.textContent = t.choice2Sub;
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
+  }
+
+  function setTyping(active) {
+    if (!ui.typingWrap) return;
+    if (active) {
+      ui.typingWrap.classList.add("active");
+      ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    } else {
+      ui.typingWrap.classList.remove("active");
+    }
+  }
+
+  function clearAttachment() {
+    attachedFile = null;
+    if (ui.fileInput) ui.fileInput.value = "";
+    if (ui.attachName) ui.attachName.textContent = "";
+    if (ui.attachBar) ui.attachBar.classList.remove("active");
   }
 
   function appendBubble(role, text) {
@@ -421,6 +564,7 @@
   function resetConversation() {
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
+    clearAttachment();
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
@@ -428,18 +572,22 @@
   }
 
   async function sendMessage(text) {
-    const clean = (text || "").trim();
-    if (!clean || isSending) return;
+    const rawText = (text || "").trim();
+    const attachLabel = attachedFile ? `[Attached: ${attachedFile.name}]` : "";
+    const combined = [rawText, attachLabel].filter(Boolean).join(" ").trim();
+    if (!combined || isSending) return;
 
     isSending = true;
     ui.sendBtn.disabled = true;
     ui.input.value = "";
+    clearAttachment();
 
-    appendBubble("user", clean);
+    appendBubble("user", combined);
     const historySnapshot = chatHistory.slice(-8);
-    chatHistory.push({ role: "user", content: clean });
+    chatHistory.push({ role: "user", content: combined });
     saveLocalCache();
 
+    setTyping(true);
     const t = I18N[lang] || I18N.si;
 
     try {
@@ -449,11 +597,13 @@
         body: JSON.stringify({
           client_id: CLIENT_ID,
           session_id: sessionId,
-          message: clean,
+          message: combined,
           history: historySnapshot,
         }),
       });
       const data = await res.json();
+      setTyping(false);
+
       const reply =
         data && typeof data.reply === "string" && data.reply.trim()
           ? data.reply.trim()
@@ -462,6 +612,7 @@
       chatHistory.push({ role: "assistant", content: reply });
       saveLocalCache();
     } catch (_) {
+      setTyping(false);
       appendBubble("bot", t.errNet);
       chatHistory.push({ role: "assistant", content: t.errNet });
       saveLocalCache();
@@ -529,6 +680,25 @@
       isDark = !isDark;
       applyTexts();
       saveLocalCache();
+    });
+
+    ui.attachBtn.addEventListener("click", () => {
+      if (ui.fileInput) ui.fileInput.click();
+    });
+
+    ui.fileInput.addEventListener("change", () => {
+      const f = ui.fileInput.files && ui.fileInput.files[0];
+      if (!f) {
+        clearAttachment();
+        return;
+      }
+      attachedFile = f;
+      ui.attachName.textContent = `📎 ${f.name}`;
+      ui.attachBar.classList.add("active");
+    });
+
+    ui.attachClear.addEventListener("click", () => {
+      clearAttachment();
     });
 
     ui.c1Btn.addEventListener("click", () => {
