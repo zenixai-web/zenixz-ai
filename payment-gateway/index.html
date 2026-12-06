@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Logo 3.png">
-    <title>Domain & Custom Business Email — Zenix AI</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/Logo%203.png">
+    <title>Secure Payment Gateway Integration — Zenix AI</title>
+    <link rel="stylesheet" href="/style.css">
     <!-- Google Fonts & FontAwesome Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -90,24 +90,21 @@
             margin: 0;
         }
 
-        /* Email Preview Mockup Box */
-        .email-mockup-box {
-            background: rgba(10, 12, 18, 0.95);
-            border: 1px solid rgba(59, 130, 246, 0.3);
+        /* Safe Badge Box */
+        .security-badge-box {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.3);
             border-radius: 12px;
             padding: 20px;
             margin-top: 30px;
         }
 
-        .email-mockup-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 12px;
-            margin-bottom: 15px;
-            font-size: 0.88rem;
-            color: var(--text-secondary);
+        .security-badge-box i {
+            font-size: 2rem;
+            color: #10b981;
         }
 
         /* Header Dropdown Styling */
@@ -244,8 +241,8 @@
     <!-- Header Navigation with Mobile Support -->
     <header class="site-header">
         <div class="nav-container">
-            <a href="index.html" class="brand-box">
-                <img src="Logo 3.png" alt="Zenix Logo">
+            <a href="/" class="brand-box">
+                <img src="/Logo%203.png" alt="Zenix Logo">
             </a>
 
             <!-- Mobile Toggle Button (☰ -> ✖) -->
@@ -254,7 +251,7 @@
             </button>
 
             <nav class="nav-menu" id="navMenu">
-                <a href="index.html">Home</a>
+                <a href="/">Home</a>
                 
                 <!-- Services Dropdown -->
                 <div class="nav-item dropdown" id="servicesDropdown">
@@ -262,18 +259,18 @@
                         Services <i class="fa-solid fa-chevron-down dropdown-icon" id="arrowIcon" style="font-size: 0.75rem; margin-left: 6px; transition: transform 0.3s ease;"></i>
                     </a>
                     <div class="dropdown-menu">
-                        <a href="web-development.html"><i class="fa-solid fa-laptop-code"></i> Web Development</a>
-                        <a href="ai-chatbot.html"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
-                        <a href="domain-email.html"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
-                        <a href="payment-gateway.html"><i class="fa-solid fa-credit-card"></i> Payment Gateways</a>
-                        <a href="chat-integration.html"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram</a>
-                        <a href="business-growth.html"><i class="fa-solid fa-chart-line"></i> Growth & AI Strategy</a>
+                        <a href="/web-development"><i class="fa-solid fa-laptop-code"></i> Web Development</a>
+                        <a href="/ai-chatbot"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
+                        <a href="/domain-email"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
+                        <a href="/payment-gateway"><i class="fa-solid fa-credit-card"></i> Payment Gateways</a>
+                        <a href="/chat-integration"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram</a>
+                        <a href="/business-growth"><i class="fa-solid fa-chart-line"></i> Growth & AI Strategy</a>
                     </div>
                 </div>
 
-                <a href="solutions.html">Solutions</a>
-                <a href="pricing.html">Pricing</a>
-                <a href="contact.html">Contact</a>
+                <a href="/solutions">Solutions</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact">Contact</a>
             </nav>
         </div>
         <script src="https://cdn.botpress.cloud/webchat/v5.0/inject.js"></script>
@@ -283,9 +280,9 @@
     <!-- Page Hero Section -->
     <section class="hero-section" style="padding: 60px 0 30px;">
         <div class="container hero-content">
-            <div class="hero-tag glow-badge fade-in">Brand Authority & Security</div>
-            <h1 class="hero-title fade-in" style="font-size: 2.5rem;">Domain & <span class="shimmer-text">Custom Business Email</span></h1>
-            <p class="hero-desc fade-in" style="font-size: 1rem;">Establish corporate credibility with custom domain registration, DNS routing, and branded official email infrastructure.</p>
+            <div class="hero-tag glow-badge fade-in">Secure Financial Infrastructure</div>
+            <h1 class="hero-title fade-in" style="font-size: 2.5rem;">Secure Payment <span class="shimmer-text">Gateway Integration</span></h1>
+            <p class="hero-desc fade-in" style="font-size: 1rem;">Empower your business with 100% safe, bank-approved card payment systems linked directly to your corporate bank account.</p>
         </div>
     </section>
 
@@ -295,59 +292,55 @@
             
             <div class="detail-box reveal-on-scroll visible">
                 <h2 style="color: #fff; font-size: 1.6rem; margin-bottom: 15px;">
-                    <i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan); margin-right: 8px;"></i> Elevate Business Trust With Official Emails
+                    <i class="fa-solid fa-shield-halved" style="color: var(--accent-cyan); margin-right: 8px;"></i> Accept Card Payments Directly & Securely
                 </h2>
                 <p style="color: var(--text-secondary); line-height: 1.8; font-size: 0.98rem;">
-                    Sending client proposals or support replies from a free <code>@gmail.com</code> address can hurt your business reputation. At <strong>Zenix AI</strong>, we handle end-to-end custom domain provisioning, SSL setup, and secure email routing (e.g., <code>support@yourcompany.com</code>) to instantly build client confidence and improve email inbox deliverability.
+                    To scale any modern business online, customers need a frictionless, ultra-secure checkout experience. At <strong>Zenix AI</strong>, we seamlessly integrate government-approved and globally trusted payment gateways directly into your website. Payments are credited straight to your corporate bank account instantly without unnecessary middlemen holding your revenue.
                 </p>
 
-                <h3 style="color: #fff; font-size: 1.3rem; margin-top: 30px; margin-bottom: 15px;">Key Infrastructure Features</h3>
+                <h3 style="color: #fff; font-size: 1.3rem; margin-top: 30px; margin-bottom: 15px;">Core Integration Highlights</h3>
                 
                 <div class="highlight-grid">
                     <div class="highlight-card">
-                        <i class="fa-solid fa-globe"></i>
-                        <h4>Custom Domain Setup</h4>
-                        <p>Complete domain registration, TLD selection (.com, .online, .io), and global DNS propagation through Cloudflare.</p>
+                        <i class="fa-solid fa-building-columns"></i>
+                        <h4>Direct Bank Account Link</h4>
+                        <p>Link your official corporate bank accounts seamlessly to receive customer funds directly with maximum transparency.</p>
                     </div>
 
                     <div class="highlight-card">
-                        <i class="fa-solid fa-at"></i>
-                        <h4>Branded Email Accounts</h4>
-                        <p>Professional mailboxes (e.g., <code>contact@yourdomain.com</code>, <code>info@yourdomain.com</code>) connected to your inbox.</p>
+                        <i class="fa-solid fa-lock"></i>
+                        <h4>100% Safe & Encrypted</h4>
+                        <p>Built with military-grade SSL encryption and PCI-DSS compliance standards ensuring total protection against fraud.</p>
                     </div>
 
                     <div class="highlight-card">
-                        <i class="fa-solid fa-shield-cat"></i>
-                        <h4>DKIM, SPF & DMARC Auth</h4>
-                        <p>Advanced DNS security records configured to prevent your business emails from ending up in customer spam folders.</p>
+                        <i class="fa-solid fa-bolt-lightning"></i>
+                        <h4>Instant Transaction Processing</h4>
+                        <p>Real-time payment verification and automated order confirmation sent directly to your database or chat apps.</p>
                     </div>
 
                     <div class="highlight-card">
-                        <i class="fa-solid fa-paper-plane"></i>
-                        <h4>High Email Deliverability</h4>
-                        <p>Optimized mail server routing ensuring your client quotes, invoices, and updates arrive instantly.</p>
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                        <h4>Zero Hidden Deductions</h4>
+                        <p>Enjoy transparent merchant payouts directly into your account without arbitrary delays or hidden holding commissions.</p>
                     </div>
                 </div>
 
-                <!-- Business Email Preview Sample -->
-                <div class="email-mockup-box">
-                    <div class="email-mockup-header">
-                        <i class="fa-solid fa-circle-check" style="color: #10b981;"></i>
-                        <span>Example Professional Email Signature & Communication</span>
-                    </div>
-                    <div style="color: var(--text-primary); font-size: 0.9rem; line-height: 1.6;">
-                        <p style="margin-bottom: 8px;"><strong>From:</strong> Support Team <support@zenixai.online></p>
-                        <p style="margin-bottom: 12px;"><strong>Subject:</strong> Your Project Proposal & AI Architecture Scope</p>
-                        <p style="color: var(--text-secondary); font-size: 0.85rem;">"Hello, thank you for reaching out to Zenix AI. We have successfully configured your custom domain and AI assistant workflow. Your business is now ready to capture leads 24/7..."</p>
+                <!-- Security Assurance Badge Box -->
+                <div class="security-badge-box">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <div>
+                        <h4 style="color: #fff; font-size: 1rem; margin-bottom: 4px;">Bank-Grade Security Guarantee</h4>
+                        <p style="color: var(--text-secondary); font-size: 0.85rem; margin: 0;">Every transaction is safeguarded using advanced tokenization and multi-factor authentication, ensuring complete peace of mind for both you and your buyers.</p>
                     </div>
                 </div>
 
                 <!-- Call to Action Box -->
                 <div style="margin-top: 40px; text-align: center; background: rgba(6, 182, 212, 0.08); padding: 25px; border-radius: 12px; border: 1px solid rgba(6, 182, 212, 0.2);">
-                    <h3 style="color: #fff; margin-bottom: 10px;">Ready for a Professional Business Email?</h3>
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px;">Let us configure your custom domain and corporate mailboxes today.</p>
-                    <a href="contact.html" class="btn-primary glow-btn" style="padding: 12px 28px; text-decoration: none;">
-                        <span>Setup Custom Domain & Email <i class="fa-solid fa-arrow-right"></i></span>
+                    <h3 style="color: #fff; margin-bottom: 10px;">Ready to Accept Online Payments on Your Website?</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px;">Let our engineers connect a secure checkout system to your digital platform today.</p>
+                    <a href="/contact" class="btn-primary glow-btn" style="padding: 12px 28px; text-decoration: none;">
+                        <span>Setup Secure Payment Gateway <i class="fa-solid fa-arrow-right"></i></span>
                     </a>
                 </div>
             </div>
@@ -360,10 +353,10 @@
         <div class="container footer-content" style="max-width: 980px;">
             <p>© 2026 Zenix AI. All Rights Reserved.</p>
             <div class="footer-links">
-                <a href="index.html">Home</a>
-                <a href="services.html">Services</a>
-                <a href="pricing.html">Pricing</a>
-                <a href="contact.html">Contact</a>
+                <a href="/">Home</a>
+                <a href="/services">Services</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact">Contact</a>
             </div>
         </div>
     </footer>
@@ -424,6 +417,6 @@
             }
         })();
     </script>
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
 </body>
 </html>

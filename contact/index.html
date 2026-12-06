@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Logo 3.png">
-    <title>Privacy Policy — Zenix AI</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/Logo%203.png">
+    <title>Contact & About Us — Zenix AI</title>
+    <link rel="stylesheet" href="/style.css">
     <!-- Google Fonts & FontAwesome Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Custom Fixes for Mobile Responsiveness, Dropdown Styling & Login Icon -->
+    <!-- Custom Fixes for Logo, Mobile Menu, Dropdown Alignment, Login Icon & Horizontal Overflow Prevention -->
     <style>
         html, body {
             overflow-x: hidden;
@@ -39,7 +39,7 @@
             transform: scale(0.9);
         }
 
-        /* Header Dropdown Styling */
+        /* Navigation Dropdown Core Styling (Desktop) */
         .nav-item.dropdown {
             position: relative;
             display: inline-block;
@@ -55,13 +55,16 @@
         }
 
         .dropdown-link {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
             color: #e2e8f0;
             text-decoration: none;
         }
 
         .dropdown-icon {
             font-size: 0.75rem;
-            margin-left: 6px;
             transition: transform 0.3s ease;
         }
 
@@ -81,7 +84,7 @@
             border: 1px solid rgba(6, 182, 212, 0.3);
             border-radius: 12px;
             padding: 10px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7), 0 0 15px rgba(6, 182, 212, 0.15);
             z-index: 1050;
             flex-direction: column;
             gap: 2px;
@@ -95,14 +98,22 @@
         .dropdown-menu a {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             padding: 10px 14px;
             color: var(--text-secondary);
             font-size: 0.88rem;
             border-radius: 8px;
+            transition: all 0.2s ease;
             text-decoration: none;
-            transition: background 0.2s, color 0.2s, transform 0.2s;
             white-space: nowrap;
+        }
+
+        .dropdown-menu a i {
+            color: var(--accent-cyan);
+            font-size: 0.95rem;
+            width: 20px;
+            text-align: center;
+            flex-shrink: 0;
         }
 
         .dropdown-menu a:hover {
@@ -145,36 +156,39 @@
             display: none !important;
         }
 
+        /* ==========================================
+           Mobile & Tablet Perfect Fit Media Query
+           ========================================== */
         @media (max-width: 768px) {
             .mobile-menu-toggle {
                 display: block;
             }
 
             .nav-container {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 10px 20px;
+                padding: 0 15px;
+                gap: 5px;
             }
 
             .nav-menu {
                 position: fixed;
                 top: 0;
                 right: -100%;
-                width: 80%;
-                max-width: 300px;
+                width: 85%;
+                max-width: 310px;
                 height: 100vh;
                 background: rgba(10, 12, 18, 0.98);
-                backdrop-filter: blur(15px);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
                 border-left: 1px solid rgba(6, 182, 212, 0.3);
                 flex-direction: column;
                 align-items: flex-start;
-                padding: 80px 25px 30px;
-                gap: 20px;
-                transition: right 0.4s ease;
+                padding: 85px 20px 30px;
+                gap: 15px;
+                transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
                 z-index: 1000;
-                box-shadow: -10px 0 30px rgba(0, 0, 0, 0.8);
+                box-shadow: -15px 0 40px rgba(0, 0, 0, 0.8);
                 overflow-y: auto;
+                box-sizing: border-box;
             }
 
             .nav-menu.active {
@@ -183,24 +197,64 @@
 
             .nav-menu > a:not(.nav-login-btn),
             .dropdown-link {
-                font-size: 1rem;
+                font-size: 0.95rem;
                 width: 100%;
-                padding: 0;
+                padding: 4px 0;
             }
 
             .nav-item.dropdown {
                 width: 100%;
             }
 
+            /* Dropdown Box Fitted Perfectly Inside Mobile Sidebar */
             .dropdown-menu {
-                position: static;
-                transform: none;
-                box-shadow: none;
-                border: none;
-                background: rgba(255, 255, 255, 0.03);
-                margin-top: 10px;
-                padding-left: 10px;
-                min-width: 100%;
+                position: static !important;
+                left: auto !important;
+                right: auto !important;
+                top: auto !important;
+                transform: none !important;
+                box-shadow: none !important;
+                border: 1px solid rgba(6, 182, 212, 0.18) !important;
+                background: rgba(255, 255, 255, 0.03) !important;
+                margin-top: 10px !important;
+                padding: 8px 10px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+                display: none;
+                flex-direction: column;
+                border-radius: 10px !important;
+            }
+
+            .nav-item.dropdown.active .dropdown-menu,
+            .nav-item.dropdown.open .dropdown-menu {
+                display: flex !important;
+            }
+
+            .dropdown-menu a {
+                font-size: 0.85rem !important;
+                padding: 10px 12px !important;
+                white-space: normal !important;
+                display: flex !important;
+                align-items: center !important;
+                gap: 12px !important;
+                color: var(--text-secondary) !important;
+                border-radius: 6px !important;
+                transform: none !important;
+                box-sizing: border-box !important;
+            }
+
+            .dropdown-menu a i {
+                font-size: 0.95rem !important;
+                width: 20px !important;
+                text-align: center !important;
+                flex-shrink: 0 !important;
+                color: var(--accent-cyan) !important;
+            }
+
+            .dropdown-menu a:hover {
+                background: rgba(6, 182, 212, 0.12) !important;
+                color: #ffffff !important;
             }
 
             /* Mobile Menu: Icon on Left + "Login" Right Next to It */
@@ -230,7 +284,7 @@
 
             .nav-menu a.nav-login-btn .mobile-login-label {
                 display: inline-block !important;
-                font-size: 1rem !important;
+                font-size: 0.95rem !important;
                 font-weight: 600 !important;
                 color: #e2e8f0 !important;
                 white-space: nowrap !important;
@@ -248,11 +302,11 @@
         <div class="glow-orb orb-2"></div>
     </div>
 
-    <!-- Header Navigation with Mobile Support -->
+    <!-- Header Navigation with Dropdown Menu & Mobile Toggle -->
     <header class="site-header">
         <div class="nav-container">
-            <a href="index.html" class="brand-box">
-                <img src="Logo 3.png" alt="Zenix Logo">
+            <a href="/" class="brand-box">
+                <img src="/Logo%203.png" alt="Zenix Logo">
             </a>
 
             <!-- Mobile Toggle Button (☰ -> ✖) -->
@@ -261,29 +315,30 @@
             </button>
 
             <nav class="nav-menu" id="navMenu">
-                <a href="index.html">Home</a>
+                <a href="/">Home</a>
 
                 <!-- Services with Dropdown -->
                 <div class="nav-item dropdown" id="servicesDropdown">
-                    <a href="services.html" id="dropdownToggle" class="dropdown-link" style="display: flex; justify-content: space-between; align-items: center;">
+                    <a href="/services" id="dropdownToggle" class="dropdown-link">
                         Services <i class="fa-solid fa-chevron-down dropdown-icon" id="arrowIcon"></i>
                     </a>
                     <div class="dropdown-menu">
-                        <a href="web-development.html"><i class="fa-solid fa-laptop-code"></i> Business Web Development</a>
-                        <a href="ai-chatbot.html"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
-                        <a href="domain-email.html"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
-                        <a href="payment-gateway.html"><i class="fa-solid fa-credit-card"></i> Secure Payment Gateways</a>
-                        <a href="chat-integration.html"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram Integration</a>
-                        <a href="business-growth.html"><i class="fa-solid fa-chart-line"></i> Business Growth & AI Strategy</a>
+                        <a href="/web-development"><i class="fa-solid fa-laptop-code"></i> Business Web Development</a>
+                        <a href="/ai-chatbot"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
+                        <a href="/domain-email"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
+                        <a href="/payment-gateway"><i class="fa-solid fa-credit-card"></i> Secure Payment Gateways</a>
+                        <a href="/chat-integration"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram Integration</a>
+                        <a href="/business-growth"><i class="fa-solid fa-chart-line"></i> Business Growth & AI Strategy</a>
                     </div>
                 </div>
 
-                <a href="solutions.html">Solutions</a>
-                <a href="pricing.html">Pricing</a>
-                <a href="contact.html">Contact</a>
+                <a href="/solutions">Solutions</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact" style="color: var(--accent-cyan);">Contact</a>
+                <a href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank" aria-label="Facebook Page"><i class="fa-brands fa-facebook"></i></a>
 
-                <a href="https://zenixai.online/chatbot/login.html" class="nav-login-btn" aria-label="Login">
-                    <img src="Login.png" alt="Login">
+                <a href="https://zenixai.online/chatbot/login" class="nav-login-btn" aria-label="Login">
+                    <img src="/Login.png" alt="Login">
                     <span class="mobile-login-label">Login</span>
                 </a>
             </nav>
@@ -291,43 +346,91 @@
     </header>
 
     <!-- Page Header / Hero -->
-    <section class="hero-section" style="padding: 80px 0 40px;">
+    <section class="hero-section" style="padding: 90px 0 40px;">
         <div class="container hero-content">
-            <div class="hero-tag glow-badge fade-in">Legal & Compliance</div>
-            <h1 class="hero-title fade-in">Privacy <span class="shimmer-text">Policy</span></h1>
-            <p class="hero-desc fade-in">Last updated: November 2026. Your data security and privacy are our top priorities at Zenix AI.</p>
+            <div class="hero-tag glow-badge fade-in">Get In Touch</div>
+            <h1 class="hero-title fade-in">Let's Build the <span class="shimmer-text">Future of AI</span> Together</h1>
+            <p class="hero-desc fade-in">Have a project in mind or want to automate your business customer support? Reach out to our engineering team directly.</p>
         </div>
     </section>
 
-    <!-- Privacy Content Section -->
-    <section class="services-section" style="border-top: none; padding-top: 10px;">
+    <!-- About & Contact Section -->
+    <section class="services-section" style="border-top: none; padding-top: 20px;">
         <div class="container">
-            <div class="feature-card reveal-on-scroll visible" style="background: rgba(13, 13, 18, 0.9); border-color: rgba(59, 130, 246, 0.25); text-align: left; padding: 40px;">
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px; margin-top: 0;"><i class="fa-solid fa-shield-halved" style="color: var(--accent-cyan);"></i> 1. Information We Collect</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    When you interact with Zenix AI services, visit our website at <strong>zenixai.online</strong>, or contact our support team, we may collect basic technical data, communication logs, and contact details (such as your name, email address, and inquiry messages) submitted voluntarily through our contact forms or AI assistant channels.
+            <!-- About Zenix AI Section -->
+            <div class="feature-card reveal-on-scroll visible" style="margin-bottom: 50px; background: rgba(13, 13, 18, 0.85); border-color: rgba(59, 130, 246, 0.3);">
+                <div class="card-glow-bg" style="opacity: 1;"></div>
+                <h2 style="font-size: 1.8rem; margin-bottom: 15px; color: var(--text-primary);"><i class="fa-solid fa-sparkles" style="color: var(--accent-cyan);"></i> About Zenix AI</h2>
+                <p style="color: var(--text-secondary); line-height: 1.8; font-size: 1.05rem;">
+                    At <strong>Zenix AI</strong>, we specialize in engineering high-performance software architectures and customized Artificial Intelligence solutions. Our core focus is helping modern enterprises eliminate communication bottlenecks, capture 100% of incoming customer leads, and scale operations through intelligent 24/7 conversational agents.
                 </p>
+                <p style="color: var(--text-secondary); line-height: 1.8; font-size: 1.05rem; margin-top: 12px;">
+                    From fine-tuning domain-specific models to seamlessly connecting automated AI workflows into personal messaging platforms (WhatsApp, Telegram, and Web UI), we provide production-grade, secure systems built for global scale.
+                </p>
+            </div>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-microchip" style="color: var(--accent-cyan);"></i> 2. How We Use Your Data</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    The information collected is utilized strictly to provide, maintain, and improve our custom AI solutions and customer support workflows. We use your data to respond to inquiries, configure tailored automation pipelines, and ensure seamless integration with personal messaging apps as requested by you.
-                </p>
+            <!-- Contact Grid: Direct Info + Message Form -->
+            <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px;">
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-lock" style="color: var(--accent-cyan);"></i> 3. Data Security & Protection</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    We implement robust, industry-standard encryption and security measures to protect your enterprise data and personal conversations against unauthorized access, alteration, disclosure, or destruction. Your proprietary business data is never shared with unauthorized third parties.
-                </p>
+                <!-- Left: Direct Info Cards -->
+                <div style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="contact-card reveal-on-scroll visible">
+                        <i class="fa-solid fa-envelope contact-icon"></i>
+                        <h3>Official Support Email</h3>
+                        <p><a href="mailto:support@zenixzai.online">support@zenixzai.online</a></p>
+                    </div>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-cookie-bite" style="color: var(--accent-cyan);"></i> 4. Cookies and Tracking</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Our website may use standard cookies to enhance user experience, analyze site traffic, and optimize rendering performance across devices. You can choose to disable cookies through your browser settings if preferred.
-                </p>
+                    <div class="contact-card reveal-on-scroll visible">
+                        <i class="fa-solid fa-phone contact-icon"></i>
+                        <h3>Direct Phone / WhatsApp</h3>
+                        <p><a href="tel:0717953018">+94 71 795 3018</a></p>
+                    </div>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan);"></i> 5. Contact Us Regarding Privacy</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8;">
-                    If you have any questions, concerns, or requests regarding this Privacy Policy or how your data is handled, please feel free to reach out to our official support team at <a href="mailto:support@zenixai.online" style="color: var(--accent-cyan); text-decoration: none;">support@zenixai.online</a> or call us directly at <strong>+94 71 795 3018</strong>.
-                </p>
+                    <div class="contact-card reveal-on-scroll visible">
+                        <i class="fa-brands fa-facebook contact-icon"></i>
+                        <h3>Facebook Page</h3>
+                        <p><a href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank">Zenix AI Official</a></p>
+                    </div>
+
+                    <div class="contact-card reveal-on-scroll visible">
+                        <i class="fa-solid fa-location-dot contact-icon"></i>
+                        <h3>Operations Hub</h3>
+                        <p style="color: var(--text-secondary);">Sri Lanka (Global Digital Lab)</p>
+                    </div>
+                </div>
+
+                <!-- Right: Interactive Message Form -->
+                <div class="feature-card reveal-on-scroll visible" style="grid-column: span 2; background: var(--surface-color);">
+                    <h3 style="font-size: 1.5rem; margin-bottom: 20px; color: var(--text-primary);">Send Us a Message</h3>
+
+                    <form action="https://formspree.io/f/mgaabgyr" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                            <div>
+                                <label style="display: block; font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 6px;">Your Name</label>
+                                <input type="text" name="name" placeholder="John Doe" required style="width: 100%; background: var(--bg-color); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 12px; color: var(--text-primary); outline: none;">
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 6px;">Email Address</label>
+                                <input type="email" name="email" placeholder="john@example.com" required style="width: 100%; background: var(--bg-color); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 12px; color: var(--text-primary); outline: none;">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 6px;">Subject</label>
+                            <input type="text" name="subject" placeholder="Custom AI Bot Inquiry / Project Scope" required style="width: 100%; background: var(--bg-color); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 12px; color: var(--text-primary); outline: none;">
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 6px;">Message</label>
+                            <textarea name="message" rows="5" placeholder="Tell us about your business requirement..." required style="width: 100%; background: var(--bg-color); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 12px; color: var(--text-primary); outline: none; resize: vertical;"></textarea>
+                        </div>
+
+                        <button type="submit" class="btn-primary glow-btn" style="align-self: flex-start; cursor: pointer;">
+                            <span>Submit Inquiry <i class="fa-solid fa-paper-plane"></i></span>
+                        </button>
+                    </form>
+                </div>
 
             </div>
         </div>
@@ -338,11 +441,12 @@
         <div class="container footer-content">
             <p>© 2026 Zenix AI. All Rights Reserved.</p>
             <div class="footer-links">
-                <a href="index.html">Home</a>
-                <a href="services.html">Services</a>
-                <a href="solutions.html">Solutions</a>
-                <a href="contact.html">Contact</a>
-                <a href="privacy.html" style="color: var(--text-primary);">Privacy Policy</a>
+                <a href="/">Home</a>
+                <a href="/services">Services</a>
+                <a href="/solutions">Solutions</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact">Contact</a>
+                <a href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
             </div>
         </div>
     </footer>
@@ -451,7 +555,7 @@
             }
         })();
     </script>
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
     <script
         src="https://zenixz-ai-1.onrender.com/chatbot/app.js"
         data-api-base="https://zenixz-ai-1.onrender.com"

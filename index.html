@@ -4,10 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Zenix AI — Next-Gen AI & Web Engineering</title>
-    <link rel="icon" type="image/png" href="Logo 3.png">
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/Logo%203.png">
+    <link rel="stylesheet" href="/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        if (window.location.pathname.endsWith("/index.html")) {
+            window.location.replace("/" + window.location.search + window.location.hash);
+        }
+    </script>
     <style>
         :root {
             --bg-dark: #05070d;
@@ -175,7 +180,7 @@
             font-size: 1.3rem;
             cursor: pointer;
             padding: 7px 11px;
-            z-index: 1001;
+            z-index: 1040;
             flex-shrink: 0;
             transition: transform 0.2s ease, background 0.2s ease;
         }
@@ -403,27 +408,29 @@
         /* Mobile Menu: Icon on Left + "Login" Right Next to It */
         @media (max-width: 768px) {
             .nav-container { padding: 10px 16px; position: relative; }
-            .mobile-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+            .mobile-menu-toggle { display: inline-flex !important; align-items: center; justify-content: center; }
             .nav-menu {
-                display: none;
+                display: none !important;
                 flex-direction: column;
                 align-items: stretch;
                 gap: 6px;
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                width: 100%;
-                background: rgba(10, 14, 26, 0.98);
+                position: fixed !important;
+                top: 75px !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                max-height: calc(100vh - 75px) !important;
+                overflow-y: auto !important;
+                background: rgba(10, 14, 26, 0.98) !important;
                 backdrop-filter: blur(18px);
                 border-top: 1px solid rgba(255, 255, 255, 0.08);
                 border-bottom: 1px solid rgba(6, 182, 212, 0.25);
-                padding: 14px 18px 20px;
+                padding: 14px 18px 20px !important;
                 box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
-                z-index: 999;
+                z-index: 1030 !important;
                 box-sizing: border-box;
             }
-            .nav-menu.active { display: flex; }
+            .nav-menu.active { display: flex !important; }
             .nav-menu > a:not(.nav-login-btn), .nav-menu .dropdown-link {
                 width: 100%;
                 padding: 11px 12px;
@@ -433,12 +440,18 @@
             }
             .nav-menu .dropdown { width: 100%; }
             .nav-menu .dropdown-menu {
-                position: static;
+                display: none;
+                position: static !important;
                 width: 100%;
                 box-shadow: none;
                 margin-top: 4px;
                 padding-left: 10px;
                 box-sizing: border-box;
+            }
+            .nav-menu .dropdown.active .dropdown-menu,
+            .nav-menu .dropdown.open .dropdown-menu {
+                display: flex !important;
+                flex-direction: column;
             }
             .nav-menu a.nav-login-btn {
                 display: flex !important;
@@ -491,8 +504,8 @@
 
     <header class="site-header">
         <div class="nav-container">
-            <a href="index.html" class="brand-box">
-                <img src="Logo 3.png" alt="Zenix Logo">
+            <a href="/" class="brand-box">
+                <img src="/Logo%203.png" alt="Zenix Logo">
             </a>
 
             <button class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle Menu" aria-expanded="false">
@@ -500,28 +513,28 @@
             </button>
 
             <nav class="nav-menu" id="navMenu">
-                <a href="index.html" style="color: var(--accent-cyan);">Home</a>
+                <a href="/" style="color: var(--accent-cyan);">Home</a>
 
                 <div class="nav-item dropdown" id="servicesDropdown">
-                    <a href="services.html" id="dropdownToggle" class="dropdown-link" style="display: flex; justify-content: space-between; align-items: center;">
+                    <a href="/services" id="dropdownToggle" class="dropdown-link" style="display: flex; justify-content: space-between; align-items: center;">
                         Services <i class="fa-solid fa-chevron-down dropdown-icon" id="arrowIcon" style="font-size: 0.75rem; margin-left: 6px; transition: transform 0.3s ease;"></i>
                     </a>
                     <div class="dropdown-menu">
-                        <a href="web-development.html"><i class="fa-solid fa-laptop-code"></i> Business Web Development</a>
-                        <a href="ai-chatbot.html"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
-                        <a href="domain-email.html"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
-                        <a href="payment-gateway.html"><i class="fa-solid fa-credit-card"></i> Secure Payment Gateways</a>
-                        <a href="chat-integration.html"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram Integration</a>
-                        <a href="business-growth.html"><i class="fa-solid fa-chart-line"></i> Business Growth & AI Strategy</a>
+                        <a href="/web-development"><i class="fa-solid fa-laptop-code"></i> Business Web Development</a>
+                        <a href="/ai-chatbot"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
+                        <a href="/domain-email"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
+                        <a href="/payment-gateway"><i class="fa-solid fa-credit-card"></i> Secure Payment Gateways</a>
+                        <a href="/chat-integration"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram Integration</a>
+                        <a href="/business-growth"><i class="fa-solid fa-chart-line"></i> Business Growth & AI Strategy</a>
                     </div>
                 </div>
 
-                <a href="solutions.html">Solutions</a>
-                <a href="pricing.html">Pricing</a>
-                <a href="contact.html">Contact</a>
+                <a href="/solutions">Solutions</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact">Contact</a>
 
-                <a href="https://zenixai.online/chatbot/login.html" class="nav-login-btn" aria-label="Login">
-                    <img src="Login.png" alt="Login">
+                <a href="https://zenixai.online/chatbot/login" class="nav-login-btn" aria-label="Login">
+                    <img src="/Login.png" alt="Login">
                     <span class="mobile-login-label">Login</span>
                 </a>
             </nav>
@@ -686,126 +699,132 @@
             <p>© 2026 Zenix AI. All Rights Reserved.</p>
             <div class="footer-links">
                 <a href="mailto:support@zenixai.online">Support</a>
-                <a href="contact.html">Contact</a>
-                <a href="privacy.html">Privacy Policy</a>
+                <a href="/contact">Contact</a>
+                <a href="/privacy">Privacy Policy</a>
                 <a href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
             </div>
         </div>
     </footer>
 
+    <script src="/script.js"></script>
     <script>
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const menuIcon = document.getElementById('menuIcon');
-        const navMenu = document.getElementById('navMenu');
-        const dropdownToggle = document.getElementById('dropdownToggle');
-        const servicesDropdown = document.getElementById('servicesDropdown');
-        const arrowIcon = document.getElementById('arrowIcon');
+        (function () {
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const menuIcon = document.getElementById('menuIcon');
+            const navMenu = document.getElementById('navMenu');
+            const dropdownToggle = document.getElementById('dropdownToggle');
+            const servicesDropdown = document.getElementById('servicesDropdown');
+            const arrowIcon = document.getElementById('arrowIcon');
 
-        let dropdownCloseTimer = null;
+            let dropdownCloseTimer = null;
 
-        function setServicesDropdown(isOpen) {
-            if (!servicesDropdown) return;
-            clearTimeout(dropdownCloseTimer);
-            servicesDropdown.classList.toggle('open', isOpen);
-            servicesDropdown.classList.toggle('active', isOpen);
-            if (arrowIcon) {
-                arrowIcon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+            function setServicesDropdown(isOpen) {
+                if (!servicesDropdown) return;
+                clearTimeout(dropdownCloseTimer);
+                servicesDropdown.classList.toggle('open', isOpen);
+                servicesDropdown.classList.toggle('active', isOpen);
+                if (arrowIcon) {
+                    arrowIcon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+                }
             }
-        }
 
-        function scheduleDropdownClose(delayMs = 1500) {
-            clearTimeout(dropdownCloseTimer);
-            dropdownCloseTimer = setTimeout(() => {
-                setServicesDropdown(false);
-            }, delayMs);
-        }
+            function scheduleDropdownClose(delayMs = 1500) {
+                clearTimeout(dropdownCloseTimer);
+                dropdownCloseTimer = setTimeout(() => {
+                    setServicesDropdown(false);
+                }, delayMs);
+            }
 
-        if (mobileMenuBtn) {
-            mobileMenuBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const isOpen = navMenu.classList.toggle('active');
-                mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
-                if (isOpen) {
-                    menuIcon.classList.remove('fa-bars');
-                    menuIcon.classList.add('fa-xmark');
-                } else {
-                    menuIcon.classList.remove('fa-xmark');
-                    menuIcon.classList.add('fa-bars');
+            if (mobileMenuBtn && navMenu && mobileMenuBtn.dataset.zenixInlineBound !== '1') {
+                mobileMenuBtn.dataset.zenixInlineBound = '1';
+                mobileMenuBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const isOpen = navMenu.classList.toggle('active');
+                    mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+                    if (menuIcon) {
+                        menuIcon.classList.toggle('fa-xmark', isOpen);
+                        menuIcon.classList.toggle('fa-bars', !isOpen);
+                    }
+                    if (!isOpen) {
+                        setServicesDropdown(false);
+                    }
+                });
+            }
+
+            if (dropdownToggle && servicesDropdown) {
+                dropdownToggle.addEventListener('click', (e) => {
+                    if (window.innerWidth <= 768) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        const willOpen = !servicesDropdown.classList.contains('open') && !servicesDropdown.classList.contains('active');
+                        setServicesDropdown(willOpen);
+                    }
+                });
+
+                servicesDropdown.addEventListener('mouseenter', () => {
+                    if (window.innerWidth > 768) {
+                        setServicesDropdown(true);
+                    }
+                });
+
+                servicesDropdown.addEventListener('mouseleave', () => {
+                    if (window.innerWidth > 768) {
+                        scheduleDropdownClose(1500);
+                    }
+                });
+            }
+
+            document.addEventListener('click', (e) => {
+                if (servicesDropdown && !servicesDropdown.contains(e.target)) {
                     setServicesDropdown(false);
                 }
             });
-        }
 
-        if (dropdownToggle && servicesDropdown) {
-            dropdownToggle.addEventListener('click', (e) => {
-                if (window.innerWidth <= 768) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const willOpen = !servicesDropdown.classList.contains('open') && !servicesDropdown.classList.contains('active');
-                    setServicesDropdown(willOpen);
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 768 && navMenu && navMenu.classList.contains('active')) {
+                    navMenu.classList.remove('active');
+                    if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
+                    if (menuIcon) {
+                        menuIcon.classList.remove('fa-xmark');
+                        menuIcon.classList.add('fa-bars');
+                    }
                 }
             });
 
-            servicesDropdown.addEventListener('mouseenter', () => {
-                if (window.innerWidth > 768) {
-                    setServicesDropdown(true);
+            window.addEventListener('scroll', () => {
+                const chartBox = document.getElementById('growthChartBox');
+                const curvePath = document.getElementById('hdCurvePath');
+                if (chartBox && curvePath) {
+                    const rect = chartBox.getBoundingClientRect();
+                    const windowHeight = window.innerHeight;
+                    let scrollFraction = (windowHeight - rect.top) / (windowHeight + rect.height * 0.6);
+                    scrollFraction = Math.max(0, Math.min(1, scrollFraction));
+                    const pathLength = 1000;
+                    const drawLength = pathLength * scrollFraction;
+                    curvePath.style.strokeDashoffset = pathLength - drawLength;
                 }
             });
 
-            servicesDropdown.addEventListener('mouseleave', () => {
-                if (window.innerWidth > 768) {
-                    scheduleDropdownClose(1500);
+            (function initSnowfall() {
+                const container = document.getElementById('snowfallContainer');
+                if (!container) return;
+                const flakeCount = window.innerWidth <= 768 ? 28 : 55;
+                for (let i = 0; i < flakeCount; i++) {
+                    const flake = document.createElement('span');
+                    flake.className = 'snowflake';
+                    const size = (Math.random() * 4 + 2).toFixed(1);
+                    flake.style.width = `${size}px`;
+                    flake.style.height = `${size}px`;
+                    flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+                    flake.style.opacity = (Math.random() * 0.5 + 0.35).toFixed(2);
+                    const duration = (Math.random() * 7 + 7).toFixed(2);
+                    const delay = (Math.random() * -12).toFixed(2);
+                    flake.style.animationDuration = `${duration}s`;
+                    flake.style.animationDelay = `${delay}s`;
+                    container.appendChild(flake);
                 }
-            });
-        }
-
-        document.addEventListener('click', (e) => {
-            if (servicesDropdown && !servicesDropdown.contains(e.target)) {
-                setServicesDropdown(false);
-            }
-        });
-
-        window.addEventListener('resize', () => {
-            if (window.innerWidth > 768 && navMenu.classList.contains('active')) {
-                navMenu.classList.remove('active');
-                mobileMenuBtn.setAttribute('aria-expanded', 'false');
-                menuIcon.classList.remove('fa-xmark');
-                menuIcon.classList.add('fa-bars');
-            }
-        });
-
-        window.addEventListener('scroll', () => {
-            const chartBox = document.getElementById('growthChartBox');
-            const curvePath = document.getElementById('hdCurvePath');
-            if (chartBox && curvePath) {
-                const rect = chartBox.getBoundingClientRect();
-                const windowHeight = window.innerHeight;
-                let scrollFraction = (windowHeight - rect.top) / (windowHeight + rect.height * 0.6);
-                scrollFraction = Math.max(0, Math.min(1, scrollFraction));
-                const pathLength = 1000;
-                const drawLength = pathLength * scrollFraction;
-                curvePath.style.strokeDashoffset = pathLength - drawLength;
-            }
-        });
-
-        (function initSnowfall() {
-            const container = document.getElementById('snowfallContainer');
-            if (!container) return;
-            const flakeCount = window.innerWidth <= 768 ? 28 : 55;
-            for (let i = 0; i < flakeCount; i++) {
-                const flake = document.createElement('span');
-                flake.className = 'snowflake';
-                const size = (Math.random() * 4 + 2).toFixed(1);
-                flake.style.width = `${size}px`;
-                flake.style.height = `${size}px`;
-                flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
-                flake.style.opacity = (Math.random() * 0.5 + 0.35).toFixed(2);
-                const duration = (Math.random() * 7 + 7).toFixed(2);
-                const delay = (Math.random() * -12).toFixed(2);
-                flake.style.animationDuration = `${duration}s`;
-                flake.style.animationDelay = `${delay}s`;
-                container.appendChild(flake);
-            }
+            })();
         })();
     </script>
 <script
@@ -816,5 +835,5 @@
   data-client-name="Zenix"
   defer
 ></script>
- </body>
+</body>
 </html>

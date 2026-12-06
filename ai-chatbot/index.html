@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/png" href="Logo 3.png">
-    <title>WhatsApp, Telegram & Sheets Integration — Zenix AI</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="/Logo%203.png">
+    <title>Advanced AI Chatbot Automation — Zenix AI</title>
+    <link rel="stylesheet" href="/style.css">
     <!-- Google Fonts & FontAwesome Icons -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Custom Fixes for Mobile Responsiveness, Login Icon & Perfect Dropdown Fitting -->
+    <!-- Custom Fixes for Mobile Responsiveness, Dropdown Alignment, Login Icon & Dynamic Icons -->
     <style>
         html, body {
             overflow-x: hidden;
@@ -37,86 +37,6 @@
 
         .mobile-menu-toggle:active {
             transform: scale(0.9);
-        }
-
-        /* Detail Container Box */
-        .detail-box {
-            background: rgba(13, 15, 23, 0.9);
-            border: 1px solid rgba(6, 182, 212, 0.2);
-            border-radius: 16px;
-            padding: 35px;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-        }
-
-        /* Highlighted Feature Grid */
-        .highlight-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 20px;
-            margin-top: 25px;
-        }
-
-        .highlight-card {
-            background: rgba(6, 182, 212, 0.05);
-            border: 1px solid rgba(6, 182, 212, 0.15);
-            padding: 20px;
-            border-radius: 12px;
-            transition: transform 0.3s ease, border-color 0.3s ease;
-        }
-
-        .highlight-card:hover {
-            transform: translateY(-3px);
-            border-color: rgba(6, 182, 212, 0.4);
-        }
-
-        .highlight-card i {
-            font-size: 1.8rem;
-            margin-bottom: 12px;
-            display: block;
-        }
-
-        .highlight-card h4 {
-            color: var(--text-primary);
-            font-size: 1.05rem;
-            margin-bottom: 6px;
-        }
-
-        .highlight-card p {
-            color: var(--text-secondary);
-            font-size: 0.85rem;
-            line-height: 1.5;
-            margin: 0;
-        }
-
-        /* Workflow Flow Box */
-        .workflow-box {
-            background: rgba(10, 12, 18, 0.95);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            border-radius: 12px;
-            padding: 20px;
-            margin-top: 30px;
-        }
-
-        .workflow-step {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            padding: 10px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-            color: var(--text-secondary);
-            font-size: 0.88rem;
-        }
-
-        .workflow-step:last-child {
-            border-bottom: none;
-        }
-
-        .workflow-step i {
-            color: var(--accent-cyan);
-            font-size: 1.1rem;
-            width: 25px;
-            text-align: center;
         }
 
         /* Navigation Dropdown Core Styling (Desktop) */
@@ -180,7 +100,7 @@
             align-items: center;
             gap: 12px;
             padding: 10px 14px;
-            color: var(--text-secondary);
+            color: var(--text-secondary, #94a3b8);
             font-size: 0.88rem;
             border-radius: 8px;
             transition: all 0.2s ease;
@@ -189,7 +109,7 @@
         }
 
         .dropdown-menu a i {
-            color: var(--accent-cyan);
+            color: var(--accent-cyan, #06b6d4);
             font-size: 0.95rem;
             width: 20px;
             text-align: center;
@@ -234,6 +154,87 @@
 
         .nav-menu a.nav-login-btn .mobile-login-label {
             display: none !important;
+        }
+
+        /* Detail Container Box */
+        .detail-box {
+            background: rgba(13, 15, 23, 0.9);
+            border: 1px solid rgba(6, 182, 212, 0.2);
+            border-radius: 16px;
+            padding: 35px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Highlighted Feature Grid */
+        .highlight-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 25px;
+        }
+
+        .highlight-card {
+            background: rgba(6, 182, 212, 0.05);
+            border: 1px solid rgba(6, 182, 212, 0.15);
+            padding: 20px;
+            border-radius: 12px;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+
+        .highlight-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(6, 182, 212, 0.4);
+        }
+
+        .highlight-card i {
+            font-size: 1.5rem;
+            color: var(--accent-cyan, #06b6d4);
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .highlight-card h4 {
+            color: var(--text-primary, #ffffff);
+            font-size: 1.05rem;
+            margin-bottom: 6px;
+        }
+
+        .highlight-card p {
+            color: var(--text-secondary, #94a3b8);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        /* Workflow Flow Box */
+        .workflow-box {
+            background: rgba(10, 12, 18, 0.95);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        .workflow-step {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            color: var(--text-secondary, #94a3b8);
+            font-size: 0.88rem;
+        }
+
+        .workflow-step:last-child {
+            border-bottom: none;
+        }
+
+        .workflow-step i {
+            color: var(--accent-cyan, #06b6d4);
+            font-size: 1.1rem;
+            width: 25px;
+            text-align: center;
         }
 
         /* ==========================================
@@ -292,6 +293,8 @@
                 left: auto !important;
                 right: auto !important;
                 top: auto !important;
+                opacity: 1 !important;
+                visibility: visible !important;
                 transform: none !important;
                 box-shadow: none !important;
                 border: 1px solid rgba(6, 182, 212, 0.18) !important;
@@ -318,7 +321,7 @@
                 display: flex !important;
                 align-items: center !important;
                 gap: 12px !important;
-                color: var(--text-secondary) !important;
+                color: var(--text-secondary, #94a3b8) !important;
                 border-radius: 6px !important;
                 transform: none !important;
                 box-sizing: border-box !important;
@@ -329,7 +332,7 @@
                 width: 20px !important;
                 text-align: center !important;
                 flex-shrink: 0 !important;
-                color: var(--accent-cyan) !important;
+                color: var(--accent-cyan, #06b6d4) !important;
             }
 
             .dropdown-menu a:hover {
@@ -389,8 +392,8 @@
     <!-- Header Navigation with Mobile Support -->
     <header class="site-header">
         <div class="nav-container">
-            <a href="index.html" class="brand-box">
-                <img src="Logo 3.png" alt="Zenix Logo">
+            <a href="/" class="brand-box">
+                <img src="/Logo%203.png" alt="Zenix Logo">
             </a>
 
             <!-- Mobile Toggle Button (☰ -> ✖) -->
@@ -399,29 +402,29 @@
             </button>
 
             <nav class="nav-menu" id="navMenu">
-                <a href="index.html">Home</a>
+                <a href="/">Home</a>
 
                 <!-- Services Dropdown -->
                 <div class="nav-item dropdown" id="servicesDropdown">
-                    <a href="services.html" id="dropdownToggle" style="color: var(--accent-cyan);" class="dropdown-link">
+                    <a href="/services" id="dropdownToggle" class="dropdown-link" style="color: var(--accent-cyan, #06b6d4);">
                         Services <i class="fa-solid fa-chevron-down dropdown-icon" id="arrowIcon"></i>
                     </a>
                     <div class="dropdown-menu">
-                        <a href="web-development.html"><i class="fa-solid fa-laptop-code"></i> Web Development</a>
-                        <a href="ai-chatbot.html"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
-                        <a href="domain-email.html"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
-                        <a href="payment-gateway.html"><i class="fa-solid fa-credit-card"></i> Payment Gateways</a>
-                        <a href="chat-integration.html"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram</a>
-                        <a href="business-growth.html"><i class="fa-solid fa-chart-line"></i> Growth & AI Strategy</a>
+                        <a href="/web-development"><i class="fa-solid fa-laptop-code"></i> Business Web Development</a>
+                        <a href="/ai-chatbot"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
+                        <a href="/domain-email"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
+                        <a href="/payment-gateway"><i class="fa-solid fa-credit-card"></i> Secure Payment Gateways</a>
+                        <a href="/chat-integration"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram Integration</a>
+                        <a href="/business-growth"><i class="fa-solid fa-chart-line"></i> Business Growth & AI Strategy</a>
                     </div>
                 </div>
 
-                <a href="solutions.html">Solutions</a>
-                <a href="pricing.html">Pricing</a>
-                <a href="contact.html">Contact</a>
+                <a href="/solutions">Solutions</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact">Contact</a>
 
-                <a href="https://zenixai.online/chatbot/login.html" class="nav-login-btn" aria-label="Login">
-                    <img src="Login.png" alt="Login">
+                <a href="https://zenixai.online/chatbot/login" class="nav-login-btn" aria-label="Login">
+                    <img src="/Login.png" alt="Login">
                     <span class="mobile-login-label">Login</span>
                 </a>
             </nav>
@@ -431,9 +434,9 @@
     <!-- Page Hero Section -->
     <section class="hero-section" style="padding: 60px 0 30px;">
         <div class="container hero-content">
-            <div class="hero-tag glow-badge fade-in">API Automation & Webhooks</div>
-            <h1 class="hero-title fade-in" style="font-size: 2.5rem;">WhatsApp, Telegram & <span class="shimmer-text">Sheets Integration</span></h1>
-            <p class="hero-desc fade-in" style="font-size: 1rem;">Connect your website leads instantly to WhatsApp, Telegram, Gmail, and Google Sheets using automated custom API webhooks.</p>
+            <div class="hero-tag glow-badge fade-in">Intelligent Conversational Engines</div>
+            <h1 class="hero-title fade-in" style="font-size: 2.5rem;">Advanced AI <span class="shimmer-text">Chatbot Automation</span></h1>
+            <p class="hero-desc fade-in" style="font-size: 1rem;">Stop losing buyers to slow manual replies. Deploy 24/7 AI bots that check live inventory, handle 10+ customers simultaneously, and process COD or bank slip orders automatically.</p>
         </div>
     </section>
 
@@ -443,63 +446,63 @@
 
             <div class="detail-box reveal-on-scroll visible">
                 <h2 style="color: #fff; font-size: 1.6rem; margin-bottom: 15px;">
-                    <i class="fa-solid fa-network-wired" style="color: var(--accent-cyan); margin-right: 8px;"></i> Instant API Automation & Multi-App Sync
+                    <i class="fa-solid fa-brain" style="color: var(--accent-cyan, #06b6d4); margin-right: 8px;"></i> Why Our AI Chatbot Outperforms Manual WhatsApp Chatting
                 </h2>
-                <p style="color: var(--text-secondary); line-height: 1.8; font-size: 0.98rem;">
-                    When a customer submits a form or chats with your AI assistant, waiting around to check leads manually slows down your business. At <strong>Zenix AI</strong>, we generate custom APIs and automated webhooks that instantly route customer details and orders straight to your <strong>WhatsApp</strong>, <strong>Telegram</strong>, <strong>Gmail</strong> inbox, and store every single record neatly inside a <strong>Google Sheets</strong> database in real-time.
+                <p style="color: var(--text-secondary, #94a3b8); line-height: 1.8; font-size: 0.98rem;">
+                    In manual chatting, if you are busy replying to one casual browser, a ready-to-buy customer waiting right behind them will leave out of frustration. At <strong>Zenix AI</strong>, our Botpress-powered AI bots handle <strong>10 to 15+ customers simultaneously</strong> without a single delay. It connects directly to your database to check stock availability in real-time and routes orders flawlessly.
                 </p>
 
-                <h3 style="color: #fff; font-size: 1.3rem; margin-top: 30px; margin-bottom: 15px;">Core Integration Features</h3>
+                <h3 style="color: #fff; font-size: 1.3rem; margin-top: 30px; margin-bottom: 15px;">Core Chatbot Automation Features</h3>
 
                 <div class="highlight-grid">
                     <div class="highlight-card">
-                        <i class="fa-brands fa-whatsapp" style="color: #25d366;"></i>
-                        <h4>WhatsApp Direct Routing</h4>
-                        <p>Automatically forward customer inquiries, bookings, and product orders directly to your personal or business WhatsApp chat.</p>
+                        <i class="fa-solid fa-users-viewfinder"></i>
+                        <h4>Simultaneous 10+ Scaling</h4>
+                        <p>Engage multiple buyers at the exact same second, eliminating human lag and preventing lost sales during peak hours.</p>
                     </div>
 
                     <div class="highlight-card">
-                        <i class="fa-brands fa-telegram" style="color: #229ed9;"></i>
-                        <h4>Telegram Bot Webhooks</h4>
-                        <p>Receive instant push notifications and lead summaries inside a private Telegram channel or bot chat instantly.</p>
+                        <i class="fa-solid fa-database"></i>
+                        <h4>Live Database Stock Check</h4>
+                        <p>The AI checks your shop's inventory in real-time, confirming if requested items are available before proceeding.</p>
                     </div>
 
                     <div class="highlight-card">
-                        <i class="fa-solid fa-file-excel" style="color: #10b981;"></i>
-                        <h4>Google Sheets Data Storage</h4>
-                        <p>Every lead's name, email, phone number, and message is automatically populated into an organized Google Sheet database.</p>
+                        <i class="fa-solid fa-receipt"></i>
+                        <h4>Smart Order ID & Slip Routing</h4>
+                        <p>Generates unique Order IDs for bank transfers and instructs buyers to send payment slips securely to WhatsApp for verification.</p>
                     </div>
 
                     <div class="highlight-card">
-                        <i class="fa-solid fa-envelope" style="color: var(--accent-cyan);"></i>
-                        <h4>Automated Gmail Alerts</h4>
-                        <p>Trigger instant automated email notifications to your corporate inbox the second a new client interacts with your site.</p>
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <h4>Instant COD & Telegram/Gmail Sync</h4>
+                        <p>Collects customer name and address for Cash on Delivery (COD) and routes structured order data instantly to Telegram, WhatsApp, or Gmail.</p>
                     </div>
                 </div>
 
                 <!-- Workflow Execution Flow -->
                 <div class="workflow-box">
-                    <h4 style="color: #fff; font-size: 1rem; margin-bottom: 12px;"><i class="fa-solid fa-gears" style="color: var(--accent-cyan);"></i> How the Automation Pipeline Works:</h4>
+                    <h4 style="color: #fff; font-size: 1rem; margin-bottom: 12px;"><i class="fa-solid fa-gears" style="color: var(--accent-cyan, #06b6d4);"></i> Seamless Customer Checkout Journey:</h4>
                     <div class="workflow-step">
-                        <i class="fa-solid fa-user-check"></i>
-                        <span><strong>Step 1:</strong> Customer visits your website and submits an inquiry or order.</span>
+                        <i class="fa-solid fa-comments"></i>
+                        <span><strong>Step 1:</strong> Buyer asks for a product name; AI checks database stock instantly.</span>
+                    </div>
+                    <div class="workflow-step">
+                        <i class="fa-solid fa-credit-card"></i>
+                        <span><strong>Step 2:</strong> Buyer chooses Card (direct web checkout), Bank Transfer, or COD.</span>
                     </div>
                     <div class="workflow-step">
                         <i class="fa-solid fa-bolt"></i>
-                        <span><strong>Step 2:</strong> Custom API webhook processes the request in milliseconds.</span>
-                    </div>
-                    <div class="workflow-step">
-                        <i class="fa-solid fa-share-nodes"></i>
-                        <span><strong>Step 3:</strong> Data syncs simultaneously to your Google Sheets, Telegram, WhatsApp & Gmail!</span>
+                        <span><strong>Step 3:</strong> Bot generates Order ID, collects address/details, and routes to WhatsApp/Telegram/Gmail seamlessly!</span>
                     </div>
                 </div>
 
                 <!-- Call to Action Box -->
                 <div style="margin-top: 40px; text-align: center; background: rgba(6, 182, 212, 0.08); padding: 25px; border-radius: 12px; border: 1px solid rgba(6, 182, 212, 0.2);">
-                    <h3 style="color: #fff; margin-bottom: 10px;">Ready to Automate Your Business Communications?</h3>
-                    <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px;">Let our engineers connect your website to WhatsApp, Telegram, and Google Sheets today.</p>
-                    <a href="contact.html" class="btn-primary glow-btn" style="padding: 12px 28px; text-decoration: none;">
-                        <span>Setup Chat & Sheets Integration <i class="fa-solid fa-arrow-right"></i></span>
+                    <h3 style="color: #fff; margin-bottom: 10px;">Ready to Automate Your Sales & Orders 24/7?</h3>
+                    <p style="color: var(--text-secondary, #94a3b8); font-size: 0.9rem; margin-bottom: 20px;">Let our engineers deploy your advanced Botpress AI automation system today.</p>
+                    <a href="/contact" class="btn-primary glow-btn" style="padding: 12px 28px; text-decoration: none;">
+                        <span>Deploy Your AI Chatbot Now <i class="fa-solid fa-arrow-right"></i></span>
                     </a>
                 </div>
             </div>
@@ -512,10 +515,10 @@
         <div class="container footer-content" style="max-width: 980px;">
             <p>© 2026 Zenix AI. All Rights Reserved.</p>
             <div class="footer-links">
-                <a href="index.html">Home</a>
-                <a href="solutions.html">Solutions</a>
-                <a href="pricing.html">Pricing</a>
-                <a href="contact.html">Contact</a>
+                <a href="/">Home</a>
+                <a href="/services">Services</a>
+                <a href="/pricing">Pricing</a>
+                <a href="/contact">Contact</a>
             </div>
         </div>
     </footer>
@@ -624,7 +627,7 @@
             }
         })();
     </script>
-    <script src="script.js"></script>
+    <script src="/script.js"></script>
     <script
         src="https://zenixz-ai-1.onrender.com/chatbot/app.js"
         data-api-base="https://zenixz-ai-1.onrender.com"
