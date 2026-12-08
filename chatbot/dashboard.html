@@ -1837,6 +1837,20 @@
         </div>
       </div>
 
+      <div class="field" style="margin: 4px 0 16px;">
+        <label>Bot Profile Picture</label>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div style="position:relative;width:68px;height:68px;flex:0 0 68px;">
+            <div id="botAvatarEditorPreview" style="width:64px;height:64px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#2563eb;color:#fff;font-size:22px;font-weight:700;border:2px solid rgba(255,255,255,.18);">Z</div>
+            <input id="botAvatarFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+            <button type="button" class="btn-ghost" id="botAvatarChooseBtn" aria-label="Change profile picture" title="Change profile picture" style="position:absolute;right:0;bottom:0;width:27px;height:27px;min-width:27px;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;border:2px solid var(--card);box-shadow:0 2px 8px rgba(0,0,0,.25);">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+            </button>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);">DP එකේ Pencil icon එක click කර PNG, JPG හෝ WEBP image එකක් තෝරන්න. Preview එකට වෙනස්කම පෙන්වයි; Save / Publish කළාම customer chatbot එකට යාවත්කාලීන වේ.</div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="field">
           <label for="appBotNameInput">Bot Display Name (Header Title)</label>
@@ -4190,6 +4204,11 @@
       let activeOwnerPassphrase = "ZENIX-OWNER-" + ACTIVE_CLIENT_ID;
       let latestEncryptedBundle = null;
 
+      let currentAvatarData = null;
+      const avatarFileInput = document.getElementById("botAvatarFileInput");
+      const avatarChooseBtn = document.getElementById("botAvatarChooseBtn");
+      const avatarEditorPreview = document.getElementById("botAvatarEditorPreview");
+
       const defaultAppearance = {
         botName: "Zenix Assistant",
         subTitle: "AI Assistant • Online",
@@ -4296,7 +4315,7 @@
           quickCard: appQuickCardIn ? appQuickCardIn.value.trim() : defaultAppearance.quickCard,
           fontSize: appFontSizeSel ? appFontSizeSel.value : defaultAppearance.fontSize,
           shape: appShapeSel ? appShapeSel.value : defaultAppearance.shape,
-          avatarSvgUrl: String((getAppearanceState().avatarSvgUrl || "")).trim(),
+          avatarSvgUrl: String((currentAvatarData !== null ? currentAvatarData : (getAppearanceState().avatarSvgUrl || ""))).trim(),
           headerBg: appHeaderBgIn ? appHeaderBgIn.value : defaultAppearance.headerBg,
           canvasBg: appCanvasBgIn ? appCanvasBgIn.value : defaultAppearance.canvasBg,
           botBg: appBotBgIn ? appBotBgIn.value : defaultAppearance.botBg,
@@ -4423,6 +4442,56 @@
 
       // Hydrate form inputs
       const initCfg = getAppearanceState();
+      currentAvatarData = String(initCfg.avatarSvgUrl || "");
+      function paintAvatarEditor(value) {
+        if (!avatarEditorPreview) return;
+        const imageUrl = String(value || "").trim();
+        if (imageUrl && /^(https?:\/\/|data:image\/)/i.test(imageUrl)) {
+          avatarEditorPreview.innerHTML = '<img src="' + escapeHtml(imageUrl) + '" alt="Selected bot profile picture" style="width:100%;height:100%;object-fit:cover;display:block;" />';
+        } else {
+          avatarEditorPreview.textContent = ((appNameIn && appNameIn.value.trim()) || initCfg.botName || "Z").charAt(0).toUpperCase();
+        }
+      }
+      paintAvatarEditor(currentAvatarData);
+      if (avatarChooseBtn && avatarFileInput) {
+        avatarChooseBtn.addEventListener("click", () => avatarFileInput.click());
+        avatarFileInput.addEventListener("change", () => {
+          const file = avatarFileInput.files && avatarFileInput.files[0];
+          if (!file) return;
+          if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            if (statusEl) statusEl.textContent = "PNG, JPG හෝ WEBP image එකක් (5MB ට අඩු) තෝරන්න.";
+            avatarFileInput.value = "";
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = new Image();
+            image.onload = () => {
+              const canvas = document.createElement("canvas");
+              const maxSide = 320;
+              const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+              canvas.width = Math.max(1, Math.round(image.width * scale));
+              canvas.height = Math.max(1, Math.round(image.height * scale));
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+              let compressed = canvas.toDataURL("image/jpeg", 0.82);
+              if (compressed.length > 280000) compressed = canvas.toDataURL("image/jpeg", 0.68);
+              if (compressed.length > 300000) {
+                if (statusEl) statusEl.textContent = "Image එක තව කුඩා එකක් තෝරන්න.";
+                return;
+              }
+              currentAvatarData = compressed;
+              paintAvatarEditor(currentAvatarData);
+              handleLiveAppearanceChange();
+              if (statusEl) statusEl.textContent = "Profile picture preview updated. Save Appearance Settings හෝ Publish කරන්න.";
+            };
+            image.onerror = () => { if (statusEl) statusEl.textContent = "Image එක කියවීමට නොහැකි විය."; };
+            image.src = String(reader.result || "");
+          };
+          reader.readAsDataURL(file);
+          avatarFileInput.value = "";
+        });
+      }
       if (appNameIn) appNameIn.value = initCfg.botName;
       if (appSubTitleIn) appSubTitleIn.value = initCfg.subTitle;
       if (appWelcomeIn) appWelcomeIn.value = initCfg.welcomeMsg;
@@ -4446,6 +4515,7 @@
       ].forEach((el) => {
         if (el) el.addEventListener("input", handleLiveAppearanceChange);
       });
+      if (appNameIn) appNameIn.addEventListener("input", () => { if (!currentAvatarData) paintAvatarEditor(""); });
 
       [
         appFontSizeSel,

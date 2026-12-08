@@ -598,7 +598,7 @@
       <!-- OTP Verification Step -->
       <form id="otpForm" class="hidden" novalidate>
         <div class="otp-notice" id="otpEmailNotice">
-          OTP Code sent to your email. Email එක පරීක්ෂා කර 6-digit OTP code එක enter කරන්න.
+Account verification / Password reset සඳහා OTP එක ඔබගේ email එකට යවා ඇත. Email එක පරීක්ෂා කර 6-digit code එක ඇතුළත් කරන්න.
           <div class="otp-timer-text" id="otpCountdownText">Resend available in 30s</div>
         </div>
 
@@ -679,6 +679,7 @@
           <input id="regBrInput" type="text" placeholder="e.g. BR-12345" required />
         </div>
 
+        <div class="otp-notice" style="margin: 8px 0 12px;">Account එක create කිරීමට පෙර ඔබ ඇතුළත් කළ Email Address එකට OTP verification code එකක් යවනු ලැබේ. OTP එක verify කළ පසුව පමණක් account එක සෑදේ. සාමාන්‍ය Login සඳහා OTP අවශ්‍ය නොවේ.</div>
         <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
       </form>
     </div>
@@ -1183,8 +1184,12 @@
     }
 
     async function dispatchOtpToEmail(rec, flowType = "login", newPassword = "") {
-      expectedOtp = generateSixDigitOtp();
+      expectedOtp = "";
       backendOtpActive = false;
+      if (!OTP_CONFIG.API_BASE_URL) {
+        showErrorPopup("Security verification server එක සකසා නැත. පසුව නැවත උත්සාහ කරන්න.");
+        return false;
+      }
 
       const targetEmail = normalizeEmail(rec?.owner_email || rec?.email);
       if (!rec || !isValidEmailAddress(targetEmail)) {
@@ -1252,8 +1257,6 @@
           showErrorPopup("Server සම්බන්ධතාවයේ ගැටලුවක් හේතුවෙන් OTP යැවීමට නොහැකි විය.");
           return false;
         }
-      } else {
-        console.info("[Zenix AI Test OTP dispatched to email]:", expectedOtp);
       }
 
       const sentMsg = `✨ OTP Code sent to your email (${targetEmail}).`;
