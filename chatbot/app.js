@@ -40,6 +40,7 @@
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
+    show_refresh_button: true,
     show_choice_cards: true,
     strict_off_topic: true,
   };
@@ -491,7 +492,13 @@
       .zx-order-payment button.selected { border-color:#2563eb; background:rgba(37,99,235,.16); box-shadow:inset 0 0 0 1px #2563eb; }
       .zx-order-submit { background:#2563eb; color:#fff; }
       .zx-order-cancel { background:rgba(100,116,139,.2); color:inherit; }
-      .zx-order-bank { padding:9px; border-radius:9px; background:rgba(37,99,235,.08); font-size:12px; white-space:pre-wrap; }
+      .zx-order-bank { display:grid; gap:8px; padding:0; background:transparent; font-size:12px; }
+      .zx-bank-card { padding:11px 12px; border:1px solid rgba(59,130,246,.28); border-radius:11px; background:rgba(37,99,235,.075); display:grid; gap:7px; }
+      .zx-bank-card-title { font-size:12px; font-weight:800; color:inherit; padding-bottom:5px; border-bottom:1px solid rgba(100,116,139,.22); }
+      .zx-bank-row { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+      .zx-bank-row span { opacity:.68; flex:0 0 38%; }
+      .zx-bank-row strong { text-align:right; overflow-wrap:anywhere; font-weight:700; }
+      .zx-bank-note { opacity:.78; line-height:1.5; white-space:normal; }
       .zx-order-help { color:inherit; opacity:.72; font-size:11px; }
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -658,6 +665,7 @@
     if (ui.fileInput) ui.fileInput.disabled = !attachmentEnabled;
     if (ui.welcome) ui.welcome.textContent = String(appearance.welcomeMsg || t.welcome);
     ui.resetBtn.title = t.resetTitle;
+    ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
     ui.c1Title.textContent = appearance.quickCard || t.choiceTitle;
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     if (ui.langBtn) {
@@ -761,6 +769,19 @@
     return lines.join("\n\n");
   }
 
+  function escapeWidgetHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  function formatBankDetailsHtml() {
+    const accounts = Array.isArray(bankAccounts) ? bankAccounts.filter(a => a && (a.bank || a.branch || a.account_name || a.account_number)) : [];
+    if (!accounts.length) return `<div class="zx-bank-card"><div class="zx-bank-note">${escapeWidgetHtml(bankDetails).replace(/\n/g, "<br>")}</div></div>`;
+    return accounts.map((a, index) => {
+      const fields = [["Bank", a.bank], ["Branch", a.branch], ["Account Holder", a.account_name], ["Account Number", a.account_number]];
+      return `<div class="zx-bank-card"><div class="zx-bank-card-title">${accounts.length > 1 ? `Bank Account ${index + 1}` : "Bank Transfer Details"}</div>${fields.filter(x => x[1]).map(([label, value]) => `<div class="zx-bank-row"><span>${label}</span><strong>${escapeWidgetHtml(value)}</strong></div>`).join("")}${a.instructions ? `<div class="zx-bank-note">${escapeWidgetHtml(a.instructions)}</div>` : ""}</div>`;
+    }).join("");
+  }
+
   function startOrderFlow() {
     if (orderFlowActive || !ui.messagesEl || isBlockedByStatus || isSuspendedAccount) return;
     const products = Object.entries(stockInventory || {}).filter(([, item]) => Number(item && (item.quantity ?? item.qty) || 0) > 0);
@@ -803,7 +824,7 @@
       bankBox.hidden = !isBank; proofWrap.hidden = !isBank; proofInput.required = isBank;
       customerFields.hidden = isBank && !hasProof;
       customerFields.querySelectorAll("input,textarea").forEach(el => { el.required = !customerFields.hidden; });
-      bankBox.textContent = isBank ? bankText : "";
+      bankBox.innerHTML = isBank ? formatBankDetailsHtml() : "";
     };
     proofInput.addEventListener("change", updatePayment);
     paymentButtons.forEach(button => button.addEventListener("click", () => {

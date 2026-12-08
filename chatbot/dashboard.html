@@ -1185,7 +1185,8 @@
       border-radius: 18px;
       overflow: hidden;
       box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
-      min-height: 490px;
+      min-height: 420px;
+      max-height: 520px;
       transition: all 0.2s ease;
     }
     .real-bot-widget-shell.active {
@@ -1237,8 +1238,9 @@
       padding: 3px 7px;
       font-size: 11px;
       font-weight: 700;
-      cursor: default;
+      cursor: pointer;
     }
+    .real-bot-pill:hover { background: rgba(255,255,255,.3); }
     .real-bot-body {
       flex: 1;
       padding: 14px;
@@ -1392,7 +1394,7 @@
     }
     .studio-right-emulator.appearance-active > .real-bot-widget-shell {
       width: 100% !important;
-      height: min(720px, calc(100vh - var(--topbar-h) - 40px)) !important;
+      height: min(520px, calc(100vh - var(--topbar-h) - 80px)) !important;
       min-height: 0 !important;
       max-height: none !important;
       flex: 1 1 auto !important;
@@ -1440,7 +1442,7 @@
       .studio-right-emulator.appearance-active {
         position: relative !important;
         top: auto !important;
-        height: min(680px, 82vh) !important;
+        height: min(500px, 72vh) !important;
         padding: 10px !important;
       }
       .studio-right-emulator.appearance-active > .real-bot-widget-shell {
@@ -1829,12 +1831,15 @@
         </div>
 
         <div class="stock-mode-box" id="premiumOrderAutomationGroup" style="display:none;margin-bottom:12px;">
-          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Premium Feature — Order Automation</div>
-          <label class="toggle-item" for="toggleOrderAutomation">
-            <span>Enable Customer Order Checkout<small style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් customer ට product, quantity, payment method, receipt සහ delivery details capture කර order එක place කළ හැකියි.</small></span>
-            <input id="toggleOrderAutomation" type="checkbox" />
-          </label>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි. Cash on Delivery තෝරාගත හැකියි.</div>
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Customer Order Collection</div>
+          <div id="orderAutomationPremiumToggleWrap">
+            <label class="toggle-item" for="toggleOrderAutomation">
+              <span>Enable Chatbot Order Collection<small style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් product, quantity, payment method, receipt සහ delivery details collect කර order එකක් create කරනවා.</small></span>
+              <input id="toggleOrderAutomation" type="checkbox" />
+            </label>
+          </div>
+          <div id="orderAutomationAdminEnabledNote" style="display:none;font-size:12px;color:var(--accent-2);font-weight:600;">Admin විසින් මෙම plan එකට Order Collection enable කර ඇත. Feature එක සක්‍රියයි.</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Admin enable කළ accounts සඳහා පමණයි. Premium clients හට තමන්ගේ Dashboard එකෙන් On / Off කළ හැකියි. Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි; COD ද ලබාගත හැකියි.</div>
         </div>
 
         <div class="stock-mode-box">
@@ -1902,7 +1907,8 @@
         </div>
         <div class="inline-row" style="gap: 10px; flex-wrap: wrap;">
           <button class="btn" id="saveKbBtn" type="submit">Save Draft & Toggles</button>
-          <button class="btn" id="publishKbBtn" type="button" style="background: var(--accent-2);">Publish Changes</button>
+          <button class="btn" id="publishKbBtn" type="button" disabled style="background: var(--accent-2);opacity:.55;cursor:not-allowed;">Publish Changes</button>
+          <span id="publishSavedAt" style="font-size:11.5px;color:var(--muted);">No changes to publish</span>
         </div>
         <div class="ok-msg" id="kbStatus"></div>
         <div class="err-msg" id="kbError"></div>
@@ -2040,6 +2046,16 @@
         </label>
       </div>
 
+      <div class="field" style="margin:10px 0 14px;">
+        <label style="font-weight:700;display:block;margin-bottom:8px;">Customer Widget Controls</label>
+        <div class="toggle-grid">
+          <label class="toggle-item" for="appearanceShowLanguage"><span>Show Sinhala / English Switch</span><input id="appearanceShowLanguage" type="checkbox" checked /></label>
+          <label class="toggle-item" for="appearanceShowTheme"><span>Show Dark / Light Mode</span><input id="appearanceShowTheme" type="checkbox" checked /></label>
+          <label class="toggle-item" for="appearanceShowRefresh"><span>Show Refresh / Reset Chat</span><input id="appearanceShowRefresh" type="checkbox" checked /></label>
+        </div>
+        <small style="display:block;color:var(--muted);margin-top:6px;">මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ.</small>
+      </div>
+
       <div class="branding-lock-box" id="brandingOptionBox">
         <div style="flex: 1; min-width: 220px;">
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
@@ -2172,7 +2188,7 @@
             </span>
             <div>
               <div style="font-size: 15px; font-weight: 700;" id="sidePreviewTitle">Flow Emulator</div>
-              <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Test flow logic & KB replies</div>
+              <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Knowledge Base Builder only — no general AI chat</div>
             </div>
           </div>
           <span class="badge" id="publishStateBadge">Draft</span>
@@ -2180,7 +2196,7 @@
 
         <div class="publish-bar">
           <span style="font-size: 12px; color: var(--muted);" id="publishHintText">Publish Changes pushes active settings to live bot & DB.</span>
-          <button class="btn" id="sidePublishBtn" type="button" style="background: var(--accent-2); padding: 6px 12px; font-size: 12.5px;">Publish Changes</button>
+          <button class="btn" id="sidePublishBtn" type="button" disabled style="background: var(--accent-2);opacity:.55;cursor:not-allowed;padding:6px 12px;font-size:12.5px;">Publish Changes</button>
         </div>
 
         <div class="chat-box" id="previewChatBox"></div>
@@ -2190,7 +2206,7 @@
           <button type="button" class="emulator-attach-btn" id="previewAttachBtn" title="Add / Quick Action">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
-          <input id="previewChatInput" type="text" placeholder="Type a test message..." style="background: var(--panel-2); color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 110px;" />
+          <input id="previewChatInput" type="text" placeholder="ඔබගේ business එක ගැන notes / keywords ලියන්න..." style="background: var(--panel-2); color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 110px;" />
           <button class="btn" id="previewSendBtn" type="button" style="padding: 8px 11px; font-size: 13px;">Send</button>
           <button class="btn-ghost" id="previewResetBtn" type="button" style="padding: 8px 9px; font-size: 12.5px;">Reset</button>
         </div>
@@ -2209,10 +2225,10 @@
 
           </div>
           <div class="real-bot-header-actions">
-            <span class="real-bot-pill">සිං / EN</span>
-            <span class="real-bot-pill">☀</span>
-            <span class="real-bot-pill">↻</span>
-            <span class="real-bot-pill">✕</span>
+            <button type="button" class="real-bot-pill" id="realBotLangPreviewBtn">සිං / EN</button>
+            <button type="button" class="real-bot-pill" id="realBotThemePreviewBtn">☀</button>
+            <button type="button" class="real-bot-pill" id="realBotRefreshPreviewBtn">↻</button>
+            <button type="button" class="real-bot-pill" id="realBotClosePreviewBtn">✕</button>
           </div>
         </div>
 
@@ -2780,6 +2796,9 @@
     const stockCsvInput = document.getElementById("stockCsvInput");
     const toggleOrderAutomation = document.getElementById("toggleOrderAutomation");
     const premiumOrderAutomationGroup = document.getElementById("premiumOrderAutomationGroup");
+    const orderAutomationPremiumToggleWrap = document.getElementById("orderAutomationPremiumToggleWrap");
+    const orderAutomationAdminEnabledNote = document.getElementById("orderAutomationAdminEnabledNote");
+    let hasOrderAutomationAccess = false;
     const stockWebappInput = document.getElementById("stockWebappInput");
     const premiumScriptBox = document.getElementById("premiumScriptBox");
     const copyScriptBtn = document.getElementById("copyScriptBtn");
@@ -3014,7 +3033,7 @@
   return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
 }`;
 
-    function applyPlanAccessLock(active, storeName, premium, scriptCode, clientKey) {
+    function applyPlanAccessLock(active, storeName, premium, scriptCode, clientKey, orderAccess) {
       embedSection.style.display = active ? "block" : "none";
       if (active) {
         document.getElementById("embedSnippetPrompt").innerHTML =
@@ -3042,8 +3061,11 @@
       const basicScriptBox = document.getElementById("basicPremiumScriptBox");
       const resolvedScript = (scriptCode && String(scriptCode).trim()) ? scriptCode : DEFAULT_CODE_GS;
 
-      if (premiumOrderAutomationGroup) premiumOrderAutomationGroup.style.display = isPremiumPlan ? "block" : "none";
-      if (!isPremiumPlan && toggleOrderAutomation) toggleOrderAutomation.checked = false;
+      hasOrderAutomationAccess = Boolean(active && (orderAccess === true || (isPremiumPlan && orderAccess !== false)));
+      if (premiumOrderAutomationGroup) premiumOrderAutomationGroup.style.display = hasOrderAutomationAccess ? "block" : "none";
+      if (orderAutomationPremiumToggleWrap) orderAutomationPremiumToggleWrap.style.display = isPremiumPlan ? "block" : "none";
+      if (orderAutomationAdminEnabledNote) orderAutomationAdminEnabledNote.style.display = (!isPremiumPlan && hasOrderAutomationAccess) ? "block" : "none";
+      if (!hasOrderAutomationAccess && toggleOrderAutomation) toggleOrderAutomation.checked = false;
       if (isPremiumPlan) {
         stockModeTitle.textContent = tr("stockPremiumTitle");
         normalStockGroup.style.display = "none";
@@ -3338,6 +3360,8 @@
       const w = opts && typeof opts === "object" ? opts : {};
       toggleLangSwitcher.checked = w.show_language_switcher !== false;
       toggleThemeSwitch.checked = w.show_theme_toggle !== false;
+      const refreshAppearanceToggle = document.getElementById("appearanceShowRefresh");
+      if (refreshAppearanceToggle) refreshAppearanceToggle.checked = w.show_refresh_button !== false;
       toggleChoiceCards.checked = w.show_choice_cards !== false;
       toggleOffTopicGuard.checked = w.strict_off_topic !== false;
       const attachmentToggle = document.getElementById("toggleAttachmentButton");
@@ -3371,7 +3395,8 @@
         storeTitleText,
         Boolean(clientData && clientData.is_premium),
         (clientData && clientData.premium_apps_script) || "",
-        activeClientKey
+        activeClientKey,
+        clientData ? clientData.order_automation_access : undefined
       );
 
       const scoped = isPlanActive
@@ -3403,6 +3428,7 @@
         bankExtraFields.forEach((fields, index) => { const account = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[index + 1] || {}) : {}; fields.bank.value = account.bank || ""; fields.branch.value = account.branch || ""; fields.account_name.value = account.account_name || ""; fields.account_number.value = account.account_number || ""; });
         basicCatalogInput.value = clientData.knowledge_base || "";
         kbInitialized = true;
+        setTimeout(setPublishedBaseline, 0);
       }
 
       if (!isPlanActive) {
@@ -3499,6 +3525,7 @@
         widget_options: {
           show_language_switcher: true,
           show_theme_toggle: true,
+          show_refresh_button: true,
           show_choice_cards: true,
           strict_off_topic: true
         },
@@ -3556,6 +3583,7 @@
               stock_webapp_url: dashJson.stock_webapp_url || "",
               stock_csv_filename: dashJson.stock_csv_filename || "",
               order_workflow_enabled: dashJson.order_workflow_enabled === true,
+              order_automation_access: dashJson.order_automation_access === true,
               premium_apps_script: dashJson.premium_apps_script || "",
               output_webhook_url: dashJson.output_webhook_url || ""
             });
@@ -3665,6 +3693,7 @@
               widget_options: {
                 show_language_switcher: Boolean(toggleLangSwitcher.checked),
                 show_theme_toggle: Boolean(toggleThemeSwitch.checked),
+                show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
                 show_choice_cards: Boolean(toggleChoiceCards.checked),
                 strict_off_topic: Boolean(toggleOffTopicGuard.checked),
                 show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
@@ -3824,6 +3853,7 @@
       const widgetOpts = {
         show_language_switcher: Boolean(toggleLangSwitcher.checked),
         show_theme_toggle: Boolean(toggleThemeSwitch.checked),
+        show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
         show_choice_cards: Boolean(toggleChoiceCards.checked),
         strict_off_topic: Boolean(toggleOffTopicGuard.checked)
       };
@@ -3978,11 +4008,25 @@
       { id: "n4", type: "capture", label: "Customer Details", rule: "Capture name, phone, delivery address" }
     ];
     let publishedSnapshot = null;
+    let lastPublishedAt = null;
     let generatedKbDraft = "";
+    function collectDashboardPublishPayload() {
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: kbInput.value.trim(), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+    }
+    function refreshPublishDirtyState() {
+      if (!publishedSnapshot) return;
+      const dirty = JSON.stringify(collectDashboardPublishPayload()) !== JSON.stringify(publishedSnapshot);
+      [publishKbBtn, sidePublishBtn].forEach(btn => { if (btn) { btn.disabled = !isPlanActive || !dirty; btn.style.opacity = dirty && isPlanActive ? "1" : ".55"; btn.style.cursor = dirty && isPlanActive ? "pointer" : "not-allowed"; } });
+      if (publishStateBadge) { publishStateBadge.textContent = dirty ? "Unsaved changes" : "Published"; publishStateBadge.classList.toggle("plan-tier", !dirty); }
+      const savedAt = document.getElementById("publishSavedAt");
+      if (savedAt) savedAt.textContent = dirty ? "Unsaved changes" : (lastPublishedAt ? "Saved " + formatTimeAgo(lastPublishedAt) : "No changes to publish");
+    }
+    function formatTimeAgo(ts) { const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000)); if (sec < 60) return sec + " seconds ago"; const min = Math.floor(sec / 60); if (min < 60) return min + " minutes ago"; const hr = Math.floor(min / 60); return hr + " hours ago"; }
 
     function syncWorkflowRulesTextarea() {
       if (!workflowRulesInput) return;
       workflowRulesInput.value = JSON.stringify({ nodes: workflowNodes }, null, 2);
+      refreshPublishDirtyState();
     }
 
     function renderWorkflowNodes() {
@@ -4133,8 +4177,7 @@
       if (!previewChatBox) return;
       previewChatBox.innerHTML = "";
       previewHistory = [];
-      appendPreviewMsg("bot", getConfiguredWelcomeMessage());
-      appendPreviewMsg("bot", "Knowledge Base එකට අවශ්‍ය තොරතුරු එකතු කරන්න. ඒවා අනුව AI එකෙන් customer ප්‍රශ්නවලට පිළිතුරු ලබාදෙන්න පුළුවන්.");
+      appendPreviewMsg("bot", "මෙය Knowledge Base Builder පමණයි. ඔබගේ business එක ගැන කෙටි notes / keywords ලියන්න. මම ඒවා සකස් කළ Knowledge Base draft එකක් බවට පත් කර දෙන්නම්. සාමාන්‍ය customer ප්‍රශ්නවලට මෙතැනින් පිළිතුරු ලබා දෙන්නේ නැහැ.");
     }
 
     async function sendDashboardPreviewMessage(message, target) {
@@ -4177,16 +4220,47 @@
       }
     }
 
-    function handlePreviewSend() {
+    async function requestKnowledgeBaseDraft(notes, target) {
+      previewSending = true;
+      if (previewChatInput) previewChatInput.disabled = true;
+      if (previewSendBtn) previewSendBtn.disabled = true;
+      try {
+        const token = String(authPass.token || "").trim();
+        const res = await fetch(API_BASE + "/api/client/knowledge/generate", {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, notes: String(notes || "").slice(0, 12000) })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.detail || "Knowledge Base generation failed");
+        const draft = String(data.draft || "").trim();
+        if (!draft) throw new Error("AI returned an empty Knowledge Base draft");
+        if (kbInput) kbInput.value = draft;
+        if (basicCatalogInput) basicCatalogInput.value = draft;
+        generatedKbDraft = draft;
+        appendPreviewMsg("bot", "Knowledge Base draft එක සකස් කළා. පහළ Knowledge Base editor එකටත් ඇතුළත් කළා. අවශ්‍ය නම් edit කරලා Publish Changes click කරන්න.\n\n" + draft);
+        if (data.ai_credits_usd !== undefined) updatePreviewUsage(data);
+        refreshPublishDirtyState();
+      } catch (error) {
+        appendPreviewMsg("bot", "Knowledge Base draft එක සකස් කරන්න බැරි වුණා: " + (error.message || "නැවත උත්සාහ කරන්න."));
+      } finally {
+        previewSending = false;
+        if (previewChatInput) previewChatInput.disabled = false;
+        if (previewSendBtn) previewSendBtn.disabled = false;
+      }
+    }
+
+    async function handlePreviewSend() {
       if (!previewChatInput) return;
       const msg = previewChatInput.value.trim();
-      if (!msg) return;
+      if (!msg || previewSending) return;
       previewChatInput.value = "";
-      sendDashboardPreviewMessage(msg, "flow");
+      appendPreviewMsg("user", msg);
+      await requestKnowledgeBaseDraft(msg, "flow");
     }
 
     const previewAttachBtn = document.getElementById("previewAttachBtn");
     const previewFileInput = document.getElementById("previewFileInput");
+    if (previewAttachBtn) previewAttachBtn.style.display = "none";
     if (previewAttachBtn && previewFileInput) {
       previewAttachBtn.addEventListener("click", () => previewFileInput.click());
       previewFileInput.addEventListener("change", () => {
@@ -4216,21 +4290,7 @@
         return;
       }
 
-      const payload = {
-        client_id: ACTIVE_CLIENT_ID,
-        knowledge_base: kbInput.value.trim(),
-        workflow_rules: workflowRulesInput.value.trim(),
-        widget_options: {
-          show_language_switcher: Boolean(toggleLangSwitcher.checked),
-          show_theme_toggle: Boolean(toggleThemeSwitch.checked),
-          show_choice_cards: Boolean(toggleChoiceCards.checked),
-          strict_off_topic: Boolean(toggleOffTopicGuard.checked)
-        },
-        stock_csv_url: stockCsvInput.value.trim(),
-        stock_webapp_url: stockWebappInput.value.trim(),
-        output_webhook_url: outputWebhookInput.value.trim(),
-        published: true
-      };
+      const payload = { ...collectDashboardPublishPayload(), published: true };
 
       const token = String(authPass.token || "").trim();
       if (publishKbBtn) publishKbBtn.disabled = true;
@@ -4250,7 +4310,8 @@
             throw new Error(errData.detail || "Failed to publish changes");
           }
         }
-        publishedSnapshot = { ...payload, published_at: new Date().toISOString() };
+        publishedSnapshot = collectDashboardPublishPayload();
+        lastPublishedAt = Date.now();
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
         }
@@ -4260,17 +4321,20 @@
           publishStateBadge.classList.add("plan-tier");
         }
         kbStatus.textContent = "Published Changes (" + ACTIVE_CLIENT_ID + ") — Live bot preview & settings updated.";
-        appendPreviewMsg("bot", "Settings published! Testing latest Knowledge Base and workflow rules now.");
+        appendPreviewMsg("bot", "Knowledge Base සහ settings සාර්ථකව publish කළා.");
+        refreshPublishDirtyState();
       } catch (err) {
         kbError.textContent = err.message || tr("errKbSave");
       } finally {
-        if (publishKbBtn) publishKbBtn.disabled = !isPlanActive;
-        if (sidePublishBtn) sidePublishBtn.disabled = !isPlanActive;
+        refreshPublishDirtyState();
       }
     }
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
     if (sidePublishBtn) sidePublishBtn.addEventListener("click", publishDashboardChanges);
+    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    function setPublishedBaseline() { publishedSnapshot = collectDashboardPublishPayload(); lastPublishedAt = Date.now(); refreshPublishDirtyState(); }
+    setInterval(() => { if (publishedSnapshot) refreshPublishDirtyState(); }, 10000);
 
     function buildStructuredKbFromPrompt(rawPrompt) {
       const clean = String(rawPrompt || "").trim();
@@ -4291,11 +4355,13 @@
     }
 
     if (generateKbBtn) {
-      generateKbBtn.addEventListener("click", () => {
-        const promptVal = kbHelperPromptInput ? kbHelperPromptInput.value : "";
-        generatedKbDraft = buildStructuredKbFromPrompt(promptVal);
-        if (kbInput) kbInput.value = generatedKbDraft;
-        if (kbHelperStatus) kbHelperStatus.textContent = "Generated structured Knowledge Base draft.";
+      generateKbBtn.addEventListener("click", async () => {
+        const promptVal = kbHelperPromptInput ? kbHelperPromptInput.value.trim() : "";
+        if (!promptVal) { if (kbHelperStatus) kbHelperStatus.textContent = "Business notes ඇතුළත් කරන්න."; return; }
+        generateKbBtn.disabled = true;
+        if (kbHelperStatus) kbHelperStatus.textContent = "AI Knowledge Base draft එක සකස් කරනවා...";
+        try { await requestKnowledgeBaseDraft(promptVal, "builder"); if (kbHelperStatus) kbHelperStatus.textContent = "AI Knowledge Base draft එක සකස් කර editor එකට ඇතුළත් කළා. Publish Changes click කරන්න."; }
+        finally { generateKbBtn.disabled = false; }
       });
     }
 
@@ -4307,6 +4373,7 @@
           kbInput.value = kbInput.value.trim() ? kbInput.value.trim() + "\n\n" + draft : draft;
         }
         if (basicCatalogInput) basicCatalogInput.value = kbInput.value;
+        refreshPublishDirtyState();
         if (kbHelperStatus) kbHelperStatus.textContent = "Inserted into Knowledge Base. Click Publish Changes to go live.";
       });
     }
@@ -4377,6 +4444,42 @@
       if (realBotInput) realBotInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") { event.preventDefault(); sendAppearancePreviewMessage(); }
       });
+      let appearancePreviewLang = "si";
+      let appearancePreviewDark = true;
+      const previewLangBtn = document.getElementById("realBotLangPreviewBtn");
+      const previewThemeBtn = document.getElementById("realBotThemePreviewBtn");
+      const previewRefreshBtn = document.getElementById("realBotRefreshPreviewBtn");
+      const previewCloseBtn = document.getElementById("realBotClosePreviewBtn");
+      if (previewLangBtn) previewLangBtn.addEventListener("click", () => {
+        appearancePreviewLang = appearancePreviewLang === "si" ? "en" : "si";
+        previewLangBtn.textContent = appearancePreviewLang === "si" ? "සිං / EN" : "EN / සිං";
+        if (realBotInput) realBotInput.placeholder = appearancePreviewLang === "si" ? "ඔබේ පණිවිඩය මෙතන ලියන්න..." : "Type a message...";
+        if (realBotSendBtn) realBotSendBtn.textContent = "Send";
+        const cfg = collectCurrentAppearanceForm();
+        const welcome = document.getElementById("realBotWelcomeBubble");
+        if (welcome) welcome.textContent = appearancePreviewLang === "si" ? (cfg.welcomeMsg || defaultAppearance.welcomeMsg) : "Hello! I'm your AI assistant. How can I help you today?";
+      });
+      if (previewThemeBtn) previewThemeBtn.addEventListener("click", () => {
+        appearancePreviewDark = !appearancePreviewDark;
+        const cfg = collectCurrentAppearanceForm();
+        const bodyColor = appearancePreviewDark ? (cfg.canvasBg || "#0b1020") : "#f8fafc";
+        const bubbleColor = appearancePreviewDark ? (cfg.botBg || "#161f38") : "#e2e8f0";
+        const textColor = appearancePreviewDark ? (cfg.fontColor || "#eef2ff") : "#0f172a";
+        if (realBotBody) realBotBody.style.background = bodyColor;
+        if (realBotFooter) realBotFooter.style.background = bodyColor;
+        if (realBotWelcomeBubble) { realBotWelcomeBubble.style.background = bubbleColor; realBotWelcomeBubble.style.color = textColor; }
+        previewThemeBtn.textContent = appearancePreviewDark ? "☀" : "☾";
+      });
+      if (previewRefreshBtn) previewRefreshBtn.addEventListener("click", () => {
+        if (realBotBody) realBotBody.innerHTML = '<div class="real-bot-msg-bubble" id="realBotWelcomeBubble" role="status"></div>';
+        const cfg = collectCurrentAppearanceForm();
+        const freshWelcome = document.getElementById("realBotWelcomeBubble");
+        if (freshWelcome) { freshWelcome.textContent = cfg.welcomeMsg || defaultAppearance.welcomeMsg; freshWelcome.style.background = cfg.botBg; freshWelcome.style.color = cfg.fontColor; }
+      });
+      if (previewCloseBtn) previewCloseBtn.addEventListener("click", () => {
+        const input = document.getElementById("realBotInput"); if (input) input.value = "";
+        if (statusEl) statusEl.textContent = "Preview input cleared.";
+      });
 
       const basicWebappIn = document.getElementById("basicStockWebappInput");
       const copyBasicScriptBtn = document.getElementById("copyBasicScriptBtn");
@@ -4407,7 +4510,10 @@
         botBg: "#161f38",
         fontColor: "#eef2ff",
         userBg: "#2563eb",
-        showAttachmentButton: false
+        showAttachmentButton: false,
+        showLanguageSwitcher: true,
+        showThemeToggle: true,
+        showRefreshButton: true
       };
 
       function getAppearanceState() {
@@ -4462,6 +4568,12 @@
         if (realBotSendBtn) realBotSendBtn.style.background = userBg;
         const attachPreviewBtn = document.getElementById("realBotAttachBtn");
         if (attachPreviewBtn) attachPreviewBtn.style.display = cfg.showAttachmentButton ? "inline-flex" : "none";
+        const langPreviewBtn = document.getElementById("realBotLangPreviewBtn");
+        const themePreviewBtn = document.getElementById("realBotThemePreviewBtn");
+        const refreshPreviewBtn = document.getElementById("realBotRefreshPreviewBtn");
+        if (langPreviewBtn) langPreviewBtn.style.display = cfg.showLanguageSwitcher === false ? "none" : "inline-flex";
+        if (themePreviewBtn) themePreviewBtn.style.display = cfg.showThemeToggle === false ? "none" : "inline-flex";
+        if (refreshPreviewBtn) refreshPreviewBtn.style.display = cfg.showRefreshButton === false ? "none" : "inline-flex";
         const attachToggle = document.getElementById("toggleAttachmentButton");
         if (attachToggle) attachToggle.checked = Boolean(cfg.showAttachmentButton);
         if (realBotInput) {
@@ -4511,7 +4623,10 @@
           botBg: appBotBgIn ? appBotBgIn.value : defaultAppearance.botBg,
           fontColor: appFontColorIn ? appFontColorIn.value : defaultAppearance.fontColor,
           userBg: appUserBgIn ? appUserBgIn.value : defaultAppearance.userBg,
-          showAttachmentButton: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
+          showAttachmentButton: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+          showLanguageSwitcher: Boolean(document.getElementById("appearanceShowLanguage")?.checked),
+          showThemeToggle: Boolean(document.getElementById("appearanceShowTheme")?.checked),
+          showRefreshButton: Boolean(document.getElementById("appearanceShowRefresh")?.checked)
         };
       }
 
@@ -4632,7 +4747,16 @@
 
       // Hydrate form inputs
       const initCfg = getAppearanceState();
+      const initialClientSettings = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || {};
+      const initialWidgetOptions = initialClientSettings.widget_options || {};
+      const initialAppearance = initialClientSettings.appearance || {};
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showLanguageSwitcher")) initCfg.showLanguageSwitcher = initialWidgetOptions.show_language_switcher !== false;
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showThemeToggle")) initCfg.showThemeToggle = initialWidgetOptions.show_theme_toggle !== false;
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showRefreshButton")) initCfg.showRefreshButton = initialWidgetOptions.show_refresh_button !== false;
       currentAvatarData = String(initCfg.avatarSvgUrl || "");
+      if (document.getElementById("appearanceShowLanguage")) document.getElementById("appearanceShowLanguage").checked = initCfg.showLanguageSwitcher !== false;
+      if (document.getElementById("appearanceShowTheme")) document.getElementById("appearanceShowTheme").checked = initCfg.showThemeToggle !== false;
+      if (document.getElementById("appearanceShowRefresh")) document.getElementById("appearanceShowRefresh").checked = initCfg.showRefreshButton !== false;
       function paintAvatarEditor(value) {
         if (!avatarEditorPreview) return;
         const imageUrl = String(value || "").trim();
@@ -4707,6 +4831,17 @@
       });
       if (appNameIn) appNameIn.addEventListener("input", () => { if (!currentAvatarData) paintAvatarEditor(""); });
 
+      const appearanceLangToggle = document.getElementById("appearanceShowLanguage");
+      const appearanceThemeToggle = document.getElementById("appearanceShowTheme");
+      if (appearanceLangToggle && toggleLangSwitcher) {
+        appearanceLangToggle.addEventListener("change", () => { toggleLangSwitcher.checked = appearanceLangToggle.checked; refreshPublishDirtyState(); });
+        toggleLangSwitcher.addEventListener("change", () => { appearanceLangToggle.checked = toggleLangSwitcher.checked; refreshPublishDirtyState(); });
+      }
+      if (appearanceThemeToggle && toggleThemeSwitch) {
+        appearanceThemeToggle.addEventListener("change", () => { toggleThemeSwitch.checked = appearanceThemeToggle.checked; refreshPublishDirtyState(); });
+        toggleThemeSwitch.addEventListener("change", () => { appearanceThemeToggle.checked = toggleThemeSwitch.checked; refreshPublishDirtyState(); });
+      }
+
       [
         appFontSizeSel,
         appShapeSel,
@@ -4715,7 +4850,10 @@
         appBotBgIn,
         appFontColorIn,
         appUserBgIn,
-        document.getElementById("toggleAttachmentButton")
+        document.getElementById("toggleAttachmentButton"),
+        document.getElementById("appearanceShowLanguage"),
+        document.getElementById("appearanceShowTheme"),
+        document.getElementById("appearanceShowRefresh")
       ].forEach((el) => {
         if (el) {
           el.addEventListener("input", handleLiveAppearanceChange);

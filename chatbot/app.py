@@ -43,6 +43,7 @@ DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
     "show_choice_cards": True,
     "strict_off_topic": True,
     "show_attachment_button": False,
+    "show_refresh_button": True,
 }
 
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
@@ -660,6 +661,16 @@ def _is_client_active(entry: Dict[str, Any]) -> tuple[bool, str, bool]:
     return True, "active", False
 
 
+
+
+def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> bool:
+    if not active:
+        return False
+    is_premium = "premium" in str(entry.get("plan") or "").lower()
+    # Existing Premium accounts retain access; Admin may explicitly grant access to any plan.
+    granted = entry.get("order_automation_access") is True or (is_premium and entry.get("order_automation_access") is not False)
+    return bool(granted and entry.get("order_workflow_enabled", False))
+
 def _save_client_record(
     cid: str, entry: Dict[str, Any], password_hash: Optional[str] = None
 ) -> Dict[str, Any]:
@@ -722,6 +733,7 @@ def _save_client_record(
             entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
         ),
         "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
+        "order_automation_access": bool(entry.get("order_automation_access", "premium" in str(entry.get("plan") or "").lower())),
         "conversations_limit": quota["conversations_limit"],
         "conversations_used": quota["conversations_used"],
         "ai_credits": quota["ai_credits_usd"],
@@ -1958,6 +1970,7 @@ def _call_ai_with_credit_check(
     history: List[Dict[str, Any]],
     entry: Dict[str, Any],
     cid: str,
+    system_prompt_override: Optional[str] = None,
 ) -> tuple[str, bool, str, Dict[str, Any]]:
     quota = _get_client_quota(entry)
     remaining_usd = quota["ai_credits_usd"]
@@ -2043,7 +2056,7 @@ def _call_ai_with_credit_check(
         fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
         return fair_reply, False, "missing_ai_api_key", empty_usage
 
-    system_prompt = (
+    system_prompt = system_prompt_override or (
         f"You are a warm, friendly, helpful customer assistant for '{store_name}'.\n"
         f"1. Understand the core concepts, products, prices, delivery rules, and bank account details in the client's Knowledge Base below "
         f"and use them accurately to answer questions or predict/suggest relevant products and payment steps.\n"
@@ -2244,11 +2257,13 @@ class ClientLimitUpdate(BaseModel):
     username: Optional[str] = None
     store_name: Optional[str] = None
     is_premium: Optional[bool] = None
+    order_automation_access: Optional[bool] = None
     stock_webapp_url: Optional[str] = None
     stock_csv_url: Optional[str] = None
     show_attachment_button: Optional[bool] = None
     show_language_switcher: Optional[bool] = None
     show_theme_toggle: Optional[bool] = None
+    show_refresh_button: Optional[bool] = None
     show_choice_cards: Optional[bool] = None
     strict_off_topic: Optional[bool] = None
 
@@ -2310,6 +2325,11 @@ class KnowledgeSave(BaseModel):
     order_workflow_enabled: Optional[bool] = None
 
 
+class KnowledgeBaseGenerateIn(BaseModel):
+    client_id: str = Field(..., min_length=1)
+    notes: str = Field(..., min_length=3, max_length=12000)
+
+
 class OrderStatusUpdateIn(BaseModel):
     client_id: str = Field(..., min_length=1)
     order_id: str = Field(..., min_length=1)
@@ -2369,7 +2389,7 @@ class OtpVerifyIn(BaseModel):
     is_new_account: bool = False
 
 
-app = FastAPI(title="Zenix AI Client Server", version="5.7.0")
+app = FastAPI(title="Zenix AI Client Server", version="5.8.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -2514,6 +2534,13 @@ def admin_update_client(
         entry["store_name"] = payload.store_name.strip()[:120]
     if payload.is_premium is not None:
         entry["is_premium"] = bool(payload.is_premium)
+    if payload.order_automation_access is not None:
+        entry["order_automation_access"] = bool(payload.order_automation_access)
+        if not payload.order_automation_access:
+            entry["order_workflow_enabled"] = False
+        elif "premium" not in str(entry.get("plan") or "").lower():
+            # Admin-granted non-Premium clients get the feature immediately; no client toggle.
+            entry["order_workflow_enabled"] = True
     for field_name in ("stock_webapp_url", "stock_csv_url"):
         value = getattr(payload, field_name)
         if value is not None:
@@ -2527,6 +2554,7 @@ def admin_update_client(
         ("show_attachment_button", "show_attachment_button"),
         ("show_language_switcher", "show_language_switcher"),
         ("show_theme_toggle", "show_theme_toggle"),
+        ("show_refresh_button", "show_refresh_button"),
         ("show_choice_cards", "show_choice_cards"),
         ("strict_off_topic", "strict_off_topic"),
     ):
@@ -2547,7 +2575,8 @@ def admin_update_client(
         "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd",
         "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
         "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
-        "stock_csv_url", "widget_options", "appearance", "suspended"
+        "stock_csv_url", "widget_options", "appearance", "suspended",
+        "order_automation_access", "order_workflow_enabled"
     )
     return {"ok": True, "client_id": resolved_cid, "client": {k: saved_entry.get(k) for k in safe_fields}}
 
@@ -2844,7 +2873,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -2852,7 +2881,7 @@ def save_client_appearance(
             continue
         value = str(value).strip()
         max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
-        if key == "showAttachmentButton":
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton"):
             clean[key] = value.lower() in ("true", "1", "yes")
         else:
             clean[key] = value[:max_len]
@@ -2866,6 +2895,12 @@ def save_client_appearance(
     rec["appearance"] = clean
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
     widget_opts["show_attachment_button"] = bool(clean.get("showAttachmentButton", False))
+    if "showLanguageSwitcher" in clean:
+        widget_opts["show_language_switcher"] = bool(clean["showLanguageSwitcher"])
+    if "showThemeToggle" in clean:
+        widget_opts["show_theme_toggle"] = bool(clean["showThemeToggle"])
+    if "showRefreshButton" in clean:
+        widget_opts["show_refresh_button"] = bool(clean["showRefreshButton"])
     rec["widget_options"] = widget_opts
     _save_client_record(resolved_cid, rec)
     return {"ok": True, "client_id": resolved_cid, "appearance": clean, "widget_options": widget_opts}
@@ -3259,9 +3294,16 @@ def save_knowledge(
         entry["stock_webapp_url"] = payload.stock_webapp_url.strip()
     entry["stock_json"] = stock_obj if isinstance(stock_obj, dict) else {}
     if payload.order_workflow_enabled is not None:
-        if "premium" not in str(entry.get("plan") or "").lower() or not active:
-            raise HTTPException(status_code=403, detail="Order automation is available on the active Premium plan only")
-        entry["order_workflow_enabled"] = bool(payload.order_workflow_enabled)
+        is_premium = "premium" in str(entry.get("plan") or "").lower()
+        admin_granted = entry.get("order_automation_access") is True
+        premium_access = entry.get("order_automation_access") is not False
+        if not active or (is_premium and not premium_access) or (not is_premium and not admin_granted):
+            raise HTTPException(status_code=403, detail="Order automation has not been enabled for this account by Admin")
+        if is_premium:
+            entry["order_workflow_enabled"] = bool(payload.order_workflow_enabled)
+        elif admin_granted:
+            # Non-Premium access is controlled only by Admin, never by client request.
+            entry["order_workflow_enabled"] = True
     saved = _save_client_record(resolved_cid, entry)
 
     return {
@@ -3279,6 +3321,42 @@ def save_knowledge(
         "stock_csv_url": saved.get("stock_csv_url") or "",
         "stock_webapp_url": saved.get("stock_webapp_url") or "",
     }
+
+
+@app.post("/api/client/knowledge/generate")
+def generate_knowledge_base_draft(
+    payload: KnowledgeBaseGenerateIn,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    target_cid = payload.client_id.strip().upper()
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    if not authed_cid or authed_cid != target_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    resolved_cid, rec = _resolve_client(_get_db(), client_id=target_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+    active, reason, _ = _is_client_active(rec)
+    if not active:
+        raise HTTPException(status_code=403, detail=f"Plan is {reason}")
+    quota = _get_client_quota(rec)
+    if quota["ai_credits_usd"] <= 0:
+        raise HTTPException(status_code=402, detail="AI credits are required to generate a Knowledge Base")
+    kb_system = (
+        "You are Zenix AI's Knowledge Base Builder for small businesses. Convert the owner's rough notes into a clear, "
+        "well-structured, accurate business knowledge base. Do NOT answer the owner conversationally. Return ONLY the final "
+        "Knowledge Base text, ready to paste into a chatbot. Use headings such as Business Overview, Products & Services, "
+        "Prices, Product Details, Stock & Availability, Delivery, Payments, Bank Transfer, Cash on Delivery, Order Collection, "
+        "Returns & Support, and Customer FAQs when relevant. Preserve all supplied names, prices, phone numbers, account details, "
+        "addresses and policies exactly. Never invent missing facts; mark missing information as [Add details]. Write naturally "
+        "in the same language as the notes (Sinhala if Sinhala/Singlish, English if English). Do not include markdown code fences."
+    )
+    draft, used, err, usage = _call_ai_with_credit_check(
+        message=payload.notes.strip(), history=[], entry=rec, cid=resolved_cid, system_prompt_override=kb_system
+    )
+    if not draft or (err and not used):
+        raise HTTPException(status_code=502, detail=f"Knowledge Base generation failed: {err or 'AI did not return a draft'}")
+    return {"ok": True, "draft": draft, "ai_credits_usd": usage.get("remaining_credits_usd", _get_client_quota(rec)["ai_credits_usd"]), "usage": usage}
 
 
 @app.post("/api/client/stock-csv")
@@ -3516,9 +3594,10 @@ def widget_status(client_id: str = Query(...)):
         "stock_csv_url": (rec.get("stock_csv_url") or "").strip(),
         "stock_webapp_url": (rec.get("stock_webapp_url") or "").strip(),
         "stock_inventory": _get_stock_inventory(rec),
-        "order_workflow_enabled": bool(active and "premium" in str(rec.get("plan") or "").lower() and rec.get("order_workflow_enabled", False)),
-        "bank_details": (rec.get("bank_details") or "") if bool(active and "premium" in str(rec.get("plan") or "").lower() and rec.get("order_workflow_enabled", False)) else "",
-        "bank_accounts": (rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else []) if bool(active and "premium" in str(rec.get("plan") or "").lower() and rec.get("order_workflow_enabled", False)) else [],
+        "order_automation_access": bool(active and (rec.get("order_automation_access") is True or ("premium" in str(rec.get("plan") or "").lower() and rec.get("order_automation_access") is not False))),
+        "order_workflow_enabled": _has_order_automation_access(rec, active),
+        "bank_details": (rec.get("bank_details") or "") if _has_order_automation_access(rec, active) else "",
+        "bank_accounts": (rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else []) if _has_order_automation_access(rec, active) else [],
         "conversations_used": used,
         "conversations_limit": limit,
         "ai_credits": quota["ai_credits_usd"],
@@ -3667,9 +3746,9 @@ def chat_endpoint(payload: ChatIn, request: Request):
 
     widget_opts = _normalize_widget_options(entry.get("widget_options"))
     if has_order:
-        premium_order_enabled = bool(active and "premium" in str(entry.get("plan") or "").lower() and entry.get("order_workflow_enabled", False))
-        if not premium_order_enabled:
-            raise HTTPException(status_code=403, detail="Customer order checkout is available only when the active Premium plan has Order Automation enabled")
+        order_feature_enabled = _has_order_automation_access(entry, active)
+        if not order_feature_enabled:
+            raise HTTPException(status_code=403, detail="Customer order checkout is not enabled for this account. Please contact the administrator.")
         order_data = payload.order or {}
         if not str(order_data.get("item") or "").strip() or not str(order_data.get("customer_name") or "").strip() or not str(order_data.get("phone") or "").strip() or not str(order_data.get("address") or "").strip():
             raise HTTPException(status_code=400, detail="Product, customer name, phone number and delivery address are required")
@@ -3928,6 +4007,8 @@ def my_dashboard(
         "plan": plan_name,
         "plan_active": bool(active),
         "is_premium": is_premium,
+        "order_automation_access": bool(active and (rec.get("order_automation_access") is True or (is_premium and rec.get("order_automation_access") is not False))),
+        "order_workflow_enabled": _has_order_automation_access(rec, active),
         "reason": reason,
         "expires_at": rec.get("expires_at"),
         "conversations_used": quota["conversations_used"],

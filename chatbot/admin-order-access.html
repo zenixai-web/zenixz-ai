@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zenix AI — Admin Order Automation Access</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#0b1020;color:#eef2ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}.card{width:min(520px,100%);background:#131b33;border:1px solid #293657;border-radius:18px;padding:24px;box-shadow:0 18px 50px #0005}.muted{color:#9aa7cc;font-size:13px;line-height:1.6}label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}input,select{width:100%;padding:12px;border:1px solid #344568;border-radius:10px;background:#0d1529;color:#fff;font:inherit}button{margin-top:18px;width:100%;padding:12px;border:0;border-radius:10px;background:#2563eb;color:white;font-weight:750;font-size:14px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.status{margin-top:14px;padding:12px;border-radius:10px;background:#0d1529;white-space:pre-wrap;font-size:13px;min-height:42px}.warn{color:#fbbf24}.title{font-size:21px;font-weight:800;margin:0 0 6px}
+</style></head>
+<body><main class="card"><h1 class="title">Order Automation Access</h1><p class="muted">Admin-only control. Enable this feature for any active plan, including Normal. When enabled for a Normal client, Order Collection starts automatically and the client cannot turn it off. Premium clients can switch it On/Off in their dashboard.</p>
+<label for="api">Backend API URL</label><input id="api" value="https://zenixz-ai-1.onrender.com" placeholder="https://your-backend.onrender.com">
+<label for="cid">Client ID</label><input id="cid" placeholder="ZENIX-CLIENT-ID" autocomplete="off">
+<label for="secret">Admin Secret (ZENIX_ADMIN_SECRET)</label><input id="secret" type="password" placeholder="Enter admin secret" autocomplete="off">
+<label for="access">Order Automation Access</label><select id="access"><option value="true">Enable for this client</option><option value="false">Disable for this client</option></select>
+<button id="submit">Update Client Access</button><div class="status" id="status" role="status">No changes made yet.</div><p class="muted warn">Do not publish or share this page with your Admin Secret. The secret is sent only in the request header and is not saved by this page.</p></main>
+<script>
+const $=id=>document.getElementById(id);
+$("submit").addEventListener("click",async()=>{const api=$("api").value.trim().replace(/\/+$/,'');const client_id=$("cid").value.trim().toUpperCase();const secret=$("secret").value;const enabled=$("access").value==="true";if(!api||!client_id||!secret){$("status").textContent="Backend URL, Client ID and Admin Secret are required.";return;}const btn=$("submit");btn.disabled=true;$("status").textContent="Updating...";try{const r=await fetch(api+"/api/admin/client/update",{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Secret":secret},body:JSON.stringify({client_id,order_automation_access:enabled})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.detail||"Admin update failed");$("status").textContent=(enabled?"Enabled":"Disabled")+" Order Automation for "+client_id+".\nClient plan: "+((d.client&&d.client.plan)||"updated")+"\nRefresh the client dashboard to apply the change.";}catch(e){$("status").textContent="Error: "+(e.message||"Request failed");}finally{btn.disabled=false;}});
+</script></body></html>
