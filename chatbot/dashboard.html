@@ -1280,6 +1280,16 @@
       font-weight: 600;
       text-align: left;
     }
+    .real-bot-attach-btn {
+      width:32px; height:32px; min-width:32px; flex:0 0 32px;
+      border:1px solid rgba(148,163,184,.35); border-radius:9px;
+      background:transparent; color:inherit; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+      padding:0; transition:all .15s ease;
+    }
+    .real-bot-attach-btn:hover { border-color:#2563eb; color:#3b82f6; background:rgba(37,99,235,.1); }
+    .real-bot-attach-btn svg { width:16px; height:16px; }
+    .real-bot-attach-btn[style*="display: none"] { display:none !important; }
     #realBotInput { flex:1; min-width:0; border:1px solid var(--border); border-radius:10px; padding:10px 11px; background:var(--panel-2); color:var(--text); font:inherit; }
     #realBotInput:disabled, #realBotSendBtn:disabled { opacity:.55; cursor:not-allowed; }
     #realBotBody { display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
@@ -1681,8 +1691,6 @@
     <style>
       #kbInput { min-height: 360px !important; height: 360px !important; max-height: none !important; overflow-y: auto; resize: vertical; scrollbar-width: none; -ms-overflow-style: none; touch-action: pan-y; }
       #kbInput::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
-      #realBotAvatar { cursor: pointer; position: relative; }
-      #realBotAvatar:hover { outline: 2px solid var(--accent, #3b82f6); outline-offset: 2px; }
     </style>
     <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
       <h3 style="margin-bottom: 6px; font-size: 16px;" id="kbSectionTitle">Private Knowledge Base, Widget Toggles, Stock Sync & Webhook</h3>
@@ -1873,11 +1881,7 @@
       </div>
 
       <div class="grid-2">
-        <div class="field">
-          <label for="appAvatarSvgInput">Bot Avatar / SVG Logo URL (Optional)</label>
-          <input id="appAvatarSvgInput" type="url" placeholder="https://example.com/logo.svg" />
-        </div>
-        <div class="field">
+        <div class="field" style="grid-column:1 / -1;">
           <label>Live Widget Colors — Header / Canvas / Bot Bubble / Text / Accent</label>
           <div class="inline-row" style="gap: 10px;">
             <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text); cursor:pointer;">
@@ -2072,12 +2076,7 @@
       <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Real Support Bot Live Design">
         <div class="real-bot-header" id="realBotHeader">
           <div class="real-bot-title-wrap">
-            <button type="button" class="real-bot-avatar" id="realBotAvatar" title="Zenix AI profile picture" aria-label="Zenix AI profile picture" style="border:0;padding:0;">Z</button>
-            <div style="display:flex;flex-direction:column;gap:3px;min-width:0;">
-              <button type="button" id="changeZenixAvatarBtn" style="align-self:flex-start;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.14);color:inherit;border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">Change profile picture</button>
-              <span style="font-size:10px;opacity:.8;">PNG / JPG / WEBP • Max 5MB</span>
-            </div>
-            <input type="file" id="zenixAvatarFileInput" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+            <div class="real-bot-avatar" id="realBotAvatar" aria-label="Bot profile picture">Z</div>
             <div style="min-width:0;">
               <div style="font-size: 14.5px; font-weight: 700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="realBotTitle">Zenix Assistant</div>
               <div style="font-size: 11px; opacity: 0.9;" id="realBotSubtitle">AI Assistant • Online</div>
@@ -2099,7 +2098,11 @@
 
         <div class="real-bot-footer" id="realBotFooter">
           <input type="file" id="realBotPreviewFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none;" />
-          <button type="button" id="realBotAttachBtn" aria-label="Attach file" title="Attach file" style="display:none;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;">📎</button>
+          <button type="button" class="real-bot-attach-btn" id="realBotAttachBtn" aria-label="Attach file" title="Attach file" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+            </svg>
+          </button>
           <input id="realBotInput" type="text" placeholder="ඔබේ පණිවිඩය මෙතන ලියන්න..." autocomplete="off" />
           <button type="button" class="real-bot-send-mock" id="realBotSendBtn">Send</button>
         </div>
@@ -4139,10 +4142,6 @@
       const appQuickCardIn = document.getElementById("appQuickCardInput");
       const appFontSizeSel = document.getElementById("appFontSizeSelect");
       const appShapeSel = document.getElementById("appWidgetShapeSelect");
-      const appAvatarSvgIn = document.getElementById("appAvatarSvgInput");
-      const zenixAvatarFileInput = document.getElementById("zenixAvatarFileInput");
-      const zenixAvatarButton = document.getElementById("realBotAvatar");
-      const changeZenixAvatarBtn = document.getElementById("changeZenixAvatarBtn");
       const appHeaderBgIn = document.getElementById("appHeaderBgInput");
       const appCanvasBgIn = document.getElementById("appCanvasBgInput");
       const appBotBgIn = document.getElementById("appBotBgInput");
@@ -4179,46 +4178,6 @@
       if (realBotInput) realBotInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") { event.preventDefault(); sendAppearancePreviewMessage(); }
       });
-
-      // Click the Z/avatar to choose a profile picture. Store a compact image data URL in the client's saved appearance.
-      if (zenixAvatarButton && zenixAvatarFileInput) {
-        zenixAvatarButton.addEventListener("click", () => zenixAvatarFileInput.click());
-        if (changeZenixAvatarBtn) changeZenixAvatarBtn.addEventListener("click", () => zenixAvatarFileInput.click());
-        zenixAvatarFileInput.addEventListener("change", async () => {
-          const file = zenixAvatarFileInput.files && zenixAvatarFileInput.files[0];
-          if (!file) return;
-          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
-            if (statusEl) statusEl.textContent = "PNG, JPG හෝ WEBP image එකක් තෝරන්න (උපරිම 5MB).";
-            zenixAvatarFileInput.value = ""; return;
-          }
-          try {
-            const dataUrl = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onerror = () => reject(new Error("Image එක කියවන්න බැරි වුණා."));
-              reader.onload = () => {
-                const img = new Image();
-                img.onerror = () => reject(new Error("Invalid image file."));
-                img.onload = () => {
-                  const canvas = document.createElement("canvas");
-                  const scale = Math.min(1, 320 / Math.max(img.width, img.height));
-                  canvas.width = Math.max(1, Math.round(img.width * scale));
-                  canvas.height = Math.max(1, Math.round(img.height * scale));
-                  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-                  resolve(canvas.toDataURL("image/jpeg", 0.78));
-                };
-                img.src = String(reader.result);
-              };
-              reader.readAsDataURL(file);
-            });
-            if (dataUrl.length > 280000) throw new Error("Image එකේ size එක වැඩියි. වෙනත් photo එකක් තෝරන්න.");
-            if (appAvatarSvgIn) appAvatarSvgIn.value = dataUrl;
-            handleLiveAppearanceChange();
-            if (statusEl) statusEl.textContent = "Zenix AI profile picture එක update වුණා. Publish කරන්න.";
-          } catch (err) {
-            if (statusEl) statusEl.textContent = err.message || "Profile picture update failed.";
-          } finally { zenixAvatarFileInput.value = ""; }
-        });
-      }
 
       const basicWebappIn = document.getElementById("basicStockWebappInput");
       const copyBasicScriptBtn = document.getElementById("copyBasicScriptBtn");
@@ -4296,9 +4255,9 @@
         if (attachToggle) attachToggle.checked = Boolean(cfg.showAttachmentButton);
 
         if (realBotAvatar) {
-          const svgUrl = String(cfg.avatarSvgUrl || "").trim();
-          if (svgUrl && (svgUrl.startsWith("http://") || svgUrl.startsWith("https://") || svgUrl.startsWith("data:image/"))) {
-            realBotAvatar.innerHTML = '<img src="' + escapeHtml(svgUrl) + '" alt="Bot Logo" />';
+          const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
+          if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
+            realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarUrl) + '" alt="Bot avatar" />';
           } else {
             realBotAvatar.textContent = (bName[0] || "Z").toUpperCase();
           }
@@ -4337,7 +4296,7 @@
           quickCard: appQuickCardIn ? appQuickCardIn.value.trim() : defaultAppearance.quickCard,
           fontSize: appFontSizeSel ? appFontSizeSel.value : defaultAppearance.fontSize,
           shape: appShapeSel ? appShapeSel.value : defaultAppearance.shape,
-          avatarSvgUrl: appAvatarSvgIn ? appAvatarSvgIn.value.trim() : "",
+          avatarSvgUrl: String((getAppearanceState().avatarSvgUrl || "")).trim(),
           headerBg: appHeaderBgIn ? appHeaderBgIn.value : defaultAppearance.headerBg,
           canvasBg: appCanvasBgIn ? appCanvasBgIn.value : defaultAppearance.canvasBg,
           botBg: appBotBgIn ? appBotBgIn.value : defaultAppearance.botBg,
@@ -4470,7 +4429,6 @@
       if (appQuickCardIn) appQuickCardIn.value = initCfg.quickCard;
       if (appFontSizeSel) appFontSizeSel.value = initCfg.fontSize;
       if (appShapeSel) appShapeSel.value = initCfg.shape;
-      if (appAvatarSvgIn) appAvatarSvgIn.value = initCfg.avatarSvgUrl;
       if (appHeaderBgIn) appHeaderBgIn.value = initCfg.headerBg;
       if (appCanvasBgIn) appCanvasBgIn.value = initCfg.canvasBg;
       if (appBotBgIn) appBotBgIn.value = initCfg.botBg;
@@ -4484,8 +4442,7 @@
         appNameIn,
         appSubTitleIn,
         appWelcomeIn,
-        appQuickCardIn,
-        appAvatarSvgIn
+        appQuickCardIn
       ].forEach((el) => {
         if (el) el.addEventListener("input", handleLiveAppearanceChange);
       });

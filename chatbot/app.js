@@ -349,7 +349,7 @@
         40% { transform: translateY(-4px); opacity: 1; }
       }
       .zx-attach-btn {
-        width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px;
+        width: 32px; height: 32px; min-width: 32px; flex: 0 0 32px;
         display: inline-flex; align-items: center; justify-content: center;
         border: 1px solid rgba(100,116,139,.42); border-radius: 12px;
         background: rgba(100,116,139,.12); color: currentColor;
@@ -357,7 +357,7 @@
       }
       .zx-attach-btn:hover { background: rgba(59,130,246,.16); border-color: #3b82f6; transform: translateY(-1px); }
       .zx-attach-btn:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-      .zx-attach-btn svg { width: 20px; height: 20px; stroke-width: 2.1; }
+      .zx-attach-btn svg { width: 16px; height: 16px; stroke-width: 2.1; }
       .zx-attach-btn[style*="display: none"] { display: none !important; }
       .zx-attach-preview {
         display: none;
@@ -425,9 +425,10 @@
         background: #ffffff;
       }
       .zx-attach-btn {
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+        border-radius: 9px;
         border: 1px solid rgba(148, 163, 184, 0.35);
         background: transparent;
         color: inherit;
@@ -438,6 +439,7 @@
         flex-shrink: 0;
         transition: all 0.15s ease;
       }
+      .zx-attach-btn svg { width:16px; height:16px; }
       .zx-attach-btn:hover {
         border-color: #2563eb;
         color: #3b82f6;
