@@ -217,38 +217,49 @@
       .zx-messages {
         flex: 1 1 auto;
         overflow-y: auto;
-        padding: 14px;
+        padding: 16px 14px;
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 12px;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .zx-messages::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
       }
       .zx-msg {
         max-width: 85%;
-        padding: 10px 13px;
-        border-radius: 14px;
+        padding: 11px 14px;
+        border-radius: 16px;
         font-size: 13.5px;
         font-weight: 400;
-        line-height: 1.62;
+        line-height: 1.65;
         white-space: pre-wrap;
         word-break: break-word;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
       }
       .zx-msg.user {
         align-self: flex-end;
-        background: #2563eb;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
         color: #ffffff;
-        border-bottom-right-radius: 4px;
+        border-bottom-right-radius: 5px;
       }
       .dark .zx-msg.bot {
         align-self: flex-start;
         background: #162033;
         color: #e2e8f0;
-        border-bottom-left-radius: 4px;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-bottom-left-radius: 5px;
       }
       .light .zx-msg.bot {
         align-self: flex-start;
-        background: #e2e8f0;
+        background: #ffffff;
         color: #0f172a;
-        border-bottom-left-radius: 4px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-bottom-left-radius: 5px;
       }
       .zx-typing-wrap {
         align-self: flex-start;
