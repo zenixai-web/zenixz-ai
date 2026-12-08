@@ -619,9 +619,15 @@
       window.location.replace(resolveLoginUrl());
     }
 
-    if (!authPass || !authPass.client_id || Date.now() > Number(authPass.expires_at || 0)) {
+    if (
+      !authPass ||
+      !authPass.client_id ||
+      !authPass.token ||
+      Date.now() > Number(authPass.expires_at || 0)
+    ) {
       sessionStorage.removeItem("zenix_auth_pass");
       window.location.replace(resolveLoginUrl());
+      throw new Error("Authentication required");
     }
 
     const ACTIVE_CLIENT_ID = String(authPass.client_id || "").trim().toUpperCase();
@@ -1051,6 +1057,11 @@
         );
 
         if (!dashRes.ok) {
+          if (dashRes.status === 401 || dashRes.status === 403) {
+            sessionStorage.removeItem("zenix_auth_pass");
+            window.location.replace(resolveLoginUrl());
+            return;
+          }
           blockedBox.style.display = "block";
           renderRows([], false);
           return;

@@ -28,7 +28,9 @@
   let lang = "si";
   let isSending = false;
   let isBlockedByStatus = false;
+  let isSuspendedAccount = false;
   let attachedFile = null;
+  let appearance = {};
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
@@ -40,6 +42,8 @@
     return {
       si: {
         subtitle: "AI Assistant • Online",
+        suspendedSub: "Account Suspended",
+        suspendedMsg: "මෙම account එක තාවකාලිකව suspend කර ඇත. කරුණාකර support අමතන්න.",
         placeholder: "ඔබේ පණිවිඩය මෙතන ලියන්න...",
         send: "Send",
         typing: "ටයිප් කරමින්...",
@@ -52,6 +56,8 @@
       },
       en: {
         subtitle: "AI Assistant • Online",
+        suspendedSub: "Account Suspended",
+        suspendedMsg: "This account is currently suspended. Please contact support.",
         placeholder: "Type your message here...",
         send: "Send",
         typing: "Typing...",
@@ -87,6 +93,7 @@
           lang,
           isDark,
           clientName,
+          isSuspendedAccount,
         })
       );
     } catch (_) {}
@@ -105,6 +112,7 @@
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
+      if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
       return true;
     } catch (_) {
@@ -200,6 +208,12 @@
         justify-content: space-between;
         gap: 8px;
         flex-shrink: 0;
+        transition: transform 0.22s ease, opacity 0.22s ease;
+      }
+      @media (max-width: 640px) {
+        .zx-header.zx-mobile-hidden {
+          display: none;
+        }
       }
       .zx-brand-title {
         font-size: 14px;
@@ -236,6 +250,16 @@
       .zx-icon-btn:hover {
         background: rgba(255, 255, 255, 0.28);
       }
+      .zx-welcome-pinned {
+        flex: 0 0 auto;
+        margin: 10px 14px 4px;
+        padding: 10px 12px;
+        border-radius: 13px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .dark .zx-welcome-pinned { background: #162033; color: #f1f5f9; }
+      .light .zx-welcome-pinned { background: #eaf2ff; color: #172554; }
       .zx-messages {
         flex: 1 1 auto;
         overflow-y: auto;
@@ -246,6 +270,7 @@
         scroll-behavior: smooth;
         scrollbar-width: none;
         -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
       }
       .zx-messages::-webkit-scrollbar {
         display: none;
@@ -323,6 +348,17 @@
         0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
         40% { transform: translateY(-4px); opacity: 1; }
       }
+      .zx-attach-btn {
+        width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid rgba(100,116,139,.42); border-radius: 12px;
+        background: rgba(100,116,139,.12); color: currentColor;
+        cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease;
+      }
+      .zx-attach-btn:hover { background: rgba(59,130,246,.16); border-color: #3b82f6; transform: translateY(-1px); }
+      .zx-attach-btn:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+      .zx-attach-btn svg { width: 20px; height: 20px; stroke-width: 2.1; }
+      .zx-attach-btn[style*="display: none"] { display: none !important; }
       .zx-attach-preview {
         display: none;
         align-items: center;
@@ -460,9 +496,12 @@
 
     panel.innerHTML = `
       <div class="zx-header" data-zenix-header="1">
-        <div>
+        <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+          <div data-zx-avatar style="width:34px;height:34px;min-width:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(255,255,255,.16);font-weight:700;">${String(clientName || "Z").charAt(0).toUpperCase()}</div>
+          <div style="min-width:0;">
           <div class="zx-brand-title" data-zx-title>${clientName} Assistant</div>
           <div class="zx-brand-sub" data-zx-sub></div>
+          </div>
         </div>
         <div class="zx-header-actions">
           <button type="button" class="zx-icon-btn" data-zx-lang>සිං / EN</button>
@@ -471,6 +510,7 @@
           <button type="button" class="zx-icon-btn" data-zx-close title="Close">✕</button>
         </div>
       </div>
+      <div class="zx-welcome-pinned" data-zx-welcome role="status"></div>
       <div class="zx-messages" data-zenix-messages="1"></div>
       <div class="zx-typing-wrap" data-zx-typing>
         <span data-zx-typing-text></span>
@@ -486,7 +526,7 @@
         </button>
       </div>
       <form class="zx-footer" data-zx-form>
-        <input type="file" data-zx-file accept="image/*,.pdf,.doc,.docx,.txt" style="display:none" />
+        <input type="file" data-zx-file accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
         <button type="button" class="zx-attach-btn" data-zx-attach-btn>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
@@ -503,12 +543,16 @@
     ui = {
       fab,
       panel,
+      header: panel.querySelector("[data-zenix-header]"),
+      footer: panel.querySelector(".zx-footer"),
       title: panel.querySelector("[data-zx-title]"),
       sub: panel.querySelector("[data-zx-sub]"),
+      avatar: panel.querySelector("[data-zx-avatar]"),
       langBtn: panel.querySelector("[data-zx-lang]"),
       themeBtn: panel.querySelector("[data-zx-theme]"),
       resetBtn: panel.querySelector("[data-zx-reset]"),
       closeBtn: panel.querySelector("[data-zx-close]"),
+      welcome: panel.querySelector("[data-zx-welcome]"),
       messagesEl: panel.querySelector("[data-zenix-messages]"),
       typingWrap: panel.querySelector("[data-zx-typing]"),
       typingText: panel.querySelector("[data-zx-typing-text]"),
@@ -526,21 +570,66 @@
     };
 
     applyTexts();
+    applyAppearance();
     bindEvents();
+  }
+
+  function applyAppearance() {
+    if (!ui.panel || !appearance || typeof appearance !== "object") return;
+    const a = appearance;
+    if (a.botName) clientName = String(a.botName).slice(0, 120);
+    if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
+    if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
+    if (ui.welcome) ui.welcome.textContent = String(a.welcomeMsg || getI18N()[lang].welcome || "");
+    if (ui.header && a.headerBg) ui.header.style.background = a.headerBg;
+    if (ui.avatar) {
+      const avatarUrl = String(a.avatarSvgUrl || "").trim();
+      if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
+        ui.avatar.innerHTML = "";
+        const img = document.createElement("img"); img.src = avatarUrl; img.alt = "Bot avatar";
+        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:inherit";
+        ui.avatar.appendChild(img);
+      } else { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); }
+    }
+    if (ui.panel && a.shape) {
+      const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
+      ui.panel.style.borderRadius = radius;
+    }
+    if (ui.messagesEl && a.canvasBg) ui.messagesEl.style.background = a.canvasBg;
+    if (ui.footer && a.canvasBg) ui.footer.style.background = a.canvasBg;
+    if (a.fontSize) ui.panel.querySelectorAll(".zx-msg, .zx-input, .zx-send-btn").forEach(el => { el.style.fontSize = a.fontSize; });
+    if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
+    if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
+    if (ui.sendBtn && a.userBg) ui.sendBtn.style.background = a.userBg;
+    if (ui.input && a.fontColor) ui.input.style.color = a.fontColor;
+    ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => {
+      if (a.botBg) el.style.background = a.botBg;
+      if (a.fontColor) el.style.color = a.fontColor;
+      if (a.fontSize) el.style.fontSize = a.fontSize;
+    });
+    ui.panel.querySelectorAll(".zx-msg.user").forEach(el => {
+      if (a.userBg) el.style.background = a.userBg;
+      if (a.fontSize) el.style.fontSize = a.fontSize;
+    });
+    if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
   }
 
   function applyTexts() {
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
-    if (ui.title) ui.title.textContent = `${clientName} Assistant`;
-    ui.sub.textContent = t.subtitle;
+    if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
+    ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
     ui.input.placeholder = t.placeholder;
     ui.sendBtn.textContent = t.send;
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
     ui.attachBtn.setAttribute("aria-label", t.attachTitle);
+    const attachmentEnabled = widgetOptions.show_attachment_button === true || appearance.showAttachmentButton === true;
+    ui.attachBtn.style.display = attachmentEnabled ? "inline-flex" : "none";
+    if (ui.fileInput) ui.fileInput.disabled = !attachmentEnabled;
+    if (ui.welcome) ui.welcome.textContent = String(appearance.welcomeMsg || t.welcome);
     ui.resetBtn.title = t.resetTitle;
-    ui.c1Title.textContent = t.choiceTitle;
+    ui.c1Title.textContent = appearance.quickCard || t.choiceTitle;
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     if (ui.langBtn) {
       ui.langBtn.style.display =
@@ -552,13 +641,14 @@
     }
     if (ui.choicesEl) {
       ui.choicesEl.style.display =
-        widgetOptions.show_choice_cards === false || isBlockedByStatus
+        widgetOptions.show_choice_cards === false || isBlockedByStatus || isSuspendedAccount
           ? "none"
           : "flex";
     }
-    ui.input.disabled = isBlockedByStatus || isSending;
-    ui.sendBtn.disabled = isBlockedByStatus || isSending;
-    ui.attachBtn.disabled = isBlockedByStatus || isSending;
+    const lockInput = isBlockedByStatus || isSuspendedAccount || isSending;
+    ui.input.disabled = lockInput;
+    ui.sendBtn.disabled = lockInput;
+    ui.attachBtn.disabled = lockInput;
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
   }
 
@@ -585,6 +675,13 @@
     const bubble = document.createElement("div");
     bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
     bubble.textContent = cleaned;
+    if (appearance && typeof appearance === "object") {
+      if (role === "bot") {
+        if (appearance.botBg) bubble.style.background = appearance.botBg;
+        if (appearance.fontColor) bubble.style.color = appearance.fontColor;
+      } else if (appearance.userBg) bubble.style.background = appearance.userBg;
+      if (appearance.fontSize) bubble.style.fontSize = appearance.fontSize;
+    }
     ui.messagesEl.appendChild(bubble);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
@@ -594,10 +691,11 @@
     ui.messagesEl.innerHTML = "";
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
-    if (!chatHistory.length) {
-      appendBubble("bot", t.welcome);
+    if (isSuspendedAccount) {
+      appendBubble("bot", t.suspendedMsg);
       return;
     }
+    if (!chatHistory.length) return;
     chatHistory.forEach((m) => appendBubble(m.role, m.content));
   }
 
@@ -612,11 +710,11 @@
   }
 
   async function sendMessage(text) {
-    if (isBlockedByStatus) return;
+    if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
-    const attachLabel = attachedFile ? `[Attached: ${attachedFile.name}]` : "";
-    const combined = [rawText, attachLabel].filter(Boolean).join(" ").trim();
-    if (!combined || isSending) return;
+    const combined = rawText;
+    const fileToUpload = attachedFile;
+    if ((!combined && !fileToUpload) || isSending) return;
 
     isSending = true;
     applyTexts();
@@ -633,20 +731,35 @@
     const t = i18n[lang] || i18n.si;
 
     try {
+      let uploaded = null;
+      if (fileToUpload) {
+        const fd = new FormData();
+        fd.append("client_id", CLIENT_ID);
+        fd.append("session_id", sessionId);
+        fd.append("file", fileToUpload);
+        const upRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: fd });
+        const upData = await upRes.json().catch(() => ({}));
+        if (!upRes.ok || !upData.upload) throw new Error(upData.detail || "File upload failed");
+        uploaded = upData.upload;
+      }
+      const finalMessage = [combined, uploaded ? `Customer attached file: ${uploaded.file_name}. Secure file reference: ${uploaded.upload_id}` : ""].filter(Boolean).join("\n");
       const res = await fetch(`${API_BASE}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           client_id: CLIENT_ID,
           session_id: sessionId,
-          message: combined,
+          message: finalMessage,
           history: historySnapshot,
         }),
       });
       const data = await res.json();
       setTyping(false);
 
-      if (data && data.maintenance_mode) {
+      if (data && (data.suspended || data.reason === "suspended")) {
+        isSuspendedAccount = true;
+        isBlockedByStatus = true;
+      } else if (data && data.maintenance_mode) {
         isBlockedByStatus = true;
       }
 
@@ -654,6 +767,7 @@
         data && typeof data.reply === "string" && data.reply.trim()
           ? cleanDisplayText(data.reply.trim())
           : t.errNet;
+      if (uploaded) reply = `File received: ${uploaded.file_name}.\n` + reply;
 
       if (data && data.order && data.order.order_id) {
         reply += `\n\nOrder ID: ${data.order.order_id}`;
@@ -687,7 +801,13 @@
       if (st && st.widget_options && typeof st.widget_options === "object") {
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
-      if (st && st.maintenance_mode) {
+      if (st && st.appearance && typeof st.appearance === "object") {
+        appearance = st.appearance;
+        if (appearance.showAttachmentButton === true) widgetOptions.show_attachment_button = true;
+        applyAppearance();
+      }
+      isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
+      if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
         isBlockedByStatus = true;
         if (!chatHistory.length && st.message) {
           chatHistory.push({
@@ -696,8 +816,11 @@
           });
           renderAllMessages();
         }
-      } else if (st && st.allowed === false) {
+      } else if (st && (st.allowed === false || isSuspendedAccount)) {
         isBlockedByStatus = true;
+        if (isSuspendedAccount) {
+          renderAllMessages();
+        }
       } else {
         isBlockedByStatus = false;
       }
@@ -778,8 +901,17 @@
         clearAttachment();
         return;
       }
+      const allowed = ["application/pdf", "image/jpeg", "image/png"];
+      if (!allowed.includes((f.type || "").toLowerCase())) {
+        alert("PDF, JPG සහ PNG files පමණක් upload කළ හැකියි.");
+        clearAttachment(); return;
+      }
+      if (f.size > 5 * 1024 * 1024) {
+        alert("File size එක 5 MB හෝ ඊට අඩු විය යුතුයි.");
+        clearAttachment(); return;
+      }
       attachedFile = f;
-      ui.attachName.textContent = `📎 ${f.name}`;
+      ui.attachName.textContent = `📎 ${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)`;
       ui.attachBar.classList.add("active");
     });
 
@@ -797,6 +929,28 @@
       e.preventDefault();
       sendMessage(ui.input.value);
     });
+
+    // Mobile scroll hide/show for widget header
+    let lastMsgScrollTop = 0;
+    if (ui.messagesEl && ui.header) {
+      ui.messagesEl.addEventListener(
+        "scroll",
+        () => {
+          if (!window.matchMedia("(max-width: 640px)").matches) {
+            ui.header.classList.remove("zx-mobile-hidden");
+            return;
+          }
+          const cur = ui.messagesEl.scrollTop;
+          if (cur > lastMsgScrollTop + 12 && cur > 24) {
+            ui.header.classList.add("zx-mobile-hidden");
+          } else if (cur < lastMsgScrollTop - 8 || cur <= 12) {
+            ui.header.classList.remove("zx-mobile-hidden");
+          }
+          lastMsgScrollTop = cur;
+        },
+        { passive: true }
+      );
+    }
   }
 
   function init() {

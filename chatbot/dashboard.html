@@ -102,6 +102,12 @@
       border-color: rgba(34, 197, 94, 0.35);
     }
 
+    .badge.mode-badge {
+      background: rgba(168, 85, 247, 0.16);
+      color: #c084fc;
+      border-color: rgba(168, 85, 247, 0.38);
+    }
+
     .controls-group {
       display: flex;
       flex-wrap: wrap;
@@ -109,7 +115,8 @@
       gap: 8px;
     }
 
-    .lang-switch {
+    .lang-switch,
+    .mode-switch {
       display: inline-flex;
       align-items: center;
       background: var(--panel-2);
@@ -119,7 +126,8 @@
       gap: 2px;
     }
 
-    .lang-btn {
+    .lang-btn,
+    .mode-btn {
       background: transparent;
       color: var(--muted);
       border: none;
@@ -131,7 +139,8 @@
       transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .lang-btn.active {
+    .lang-btn.active,
+    .mode-btn.active {
       background: var(--accent);
       color: #ffffff;
     }
@@ -198,9 +207,34 @@
     }
 
     .container {
-      max-width: 1160px;
+      max-width: 1180px;
       margin: 22px auto;
-      padding: 0 20px 44px;
+      padding: 0 20px 48px;
+    }
+
+    .mode-hero {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .mode-hero-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .mode-hero-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
     }
 
     .sync-banner {
@@ -212,6 +246,18 @@
       font-size: 13px;
       line-height: 1.55;
       margin-bottom: 16px;
+    }
+
+    .preview-banner {
+      background: rgba(79, 124, 255, 0.14);
+      border: 1px solid rgba(79, 124, 255, 0.42);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      line-height: 1.55;
+      margin-bottom: 16px;
+      display: none;
     }
 
     .last3-warning-box {
@@ -285,6 +331,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 18px;
+      margin-bottom: 18px;
     }
 
     .card-label {
@@ -327,7 +374,6 @@
 
     .embed-section {
       display: none;
-      margin-bottom: 18px;
     }
 
     .embed-code-box {
@@ -451,6 +497,29 @@
       margin-bottom: 2px;
     }
 
+    .workflow-steps-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      margin-bottom: 14px;
+    }
+
+    .step-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+    }
+
+    .step-card strong {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 3px;
+      color: var(--accent);
+    }
+
     .tracking-panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -562,7 +631,6 @@
       word-break: break-word;
     }
 
-    /* Last Login IP Popup Modal */
     .ip-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -616,9 +684,755 @@
       color: var(--accent);
       font-size: 15px;
     }
+
+    .adv-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .adv-workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .workflow-builder-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .flow-nodes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .flow-node-row {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .flow-node-badge {
+      background: rgba(79, 124, 255, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(79, 124, 255, 0.35);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .side-preview-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      position: sticky;
+      top: 78px;
+    }
+
+    .side-preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .publish-bar {
+      background: rgba(34, 197, 94, 0.1);
+      border: 1px solid rgba(34, 197, 94, 0.32);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chat-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chat-msg {
+      max-width: 86%;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .chat-msg.bot {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .chat-msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .kb-assistant-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    /* --- Botpress Studio 3-Pane Layout Repositioning (Preserving all existing IDs & JS) --- */
+    :root {
+      --rail-w: 54px;
+      --rail-expanded-w: 256px;
+      --emulator-w: 380px;
+      --topbar-h: 54px;
+    }
+
+    body {
+      padding-left: var(--rail-w);
+      overflow-x: hidden;
+    }
+
+    .studio-left-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--rail-w);
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 60;
+      overflow: hidden;
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    }
+
+    .studio-left-rail:hover {
+      width: var(--rail-expanded-w);
+      box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
+    }
+
+    .rail-top-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 10px 7px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 8px 12px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .rail-brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .rail-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .rail-btn:hover,
+    .rail-btn.active {
+      background: rgba(79, 124, 255, 0.15);
+      color: var(--text);
+      border-color: rgba(79, 124, 255, 0.32);
+    }
+
+    .rail-ico {
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .rail-text {
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .studio-left-rail:hover .rail-text {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .rail-bottom-group {
+      padding: 10px 7px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+    }
+
+    .rail-support-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      background: rgba(34, 197, 94, 0.12);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .rail-support-btn:hover {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--accent-2);
+    }
+
+    .topbar {
+      padding: 10px 18px;
+      min-height: var(--topbar-h);
+      z-index: 40;
+    }
+
+    .studio-shell {
+      display: flex;
+      align-items: stretch;
+      min-height: calc(100vh - var(--topbar-h));
+      width: 100%;
+    }
+
+    .studio-center-scroll {
+      flex: 1;
+      min-width: 0;
+      padding: 18px 14px 48px 18px;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .studio-center-scroll .container {
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .adv-workspace {
+      display: block !important;
+    }
+
+    .studio-right-emulator {
+      width: calc(var(--emulator-w) + 12px);
+      flex-shrink: 0;
+      background: transparent;
+      border-left: none;
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: stretch;
+      overflow-y: auto;
+      padding: 0;
+      z-index: 25;
+    }
+
+    .studio-right-emulator > .side-preview-panel {
+      width: 100%;
+      flex: 1 1 auto !important;
+      height: 100%;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border-top: none !important;
+      border-right: none !important;
+      border-bottom: none !important;
+    }
+
+    .studio-right-emulator.appearance-active {
+      top: calc(var(--topbar-h) + 10px);
+      height: calc(100vh - var(--topbar-h) - 20px);
+      justify-content: center;
+      align-items: center;
+      padding: 10px 12px 10px 4px;
+    }
+
+    .studio-right-emulator.appearance-active > .real-bot-widget-shell {
+      width: 100%;
+      flex: 0 1 auto !important;
+      max-height: calc(100vh - var(--topbar-h) - 92px);
+    }
+
+    .emulator-launcher-dock {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      width: 100%;
+      margin-top: 12px;
+      flex-shrink: 0;
+    }
+
+    .emulator-chat-fab {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .emulator-chat-fab:hover {
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 12px 26px rgba(37, 99, 235, 0.55);
+    }
+
+    .powered-by-bar {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 4px 8px 2px;
+      letter-spacing: 0.2px;
+      user-select: none;
+    }
+
+    .powered-by-bar span {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .real-bot-powered-bar {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #94a3b8;
+      background: #0e1528;
+      padding: 0 12px 8px;
+      letter-spacing: 0.2px;
+    }
+
+    .real-bot-powered-bar span {
+      color: #60a5fa;
+      font-weight: 700;
+    }
+
+    .branding-lock-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .branding-lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warn);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .branding-lock-badge.unlocked {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent-2);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .studio-right-emulator > .side-preview-panel {
+      background: var(--panel) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 18px !important;
+      padding: 16px !important;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .studio-right-emulator .side-preview-panel {
+      position: static !important;
+      top: auto !important;
+      border: none !important;
+      padding: 0 !important;
+      background: transparent !important;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .studio-right-emulator .chat-box {
+      flex: 1;
+      min-height: 260px;
+      height: auto;
+    }
+
+    .studio-right-emulator.collapsed {
+      display: none;
+    }
+
+    @media (max-width: 1060px) {
+      .studio-shell {
+        flex-direction: column;
+      }
+      .studio-right-emulator {
+        width: 100%;
+        position: static;
+        height: auto;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    @keyframes botDialoguePop {
+      0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes botDialogueSlide {
+      0% { opacity: 0; transform: translateX(-10px); }
+      100% { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes botDialogueGlow {
+      0% { opacity: 0; box-shadow: 0 0 0 rgba(79, 124, 255, 0); }
+      60% { box-shadow: 0 0 14px rgba(79, 124, 255, 0.35); }
+      100% { opacity: 1; box-shadow: 0 0 0 rgba(79, 124, 255, 0); }
+    }
+    .chat-box.fx-pop .chat-msg { animation: botDialoguePop 0.24s ease forwards; }
+    .chat-box.fx-slide .chat-msg { animation: botDialogueSlide 0.24s ease forwards; }
+    .chat-box.fx-glow .chat-msg { animation: botDialogueGlow 0.35s ease forwards; }
+    .chat-box.fx-none .chat-msg { animation: none; }
+
+    /* --- Real Bot Widget Preview & Appearance Studio --- */
+    .real-bot-widget-shell {
+      display: none;
+      flex-direction: column;
+      background: #0b1020;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+      min-height: 490px;
+      transition: all 0.2s ease;
+    }
+    .real-bot-widget-shell.active {
+      display: flex;
+    }
+    .real-bot-header {
+      background: #2563eb;
+      color: #ffffff;
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .real-bot-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .real-bot-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .real-bot-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .real-bot-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .real-bot-pill {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 7px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: default;
+    }
+    .real-bot-body {
+      flex: 1;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0b1020;
+    }
+    .real-bot-msg-bubble {
+      max-width: 85%;
+      background: #161f38;
+      color: #eef2ff;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      transition: all 0.2s ease;
+    }
+    .real-bot-user-bubble {
+      align-self: flex-end;
+      max-width: 78%;
+      background: #2563eb;
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 9px 13px;
+      font-size: 13px;
+      line-height: 1.45;
+      transition: all 0.2s ease;
+    }
+    .real-bot-quick-card {
+      border: 1px solid rgba(59, 130, 246, 0.55);
+      background: rgba(37, 99, 235, 0.08);
+      color: #eef2ff;
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+    #realBotInput { flex:1; min-width:0; border:1px solid var(--border); border-radius:10px; padding:10px 11px; background:var(--panel-2); color:var(--text); font:inherit; }
+    #realBotInput:disabled, #realBotSendBtn:disabled { opacity:.55; cursor:not-allowed; }
+    #realBotBody { display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+    .real-bot-preview-user { align-self:flex-end; max-width:88%; padding:10px 12px; border-radius:16px 16px 4px 16px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .real-bot-preview-bot { align-self:flex-start; max-width:92%; padding:10px 12px; border-radius:16px 16px 16px 4px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .real-bot-footer {
+      padding: 10px 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      background: #0e1528;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .emulator-attach-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .emulator-attach-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .real-bot-attach {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+    .real-bot-attach:hover {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+    .real-bot-plus-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: default;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .real-bot-input-mock {
+      flex: 1;
+      background: #161f38;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .real-bot-send-mock {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
   </style>
 </head>
 <body>
+
+  <!-- Left Icon Rail -->
+  <nav class="studio-left-rail" aria-label="Studio Navigation">
+    <div class="rail-top-group">
+      <div class="rail-brand">
+        <span class="rail-brand-icon">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        </span>
+        <span class="rail-text" style="font-weight:700; font-size:14px;">Zenix Studio</span>
+      </div>
+      <button type="button" class="rail-btn active" data-jump="metricsGrid" title="Overview & Usage">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        </span>
+        <span class="rail-text">Overview & Usage</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="setupAnchor" title="Business & Flow Setup">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </span>
+        <span class="rail-text">Business & Flow Setup</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="aiKbBuilderSection" title="AI Knowledge Base Builder">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+        </span>
+        <span class="rail-text">AI Knowledge Base Builder</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="botAppearanceSection" title="Bot Appearance">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+        </span>
+        <span class="rail-text">Bot Appearance</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="embedSection" title="Chatbot & Embed HTML">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </span>
+        <span class="rail-text">Chatbot & Embed HTML</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="orderTrackingPanel" title="Order Tracking">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </span>
+        <span class="rail-text">Order Tracking</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="contactCardAnchor" title="Direct Contact Details">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </span>
+        <span class="rail-text">Direct Contact Details</span>
+      </button>
+    </div>
+
+    <div class="rail-bottom-group">
+      <button type="button" class="rail-support-btn" id="railSupportJumpBtn" title="Personal Message to Support">
+        <span class="rail-ico">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        <span class="rail-text">Personal Message to Support</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Last Login IP Popup Modal -->
   <div class="ip-modal-backdrop" id="lastLoginIpModal" role="dialog" aria-modal="true" aria-labelledby="ipModalTitle">
     <div class="ip-modal-card">
@@ -645,9 +1459,14 @@
       <span class="badge" id="clientBadge">ID: -</span>
       <span class="badge" id="planStatusBadge">Plan: Checking</span>
       <span class="badge plan-tier" id="planTierBadge">Tier: Normal</span>
+      <span class="badge mode-badge" id="modeBadge">Mode: Basic</span>
     </div>
 
     <div class="controls-group">
+      <div class="mode-switch" role="group" aria-label="Dashboard Mode">
+        <button class="mode-btn active" id="modeBasicBtn" type="button" data-mode="basic">Basic</button>
+        <button class="mode-btn" id="modeAdvancedBtn" type="button" data-mode="advanced">Advanced</button>
+      </div>
       <div class="lang-switch" role="group" aria-label="Dashboard Language">
         <button class="lang-btn" id="langEnBtn" type="button" data-lang="en">EN</button>
         <button class="lang-btn" id="langSiBtn" type="button" data-lang="si">සිංහල</button>
@@ -656,13 +1475,33 @@
       <select id="agentSelect"></select>
       <button class="btn-ghost" id="orderTrackingBtn" type="button">Order Tracking</button>
       <a class="btn-link btn-ghost" id="fullOrderTrackingLink" href="./order-tracking.html">Full Tracking Page</a>
-      <button class="btn-ghost" id="themeBtn" type="button" title="Toggle Dark / Light Theme">☀️ Light</button>
+      <button class="btn" id="publishAppearanceTopBtn" type="button" style="display:inline-flex;align-items:center;gap:6px;">Publish</button>
+      <button class="btn-ghost" id="toggleRightEmulatorBtn" type="button" title="Toggle Live Bot Preview" style="display:inline-flex; align-items:center; gap:6px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span id="toggleRightEmulatorLabel">Preview</span>
+      </button>
+      <button class="btn-ghost" id="themeBtn" type="button" title="Toggle Dark / Light Theme" style="display:inline-flex; align-items:center; gap:6px;"></button>
       <button class="btn-ghost" id="refreshBtn" type="button">↻ Sync Now</button>
       <button class="btn-ghost" id="logoutBtn" type="button">Logout</button>
     </div>
   </header>
 
-  <main class="container">
+  <div class="studio-shell">
+    <div class="studio-center-scroll">
+      <main class="container">
+    <div class="preview-banner" id="localPreviewBanner"></div>
+
+    <section class="mode-hero">
+      <div>
+        <div class="mode-hero-title" id="modeHeroTitle">Basic Mode — Simple Business Setup</div>
+        <div class="mode-hero-desc" id="modeHeroDesc"></div>
+      </div>
+      <div class="inline-row" style="gap: 8px;">
+        <span class="badge" id="accountRuleBadge">1 Account Per Business (BR)</span>
+        <span class="badge plan-tier" id="trialInfoBadge">3-Day Free Trial Available</span>
+      </div>
+    </section>
+
     <div class="sync-banner" id="syncBanner"></div>
 
     <div class="last3-warning-box" id="last3DaysBanner"></div>
@@ -670,12 +1509,13 @@
     <div class="no-plan-box" id="noPlanBox">
       <strong id="noPlanTitle">Plan / Service Not Active — Access Locked</strong>
       <span id="noPlanBody"></span>
-      <strong id="noPlanContact" style="display: inline; color: var(--text);">+94 71 795 3018</strong>
+      <strong id="noPlanContact" style="display: inline; color: var(--text);"><a href="tel:+94717953018" style="color:inherit;text-decoration:underline;">+94 71 795 3018</a></strong>
     </div>
 
     <div class="session-strip" id="sessionStrip">
       <span><span id="lblMetaClientId">Client ID</span>: <strong id="metaClientId">-</strong></span>
       <span><span id="lblMetaEmail">Account / Email</span>: <strong id="metaEmail">-</strong></span>
+      <span><span id="lblMetaBr">Business Reg (BR)</span>: <strong id="metaBr">-</strong></span>
       <span><span id="lblMetaLastIp">Last Login IP</span>: <strong id="metaLastIp">-</strong></span>
       <span><span id="lblMetaApiBase">API Endpoint</span>: <strong id="metaApiBase">-</strong></span>
       <span><span id="lblMetaExpiry">Session Expires</span>: <strong id="metaExpiry">-</strong></span>
@@ -687,40 +1527,132 @@
     </div>
 
     <section class="grid-5" id="metricsGrid">
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
         <div class="card-label" id="cardConvLabel">Conversations / Customers</div>
         <div class="card-value" id="convVal">0 / 0</div>
         <div class="card-sub" id="convRem">Remaining: 0</div>
         <div class="progress-track"><div class="progress-fill" id="convBar"></div></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
         <div class="card-label" id="cardCreditLabel">AI Credits Balance (USD)</div>
         <div class="card-value" id="creditVal">$0.0000</div>
         <div class="card-sub" id="creditUsedSub">Used: $0.0000 • Tokens: 0</div>
         <div class="progress-track"><div class="progress-fill" id="creditBar"></div></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
         <div class="card-label" id="cardFileLabel">File Storage</div>
         <div class="card-value" id="fileVal">0 / 0 MB</div>
         <div class="card-sub" id="fileRem">Remaining: 0 MB</div>
         <div class="progress-track"><div class="progress-fill" id="fileBar"></div></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
         <div class="card-label" id="cardVecLabel">Vector DB Storage</div>
         <div class="card-value" id="vecVal">0 / 0 MB</div>
         <div class="card-sub" id="vecRem">Remaining: 0 MB</div>
         <div class="progress-track"><div class="progress-fill" id="vecBar"></div></div>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
         <div class="card-label" id="cardRowLabel">Table Rows</div>
         <div class="card-value" id="rowVal">0 / 0</div>
         <div class="card-sub" id="rowRem">Remaining: 0</div>
         <div class="progress-track"><div class="progress-fill" id="rowBar"></div></div>
       </div>
+    </section>
+
+    <div id="setupAnchor"></div>
+    <section class="card" id="basicSetupSection" style="margin-top: 18px;">
+      <h3 style="margin-bottom: 6px; font-size: 16px;" id="basicSectionTitle">Basic Mode — Business Profile, Bank Details & Order Form</h3>
+      <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 14px;" id="basicSectionDesc"></div>
+
+      <form id="basicForm">
+        <div class="grid-2">
+          <div class="field">
+            <label for="basicStoreNameInput" id="lblBasicStoreName">Business / Store Name</label>
+            <input id="basicStoreNameInput" type="text" placeholder="e.g. Lanka Fashion Hub" />
+          </div>
+          <div class="field">
+            <label for="basicBrInput" id="lblBasicBr">Business Registration No. (1 Account Per BR)</label>
+            <input id="basicBrInput" type="text" readonly disabled title="Locked — Editable only via Firebase / Admin" style="opacity: 0.72; cursor: not-allowed;" placeholder="Locked (Firebase / Admin)" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="basicPhoneInput" id="lblBasicPhone">Contact / WhatsApp Number</label>
+            <input id="basicPhoneInput" type="text" placeholder="e.g. +94 77 123 4567" />
+          </div>
+          <div class="field">
+            <label for="basicLocationInput" id="lblBasicLocation">Business Area / Town & Delivery Rules</label>
+            <input id="basicLocationInput" type="text" placeholder="e.g. Colombo / Delivery 2-3 days, Rs. 350" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="basicBankInput" id="lblBasicBank">Bank Account Details (Bank, Branch, Account Name, Account Number)</label>
+          <textarea id="basicBankInput" style="min-height: 76px;" placeholder="e.g. Commercial Bank - Maharagama Branch | Name: ABC Traders | Acc No: 8012345678"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="basicCatalogInput" id="lblBasicCatalog">Products / Prices / Basic Info (Simple Text)</label>
+          <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="e.g. Cotton T-Shirt - Rs. 1,850 | Oversized Hoodie - Rs. 3,400 | Bank transfer or Cash on Delivery available"></textarea>
+        </div>
+
+        <div class="stock-mode-box">
+          <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;" id="basicOrderFlowTitle">
+            Order Collection Flow (Auto-Handled for Your Business)
+          </div>
+          <div style="font-size: 12.5px; color: var(--muted);" id="basicOrderFlowDesc"></div>
+          <div class="workflow-steps-list">
+            <div class="step-card">
+              <strong>1. Item & Qty</strong>
+              <span id="step1Desc">Customer selects item/size/quantity</span>
+            </div>
+            <div class="step-card">
+              <strong>2. Name & Phone</strong>
+              <span id="step2Desc">Collects customer name & mobile</span>
+            </div>
+            <div class="step-card">
+              <strong>3. Delivery Address</strong>
+              <span id="step3Desc">Collects delivery address & area</span>
+            </div>
+            <div class="step-card">
+              <strong>4. Payment & Slip</strong>
+              <span id="step4Desc">Bank details / COD + slip upload</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Basic Mode: Premium-Only Stock Web App URL & Code.gs (Hidden on Normal Tier) -->
+        <div class="stock-mode-box" id="basicPremiumStockBox" style="display: none;">
+          <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: var(--accent-2);" id="basicPremiumTitle">
+            Premium Tier — Auto Stock Deduct Web App & Code.gs
+          </div>
+          <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;" id="basicPremiumDesc">
+            Visible only for Premium tier accounts. Paste your Google Apps Script Web App URL or copy Code.gs below.
+          </div>
+          <div class="field">
+            <label for="basicStockWebappInput" id="lblBasicStockWebapp">Web App URL (Google Apps Script /exec)</label>
+            <input id="basicStockWebappInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="field" style="margin-bottom: 6px;">
+            <label for="basicPremiumScriptBox" id="lblBasicPremiumScript">Google Apps Script (Code.gs)</label>
+            <div class="embed-code-box" id="basicPremiumScriptBox"></div>
+            <button class="btn-ghost" id="copyBasicScriptBtn" type="button">Copy Code.gs</button>
+            <span class="ok-msg" id="copyBasicScriptStatus" style="margin-left: 8px;"></span>
+          </div>
+        </div>
+
+        <div class="inline-row">
+          <button class="btn" id="saveBasicBtn" type="submit">Save Basic Business Info</button>
+          <button class="btn-ghost" id="requestCustomSetupBtn" type="button">Request Custom Setup / Help</button>
+        </div>
+        <div class="ok-msg" id="basicStatus"></div>
+        <div class="err-msg" id="basicError"></div>
+      </form>
     </section>
 
     <section class="card embed-section" id="embedSection">
@@ -745,13 +1677,31 @@
       </div>
     </section>
 
-    <section class="card" id="knowledgeSection" style="margin-bottom: 18px;">
+    <div id="advancedWorkspace" class="adv-workspace">
+    <style>
+      #kbInput { min-height: 360px !important; height: 360px !important; max-height: none !important; overflow-y: auto; resize: vertical; scrollbar-width: none; -ms-overflow-style: none; touch-action: pan-y; }
+      #kbInput::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+      #realBotAvatar { cursor: pointer; position: relative; }
+      #realBotAvatar:hover { outline: 2px solid var(--accent, #3b82f6); outline-offset: 2px; }
+    </style>
+    <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
       <h3 style="margin-bottom: 6px; font-size: 16px;" id="kbSectionTitle">Private Knowledge Base, Widget Toggles, Stock Sync & Webhook</h3>
       <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 14px;" id="kbSectionDesc"></div>
       <form id="kbForm">
         <div class="field">
           <label for="kbInput" id="kbInputLabel">Chatbot Instructions / Knowledge Base (Products, Prices, Delivery Rules)</label>
           <textarea id="kbInput" placeholder="e.g. Delivery takes 2-3 days. Collect customer name, phone, address, item, and quantity..."></textarea>
+        </div>
+
+        <div class="stock-mode-box" id="advancedWorkflowBox">
+          <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;" id="advancedWorkflowTitle">
+            Workflow & Step Conditions
+          </div>
+          <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 10px;" id="advancedWorkflowDesc"></div>
+          <div class="field" style="margin-bottom: 0;">
+            <label for="workflowRulesInput" id="lblWorkflowRules">Workflow Variables & Transition Rules (JSON / Notes)</label>
+            <textarea id="workflowRulesInput" style="min-height: 84px;" placeholder='e.g. {"steps":["item","quantity","name","phone","address","payment_method","payment_proof"],"require_slip_for_bank_transfer":true}'></textarea>
+          </div>
         </div>
 
         <div class="stock-mode-box">
@@ -780,7 +1730,7 @@
 
         <div class="stock-mode-box">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 8px;" id="stockModeTitle">
-            Normal Plan — Stock CSV Check
+            Normal Plan — Stock CSV / SVG URL Check
           </div>
           <div class="field" id="normalStockGroup">
             <label for="stockCsvInput" id="stockCsvLabel">Google Sheet Published CSV URL (Normal Plan Stock Check)</label>
@@ -788,28 +1738,205 @@
           </div>
 
           <div id="premiumStockGroup" style="display: none;">
-            <div class="field">
-              <label for="stockWebappInput" id="stockWebappLabel">Premium Stock Auto-Deduct Web App URL</label>
-              <input id="stockWebappInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <div class="grid-2" style="gap: 12px;">
+              <div class="field" style="margin-bottom: 8px;">
+                <label for="stockWebappInput" id="stockWebappLabel">Option A: Premium Web App URL (/exec)</label>
+                <input id="stockWebappInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div class="field" style="margin-bottom: 8px;">
+                <label for="stockSvgUrlInput" id="stockSvgUrlLabel">Option B: SVG / Custom Asset URL (Optional)</label>
+                <input id="stockSvgUrlInput" type="url" placeholder="https://your-cdn.example.com/bot-badge.svg" />
+              </div>
             </div>
-            <div class="field">
-              <label for="premiumScriptBox" id="premiumScriptLabel">Google Apps Script (Code.gs) — Copy & Deploy as Web App</label>
+            <div class="field" style="margin-bottom: 6px;">
+              <label for="premiumScriptBox" id="premiumScriptLabel">Google Apps Script (Code.gs) — Required for Web App Integration</label>
               <div class="embed-code-box" id="premiumScriptBox"></div>
-              <button class="btn-ghost" id="copyScriptBtn" type="button">Copy Apps Script Code</button>
+              <button class="btn-ghost" id="copyScriptBtn" type="button">Copy Code.gs</button>
               <span class="ok-msg" id="copyScriptStatus" style="margin-left: 8px;"></span>
             </div>
           </div>
         </div>
 
-        <div class="field">
+        <div class="workflow-builder-card" id="workflowBuilderCard">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size: 13.5px; font-weight: 700;" id="flowBuilderTitle">Flow & Node Sequence</div>
+              <div style="font-size: 12px; color: var(--muted);" id="flowBuilderDesc">Add, reorder, or configure conversation nodes, conditions, and capture steps.</div>
+            </div>
+            <div class="inline-row" style="gap: 6px;">
+              <select id="newNodeTypeSelect" style="min-width: 140px; padding: 6px 8px; font-size: 12.5px;">
+                <option value="greeting">Greeting / Start</option>
+                <option value="condition">Condition / Branch</option>
+                <option value="capture">Capture Variable</option>
+                <option value="stock_check">Stock / API Action</option>
+                <option value="handover">Payment / Confirm</option>
+              </select>
+              <button class="btn-ghost" id="addFlowNodeBtn" type="button" style="padding: 6px 10px; font-size: 12.5px;">+ Add Node</button>
+            </div>
+          </div>
+          <div class="flow-nodes-list" id="flowNodesList"></div>
+        </div>
+
+        <div class="field" id="webhookFieldGroup">
           <label for="outputWebhookInput" id="webhookInputLabel">Optional Output Webhook URL (Order Variables Receiver)</label>
           <input id="outputWebhookInput" type="url" placeholder="https://your-endpoint.example.com/webhook" />
         </div>
-        <button class="btn" id="saveKbBtn" type="submit">Save Knowledge Base & Toggles</button>
+        <div class="inline-row" style="gap: 10px; flex-wrap: wrap;">
+          <button class="btn" id="saveKbBtn" type="submit">Save Draft & Toggles</button>
+          <button class="btn" id="publishKbBtn" type="button" style="background: var(--accent-2);">Publish Changes</button>
+        </div>
         <div class="ok-msg" id="kbStatus"></div>
         <div class="err-msg" id="kbError"></div>
       </form>
     </section>
+    </div>
+
+    <section class="card" id="aiKbBuilderSection" style="margin-top: 18px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="width: 32px; height: 32px; border-radius: 8px; background: rgba(79, 124, 255, 0.16); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(79, 124, 255, 0.35);">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/></svg>
+          </span>
+          <div>
+            <h3 style="font-size: 16px; margin: 0;" id="kbHelperTitle">AI Knowledge Base Builder</h3>
+            <div style="font-size: 12px; color: var(--muted);" id="kbHelperDesc">Type rough notes about your products, prices, delivery, or rules — generate a structured Knowledge Base instantly.</div>
+          </div>
+        </div>
+        <span class="badge">AI Assistant</span>
+      </div>
+      <textarea id="kbHelperPromptInput" style="width: 100%; background: var(--panel-2); color: var(--text); padding: 10px 12px; min-height: 92px; font-size: 13px; margin-bottom: 10px;" placeholder="e.g. Shirts Rs 2200, Colombo delivery 1 day Rs 350, Bank HNB 123456, COD available..."></textarea>
+      <div class="inline-row" style="gap: 8px;">
+        <button class="btn" id="generateKbBtn" type="button" style="padding: 8px 14px; font-size: 13px;">Generate KB</button>
+        <button class="btn-ghost" id="applyGeneratedKbBtn" type="button" style="padding: 8px 14px; font-size: 13px;">Insert Into KB</button>
+      </div>
+      <div class="ok-msg" id="kbHelperStatus" style="margin-top: 8px; font-size: 12.5px;"></div>
+    </section>
+
+    <section class="card" id="botAppearanceSection" style="margin-top: 18px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="width: 32px; height: 32px; border-radius: 8px; background: rgba(79, 124, 255, 0.16); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(79, 124, 255, 0.35);">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+          </span>
+          <div>
+            <h3 style="font-size: 16px; margin: 0;" id="botAppearanceTitle">Bot Appearance — Live Support Widget Customizer</h3>
+            <div style="font-size: 12px; color: var(--muted);" id="botAppearanceDesc">Customize your real customer-facing chat widget live (shapes, font size, colors, greeting, quick card) & save encrypted to Database.</div>
+          </div>
+        </div>
+        <div class="inline-row" style="gap: 6px;">
+          <span class="badge">Real Widget Live View</span>
+          <span class="badge mode-badge">Live Widget Studio</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="appBotNameInput">Bot Display Name (Header Title)</label>
+          <input id="appBotNameInput" type="text" placeholder="e.g. Zenix Assistant" />
+        </div>
+        <div class="field">
+          <label for="appSubTitleInput">Bot Subtitle / Status Line</label>
+          <input id="appSubTitleInput" type="text" placeholder="e.g. AI Assistant • Online" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="appWelcomeInput">Bot Greeting / Opening Message</label>
+          <input id="appWelcomeInput" type="text" placeholder="e.g. ආයුබෝවන්! මම Zenix AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න." />
+        </div>
+        <div class="field">
+          <label for="appQuickCardInput">Quick Action Prompt Card Text</label>
+          <input id="appQuickCardInput" type="text" placeholder="e.g. සේවා ගැන විස්තර දැනගන්න" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="appFontSizeSelect">Live Text Font Size</label>
+          <select id="appFontSizeSelect" style="width: 100%;">
+            <option value="12px">Small (12px)</option>
+            <option value="13.5px" selected>Default (13.5px)</option>
+            <option value="15px">Medium (15px)</option>
+            <option value="17px">Large (17px)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="appWidgetShapeSelect">Widget Window & Bubble Shape</label>
+          <select id="appWidgetShapeSelect" style="width: 100%;">
+            <option value="rounded" selected>Modern Rounded (18px Window / 14px Bubble)</option>
+            <option value="pill">Soft Capsule (24px Window / 20px Bubble)</option>
+            <option value="sharp">Minimal Square (8px Window / 6px Bubble)</option>
+            <option value="leaf">Asymmetric Chat Leaf (18px / 18px 18px 18px 4px)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="appAvatarSvgInput">Bot Avatar / SVG Logo URL (Optional)</label>
+          <input id="appAvatarSvgInput" type="url" placeholder="https://example.com/logo.svg" />
+        </div>
+        <div class="field">
+          <label>Live Widget Colors — Header / Canvas / Bot Bubble / Text / Accent</label>
+          <div class="inline-row" style="gap: 10px;">
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text); cursor:pointer;">
+              <input id="appHeaderBgInput" type="color" value="#2563eb" style="width:30px; height:30px; padding:2px; border-radius:6px; background:transparent; cursor:pointer;" />
+              <span>Header</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text); cursor:pointer;">
+              <input id="appCanvasBgInput" type="color" value="#0b1020" style="width:30px; height:30px; padding:2px; border-radius:6px; background:transparent; cursor:pointer;" />
+              <span>Body</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text); cursor:pointer;">
+              <input id="appBotBgInput" type="color" value="#161f38" style="width:30px; height:30px; padding:2px; border-radius:6px; background:transparent; cursor:pointer;" />
+              <span>Bubble</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text); cursor:pointer;">
+              <input id="appFontColorInput" type="color" value="#eef2ff" style="width:30px; height:30px; padding:2px; border-radius:6px; background:transparent; cursor:pointer;" />
+              <span>Text</span>
+            </label>
+            <label style="display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--text); cursor:pointer;">
+              <input id="appUserBgInput" type="color" value="#2563eb" style="width:30px; height:30px; padding:2px; border-radius:6px; background:transparent; cursor:pointer;" />
+              <span>Button</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin: 10px 0 14px;">
+        <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+          <input id="toggleAttachmentButton" type="checkbox" style="width:18px;height:18px;" />
+          <span><strong>Enable customer file attachment button</strong><small style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
+        </label>
+      </div>
+
+      <div class="branding-lock-box" id="brandingOptionBox">
+        <div style="flex: 1; min-width: 220px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+            <strong style="font-size: 13.5px;">Remove "Powered by Zenix AI" Branding</strong>
+            <span class="branding-lock-badge" id="brandingTierBadge">🔒 Paid Plan Only (Locked on Free Trial)</span>
+          </div>
+          <div style="font-size: 12px; color: var(--muted);" id="brandingOptionHint">
+            Free Trial accounts display "Powered by Zenix AI" below the message input box. Activate a Paid / Premium Plan to hide this branding.
+          </div>
+        </div>
+        <label class="toggle-item" for="toggleHidePoweredBy" id="toggleHidePoweredByLabel" style="margin:0; min-width: 190px; opacity: 0.65;">
+          <span style="font-weight:600;">Hide Branding</span>
+          <input id="toggleHidePoweredBy" type="checkbox" disabled />
+        </label>
+      </div>
+
+      <div class="inline-row" style="gap: 10px; margin-bottom: 12px;">
+        <button class="btn" id="saveAppearanceDbBtn" type="button" style="padding: 8px 14px; font-size: 13px; background: var(--accent-2);">Save Appearance Settings</button>
+        <button class="btn" id="publishAppearanceBtn" type="button" style="padding: 8px 14px; font-size: 13px;">Publish</button>
+        <span id="appearancePublishCountdown" aria-live="polite" style="font-size:12px;color:var(--muted);"></span>
+        <button class="btn-ghost" id="resetBotAppearanceBtn" type="button" title="Reset colours to Zenix AI defaults" aria-label="Reset default colours" style="padding: 8px 11px; font-size: 18px; line-height:1;">↺</button>
+        <button class="btn-ghost" id="backToEmulatorBtn" type="button" style="padding: 8px 14px; font-size: 13px;">Back to Chat Emulator</button>
+      </div>
+      <div class="ok-msg" id="botAppearanceStatus"></div>
+
+      </section>
 
     <section class="tracking-panel" id="orderTrackingPanel">
       <div class="tracking-head">
@@ -847,6 +1974,14 @@
         </table>
       </div>
 
+      <div class="card" style="margin-top:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <h4 style="margin:0;font-size:15px;">Recent Customer Attachments (Last 24 Hours)</h4>
+          <span id="customerUploadAlert" class="badge" style="display:none;">New uploads</span>
+        </div>
+        <div id="customerUploadsList" style="margin-top:10px;color:var(--muted);font-size:13px;">No recent customer attachments.</div>
+      </div>
+
       <div class="order-detail-card" id="orderDetailPanel">
         <div class="order-detail-header">
           <h4 style="font-size: 15px;" id="detailTitle">Customer & Order Details</h4>
@@ -858,7 +1993,7 @@
     </section>
 
     <section class="grid-2" style="margin-top: 18px;">
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
         <h3 style="margin-bottom: 12px; font-size: 16px;" id="msgSectionTitle">Personal Message to Support</h3>
         <form id="msgForm">
           <div class="field">
@@ -867,14 +2002,15 @@
           </div>
           <div class="field">
             <label for="msgText" id="msgTextLabel">Message</label>
-            <textarea id="msgText" placeholder="Write your message..." required></textarea>
+            <textarea id="msgText" placeholder="Write your message..." required style="min-height: 165px; overflow-y: visible; resize: vertical;"></textarea>
           </div>
           <button class="btn" type="submit" id="sendMsgBtn">Send Message</button>
           <div class="ok-msg" id="msgStatus"></div>
         </form>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 0;">
+        <div id="contactCardAnchor"></div>
         <h3 style="margin-bottom: 12px; font-size: 16px;" id="contactSectionTitle">Direct Contact Details</h3>
         <div class="contact-item">
           <span id="lblProvider">Provider</span>
@@ -895,10 +2031,96 @@
       </div>
     </section>
   </main>
+    </div>
+
+    <div class="studio-right-emulator" id="studioRightEmulator">
+      <!-- View A: Flow & KB Emulator (Hidden when Bot Appearance tab is active) -->
+      <aside class="side-preview-panel" id="sideBotPreviewPanel">
+        <div class="side-preview-header">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="width:28px; height:28px; border-radius:7px; background:rgba(79, 124, 255, 0.16); color:var(--accent); display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(79, 124, 255, 0.32);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </span>
+            <div>
+              <div style="font-size: 15px; font-weight: 700;" id="sidePreviewTitle">Flow Emulator</div>
+              <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Test flow logic & KB replies</div>
+            </div>
+          </div>
+          <span class="badge" id="publishStateBadge">Draft</span>
+        </div>
+
+        <div class="publish-bar">
+          <span style="font-size: 12px; color: var(--muted);" id="publishHintText">Publish Changes pushes active settings to live bot & DB.</span>
+          <button class="btn" id="sidePublishBtn" type="button" style="background: var(--accent-2); padding: 6px 12px; font-size: 12.5px;">Publish Changes</button>
+        </div>
+
+        <div class="chat-box" id="previewChatBox"></div>
+
+        <div class="inline-row" style="gap: 6px; margin-bottom: 4px; flex-wrap: nowrap;">
+          <input id="previewFileInput" type="file" accept="image/*,.pdf" style="display:none;" />
+          <button type="button" class="emulator-attach-btn" id="previewAttachBtn" title="Add / Quick Action">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <input id="previewChatInput" type="text" placeholder="Type a test message..." style="background: var(--panel-2); color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 110px;" />
+          <button class="btn" id="previewSendBtn" type="button" style="padding: 8px 11px; font-size: 13px;">Send</button>
+          <button class="btn-ghost" id="previewResetBtn" type="button" style="padding: 8px 9px; font-size: 12.5px;">Reset</button>
+        </div>
+        <div class="powered-by-bar" id="emulatorPoweredByBar">Powered by <span>Zenix AI</span></div>
+      </aside>
+
+      <!-- View B: Real Support Bot Appearance Live View (Replaces Emulator when Bot Appearance is active) -->
+      <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Real Support Bot Live Design">
+        <div class="real-bot-header" id="realBotHeader">
+          <div class="real-bot-title-wrap">
+            <button type="button" class="real-bot-avatar" id="realBotAvatar" title="Zenix AI profile picture" aria-label="Zenix AI profile picture" style="border:0;padding:0;">Z</button>
+            <div style="display:flex;flex-direction:column;gap:3px;min-width:0;">
+              <button type="button" id="changeZenixAvatarBtn" style="align-self:flex-start;border:1px solid rgba(255,255,255,.38);background:rgba(255,255,255,.14);color:inherit;border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer;">Change profile picture</button>
+              <span style="font-size:10px;opacity:.8;">PNG / JPG / WEBP • Max 5MB</span>
+            </div>
+            <input type="file" id="zenixAvatarFileInput" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+            <div style="min-width:0;">
+              <div style="font-size: 14.5px; font-weight: 700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="realBotTitle">Zenix Assistant</div>
+              <div style="font-size: 11px; opacity: 0.9;" id="realBotSubtitle">AI Assistant • Online</div>
+            </div>
+
+          </div>
+          <div class="real-bot-header-actions">
+            <span class="real-bot-pill">සිං / EN</span>
+            <span class="real-bot-pill">☀</span>
+            <span class="real-bot-pill">↻</span>
+            <span class="real-bot-pill">✕</span>
+          </div>
+        </div>
+
+        <div class="real-bot-body" id="realBotBody" aria-live="polite">
+          <div class="real-bot-msg-bubble" id="realBotWelcomeBubble"></div>
+          <div class="real-bot-quick-card" id="realBotQuickCard"></div>
+        </div>
+
+        <div class="real-bot-footer" id="realBotFooter">
+          <input type="file" id="realBotPreviewFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none;" />
+          <button type="button" id="realBotAttachBtn" aria-label="Attach file" title="Attach file" style="display:none;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;">📎</button>
+          <input id="realBotInput" type="text" placeholder="ඔබේ පණිවිඩය මෙතන ලියන්න..." autocomplete="off" />
+          <button type="button" class="real-bot-send-mock" id="realBotSendBtn">Send</button>
+        </div>
+        <div class="real-bot-powered-bar" id="realBotPoweredByBar">Powered by <span>Zenix AI</span></div>
+      </aside>
+
+      <!-- Small Chat Launcher Icon below centered preview -->
+      <div class="emulator-launcher-dock" style="display: none;">
+        <button type="button" class="emulator-chat-fab" id="emulatorChatFabBtn" title="Toggle Chatbot Preview">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const LANG_KEY = "zenix_dashboard_lang";
     const THEME_KEY = "zenix_dashboard_theme";
+    const MODE_KEY = "zenix_dashboard_mode";
 
     const I18N = {
       en: {
@@ -910,22 +2132,34 @@
         badgePlanExpired: "Plan: Expired",
         badgeTierNormal: "Tier: Normal",
         badgeTierPremium: "Tier: Premium",
+        modeBadgeBasic: "Mode: Basic",
+        modeBadgeAdvanced: "Mode: Advanced",
+        modeBasicBtn: "Basic",
+        modeAdvancedBtn: "Advanced",
+        modeBasicTitle: "Basic Mode — Simple Business Setup",
+        modeBasicDesc: "Designed for business owners who prefer simple details (store name, bank account, products, delivery rules) without complex workflow builders or code.",
+        modeAdvancedTitle: "Advanced Mode — Workflow, Rules, KB & Integrations",
+        modeAdvancedDesc: "Full control over system instructions, step/condition workflows, widget toggles, stock sync scripts, and webhook endpoints.",
+        accountRuleBadge: "1 Account Per Business (BR)",
+        trialInfoBadge: "3-Day Free Trial Available",
+        localPreviewText: "Local / Preview Workspace Active: You are viewing a local/preview session on this host. Production OTP login, single-BR account enforcement, and 3-day trial verification are handled by your backend/login flow without altering existing auth rules.",
         agentLabel: "Agent:",
         agentNone: "No Active Plan",
         agentMain: "Main Order Agent",
         orderTrackingBtn: "Order Tracking",
         fullTrackingLink: "Full Tracking Page",
         openFullTrackingLink: "Open Full Tracking Page",
-        themeLight: "☀️ Light",
-        themeDark: "🌙 Dark",
+        themeLight: "Light",
+        themeDark: "Dark",
         refreshBtn: "↻ Sync Now",
         logoutBtn: "Logout",
         syncBannerHtml: "<strong>Isolated Client Workspace:</strong> Embed HTML, Knowledge Base, AI Credits (Token/USD), Auto Usage Limits, Stock Sync, and Order Tracking are unlocked once your Plan is active. Usage limits are controlled by Admin / Firebase.",
         noPlanTitle: "Plan / Service Not Active — Access Locked",
-        noPlanBodyPrefix: "Your Plan is not active yet, so Chatbot Embed Code, Knowledge Base, Usage Limits, and Order Tracking are temporarily locked. Contact us to activate your Plan: ",
+        noPlanBodyPrefix: "Your Plan is not active yet, so Chatbot Embed Code, Knowledge Base, Usage Limits, and Order Tracking are temporarily locked. Contact us to activate your Plan or request a 3-day trial: ",
         lblMetaClientId: "Client ID",
         lblMetaEmail: "Account / Email",
         verifiedSession: "Verified Session",
+        lblMetaBr: "Business Reg (BR)",
         lblMetaLastIp: "Last Login IP",
         notRecorded: "Not recorded",
         lblMetaApiBase: "API Endpoint",
@@ -942,6 +2176,22 @@
         cardFileLabel: "File Storage",
         cardVecLabel: "Vector DB Storage",
         cardRowLabel: "Table Rows",
+        basicSectionTitle: "Basic Mode — Business Profile, Bank Details & Order Form",
+        basicSectionDesc: "Fill in your business details, bank account info, and product list. We map this into your order-collection chatbot easily.",
+        lblBasicStoreName: "Business / Store Name",
+        lblBasicBr: "Business Registration No. (1 Account Per BR)",
+        lblBasicPhone: "Contact / WhatsApp Number",
+        lblBasicLocation: "Business Area / Town & Delivery Rules",
+        lblBasicBank: "Bank Account Details (Bank, Branch, Account Name, Account Number)",
+        lblBasicCatalog: "Products / Prices / Basic Info (Simple Text)",
+        basicOrderFlowTitle: "Order Collection Flow (Auto-Handled for Your Business)",
+        basicOrderFlowDesc: "Standard order collection runs smoothly without needing a visual node editor:",
+        step1Desc: "Customer selects item/size/quantity",
+        step2Desc: "Collects customer name & mobile",
+        step3Desc: "Collects delivery address & area",
+        step4Desc: "Bank details / COD + slip upload",
+        saveBasicBtn: "Save Basic Business Info",
+        requestCustomSetupBtn: "Request Custom Setup / Help",
         embedSectionTitle: "Chatbot Name & Embed HTML (Active Plan)",
         embedSectionDescHtml: "When you update your Chatbot / Store name (e.g. <code>Cloth A</code> → <code>Cloth B</code>), the Embed HTML updates automatically.",
         botNameLabel: "Chatbot / Brand Name",
@@ -958,6 +2208,9 @@
         kbSectionDesc: "Instructions and Knowledge Base saved here apply only to your Chatbot, and Widget features can be toggled On/Off below.",
         kbInputLabel: "Chatbot Instructions / Knowledge Base (Products, Prices, Delivery Rules)",
         kbPlaceholder: "e.g. Delivery takes 2-3 days. Collect customer name, phone, address, item, and quantity...",
+        advancedWorkflowTitle: "Workflow & Step Conditions",
+        advancedWorkflowDesc: "Configure order collection steps, payment branching rules, and custom triggers.",
+        lblWorkflowRules: "Workflow Variables & Transition Rules (JSON / Notes)",
         widgetTogglesTitle: "Chatbot Widget Feature Toggles (On / Off)",
         lblToggleLang: "Language Switcher (සිං / EN / தமிழ்)",
         lblToggleTheme: "Dark / Light Theme Icon",
@@ -1017,12 +2270,15 @@
         errPlanBotName: "Cannot change name because your Plan is not active.",
         errEmptyBotName: "Please enter a Chatbot / Store name.",
         errBotNameUpdate: "Error updating chatbot name",
-        botNameUpdatedPrefix: "Chatbot name updated to \"",
-        botNameUpdatedSuffix: "\"!",
+        botNameUpdatedPrefix: "Chatbot name '",
+        botNameUpdatedSuffix: "'!",
         errPlanKb: "Cannot save Knowledge Base because your Plan is not active.",
         errKbSave: "Error saving knowledge base",
         kbSavedPrefix: "Knowledge Base & Widget Toggles saved (",
         kbSavedSuffix: ").",
+        basicSavedPrefix: "Basic business profile saved for ",
+        basicSavedSuffix: ". Instructions & bank details updated.",
+        customSetupPrepared: "Custom setup request pre-filled in the Support Message box below.",
         msgPreparedPrefix: "Message prepared for ",
         last3Warning: function (days) {
           return "Final " + days + " Day" + (days === 1 ? "" : "s") + ": Your Plan will expire in " + days + " day" + (days === 1 ? "" : "s") + ". Please renew your Plan.";
@@ -1037,22 +2293,34 @@
         badgePlanExpired: "Plan: Expired",
         badgeTierNormal: "Tier: Normal",
         badgeTierPremium: "Tier: Premium",
+        modeBadgeBasic: "Mode: Basic",
+        modeBadgeAdvanced: "Mode: Advanced",
+        modeBasicBtn: "Basic",
+        modeAdvancedBtn: "Advanced",
+        modeBasicTitle: "Basic Mode — සරල Business Setup",
+        modeBasicDesc: "සංකීර්ණ workflow හෝ code නොදන්නා business owners ලට පහසුවෙන් Store නම, Bank account, Products, සහ Delivery විස්තර දමා Order collection bot එක සකසා ගැනීමට.",
+        modeAdvancedTitle: "Advanced Mode — Workflow, Rules, KB & Integrations",
+        modeAdvancedDesc: "System instructions, step/condition workflows, widget toggles, stock sync scripts, සහ webhook endpoints සම්පූර්ණයෙන් පාලනය කිරීමට.",
+        accountRuleBadge: "1 Account Per Business (BR)",
+        trialInfoBadge: "3-Day Free Trial Available",
+        localPreviewText: "Local / Preview Session Active: ඔබ දැනට localhost / preview environment එකකින් dashboard එක බලමින් සිටී. Live login OTP verification, එක Business Registration (BR) එකකට එක account එකක් පමණක් තිබීම, සහ 3-day free trial rules වලට කිසිදු හානියක් නොවන ලෙස UI එක upgrade කර ඇත.",
         agentLabel: "Agent:",
         agentNone: "Active Plan නැත",
         agentMain: "Main Order Agent",
         orderTrackingBtn: "Order Tracking",
         fullTrackingLink: "Full Tracking Page",
         openFullTrackingLink: "Full Tracking Page විවෘත කරන්න",
-        themeLight: "☀️ Light",
-        themeDark: "🌙 Dark",
+        themeLight: "Light",
+        themeDark: "Dark",
         refreshBtn: "↻ Sync Now",
         logoutBtn: "Logout",
         syncBannerHtml: "<strong>Isolated Client Workspace:</strong> Plan එක Activate කළ පසු පමණක් Embed HTML, Knowledge Base, AI Credits (Token/USD), Auto Usage Limits, Stock Sync, සහ Order Tracking access ලැබේ. Usage limits Admin / Firebase මඟින් පමණක් පාලනය වේ.",
         noPlanTitle: "Plan / Service Active නැත — Access Lock කර ඇත",
-        noPlanBodyPrefix: "ඔබගේ Plan එක තවම Activate කර නොමැති බැවින් Chatbot Embed Code, Knowledge Base, Usage Limits, සහ Order Tracking තාවකාලිකව lock කර ඇත. Plan එක Activate කරගැනීමට සම්බන්ධ වන්න: ",
+        noPlanBodyPrefix: "ඔබගේ Plan එක තවම Activate කර නොමැති බැවින් Chatbot Embed Code, Knowledge Base, Usage Limits, සහ Order Tracking තාවකාලිකව lock කර ඇත. Plan එක Activate කරගැනීමට හෝ 3-day trial එකක් ගැන විමසීමට සම්බන්ධ වන්න: ",
         lblMetaClientId: "Client ID",
         lblMetaEmail: "Account / Email",
         verifiedSession: "Verified Session",
+        lblMetaBr: "Business Reg (BR)",
         lblMetaLastIp: "Last Login IP",
         notRecorded: "Record වී නැත",
         lblMetaApiBase: "API Endpoint",
@@ -1069,6 +2337,22 @@
         cardFileLabel: "File Storage",
         cardVecLabel: "Vector DB Storage",
         cardRowLabel: "Table Rows",
+        basicSectionTitle: "Basic Mode — Business Profile, Bank Details & Order Form",
+        basicSectionDesc: "ඔබගේ business එකේ නම, bank account විස්තර, සහ products/prices සරලව ඇතුළත් කරන්න. Order collect කරන system එකට ඒවා පහසුවෙන් සම්බන්ධ වේ.",
+        lblBasicStoreName: "Business / Store නම",
+        lblBasicBr: "Business Registration අංකය (එක BR එකකට එක Account එකයි)",
+        lblBasicPhone: "Contact / WhatsApp අංකය",
+        lblBasicLocation: "Business Location / Delivery විස්තර",
+        lblBasicBank: "Bank Account Details (Bank, Branch, Account Name, Account Number)",
+        lblBasicCatalog: "Products / Prices / Basic විස්තර (සරලව ලියන්න)",
+        basicOrderFlowTitle: "Order Collection Flow (ඔබගේ Business එකට Auto-Handled)",
+        basicOrderFlowDesc: "Basic edition එකේ standard order flow එක මෙසේ ක්‍රියා කරයි:",
+        step1Desc: "Customer item / size / qty තෝරයි",
+        step2Desc: "Customer ගේ නම & phone ගනී",
+        step3Desc: "Delivery address & area ගනී",
+        step4Desc: "Bank details / COD + slip upload",
+        saveBasicBtn: "Save Basic Business Info",
+        requestCustomSetupBtn: "Request Custom Setup / Help",
         embedSectionTitle: "Chatbot Name & Embed HTML (Active Plan)",
         embedSectionDescHtml: "ඔබගේ Chatbot / Store නම වෙනස් කළ විට (උදා: <code>Cloth A</code> → <code>Cloth B</code>) Embed HTML එකත් automatically update වේ.",
         botNameLabel: "Chatbot / Brand Name",
@@ -1085,6 +2369,9 @@
         kbSectionDesc: "මෙහි save කරන Instructions / Knowledge Base එක ඔබගේ Chatbot එකට පමණක් අදාළ වන අතර Widget features මෙතනින් On/Off කළ හැක.",
         kbInputLabel: "Chatbot Instructions / Knowledge Base (Products, Prices, Delivery Rules)",
         kbPlaceholder: "උදා: Delivery දින 2-3 ඇතුළත සිදු වේ. Order එකක් ගන්න customer ගේ name, phone, address, item, quantity ලබා ගන්න...",
+        advancedWorkflowTitle: "Workflow & Step Conditions",
+        advancedWorkflowDesc: "Order collection steps, payment method conditions, සහ custom variables/rules මෙතනින් සකසන්න.",
+        lblWorkflowRules: "Workflow Variables & Transition Rules (JSON / Notes)",
         widgetTogglesTitle: "Chatbot Widget Feature Toggles (On / Off)",
         lblToggleLang: "Language Switcher (සිං / EN / தமிழ்)",
         lblToggleTheme: "Dark / Light Theme Icon",
@@ -1144,12 +2431,15 @@
         errPlanBotName: "Plan එක Active නොමැති බැවින් නම වෙනස් කළ නොහැක.",
         errEmptyBotName: "කරුණාකර Chatbot / Store නමක් ඇතුළත් කරන්න.",
         errBotNameUpdate: "Chatbot name update කිරීමේදී error එකක් ආවා",
-        botNameUpdatedPrefix: "Chatbot name \"",
-        botNameUpdatedSuffix: "\" ලෙස update වුණා!",
+        botNameUpdatedPrefix: "Chatbot name '",
+        botNameUpdatedSuffix: "' ලෙස update වුණා!",
         errPlanKb: "Plan එක Active නොමැති බැවින් Knowledge Base save කළ නොහැක.",
         errKbSave: "Knowledge Base save කිරීමේදී error එකක් ආවා",
         kbSavedPrefix: "Knowledge Base & Widget Toggles සාර්ථකව save වුණා (",
         kbSavedSuffix: ").",
+        basicSavedPrefix: "Basic business විස්තර save වුණා — ",
+        basicSavedSuffix: ".",
+        customSetupPrepared: "Custom setup request එක පහත Support Message form එකට පුරවන ලදී.",
         msgPreparedPrefix: "Message prepared for ",
         last3Warning: function (days) {
           return "අවසන් දින 3 (Final 3 Days): ඔබගේ Plan එක expire වීමට තව දින " + days + " ක් පමණි. කරුණාකර Plan එක renew කරගන්න.";
@@ -1162,24 +2452,36 @@
       return saved === "en" ? "en" : "si";
     }
 
+    function getCurrentMode() {
+      const saved = String(localStorage.getItem(MODE_KEY) || "").toLowerCase();
+      return saved === "advanced" ? "advanced" : "basic";
+    }
+
     let currentLang = getCurrentLang();
+    let currentMode = getCurrentMode();
 
     function tr(key) {
       const pack = I18N[currentLang] || I18N.si;
       return Object.prototype.hasOwnProperty.call(pack, key) ? pack[key] : I18N.en[key] || key;
     }
 
-    const THEME_KEY_REF = THEME_KEY;
     const themeBtn = document.getElementById("themeBtn");
+
+    const ICON_SUN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+    const ICON_MOON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem(THEME_KEY_REF, next);
-      themeBtn.textContent = next === "light" ? tr("themeDark") : tr("themeLight");
+      localStorage.setItem(THEME_KEY, next);
+      if (next === "light") {
+        themeBtn.innerHTML = ICON_MOON_SVG + "<span>" + escapeHtml(tr("themeDark")) + "</span>";
+      } else {
+        themeBtn.innerHTML = ICON_SUN_SVG + "<span>" + escapeHtml(tr("themeLight")) + "</span>";
+      }
     }
 
-    applyTheme(localStorage.getItem(THEME_KEY_REF) || "dark");
+    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
     themeBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
       applyTheme(current === "dark" ? "light" : "dark");
@@ -1195,24 +2497,40 @@
       return "./order-tracking.html?" + params.toString();
     }
 
-    const authPassRaw = sessionStorage.getItem("zenix_auth_pass");
-    if (!authPassRaw) {
-      window.location.replace(resolveLoginPageUrl());
+    function isLocalHostEnv() {
+      const host = String(window.location.hostname || "").toLowerCase();
+      return host === "127.0.0.1" || host === "localhost" || window.location.protocol === "file:";
     }
 
-    let authPass = null;
-    try {
-      authPass = JSON.parse(authPassRaw);
-    } catch {
+    function getOrCreateAuthSession() {
+      const authPassRaw = sessionStorage.getItem("zenix_auth_pass");
+      if (authPassRaw) {
+        try {
+          const parsed = JSON.parse(authPassRaw);
+          if (
+            parsed &&
+            parsed.client_id &&
+            parsed.token &&
+            Date.now() <= Number(parsed.expires_at || 0)
+          ) {
+            return { session: parsed, isPreview: false };
+          }
+        } catch {}
+      }
+
+      // Never trust client_id from the URL or a local preview record as authentication.
       sessionStorage.removeItem("zenix_auth_pass");
       window.location.replace(resolveLoginPageUrl());
+      return null;
     }
 
-    if (!authPass || !authPass.client_id || Date.now() > Number(authPass.expires_at || 0)) {
-      sessionStorage.removeItem("zenix_auth_pass");
-      window.location.replace(resolveLoginPageUrl());
+    const sessionInfo = getOrCreateAuthSession();
+    if (!sessionInfo) {
+      throw new Error("Redirecting to login...");
     }
 
+    const authPass = sessionInfo.session;
+    const isLocalPreview = sessionInfo.isPreview;
     const ACTIVE_CLIENT_ID = String(authPass.client_id || "").trim().toUpperCase();
 
     function resolveApiBase() {
@@ -1270,6 +2588,15 @@
 
     const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
+    const modeBasicBtn = document.getElementById("modeBasicBtn");
+    const modeAdvancedBtn = document.getElementById("modeAdvancedBtn");
+    const modeBadge = document.getElementById("modeBadge");
+    const basicSetupSection = document.getElementById("basicSetupSection");
+    const knowledgeSection = document.getElementById("knowledgeSection");
+    const advancedWorkflowBox = document.getElementById("advancedWorkflowBox");
+    const webhookFieldGroup = document.getElementById("webhookFieldGroup");
+    const localPreviewBanner = document.getElementById("localPreviewBanner");
+
     const langEnBtn = document.getElementById("langEnBtn");
     const langSiBtn = document.getElementById("langSiBtn");
     const agentSelect = document.getElementById("agentSelect");
@@ -1282,7 +2609,6 @@
     const saveBotNameBtn = document.getElementById("saveBotNameBtn");
     const botNameStatus = document.getElementById("botNameStatus");
     const botNameError = document.getElementById("botNameError");
-    const embedClientIdLabel = document.getElementById("embedClientIdLabel");
     const embedCodeBox = document.getElementById("embedCodeBox");
     const copyEmbedBtn = document.getElementById("copyEmbedBtn");
     const copyEmbedStatus = document.getElementById("copyEmbedStatus");
@@ -1296,7 +2622,20 @@
     const orderDetailPanel = document.getElementById("orderDetailPanel");
     const orderDetailGrid = document.getElementById("orderDetailGrid");
     const orderProofContainer = document.getElementById("orderProofContainer");
+
+    const basicStoreNameInput = document.getElementById("basicStoreNameInput");
+    const basicBrInput = document.getElementById("basicBrInput");
+    const basicPhoneInput = document.getElementById("basicPhoneInput");
+    const basicLocationInput = document.getElementById("basicLocationInput");
+    const basicBankInput = document.getElementById("basicBankInput");
+    const basicCatalogInput = document.getElementById("basicCatalogInput");
+    const saveBasicBtn = document.getElementById("saveBasicBtn");
+    const requestCustomSetupBtn = document.getElementById("requestCustomSetupBtn");
+    const basicStatus = document.getElementById("basicStatus");
+    const basicError = document.getElementById("basicError");
+
     const kbInput = document.getElementById("kbInput");
+    const workflowRulesInput = document.getElementById("workflowRulesInput");
     const toggleLangSwitcher = document.getElementById("toggleLangSwitcher");
     const toggleThemeSwitch = document.getElementById("toggleThemeSwitch");
     const toggleChoiceCards = document.getElementById("toggleChoiceCards");
@@ -1316,9 +2655,44 @@
     const lastLoginIpModal = document.getElementById("lastLoginIpModal");
     const closeIpModalBtn = document.getElementById("closeIpModalBtn");
 
+    function applyModeVisibility() {
+      const isAdv = currentMode === "advanced";
+      modeBasicBtn.classList.toggle("active", !isAdv);
+      modeAdvancedBtn.classList.toggle("active", isAdv);
+      modeBadge.textContent = isAdv ? tr("modeBadgeAdvanced") : tr("modeBadgeBasic");
+      document.getElementById("modeHeroTitle").textContent = isAdv ? tr("modeAdvancedTitle") : tr("modeBasicTitle");
+      document.getElementById("modeHeroDesc").textContent = isAdv ? tr("modeAdvancedDesc") : tr("modeBasicDesc");
+
+      basicSetupSection.style.display = isAdv ? "none" : "block";
+      knowledgeSection.style.display = isAdv ? "block" : "none";
+      advancedWorkflowBox.style.display = isAdv ? "block" : "none";
+      webhookFieldGroup.style.display = isAdv ? "block" : "none";
+    }
+
+    function setMode(nextMode) {
+      currentMode = nextMode === "advanced" ? "advanced" : "basic";
+      localStorage.setItem(MODE_KEY, currentMode);
+      applyModeVisibility();
+    }
+
+    modeBasicBtn.addEventListener("click", () => setMode("basic"));
+    modeAdvancedBtn.addEventListener("click", () => setMode("advanced"));
+
     function applyStaticTranslations() {
       document.documentElement.setAttribute("lang", currentLang);
       document.title = tr("pageTitle");
+
+      modeBasicBtn.textContent = tr("modeBasicBtn");
+      modeAdvancedBtn.textContent = tr("modeAdvancedBtn");
+      document.getElementById("accountRuleBadge").textContent = tr("accountRuleBadge");
+      document.getElementById("trialInfoBadge").textContent = tr("trialInfoBadge");
+
+      if (isLocalPreview) {
+        localPreviewBanner.textContent = tr("localPreviewText");
+        localPreviewBanner.style.display = "block";
+      } else {
+        localPreviewBanner.style.display = "none";
+      }
 
       langEnBtn.classList.toggle("active", currentLang === "en");
       langSiBtn.classList.toggle("active", currentLang === "si");
@@ -1339,6 +2713,9 @@
       document.getElementById("lblMetaEmail").textContent = tr("lblMetaEmail");
       document.getElementById("metaEmail").textContent =
         authPass.email || authPass.user_email || authPass.client_email || tr("verifiedSession");
+      document.getElementById("lblMetaBr").textContent = tr("lblMetaBr");
+      document.getElementById("metaBr").textContent =
+        authPass.br_number || authPass.business_reg_no || authPass.business_registration || authPass.business_registration_no || tr("notRecorded");
       document.getElementById("lblMetaLastIp").textContent = tr("lblMetaLastIp");
       document.getElementById("lblMetaApiBase").textContent = tr("lblMetaApiBase");
       document.getElementById("lblMetaExpiry").textContent = tr("lblMetaExpiry");
@@ -1348,6 +2725,23 @@
       document.getElementById("cardFileLabel").textContent = tr("cardFileLabel");
       document.getElementById("cardVecLabel").textContent = tr("cardVecLabel");
       document.getElementById("cardRowLabel").textContent = tr("cardRowLabel");
+
+      document.getElementById("basicSectionTitle").textContent = tr("basicSectionTitle");
+      document.getElementById("basicSectionDesc").textContent = tr("basicSectionDesc");
+      document.getElementById("lblBasicStoreName").textContent = tr("lblBasicStoreName");
+      document.getElementById("lblBasicBr").textContent = tr("lblBasicBr");
+      document.getElementById("lblBasicPhone").textContent = tr("lblBasicPhone");
+      document.getElementById("lblBasicLocation").textContent = tr("lblBasicLocation");
+      document.getElementById("lblBasicBank").textContent = tr("lblBasicBank");
+      document.getElementById("lblBasicCatalog").textContent = tr("lblBasicCatalog");
+      document.getElementById("basicOrderFlowTitle").textContent = tr("basicOrderFlowTitle");
+      document.getElementById("basicOrderFlowDesc").textContent = tr("basicOrderFlowDesc");
+      document.getElementById("step1Desc").textContent = tr("step1Desc");
+      document.getElementById("step2Desc").textContent = tr("step2Desc");
+      document.getElementById("step3Desc").textContent = tr("step3Desc");
+      document.getElementById("step4Desc").textContent = tr("step4Desc");
+      saveBasicBtn.textContent = tr("saveBasicBtn");
+      requestCustomSetupBtn.textContent = tr("requestCustomSetupBtn");
 
       document.getElementById("embedSectionTitle").textContent = tr("embedSectionTitle");
       document.getElementById("embedSectionDesc").innerHTML = tr("embedSectionDescHtml");
@@ -1361,6 +2755,9 @@
       document.getElementById("kbSectionDesc").textContent = tr("kbSectionDesc");
       document.getElementById("kbInputLabel").textContent = tr("kbInputLabel");
       kbInput.placeholder = tr("kbPlaceholder");
+      document.getElementById("advancedWorkflowTitle").textContent = tr("advancedWorkflowTitle");
+      document.getElementById("advancedWorkflowDesc").textContent = tr("advancedWorkflowDesc");
+      document.getElementById("lblWorkflowRules").textContent = tr("lblWorkflowRules");
       document.getElementById("widgetTogglesTitle").textContent = tr("widgetTogglesTitle");
       document.getElementById("lblToggleLang").textContent = tr("lblToggleLang");
       document.getElementById("lblToggleTheme").textContent = tr("lblToggleTheme");
@@ -1405,6 +2802,8 @@
       document.getElementById("lblPopupPrevIp").textContent = tr("lblPopupPrevIp");
       document.getElementById("lblPopupLoginTime").textContent = tr("lblPopupLoginTime");
       closeIpModalBtn.textContent = tr("closeIpModalBtn");
+
+      applyModeVisibility();
     }
 
     function setLanguage(nextLang) {
@@ -1451,24 +2850,34 @@
     }
 
     function buildEmbedSnippet(clientId, storeName, clientKey) {
-      const safeName = String(storeName || clientId).replace(/"/g, "");
-      const keyLine = clientKey ? `  data-client-key="${String(clientKey).replace(/"/g, "")}"\n` : "";
+      const safeName = String(storeName || clientId || "").replace(/"/g, "");
+      const keyLine = clientKey
+        ? `  data-client-key="${String(clientKey).replace(/"/g, "")}"\n`
+        : "";
+
       return (
-        `<script\n` +
+        `<` + `script\n` +
         `  src="${API_BASE}/chatbot/app.js"\n` +
         `  data-api-base="${API_BASE}"\n` +
         `  data-client-id="${clientId}"\n` +
-        keyLine +
-        `  data-client-name="${safeName}"\n` +
+        `${keyLine}` +
+        `  data-store-name="${safeName}"\n` +
         `  defer\n` +
         `></` + `script>`
       );
     }
 
+    const DEFAULT_CODE_GS = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents || "{}");
+  // Auto-deduct stock & log order row
+  sheet.appendRow([new Date(), data.order_id || "", data.item || "", data.quantity || 1, data.phone || ""]);
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok" })).setMimeType(ContentService.MimeType.JSON);
+}`;
+
     function applyPlanAccessLock(active, storeName, premium, scriptCode, clientKey) {
       embedSection.style.display = active ? "block" : "none";
       if (active) {
-        if (embedClientIdLabel) embedClientIdLabel.textContent = ACTIVE_CLIENT_ID;
         document.getElementById("embedSnippetPrompt").innerHTML =
           tr("embedClientIdPrefix") +
           '<strong id="embedClientIdLabel">' +
@@ -1490,16 +2899,27 @@
       isPremiumPlan = Boolean(active && premium);
       planTierBadge.textContent = isPremiumPlan ? tr("badgeTierPremium") : tr("badgeTierNormal");
 
+      const basicPremiumBox = document.getElementById("basicPremiumStockBox");
+      const basicScriptBox = document.getElementById("basicPremiumScriptBox");
+      const resolvedScript = (scriptCode && String(scriptCode).trim()) ? scriptCode : DEFAULT_CODE_GS;
+
       if (isPremiumPlan) {
         stockModeTitle.textContent = tr("stockPremiumTitle");
         normalStockGroup.style.display = "none";
         premiumStockGroup.style.display = "block";
-        premiumScriptBox.textContent = scriptCode || "";
+        premiumScriptBox.textContent = resolvedScript;
+
+        if (basicPremiumBox) basicPremiumBox.style.display = "block";
+        if (basicScriptBox) basicScriptBox.textContent = resolvedScript;
       } else {
+        // Normal tier: NEVER show Code.gs in Basic or Advanced mode
         stockModeTitle.textContent = tr("stockNormalTitle");
         normalStockGroup.style.display = "block";
         premiumStockGroup.style.display = "none";
         premiumScriptBox.textContent = "";
+
+        if (basicPremiumBox) basicPremiumBox.style.display = "none";
+        if (basicScriptBox) basicScriptBox.textContent = "";
       }
 
       saveBotNameBtn.disabled = !active;
@@ -1508,8 +2928,26 @@
       fullOrderTrackingLink.classList.toggle("disabled-link", !active);
       panelFullTrackingLink.classList.toggle("disabled-link", !active);
 
+      const isSusp = Boolean(currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && currentDataset.clients[ACTIVE_CLIENT_ID].suspended);
+      if (isSusp) {
+        planStatusBadge.textContent = "Suspended";
+        planStatusBadge.style.background = "rgba(239, 68, 68, 0.2)";
+        planStatusBadge.style.color = "#ef4444";
+      }
+      saveBasicBtn.disabled = !active || isSusp;
+      basicStoreNameInput.disabled = !active || isSusp;
+      if (basicBrInput) {
+        basicBrInput.readOnly = true;
+        basicBrInput.disabled = true;
+      }
+      basicPhoneInput.disabled = !active;
+      basicLocationInput.disabled = !active;
+      basicBankInput.disabled = !active;
+      basicCatalogInput.disabled = !active;
+
       saveKbBtn.disabled = !active;
       kbInput.disabled = !active;
+      workflowRulesInput.disabled = !active;
       toggleLangSwitcher.disabled = !active;
       toggleThemeSwitch.disabled = !active;
       toggleChoiceCards.disabled = !active;
@@ -1758,6 +3196,8 @@
       toggleThemeSwitch.checked = w.show_theme_toggle !== false;
       toggleChoiceCards.checked = w.show_choice_cards !== false;
       toggleOffTopicGuard.checked = w.strict_off_topic !== false;
+      const attachmentToggle = document.getElementById("toggleAttachmentButton");
+      if (attachmentToggle) attachmentToggle.checked = w.show_attachment_button === true;
     }
 
     function renderDashboard() {
@@ -1766,6 +3206,13 @@
 
       const clientData = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || null;
       showLastLoginIpPopupIfNeeded(clientData);
+
+      const brValue = String(
+        (clientData && (clientData.business_reg_no || clientData.br_number || clientData.business_registration || clientData.business_registration_no)) ||
+        authPass.business_reg_no || authPass.br_number || authPass.business_registration || authPass.business_registration_no ||
+        ""
+      ).trim();
+      document.getElementById("metaBr").textContent = brValue || tr("notRecorded");
 
       const expState = getExpiryState(clientData && clientData.expires_at);
       isPlanActive = isClientPlanActive(clientData);
@@ -1796,6 +3243,14 @@
         stockWebappInput.value = clientData.stock_webapp_url || "";
         outputWebhookInput.value = clientData.output_webhook_url || "";
         applyWidgetTogglesToUI(clientData.widget_options);
+
+        basicStoreNameInput.value = storeTitleText;
+        basicBrInput.value = brValue;
+        basicBrInput.placeholder = brValue ? "Verified business registration number" : "No BR number found in account record";
+        basicPhoneInput.value = clientData.contact_phone || "";
+        basicLocationInput.value = clientData.delivery_info || "";
+        basicBankInput.value = clientData.bank_details || "";
+        basicCatalogInput.value = clientData.knowledge_base || "";
         kbInitialized = true;
       }
 
@@ -1867,25 +3322,29 @@
         client_id: ACTIVE_CLIENT_ID,
         client_key: authPass.client_key || "",
         store_name: authPass.store_name || (ACTIVE_CLIENT_ID + " Store"),
-        plan_active: false,
+        br_number: authPass.br_number || "",
+        plan_active: isLocalPreview ? true : false,
         is_premium: false,
         last_login_ip: authPass.last_login_ip || "",
         previous_login_ip: "",
         last_login_at: "",
-        conversations_used: 0,
-        conversations_limit: 0,
-        ai_credits: 0,
-        ai_credits_usd: 0,
-        ai_credits_used: 0,
-        ai_credits_used_usd: 0,
-        total_tokens_used: 0,
+        conversations_used: isLocalPreview ? 25 : 0,
+        conversations_limit: isLocalPreview ? 10000 : 0,
+        ai_credits: isLocalPreview ? 999.9915 : 0,
+        ai_credits_usd: isLocalPreview ? 999.9915 : 0,
+        ai_credits_used: isLocalPreview ? 0.0085 : 0,
+        ai_credits_used_usd: isLocalPreview ? 0.0085 : 0,
+        total_tokens_used: isLocalPreview ? 39573 : 0,
         file_storage_mb: 0,
-        file_storage_limit_mb: 0,
+        file_storage_limit_mb: isLocalPreview ? 10000 : 0,
         vector_db_mb: 0,
-        vector_db_limit_mb: 0,
+        vector_db_limit_mb: isLocalPreview ? 10000 : 0,
         table_rows_used: 0,
-        table_rows_limit: 0,
+        table_rows_limit: isLocalPreview ? 10000 : 0,
         knowledge_base: "",
+        bank_details: "",
+        contact_phone: "",
+        delivery_info: "",
         widget_options: {
           show_language_switcher: true,
           show_theme_toggle: true,
@@ -1907,11 +3366,17 @@
             API_BASE + "/api/my/dashboard?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
             { headers, cache: "no-store" }
           );
-          if (dashRes.ok) {
+          if (!dashRes.ok) {
+            sessionStorage.removeItem("zenix_auth_pass");
+            window.location.replace(resolveLoginPageUrl());
+            return;
+          }
+          {
             const dashJson = await dashRes.json();
             Object.assign(clientRecord, {
               client_key: dashJson.client_key || clientRecord.client_key,
               store_name: dashJson.store_name || clientRecord.store_name,
+              br_number: dashJson.br_number || clientRecord.br_number,
               plan_active: dashJson.plan_active === true,
               is_premium: dashJson.is_premium === true,
               expires_at: dashJson.expires_at ?? null,
@@ -1932,6 +3397,9 @@
               table_rows_used: Number(dashJson.table_rows_used || 0),
               table_rows_limit: Number(dashJson.table_rows_limit || 0),
               knowledge_base: dashJson.knowledge_base || "",
+              bank_details: dashJson.bank_details || "",
+              contact_phone: dashJson.contact_phone || "",
+              delivery_info: dashJson.delivery_info || "",
               widget_options: dashJson.widget_options || clientRecord.widget_options,
               stock_csv_url: dashJson.stock_csv_url || "",
               stock_webapp_url: dashJson.stock_webapp_url || "",
@@ -1940,6 +3408,25 @@
             });
 
             if (clientRecord.plan_active) {
+              const uploadsRes = await fetch(
+                API_BASE + "/api/my/uploads?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
+                { headers, cache: "no-store" }
+              );
+              if (uploadsRes.ok) {
+                const uploadsJson = await uploadsRes.json();
+                const uploads = Array.isArray(uploadsJson.uploads) ? uploadsJson.uploads : [];
+                const list = document.getElementById("customerUploadsList");
+                const alertBadge = document.getElementById("customerUploadAlert");
+                if (list) {
+                  list.innerHTML = uploads.length ? uploads.map((u) => {
+                    const name = String(u.file_name || "Customer file").replace(/[<>]/g, "");
+                    const when = String(u.created_at || "").replace(/[<>]/g, "");
+                    const link = String(u.download_url || "");
+                    return `<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);"><span>📎 ${name}<small style="display:block;color:var(--muted);">${when} · ${(Number(u.size_bytes || 0)/1048576).toFixed(2)} MB</small></span>${link ? `<a href="${link}" target="_blank" rel="noopener">View file</a>` : "Link unavailable"}</div>`;
+                  }).join("") : "No customer files received in the last 24 hours.";
+                }
+                if (alertBadge) alertBadge.style.display = uploads.length ? "inline-flex" : "none";
+              }
               const ordersRes = await fetch(
                 API_BASE + "/api/my/orders?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
                 { headers, cache: "no-store" }
@@ -1956,12 +3443,120 @@
               }
             }
           }
-        } catch {}
+        } catch {
+          sessionStorage.removeItem("zenix_auth_pass");
+          window.location.replace(resolveLoginPageUrl());
+          return;
+        }
+      } else {
+        sessionStorage.removeItem("zenix_auth_pass");
+        window.location.replace(resolveLoginPageUrl());
+        return;
       }
 
       currentDataset = { clients: { [ACTIVE_CLIENT_ID]: clientRecord } };
       renderDashboard();
     }
+
+    document.getElementById("basicForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      basicStatus.textContent = "";
+      basicError.textContent = "";
+      if (!isPlanActive) {
+        basicError.textContent = tr("errPlanKb");
+        return;
+      }
+
+      const bStore = basicStoreNameInput.value.trim() || ACTIVE_CLIENT_ID + " Store";
+      const bPhone = basicPhoneInput.value.trim();
+      const bLoc = basicLocationInput.value.trim();
+      const bBank = basicBankInput.value.trim();
+      const bCatalog = basicCatalogInput.value.trim();
+
+      const combinedKb = [
+        bCatalog ? "Products & Info:\n" + bCatalog : "",
+        bPhone ? "Contact / WhatsApp: " + bPhone : "",
+        bLoc ? "Delivery / Location: " + bLoc : "",
+        bBank ? "Bank Account Details:\n" + bBank : ""
+      ].filter(Boolean).join("\n\n");
+
+      const token = String(authPass.token || "").trim();
+      saveBasicBtn.disabled = true;
+      try {
+        if (API_BASE && token) {
+          await fetch(API_BASE + "/api/client/settings", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+              client_id: ACTIVE_CLIENT_ID,
+              store_name: bStore
+            })
+          });
+
+          const res = await fetch(API_BASE + "/api/client/knowledge", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+              client_id: ACTIVE_CLIENT_ID,
+              knowledge_base: combinedKb,
+              bank_details: bBank,
+              contact_phone: bPhone,
+              delivery_info: bLoc,
+              widget_options: {
+                show_language_switcher: Boolean(toggleLangSwitcher.checked),
+                show_theme_toggle: Boolean(toggleThemeSwitch.checked),
+                show_choice_cards: Boolean(toggleChoiceCards.checked),
+                strict_off_topic: Boolean(toggleOffTopicGuard.checked),
+                show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
+              }
+            })
+          });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.detail || "Failed to save basic setup");
+          }
+        }
+
+        if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
+          currentDataset.clients[ACTIVE_CLIENT_ID].store_name = bStore;
+          currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = combinedKb;
+          currentDataset.clients[ACTIVE_CLIENT_ID].bank_details = bBank;
+          currentDataset.clients[ACTIVE_CLIENT_ID].contact_phone = bPhone;
+          currentDataset.clients[ACTIVE_CLIENT_ID].delivery_info = bLoc;
+          currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
+            ...(currentDataset.clients[ACTIVE_CLIENT_ID].widget_options || {}),
+            show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
+          };
+        }
+        kbInput.value = combinedKb;
+        botNameInput.value = bStore;
+        document.getElementById("storeTitle").textContent = bStore;
+        embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, bStore, activeClientKey);
+        basicStatus.textContent = tr("basicSavedPrefix") + bStore + tr("basicSavedSuffix");
+      } catch (err) {
+        basicError.textContent = err.message || tr("errKbSave");
+      } finally {
+        saveBasicBtn.disabled = !isPlanActive;
+      }
+    });
+
+    requestCustomSetupBtn.addEventListener("click", () => {
+      document.getElementById("msgSub").value = "Basic Mode Custom Setup Request (" + ACTIVE_CLIENT_ID + ")";
+      document.getElementById("msgText").value =
+        "Store: " + (basicStoreNameInput.value.trim() || ACTIVE_CLIENT_ID) +
+        "\nBR: " + (basicBrInput.value.trim() || "-") +
+        "\nPhone: " + (basicPhoneInput.value.trim() || "-") +
+        "\nBank: " + (basicBankInput.value.trim() || "-") +
+        "\nDetails: " + (basicCatalogInput.value.trim() || "-");
+      document.getElementById("msgStatus").textContent = tr("customSetupPrepared");
+      document.getElementById("msgForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
 
     saveBotNameBtn.addEventListener("click", async () => {
       botNameStatus.textContent = "";
@@ -1999,6 +3594,7 @@
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].store_name = nextName;
         }
+        basicStoreNameInput.value = nextName;
         document.getElementById("storeTitle").textContent = nextName;
         embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, nextName, activeClientKey);
         botNameStatus.textContent = tr("botNameUpdatedPrefix") + nextName + tr("botNameUpdatedSuffix");
@@ -2049,27 +3645,33 @@
       const token = String(authPass.token || "").trim();
       saveKbBtn.disabled = true;
       try {
-        const res = await fetch(API_BASE + "/api/client/knowledge", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": "Bearer " + token
-          },
-          body: JSON.stringify({
-            client_id: ACTIVE_CLIENT_ID,
-            knowledge_base: kbInput.value.trim(),
-            widget_options: widgetOpts,
-            stock_csv_url: stockCsvInput.value.trim(),
-            stock_webapp_url: stockWebappInput.value.trim(),
-            output_webhook_url: outputWebhookInput.value.trim()
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.detail || "Failed to save knowledge base");
+        if (API_BASE && token) {
+          const res = await fetch(API_BASE + "/api/client/knowledge", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+              client_id: ACTIVE_CLIENT_ID,
+              knowledge_base: kbInput.value.trim(),
+              workflow_rules: workflowRulesInput.value.trim(),
+              widget_options: widgetOpts,
+              stock_csv_url: stockCsvInput.value.trim(),
+              stock_webapp_url: stockWebappInput.value.trim(),
+              output_webhook_url: outputWebhookInput.value.trim()
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.detail || "Failed to save knowledge base");
+          }
         }
+        if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
+          currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = kbInput.value.trim();
+        }
+        basicCatalogInput.value = kbInput.value.trim();
         kbStatus.textContent = tr("kbSavedPrefix") + ACTIVE_CLIENT_ID + tr("kbSavedSuffix");
-        await loadFirestoreClientData();
       } catch (err) {
         kbError.textContent = err.message || tr("errKbSave");
       } finally {
@@ -2139,10 +3741,1062 @@
       const sub = document.getElementById("msgSub").value.trim();
       const txt = document.getElementById("msgText").value.trim();
       if (!sub || !txt) return;
+      const mailtoHref =
+        "mailto:support@zenixai.online?subject=" +
+        encodeURIComponent("[" + ACTIVE_CLIENT_ID + "] " + sub) +
+        "&body=" +
+        encodeURIComponent("Client ID: " + ACTIVE_CLIENT_ID + "\n\n" + txt);
+      try {
+        window.location.href = mailtoHref;
+      } catch (_) {}
       document.getElementById("msgStatus").textContent =
-        tr("msgPreparedPrefix") + ACTIVE_CLIENT_ID + ': "' + sub + '"';
+        tr("msgPreparedPrefix") + ACTIVE_CLIENT_ID + ': "' + sub + '" (support@zenixai.online)';
       e.target.reset();
     });
+
+    const flowNodesList = document.getElementById("flowNodesList");
+    const newNodeTypeSelect = document.getElementById("newNodeTypeSelect");
+    const addFlowNodeBtn = document.getElementById("addFlowNodeBtn");
+    const publishKbBtn = document.getElementById("publishKbBtn");
+    const sidePublishBtn = document.getElementById("sidePublishBtn");
+    const publishStateBadge = document.getElementById("publishStateBadge");
+    const previewChatBox = document.getElementById("previewChatBox");
+    const previewChatInput = document.getElementById("previewChatInput");
+    const previewSendBtn = document.getElementById("previewSendBtn");
+    const previewResetBtn = document.getElementById("previewResetBtn");
+    const kbHelperPromptInput = document.getElementById("kbHelperPromptInput");
+    const generateKbBtn = document.getElementById("generateKbBtn");
+    const applyGeneratedKbBtn = document.getElementById("applyGeneratedKbBtn");
+    const kbHelperStatus = document.getElementById("kbHelperStatus");
+
+    let workflowNodes = [
+      { id: "n1", type: "greeting", label: "Start / Welcome", rule: "Greet customer & offer catalog" },
+      { id: "n2", type: "capture", label: "Collect Item & Qty", rule: "Extract item, size/variant, quantity" },
+      { id: "n3", type: "condition", label: "Payment Branch", rule: "If Bank Transfer -> show bank details & slip; else COD" },
+      { id: "n4", type: "capture", label: "Customer Details", rule: "Capture name, phone, delivery address" }
+    ];
+    let publishedSnapshot = null;
+    let generatedKbDraft = "";
+
+    function syncWorkflowRulesTextarea() {
+      if (!workflowRulesInput) return;
+      workflowRulesInput.value = JSON.stringify({ nodes: workflowNodes }, null, 2);
+    }
+
+    function renderWorkflowNodes() {
+      if (!flowNodesList) return;
+      flowNodesList.innerHTML = "";
+      workflowNodes.forEach((node, idx) => {
+        const row = document.createElement("div");
+        row.className = "flow-node-row";
+
+        const left = document.createElement("div");
+        left.style.flex = "1";
+        left.style.minWidth = "200px";
+
+        const badge = document.createElement("span");
+        badge.className = "flow-node-badge";
+        badge.textContent = (idx + 1) + ". " + String(node.type || "step").toUpperCase();
+
+        const titleInput = document.createElement("input");
+        titleInput.type = "text";
+        titleInput.value = node.label || "";
+        titleInput.style.marginLeft = "8px";
+        titleInput.style.width = "170px";
+        titleInput.style.padding = "5px 8px";
+        titleInput.style.fontSize = "12.5px";
+        titleInput.addEventListener("input", (e) => {
+          node.label = e.target.value;
+          syncWorkflowRulesTextarea();
+        });
+
+        const ruleInput = document.createElement("input");
+        ruleInput.type = "text";
+        ruleInput.value = node.rule || "";
+        ruleInput.style.marginTop = "6px";
+        ruleInput.style.width = "100%";
+        ruleInput.style.padding = "5px 8px";
+        ruleInput.style.fontSize = "12px";
+        ruleInput.placeholder = "Condition / instruction / variable";
+        ruleInput.addEventListener("input", (e) => {
+          node.rule = e.target.value;
+          syncWorkflowRulesTextarea();
+        });
+
+        left.appendChild(badge);
+        left.appendChild(titleInput);
+        left.appendChild(ruleInput);
+
+        const actions = document.createElement("div");
+        actions.className = "inline-row";
+        actions.style.gap = "4px";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "btn-ghost";
+        upBtn.textContent = "↑";
+        upBtn.style.padding = "4px 8px";
+        upBtn.style.fontSize = "12px";
+        upBtn.addEventListener("click", () => {
+          if (idx > 0) {
+            const tmp = workflowNodes[idx - 1];
+            workflowNodes[idx - 1] = workflowNodes[idx];
+            workflowNodes[idx] = tmp;
+            renderWorkflowNodes();
+            syncWorkflowRulesTextarea();
+          }
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-ghost";
+        delBtn.textContent = "✕";
+        delBtn.style.padding = "4px 8px";
+        delBtn.style.fontSize = "12px";
+        delBtn.addEventListener("click", () => {
+          workflowNodes.splice(idx, 1);
+          renderWorkflowNodes();
+          syncWorkflowRulesTextarea();
+        });
+
+        actions.appendChild(upBtn);
+        actions.appendChild(delBtn);
+
+        row.appendChild(left);
+        row.appendChild(actions);
+        flowNodesList.appendChild(row);
+      });
+    }
+
+    if (addFlowNodeBtn) {
+      addFlowNodeBtn.addEventListener("click", () => {
+        const t = (newNodeTypeSelect && newNodeTypeSelect.value) || "capture";
+        workflowNodes.push({
+          id: "n_" + Date.now(),
+          type: t,
+          label: "New " + t.replace("_", " ") + " step",
+          rule: "Define condition or action here"
+        });
+        renderWorkflowNodes();
+        syncWorkflowRulesTextarea();
+      });
+    }
+
+    renderWorkflowNodes();
+    syncWorkflowRulesTextarea();
+
+    function appendPreviewMsg(sender, text) {
+      if (!previewChatBox) return;
+      const div = document.createElement("div");
+      div.className = "chat-msg " + (sender === "user" ? "user" : "bot");
+      div.textContent = text;
+      previewChatBox.appendChild(div);
+      previewChatBox.scrollTop = previewChatBox.scrollHeight;
+    }
+
+    const previewSessionId = "dashboard_preview_" + ACTIVE_CLIENT_ID + "_" + Date.now();
+    let previewHistory = [];
+    let previewSending = false;
+    let appearancePreviewStarted = false;
+
+    function appendAppearancePreviewBubble(role, text) {
+      const body = document.getElementById("realBotBody");
+      if (!body) return;
+      if (!appearancePreviewStarted) { body.innerHTML = ""; appearancePreviewStarted = true; }
+      const cfg = (typeof collectCurrentAppearanceForm === "function") ? collectCurrentAppearanceForm() : {};
+      const bubble = document.createElement("div");
+      bubble.className = role === "user" ? "real-bot-preview-user" : "real-bot-preview-bot";
+      bubble.textContent = String(text || "");
+      bubble.style.fontSize = cfg.fontSize || "13.5px";
+      bubble.style.background = role === "user" ? (cfg.userBg || "#2563eb") : (cfg.botBg || "#161f38");
+      bubble.style.color = cfg.fontColor || "#eef2ff";
+      body.appendChild(bubble);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function updatePreviewUsage(data) {
+      const credits = document.getElementById("creditVal");
+      if (credits && data.ai_credits_usd !== undefined) credits.textContent = formatUsd(Number(data.ai_credits_usd));
+    }
+
+    function getConfiguredWelcomeMessage() {
+      const field = document.getElementById("appWelcomeInput");
+      const saved = currentDataset && currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID];
+      const appearance = (saved && saved.appearance) || {};
+      return String((field && field.value || appearance.welcomeMsg || "")).trim()
+        || "ආයුබෝවන්! ඔබට මොනවද දැනගන්න අවශ්‍ය?";
+    }
+
+    function resetPreviewChat() {
+      if (!previewChatBox) return;
+      previewChatBox.innerHTML = "";
+      previewHistory = [];
+      appendPreviewMsg("bot", getConfiguredWelcomeMessage());
+      appendPreviewMsg("bot", "Knowledge Base එකට අවශ්‍ය තොරතුරු එකතු කරන්න. ඒවා අනුව AI එකෙන් customer ප්‍රශ්නවලට පිළිතුරු ලබාදෙන්න පුළුවන්.");
+    }
+
+    async function sendDashboardPreviewMessage(message, target) {
+      const msg = String(message || "").trim();
+      if (!msg || previewSending) return;
+      previewSending = true;
+      const history = previewHistory.slice(-10);
+      previewHistory.push({ role: "user", content: msg });
+      if (target === "flow") appendPreviewMsg("user", msg);
+      else appendAppearancePreviewBubble("user", msg);
+      if (previewChatInput) previewChatInput.disabled = true;
+      const appearanceInput = document.getElementById("realBotInput");
+      if (appearanceInput) appearanceInput.disabled = true;
+      try {
+        const response = await fetch(API_BASE + "/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.detail || "Chat request failed");
+        const reply = String(data.reply || "AI එකෙන් පිළිතුරක් ලැබුණේ නැහැ.");
+        previewHistory.push({ role: "assistant", content: reply });
+        if (target === "flow") appendPreviewMsg("bot", reply);
+        else appendAppearancePreviewBubble("bot", reply);
+        if (data.ai_credits_usd !== undefined) updatePreviewUsage(data);
+        if (data.blocked && data.reason) {
+          const status = data.reason === "no_ai_credits" ? "AI credits අවසන්." : "Chatbot එක දැනට සක්‍රිය නැහැ.";
+          if (target === "flow") appendPreviewMsg("bot", status);
+          else appendAppearancePreviewBubble("bot", status);
+        }
+      } catch (error) {
+        const msgError = "Chat API සම්බන්ධතාවය අසාර්ථකයි: " + (error.message || "නැවත උත්සාහ කරන්න.");
+        if (target === "flow") appendPreviewMsg("bot", msgError);
+        else appendAppearancePreviewBubble("bot", msgError);
+      } finally {
+        previewSending = false;
+        if (previewChatInput) previewChatInput.disabled = false;
+        if (appearanceInput) appearanceInput.disabled = false;
+      }
+    }
+
+    function handlePreviewSend() {
+      if (!previewChatInput) return;
+      const msg = previewChatInput.value.trim();
+      if (!msg) return;
+      previewChatInput.value = "";
+      sendDashboardPreviewMessage(msg, "flow");
+    }
+
+    const previewAttachBtn = document.getElementById("previewAttachBtn");
+    const previewFileInput = document.getElementById("previewFileInput");
+    if (previewAttachBtn && previewFileInput) {
+      previewAttachBtn.addEventListener("click", () => previewFileInput.click());
+      previewFileInput.addEventListener("change", () => {
+        const file = previewFileInput.files && previewFileInput.files[0];
+        if (!file) return;
+        appendPreviewMsg("bot", "File upload API එක තවම මේ backend එකේ සකස් කරලා නැහැ. ඒ නිසා file එක upload කළා කියලා මෙතැන ව්‍යාජව පෙන්වන්නේ නැහැ.");
+        previewFileInput.value = "";
+      });
+    }
+    if (previewSendBtn) previewSendBtn.addEventListener("click", handlePreviewSend);
+    if (previewResetBtn) previewResetBtn.addEventListener("click", resetPreviewChat);
+    if (previewChatInput) {
+      previewChatInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handlePreviewSend();
+        }
+      });
+    }
+    resetPreviewChat();
+
+    async function publishDashboardChanges() {
+      kbStatus.textContent = "";
+      kbError.textContent = "";
+      if (!isPlanActive) {
+        kbError.textContent = tr("errPlanKb");
+        return;
+      }
+
+      const payload = {
+        client_id: ACTIVE_CLIENT_ID,
+        knowledge_base: kbInput.value.trim(),
+        workflow_rules: workflowRulesInput.value.trim(),
+        widget_options: {
+          show_language_switcher: Boolean(toggleLangSwitcher.checked),
+          show_theme_toggle: Boolean(toggleThemeSwitch.checked),
+          show_choice_cards: Boolean(toggleChoiceCards.checked),
+          strict_off_topic: Boolean(toggleOffTopicGuard.checked)
+        },
+        stock_csv_url: stockCsvInput.value.trim(),
+        stock_webapp_url: stockWebappInput.value.trim(),
+        output_webhook_url: outputWebhookInput.value.trim(),
+        published: true
+      };
+
+      const token = String(authPass.token || "").trim();
+      if (publishKbBtn) publishKbBtn.disabled = true;
+      if (sidePublishBtn) sidePublishBtn.disabled = true;
+      try {
+        if (API_BASE && token) {
+          const res = await fetch(API_BASE + "/api/client/knowledge", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.detail || "Failed to publish changes");
+          }
+        }
+        publishedSnapshot = { ...payload, published_at: new Date().toISOString() };
+        if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
+          currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
+        }
+        basicCatalogInput.value = payload.knowledge_base;
+        if (publishStateBadge) {
+          publishStateBadge.textContent = "Published";
+          publishStateBadge.classList.add("plan-tier");
+        }
+        kbStatus.textContent = "Published Changes (" + ACTIVE_CLIENT_ID + ") — Live bot preview & settings updated.";
+        appendPreviewMsg("bot", "Settings published! Testing latest Knowledge Base and workflow rules now.");
+      } catch (err) {
+        kbError.textContent = err.message || tr("errKbSave");
+      } finally {
+        if (publishKbBtn) publishKbBtn.disabled = !isPlanActive;
+        if (sidePublishBtn) sidePublishBtn.disabled = !isPlanActive;
+      }
+    }
+
+    if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
+    if (sidePublishBtn) sidePublishBtn.addEventListener("click", publishDashboardChanges);
+
+    function buildStructuredKbFromPrompt(rawPrompt) {
+      const clean = String(rawPrompt || "").trim();
+      if (!clean) {
+        return "Business Overview:\n- Products & Pricing: Add your items and prices here.\n- Delivery Rules: Standard delivery available.\n- Payment & Order Steps: Collect Item, Quantity, Customer Name, Phone, Address, and Payment Method / Slip.";
+      }
+      const parts = clean
+        .split(/[,;\r\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const bullets = parts.map((p) => "- " + p).join("\n");
+      return (
+        "Business Knowledge Base:\n" +
+        bullets +
+        "\n\nOrder Collection Rules:\n" +
+        "- Always confirm Item, Quantity, Customer Name, Phone Number, Delivery Address, and Payment Method (Bank Transfer + Slip or COD)."
+      );
+    }
+
+    if (generateKbBtn) {
+      generateKbBtn.addEventListener("click", () => {
+        const promptVal = kbHelperPromptInput ? kbHelperPromptInput.value : "";
+        generatedKbDraft = buildStructuredKbFromPrompt(promptVal);
+        if (kbInput) kbInput.value = generatedKbDraft;
+        if (kbHelperStatus) kbHelperStatus.textContent = "Generated structured Knowledge Base draft.";
+      });
+    }
+
+    if (applyGeneratedKbBtn) {
+      applyGeneratedKbBtn.addEventListener("click", () => {
+        const promptVal = kbHelperPromptInput ? kbHelperPromptInput.value : "";
+        const draft = generatedKbDraft || buildStructuredKbFromPrompt(promptVal);
+        if (kbInput) {
+          kbInput.value = kbInput.value.trim() ? kbInput.value.trim() + "\n\n" + draft : draft;
+        }
+        if (basicCatalogInput) basicCatalogInput.value = kbInput.value;
+        if (kbHelperStatus) kbHelperStatus.textContent = "Inserted into Knowledge Base. Click Publish Changes to go live.";
+      });
+    }
+
+    (function () {
+      const topbarEl = document.querySelector(".topbar");
+      if (!topbarEl) return;
+      let lastY = window.scrollY || 0;
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!window.matchMedia("(max-width: 640px)").matches) {
+            topbarEl.style.transform = "";
+            return;
+          }
+          const curY = window.scrollY || 0;
+          if (curY > lastY + 12 && curY > 64) {
+            topbarEl.style.transform = "translateY(-100%)";
+          } else if (curY < lastY - 8 || curY <= 24) {
+            topbarEl.style.transform = "translateY(0)";
+          }
+          lastY = curY;
+        },
+        { passive: true }
+      );
+    })();
+
+    (function () {
+      const appNameIn = document.getElementById("appBotNameInput");
+      const appSubTitleIn = document.getElementById("appSubTitleInput");
+      const appWelcomeIn = document.getElementById("appWelcomeInput");
+      const appQuickCardIn = document.getElementById("appQuickCardInput");
+      const appFontSizeSel = document.getElementById("appFontSizeSelect");
+      const appShapeSel = document.getElementById("appWidgetShapeSelect");
+      const appAvatarSvgIn = document.getElementById("appAvatarSvgInput");
+      const zenixAvatarFileInput = document.getElementById("zenixAvatarFileInput");
+      const zenixAvatarButton = document.getElementById("realBotAvatar");
+      const changeZenixAvatarBtn = document.getElementById("changeZenixAvatarBtn");
+      const appHeaderBgIn = document.getElementById("appHeaderBgInput");
+      const appCanvasBgIn = document.getElementById("appCanvasBgInput");
+      const appBotBgIn = document.getElementById("appBotBgInput");
+      const appFontColorIn = document.getElementById("appFontColorInput");
+      const appUserBgIn = document.getElementById("appUserBgInput");
+
+      const saveDbBtn = document.getElementById("saveAppearanceDbBtn");
+      const resetBtn = document.getElementById("resetBotAppearanceBtn");
+      const backToEmuBtn = document.getElementById("backToEmulatorBtn");
+      const statusEl = document.getElementById("botAppearanceStatus");
+
+      const emulatorPanel = document.getElementById("sideBotPreviewPanel");
+      const realBotShell = document.getElementById("realBotAppearanceShell");
+      const realBotHeader = document.getElementById("realBotHeader");
+      const realBotAvatar = document.getElementById("realBotAvatar");
+      const realBotTitle = document.getElementById("realBotTitle");
+      const realBotSubtitle = document.getElementById("realBotSubtitle");
+      const realBotBody = document.getElementById("realBotBody");
+      const realBotFooter = document.getElementById("realBotFooter");
+      const realBotWelcomeBubble = document.getElementById("realBotWelcomeBubble");
+      const realBotSampleUserBubble = document.getElementById("realBotSampleUserBubble");
+      const realBotQuickCard = document.getElementById("realBotQuickCard");
+      const realBotSendBtn = document.getElementById("realBotSendBtn");
+      const realBotInput = document.getElementById("realBotInput");
+
+      function sendAppearancePreviewMessage() {
+        if (!realBotInput) return;
+        const value = realBotInput.value.trim();
+        if (!value) return;
+        realBotInput.value = "";
+        sendDashboardPreviewMessage(value, "appearance");
+      }
+      if (realBotSendBtn) realBotSendBtn.addEventListener("click", sendAppearancePreviewMessage);
+      if (realBotInput) realBotInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") { event.preventDefault(); sendAppearancePreviewMessage(); }
+      });
+
+      // Click the Z/avatar to choose a profile picture. Store a compact image data URL in the client's saved appearance.
+      if (zenixAvatarButton && zenixAvatarFileInput) {
+        zenixAvatarButton.addEventListener("click", () => zenixAvatarFileInput.click());
+        if (changeZenixAvatarBtn) changeZenixAvatarBtn.addEventListener("click", () => zenixAvatarFileInput.click());
+        zenixAvatarFileInput.addEventListener("change", async () => {
+          const file = zenixAvatarFileInput.files && zenixAvatarFileInput.files[0];
+          if (!file) return;
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) {
+            if (statusEl) statusEl.textContent = "PNG, JPG හෝ WEBP image එකක් තෝරන්න (උපරිම 5MB).";
+            zenixAvatarFileInput.value = ""; return;
+          }
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onerror = () => reject(new Error("Image එක කියවන්න බැරි වුණා."));
+              reader.onload = () => {
+                const img = new Image();
+                img.onerror = () => reject(new Error("Invalid image file."));
+                img.onload = () => {
+                  const canvas = document.createElement("canvas");
+                  const scale = Math.min(1, 320 / Math.max(img.width, img.height));
+                  canvas.width = Math.max(1, Math.round(img.width * scale));
+                  canvas.height = Math.max(1, Math.round(img.height * scale));
+                  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                  resolve(canvas.toDataURL("image/jpeg", 0.78));
+                };
+                img.src = String(reader.result);
+              };
+              reader.readAsDataURL(file);
+            });
+            if (dataUrl.length > 280000) throw new Error("Image එකේ size එක වැඩියි. වෙනත් photo එකක් තෝරන්න.");
+            if (appAvatarSvgIn) appAvatarSvgIn.value = dataUrl;
+            handleLiveAppearanceChange();
+            if (statusEl) statusEl.textContent = "Zenix AI profile picture එක update වුණා. Publish කරන්න.";
+          } catch (err) {
+            if (statusEl) statusEl.textContent = err.message || "Profile picture update failed.";
+          } finally { zenixAvatarFileInput.value = ""; }
+        });
+      }
+
+      const basicWebappIn = document.getElementById("basicStockWebappInput");
+      const copyBasicScriptBtn = document.getElementById("copyBasicScriptBtn");
+      const copyBasicScriptStatus = document.getElementById("copyBasicScriptStatus");
+      const stockSvgUrlIn = document.getElementById("stockSvgUrlInput");
+
+      const APPEARANCE_STORAGE_KEY = "zenix_bot_appearance_v2_" + ACTIVE_CLIENT_ID;
+      const ENCRYPTED_DB_KEY = "zenix_encrypted_db_vault_" + ACTIVE_CLIENT_ID;
+      const OWNER_KEY_HASH_STORAGE = "zenix_owner_key_verifier_" + ACTIVE_CLIENT_ID;
+      let activeOwnerPassphrase = "ZENIX-OWNER-" + ACTIVE_CLIENT_ID;
+      let latestEncryptedBundle = null;
+
+      const defaultAppearance = {
+        botName: "Zenix Assistant",
+        subTitle: "AI Assistant • Online",
+        welcomeMsg: "ආයුබෝවන්! මම Zenix AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.",
+        quickCard: "සේවා ගැන විස්තර දැනගන්න",
+        fontSize: "13.5px",
+        shape: "rounded",
+        avatarSvgUrl: "",
+        headerBg: "#2563eb",
+        canvasBg: "#0b1020",
+        botBg: "#161f38",
+        fontColor: "#eef2ff",
+        userBg: "#2563eb",
+        showAttachmentButton: false
+      };
+
+      function getAppearanceState() {
+        try {
+          const fromServer = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && currentDataset.clients[ACTIVE_CLIENT_ID].appearance) || null;
+          if (fromServer && typeof fromServer === "object" && Object.keys(fromServer).length) return { ...defaultAppearance, ...fromServer };
+          const raw = localStorage.getItem(APPEARANCE_STORAGE_KEY);
+          if (raw) return { ...defaultAppearance, ...JSON.parse(raw) };
+        } catch (_) {}
+        return { ...defaultAppearance };
+      }
+
+      function applyLiveAppearanceToRealWidget(cfg) {
+        if (!realBotShell) return;
+        const bName = String(cfg.botName || defaultAppearance.botName).trim();
+        const bSub = String(cfg.subTitle || defaultAppearance.subTitle).trim();
+        const bWelcome = String(cfg.welcomeMsg || defaultAppearance.welcomeMsg).trim();
+        const bQuick = String(cfg.quickCard || defaultAppearance.quickCard).trim();
+        const fSize = cfg.fontSize || "13.5px";
+
+        if (realBotTitle) realBotTitle.textContent = bName;
+        if (realBotSubtitle) realBotSubtitle.textContent = bSub;
+        if (realBotWelcomeBubble && !appearancePreviewStarted) {
+          realBotWelcomeBubble.textContent = bWelcome;
+          realBotWelcomeBubble.style.fontSize = fSize;
+          realBotWelcomeBubble.style.background = cfg.botBg || "#161f38";
+          realBotWelcomeBubble.style.color = cfg.fontColor || "#eef2ff";
+        }
+        if (realBotSampleUserBubble) {
+          realBotSampleUserBubble.style.fontSize = fSize;
+          realBotSampleUserBubble.style.background = cfg.userBg || "#2563eb";
+        }
+        if (realBotQuickCard) {
+          realBotQuickCard.textContent = bQuick;
+          realBotQuickCard.style.fontSize = fSize;
+          realBotQuickCard.style.borderColor = cfg.headerBg || "#2563eb";
+          realBotQuickCard.style.color = cfg.fontColor || "#eef2ff";
+        }
+
+        if (realBotHeader) realBotHeader.style.background = cfg.headerBg || "#2563eb";
+        if (realBotBody) realBotBody.style.background = cfg.canvasBg || "#0b1020";
+        if (realBotFooter) realBotFooter.style.background = cfg.canvasBg || "#0b1020";
+        const rbPow = document.getElementById("realBotPoweredByBar");
+        if (rbPow) rbPow.style.background = cfg.canvasBg || "#0b1020";
+        if (realBotSendBtn) realBotSendBtn.style.background = cfg.userBg || "#2563eb";
+        const attachPreviewBtn = document.getElementById("realBotAttachBtn");
+        if (attachPreviewBtn) attachPreviewBtn.style.display = cfg.showAttachmentButton ? "inline-flex" : "none";
+        const attachToggle = document.getElementById("toggleAttachmentButton");
+        if (attachToggle) attachToggle.checked = Boolean(cfg.showAttachmentButton);
+
+        if (realBotAvatar) {
+          const svgUrl = String(cfg.avatarSvgUrl || "").trim();
+          if (svgUrl && (svgUrl.startsWith("http://") || svgUrl.startsWith("https://") || svgUrl.startsWith("data:image/"))) {
+            realBotAvatar.innerHTML = '<img src="' + escapeHtml(svgUrl) + '" alt="Bot Logo" />';
+          } else {
+            realBotAvatar.textContent = (bName[0] || "Z").toUpperCase();
+          }
+        }
+
+        // Shape variants
+        const shape = cfg.shape || "rounded";
+        if (shape === "pill") {
+          realBotShell.style.borderRadius = "26px";
+          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "20px";
+          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "20px";
+          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "18px";
+        } else if (shape === "sharp") {
+          realBotShell.style.borderRadius = "6px";
+          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "5px";
+          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "5px";
+          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "5px";
+        } else if (shape === "leaf") {
+          realBotShell.style.borderRadius = "20px";
+          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "18px 18px 18px 4px";
+          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "18px 18px 4px 18px";
+          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "12px";
+        } else {
+          realBotShell.style.borderRadius = "18px";
+          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "14px";
+          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "14px";
+          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "11px";
+        }
+      }
+
+      function collectCurrentAppearanceForm() {
+        return {
+          botName: appNameIn ? appNameIn.value.trim() : defaultAppearance.botName,
+          subTitle: appSubTitleIn ? appSubTitleIn.value.trim() : defaultAppearance.subTitle,
+          welcomeMsg: appWelcomeIn ? appWelcomeIn.value.trim() : defaultAppearance.welcomeMsg,
+          quickCard: appQuickCardIn ? appQuickCardIn.value.trim() : defaultAppearance.quickCard,
+          fontSize: appFontSizeSel ? appFontSizeSel.value : defaultAppearance.fontSize,
+          shape: appShapeSel ? appShapeSel.value : defaultAppearance.shape,
+          avatarSvgUrl: appAvatarSvgIn ? appAvatarSvgIn.value.trim() : "",
+          headerBg: appHeaderBgIn ? appHeaderBgIn.value : defaultAppearance.headerBg,
+          canvasBg: appCanvasBgIn ? appCanvasBgIn.value : defaultAppearance.canvasBg,
+          botBg: appBotBgIn ? appBotBgIn.value : defaultAppearance.botBg,
+          fontColor: appFontColorIn ? appFontColorIn.value : defaultAppearance.fontColor,
+          userBg: appUserBgIn ? appUserBgIn.value : defaultAppearance.userBg,
+          showAttachmentButton: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
+        };
+      }
+
+      async function savePublicAppearanceToServer(cfg) {
+        const token = String(authPass.token || "").trim();
+        if (!API_BASE || !token) throw new Error("Secure client session is missing");
+        const res = await fetch(API_BASE + "/api/client/appearance", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, appearance: cfg })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.detail || "Could not save bot appearance");
+        return data;
+      }
+
+      // AES-256-GCM Encryption using Web Crypto API (Only Owner Key can decrypt)
+      async function deriveOwnerCryptoKey(passphrase, saltBytes) {
+        const enc = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          enc.encode(passphrase),
+          { name: "PBKDF2" },
+          false,
+          ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt: saltBytes,
+            iterations: 100000,
+            hash: "SHA-256"
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      function bufToBase64(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = "";
+        for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+
+      function base64ToBuf(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+      }
+
+      async function encryptAndSyncStateToDb(isSavedCommit) {
+        const cfg = collectCurrentAppearanceForm();
+        const fullStateRecord = {
+          client_id: ACTIVE_CLIENT_ID,
+          saved_committed: Boolean(isSavedCommit),
+          updated_at: new Date().toISOString(),
+          appearance: cfg,
+          unsaved_drafts: {
+            basic_store: basicStoreNameInput ? basicStoreNameInput.value : "",
+            basic_phone: basicPhoneInput ? basicPhoneInput.value : "",
+            basic_bank: basicBankInput ? basicBankInput.value : "",
+            basic_catalog: basicCatalogInput ? basicCatalogInput.value : "",
+            basic_webapp_url: basicWebappIn ? basicWebappIn.value : "",
+            adv_kb: kbInput ? kbInput.value : "",
+            adv_webapp_url: stockWebappInput ? stockWebappInput.value : "",
+            adv_svg_url: stockSvgUrlIn ? stockSvgUrlIn.value : "",
+            adv_csv_url: stockCsvInput ? stockCsvInput.value : "",
+            adv_webhook_url: outputWebhookInput ? outputWebhookInput.value : ""
+          }
+        };
+
+        try {
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const aesKey = await deriveOwnerCryptoKey(activeOwnerPassphrase, salt);
+          const encoded = new TextEncoder().encode(JSON.stringify(fullStateRecord));
+          const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, encoded);
+
+          latestEncryptedBundle = {
+            alg: "AES-256-GCM",
+            kdf: "PBKDF2-SHA256",
+            client_id: ACTIVE_CLIENT_ID,
+            saved: Boolean(isSavedCommit),
+            ts: fullStateRecord.updated_at,
+            salt: bufToBase64(salt),
+            iv: bufToBase64(iv),
+            ciphertext: bufToBase64(cipherBuf)
+          };
+
+          localStorage.setItem(ENCRYPTED_DB_KEY, JSON.stringify(latestEncryptedBundle));
+          const previewEl = document.getElementById("encryptedPayloadPreview");
+          if (previewEl) {
+            previewEl.textContent =
+              "Encrypted DB Blob [" +
+              (isSavedCommit ? "SAVED" : "UNSAVED-TRACKED") +
+              "]: " +
+              latestEncryptedBundle.ciphertext.slice(0, 96) +
+              "...";
+          }
+
+          // Encrypted draft remains in this browser's localStorage. This backend version
+          // does not expose /api/client/encrypted-state, so do not send a request that 404s.
+        } catch (_) {}
+      }
+
+      function handleLiveAppearanceChange() {
+        const cfg = collectCurrentAppearanceForm();
+        try {
+          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
+        } catch (_) {}
+        applyLiveAppearanceToRealWidget(cfg);
+        encryptAndSyncStateToDb(false);
+      }
+
+      // Hydrate form inputs
+      const initCfg = getAppearanceState();
+      if (appNameIn) appNameIn.value = initCfg.botName;
+      if (appSubTitleIn) appSubTitleIn.value = initCfg.subTitle;
+      if (appWelcomeIn) appWelcomeIn.value = initCfg.welcomeMsg;
+      if (appQuickCardIn) appQuickCardIn.value = initCfg.quickCard;
+      if (appFontSizeSel) appFontSizeSel.value = initCfg.fontSize;
+      if (appShapeSel) appShapeSel.value = initCfg.shape;
+      if (appAvatarSvgIn) appAvatarSvgIn.value = initCfg.avatarSvgUrl;
+      if (appHeaderBgIn) appHeaderBgIn.value = initCfg.headerBg;
+      if (appCanvasBgIn) appCanvasBgIn.value = initCfg.canvasBg;
+      if (appBotBgIn) appBotBgIn.value = initCfg.botBg;
+      if (appFontColorIn) appFontColorIn.value = initCfg.fontColor;
+      if (appUserBgIn) appUserBgIn.value = initCfg.userBg;
+
+      applyLiveAppearanceToRealWidget(initCfg);
+      encryptAndSyncStateToDb(false);
+
+      [
+        appNameIn,
+        appSubTitleIn,
+        appWelcomeIn,
+        appQuickCardIn,
+        appAvatarSvgIn
+      ].forEach((el) => {
+        if (el) el.addEventListener("input", handleLiveAppearanceChange);
+      });
+
+      [
+        appFontSizeSel,
+        appShapeSel,
+        appHeaderBgIn,
+        appCanvasBgIn,
+        appBotBgIn,
+        appFontColorIn,
+        appUserBgIn,
+        document.getElementById("toggleAttachmentButton")
+      ].forEach((el) => {
+        if (el) {
+          el.addEventListener("input", handleLiveAppearanceChange);
+          el.addEventListener("change", handleLiveAppearanceChange);
+        }
+      });
+
+      // Track unsaved edits across Basic & Advanced inputs in encrypted DB vault too
+      [
+        basicStoreNameInput,
+        basicPhoneInput,
+        basicBankInput,
+        basicCatalogInput,
+        basicWebappIn,
+        kbInput,
+        stockWebappInput,
+        stockSvgUrlIn,
+        stockCsvInput,
+        outputWebhookInput
+      ].forEach((el) => {
+        if (el) el.addEventListener("change", () => encryptAndSyncStateToDb(false));
+      });
+
+      const publishAppearanceBtn = document.getElementById("publishAppearanceBtn");
+      const publishAppearanceTopBtn = document.getElementById("publishAppearanceTopBtn");
+      const publishCountdown = document.getElementById("appearancePublishCountdown");
+      let appearancePublishing = false;
+      async function publishAppearanceWithCountdown() {
+        if (appearancePublishing) return;
+        appearancePublishing = true;
+        const controls = Array.from(document.querySelectorAll("#botAppearanceSection input, #botAppearanceSection select, #botAppearanceSection button, #publishAppearanceTopBtn"));
+        const priorDisabled = controls.map(el => el.disabled);
+        controls.forEach(el => { el.disabled = true; });
+        try {
+          if (statusEl) statusEl.textContent = "Settings publish කිරීමට සූදානම් කරනවා...";
+          for (let seconds = 15; seconds > 0; seconds--) {
+            if (publishCountdown) publishCountdown.textContent = `Publishing in ${seconds}s`;
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+          const cfg = collectCurrentAppearanceForm();
+          await savePublicAppearanceToServer(cfg);
+          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
+          applyLiveAppearanceToRealWidget(cfg);
+          await encryptAndSyncStateToDb(true);
+          if (statusEl) statusEl.textContent = "Published successfully. Database සහ chatbot preview settings update වුණා.";
+          if (publishCountdown) publishCountdown.textContent = "Published ✓";
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "Publish failed: " + (err.message || "නැවත උත්සාහ කරන්න.");
+          if (publishCountdown) publishCountdown.textContent = "";
+        } finally {
+          controls.forEach((el, i) => { el.disabled = priorDisabled[i]; });
+          if (publishAppearanceBtn) publishAppearanceBtn.disabled = false;
+          if (publishAppearanceTopBtn) publishAppearanceTopBtn.disabled = false;
+          appearancePublishing = false;
+        }
+      }
+      [publishAppearanceBtn, publishAppearanceTopBtn].forEach(btn => {
+        if (btn) btn.addEventListener("click", publishAppearanceWithCountdown);
+      });
+
+      const realBotAttachBtn = document.getElementById("realBotAttachBtn");
+      const realBotPreviewFileInput = document.getElementById("realBotPreviewFileInput");
+      if (realBotAttachBtn && realBotPreviewFileInput) {
+        realBotAttachBtn.addEventListener("click", () => {
+          const cfg = collectCurrentAppearanceForm();
+          if (cfg.showAttachmentButton) realBotPreviewFileInput.click();
+        });
+        realBotPreviewFileInput.addEventListener("change", () => {
+          const f = realBotPreviewFileInput.files && realBotPreviewFileInput.files[0];
+          if (!f) return;
+          const allowed = ["application/pdf", "image/jpeg", "image/png"];
+          if (!allowed.includes(f.type) || f.size > 5 * 1024 * 1024) {
+            if (statusEl) statusEl.textContent = "PDF, JPG, PNG files පමණයි. එක් file එක 5MB ට අඩු විය යුතුයි.";
+          } else if (statusEl) {
+            statusEl.textContent = "Preview attachment selected. සැබෑ customer upload සඳහා published chatbot embed එක භාවිතා කරන්න.";
+          }
+          realBotPreviewFileInput.value = "";
+        });
+      }
+
+      if (saveDbBtn) {
+        saveDbBtn.addEventListener("click", async () => {
+          const cfg = collectCurrentAppearanceForm();
+          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
+          applyLiveAppearanceToRealWidget(cfg);
+          await savePublicAppearanceToServer(cfg);
+          await encryptAndSyncStateToDb(true);
+          if (statusEl) {
+            statusEl.textContent = "Saved to Client Database. Live widget and preview are synchronized (" + ACTIVE_CLIENT_ID + ").";
+          }
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", async () => {
+          const current = collectCurrentAppearanceForm();
+          const colourDefaults = {
+            headerBg: defaultAppearance.headerBg, canvasBg: defaultAppearance.canvasBg,
+            botBg: defaultAppearance.botBg, fontColor: defaultAppearance.fontColor,
+            userBg: defaultAppearance.userBg
+          };
+          const resetColours = { ...current, ...colourDefaults };
+          if (appHeaderBgIn) appHeaderBgIn.value = colourDefaults.headerBg;
+          if (appCanvasBgIn) appCanvasBgIn.value = colourDefaults.canvasBg;
+          if (appBotBgIn) appBotBgIn.value = colourDefaults.botBg;
+          if (appFontColorIn) appFontColorIn.value = colourDefaults.fontColor;
+          if (appUserBgIn) appUserBgIn.value = colourDefaults.userBg;
+          applyLiveAppearanceToRealWidget(resetColours);
+          await savePublicAppearanceToServer(resetColours);
+          await encryptAndSyncStateToDb(true);
+          if (statusEl) statusEl.textContent = "Default colours restored. Other bot settings were kept.";
+        });
+      }
+
+      // "Powered by Zenix AI" Branding Control (Disabled on Free Trial, Unlocked on Paid Plan)
+      const toggleHidePoweredBy = document.getElementById("toggleHidePoweredBy");
+      const toggleHidePoweredByLabel = document.getElementById("toggleHidePoweredByLabel");
+      const brandingTierBadge = document.getElementById("brandingTierBadge");
+      const brandingOptionHint = document.getElementById("brandingOptionHint");
+      const emulatorPoweredByBar = document.getElementById("emulatorPoweredByBar");
+      const realBotPoweredByBar = document.getElementById("realBotPoweredByBar");
+      const BRANDING_PREF_KEY = "zenix_hide_branding_" + ACTIVE_CLIENT_ID;
+
+      function isPaidPlanActivated() {
+        const c = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || {};
+        return Boolean(isPlanActive && c.is_premium === true);
+      }
+
+      function syncPoweredByBrandingUI() {
+        const canRemoveBranding = isPaidPlanActivated();
+        const savedPref = localStorage.getItem(BRANDING_PREF_KEY) === "true";
+
+        if (toggleHidePoweredBy) {
+          toggleHidePoweredBy.disabled = !canRemoveBranding;
+          toggleHidePoweredBy.checked = canRemoveBranding ? savedPref : false;
+        }
+        if (toggleHidePoweredByLabel) {
+          toggleHidePoweredByLabel.style.opacity = canRemoveBranding ? "1" : "0.6";
+          toggleHidePoweredByLabel.style.cursor = canRemoveBranding ? "pointer" : "not-allowed";
+        }
+        if (brandingTierBadge) {
+          if (canRemoveBranding) {
+            brandingTierBadge.textContent = "✓ Paid Plan Unlocked";
+            brandingTierBadge.classList.add("unlocked");
+          } else {
+            brandingTierBadge.textContent = "🔒 Paid Plan Only (Locked on Free Trial)";
+            brandingTierBadge.classList.remove("unlocked");
+          }
+        }
+        if (brandingOptionHint) {
+          brandingOptionHint.textContent = canRemoveBranding
+            ? "Your Paid Plan is active. Toggle this option to show or hide 'Powered by Zenix AI' below the input box."
+            : "Free Trial accounts display 'Powered by Zenix AI' below the message input box. Activate a Paid Plan to remove it.";
+        }
+
+        const hideNow = Boolean(canRemoveBranding && toggleHidePoweredBy && toggleHidePoweredBy.checked);
+        if (emulatorPoweredByBar) emulatorPoweredByBar.style.display = hideNow ? "none" : "block";
+        if (realBotPoweredByBar) realBotPoweredByBar.style.display = hideNow ? "none" : "block";
+      }
+
+      if (toggleHidePoweredBy) {
+        toggleHidePoweredBy.addEventListener("change", () => {
+          if (!isPaidPlanActivated()) {
+            toggleHidePoweredBy.checked = false;
+            return;
+          }
+          localStorage.setItem(BRANDING_PREF_KEY, toggleHidePoweredBy.checked ? "true" : "false");
+          syncPoweredByBrandingUI();
+        });
+      }
+
+      syncPoweredByBrandingUI();
+      setInterval(syncPoweredByBrandingUI, 1500);
+
+      // Small Chat Icon below centered preview toggles widget visibility
+      const emulatorChatFabBtn = document.getElementById("emulatorChatFabBtn");
+      let activePreviewType = "emulator";
+      if (emulatorChatFabBtn) {
+        emulatorChatFabBtn.addEventListener("click", () => {
+          const targetEl = activePreviewType === "appearance" ? realBotShell : emulatorPanel;
+          if (!targetEl) return;
+          const isHidden = targetEl.style.display === "none";
+          if (activePreviewType === "appearance") {
+            realBotShell.style.display = isHidden ? "flex" : "none";
+          } else {
+            emulatorPanel.style.display = isHidden ? "flex" : "none";
+          }
+        });
+      }
+
+      if (copyBasicScriptBtn) {
+        copyBasicScriptBtn.addEventListener("click", async () => {
+          const box = document.getElementById("basicPremiumScriptBox");
+          if (!isPremiumPlan || !box || !box.textContent) return;
+          try {
+            await navigator.clipboard.writeText(box.textContent);
+            if (copyBasicScriptStatus) copyBasicScriptStatus.textContent = tr("copiedScript");
+          } catch (_) {}
+        });
+      }
+
+      // Switch Right Pane between Emulator and Real Support Bot Appearance View
+      function setRightPaneView(mode) {
+        activePreviewType = mode === "appearance" ? "appearance" : "emulator";
+        if (activePreviewType === "appearance" && !appearancePreviewStarted && realBotBody) {
+          const cfg = collectCurrentAppearanceForm();
+          realBotBody.innerHTML = "";
+          const welcome = document.createElement("div");
+          welcome.className = "real-bot-preview-bot";
+          welcome.id = "realBotWelcomeBubble";
+          welcome.textContent = cfg.welcomeMsg || defaultAppearance.welcomeMsg;
+          realBotBody.appendChild(welcome);
+          const quick = document.createElement("div");
+          quick.className = "real-bot-quick-card";
+          quick.textContent = cfg.quickCard || "";
+          realBotBody.appendChild(quick);
+        }
+        const rightWrapper = document.getElementById("studioRightEmulator");
+        const fabDock = document.querySelector(".emulator-launcher-dock");
+        if (rightWrapper) rightWrapper.classList.remove("collapsed");
+        if (mode === "appearance") {
+          if (rightWrapper) rightWrapper.classList.add("appearance-active");
+          if (fabDock) fabDock.style.display = "flex";
+          if (emulatorPanel) emulatorPanel.style.display = "none";
+          if (realBotShell) {
+            realBotShell.classList.add("active");
+            realBotShell.style.display = "flex";
+          }
+        } else {
+          if (rightWrapper) rightWrapper.classList.remove("appearance-active");
+          if (fabDock) fabDock.style.display = "none";
+          if (realBotShell) {
+            realBotShell.classList.remove("active");
+            realBotShell.style.display = "none";
+          }
+          if (emulatorPanel) emulatorPanel.style.display = "flex";
+        }
+      }
+
+      if (backToEmuBtn) {
+        backToEmuBtn.addEventListener("click", () => setRightPaneView("emulator"));
+      }
+
+      const railBtns = document.querySelectorAll(".studio-left-rail .rail-btn[data-jump]");
+      railBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          railBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const targetId = btn.getAttribute("data-jump");
+
+          if (targetId === "botAppearanceSection") {
+            setRightPaneView("appearance");
+          } else {
+            setRightPaneView("emulator");
+          }
+
+          if (targetId === "orderTrackingPanel") {
+            const tp = document.getElementById("orderTrackingPanel");
+            const ob = document.getElementById("orderTrackingBtn");
+            if (tp && tp.style.display !== "block" && ob && !ob.disabled) {
+              ob.click();
+            }
+          }
+          const el = document.getElementById(targetId);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      });
+
+      const railSupportBtn = document.getElementById("railSupportJumpBtn");
+      if (railSupportBtn) {
+        railSupportBtn.addEventListener("click", () => {
+          const msgForm = document.getElementById("msgForm");
+          const msgSub = document.getElementById("msgSub");
+          if (msgForm) msgForm.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (msgSub) setTimeout(() => msgSub.focus(), 250);
+        });
+      }
+
+      const toggleRightBtn = document.getElementById("toggleRightEmulatorBtn");
+      const toggleRightLabel = document.getElementById("toggleRightEmulatorLabel");
+      const rightEmulator = document.getElementById("studioRightEmulator");
+      if (toggleRightBtn && rightEmulator) {
+        const syncPreviewBtnState = () => {
+          const isHidden = rightEmulator.classList.contains("collapsed");
+          if (toggleRightLabel) {
+            toggleRightLabel.textContent = isHidden ? "Show Preview" : "Preview";
+          }
+          toggleRightBtn.style.borderColor = isHidden ? "" : "var(--accent)";
+        };
+        syncPreviewBtnState();
+        toggleRightBtn.addEventListener("click", () => {
+          rightEmulator.classList.toggle("collapsed");
+          syncPreviewBtnState();
+        });
+      }
+    })();
 
     loadFirestoreClientData();
   </script>

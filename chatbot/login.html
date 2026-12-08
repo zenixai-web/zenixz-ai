@@ -667,21 +667,10 @@
         </div>
 
         <div class="field">
-          <label for="regPassInput">Password</label>
-          <div class="pw-top-instruction">
-            Instruction: Password must include 8+ characters, Capital letter (A–Z), Simple letter (a–z), Number (0–9), and Symbol (e.g. @, #, $, %, !, *).
-          </div>
-          <div class="input-wrap">
-            <input id="regPassInput" type="password" placeholder="Create strong password" required />
-            <button type="button" class="toggle-pw" id="toggleRegPw">Show</button>
-          </div>
-          <ul class="pw-rules-list">
-            <li>At least 8 characters</li>
-            <li>Capital letter (A–Z)</li>
-            <li>Simple letter (a–z)</li>
-            <li>Number (0–9)</li>
-            <li>Symbol (e.g. @, #, $, %, !, *)</li>
-          </ul>
+          <label>Login Password</label>
+          <div class="pw-top-instruction">ඔබගේ account එක verify වූ පසු Zenix AI මඟින් ශක්තිමත් password එකක් ස්වයංක්‍රීයව generate කර එක් වරක් පෙන්වනු ඇත. එය ආරක්ෂිතව save කරගන්න.</div>
+          <input id="regPassInput" type="hidden" value="" />
+          <button type="button" class="toggle-pw" id="toggleRegPw" style="display:none">Show</button>
           <div id="regPwErrorPop" class="field-error-popup hidden"></div>
         </div>
 
@@ -1297,100 +1286,51 @@
       if (!sent) {
         clearOtpResendCooldown();
         pendingDraftRecord = null;
+        if (flowType === "register") {
+          delete records[userKey];
+          saveRecords(records);
+        }
         showOnlySubView(flowType === "reset" ? resetForm : loginForm);
       }
     }
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      records = getRecords();
-      const idVal = loginEmailOrUser.value.trim();
-      const upperId = idVal.toUpperCase();
-      const pwVal = String(loginPassword.value || "").trim();
-
-      if (!idVal || !pwVal) {
-        showErrorPopup("Username / Client ID / Email සහ Password ඇතුළත් කරන්න.");
-        return;
-      }
-
-      const continueBtn = document.getElementById("continueBtn");
-      setButtonBusy(continueBtn, true, "Sending OTP...", "Continue");
-
+      const identifier = loginEmailOrUser.value.trim();
+      const password = String(loginPassword.value || "");
+      if (!identifier || !password) { showErrorPopup("Username / Client ID / Email සහ Password ඇතුළත් කරන්න."); return; }
+      const btn = document.getElementById("continueBtn");
+      setButtonBusy(btn, true, "Signing in...", "Continue");
       try {
-        let matchedKey = Object.keys(records).find((k) => {
-          const rec = records[k];
-          const recCid = String(rec.client_id || k).toUpperCase();
-          const recEmail = normalizeEmail(rec.owner_email || rec.email);
-          const recUser = String(rec.username || "").toUpperCase();
-          const recGenUser = String(rec.generated_username || "").toUpperCase();
-          return (
-            recCid === upperId ||
-            recUser === upperId ||
-            recGenUser === upperId ||
-            recEmail === normalizeEmail(idVal)
-          );
+        const loginPayload = JSON.stringify({ identifier, password });
+        let res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/auth/password-login`, {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
         });
-
-        if (matchedKey) {
-          const rec = records[matchedKey];
-          if (rec.password && rec.password !== pwVal) {
-            showErrorPopup("Password incorrect.");
-            return;
-          }
-          const boundEmail = normalizeEmail(rec.owner_email || rec.email);
-          const boundUser = rec.username || rec.generated_username || rec.client_id || matchedKey;
-          sessionStorage.setItem(LAST_ID_KEY, boundUser);
-          if (boundEmail) sessionStorage.setItem(LAST_EMAIL_KEY, boundEmail);
-          await openOtpStep(matchedKey, "login", "", {
-            ...rec,
-            email: boundEmail,
-            owner_email: boundEmail,
-            username: boundUser,
-            generated_username: rec.generated_username || boundUser,
-            plan_active: Boolean(rec.plan_active === true),
-            password: pwVal
+        // Compatibility fallback for deployments still exposing the shorter route.
+        if (res.status === 404) {
+          res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/password-login`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
           });
-          return;
         }
-
-        const remoteAccount = await lookupBackendAccount(idVal);
-        if (remoteAccount && remoteAccount.client_id) {
-          const resolvedCid = String(remoteAccount.client_id).trim().toUpperCase();
-          const remoteOwnerEmail = normalizeEmail(remoteAccount.owner_email || remoteAccount.email || "");
-          const remoteUser = String(
-            remoteAccount.username || remoteAccount.generated_username || idVal || resolvedCid
-          ).trim();
-
-          if (!isValidEmailAddress(remoteOwnerEmail)) {
-            showErrorPopup("මෙම Account එකට සම්බන්ධ Email Address එක හමු නොවීය.");
-            return;
-          }
-
-          const crossDeviceRec = {
-            client_id: resolvedCid,
-            store_name: remoteAccount.store_name || `${resolvedCid} Store`,
-            email: remoteOwnerEmail,
-            owner_email: remoteOwnerEmail,
-            business_reg_no: remoteAccount.business_reg_no || "",
-            password: pwVal,
-            username: remoteUser,
-            generated_username: remoteAccount.generated_username || remoteUser,
-            plan_active: Boolean(remoteAccount.plan_active === true),
-            last_login_at: "-"
-          };
-
-          records[resolvedCid] = crossDeviceRec;
-          saveRecords(records);
-          sessionStorage.setItem(LAST_ID_KEY, remoteUser);
-          sessionStorage.setItem(LAST_EMAIL_KEY, remoteOwnerEmail);
-          await openOtpStep(resolvedCid, "login", "", crossDeviceRec);
-          return;
-        }
-
-        showErrorPopup("Account එකක් හමු නොවීය. කරුණාකර Username / Client ID / Email පරීක්ෂා කරන්න හෝ Create Account කරන්න.");
-      } finally {
-        setButtonBusy(continueBtn, false, "Sending OTP...", "Continue");
-      }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) { showErrorPopup(data.detail || "Login failed. Please check your credentials."); return; }
+        const cid = String(data.client_id || "").toUpperCase();
+        const username = data.username || data.generated_username || cid;
+        const email = normalizeEmail(data.email || data.owner_email || "");
+        sessionStorage.setItem(LAST_ID_KEY, username);
+        if (email) sessionStorage.setItem(LAST_EMAIL_KEY, email);
+        sessionStorage.setItem(SESSION_PASS_KEY, JSON.stringify({
+          client_id: cid, store_name: data.store_name || `${cid} Store`, email, owner_email: email,
+          business_reg_no: data.business_reg_no || data.br_number || "", br_number: data.br_number || data.business_reg_no || "",
+          username, generated_username: data.generated_username || username, plan_active: Boolean(data.plan_active),
+          api_base: OTP_CONFIG.API_BASE_URL, token: data.token, logged_in_at: new Date().toISOString(),
+          last_login_ip: data.last_login_ip || "", expires_at: Date.now() + 7 * 24 * 60 * 60 * 1000
+        }));
+        loginPassword.value = "";
+        window.location.replace("./dashboard.html?client_id=" + encodeURIComponent(cid));
+      } catch (err) {
+        showErrorPopup("Server connection failed. Please try again.");
+      } finally { setButtonBusy(btn, false, "Signing in...", "Continue"); }
     });
 
     resendOtpBtn.addEventListener("click", async () => {
@@ -1458,6 +1398,7 @@
         let resolvedCid = rec.client_id;
         let resolvedPlanActive = pendingFlowType === "register" ? false : Boolean(rec.plan_active === true);
         let resolvedUsername = rec.username || rec.generated_username || rec.client_id;
+        let verifyData = {};
 
         if (backendOtpActive && OTP_CONFIG.API_BASE_URL) {
           try {
@@ -1517,7 +1458,7 @@
                   is_new_account: pendingFlowType === "register"
                 })
               });
-              const verifyData = await verifyRes.json().catch(() => ({}));
+              verifyData = await verifyRes.json().catch(() => ({}));
               if (!verifyRes.ok) {
                 showErrorPopup(verifyData.error || verifyData.detail || "OTP rejected: Invalid Email OTP code.");
                 return;
@@ -1571,7 +1512,7 @@
         };
 
         if (pendingFlowType === "reset") {
-          rec.password = pendingNewPassword;
+          delete rec.password;
           records[resolvedCid] = rec;
           saveRecords(records);
           pendingNewPassword = "";
@@ -1598,6 +1539,12 @@
         sessionStorage.setItem(LAST_ID_KEY, resolvedUsername);
         sessionStorage.setItem(LAST_EMAIL_KEY, boundEmail);
 
+        if (verifyData.initial_password) {
+          sessionStorage.setItem("zenix_new_account_credentials", JSON.stringify({
+            client_id: resolvedCid, username: resolvedUsername, email: boundEmail,
+            password: verifyData.initial_password
+          }));
+        }
         sessionStorage.setItem(
           SESSION_PASS_KEY,
           JSON.stringify({
@@ -1616,13 +1563,10 @@
           })
         );
 
-        if (pendingFlowType === "register") {
-          renderEmailSummary(rec);
-          showOnlySubView(emailSentSection);
-        } else {
-          loginPassword.value = "";
-          window.location.replace("./dashboard.html?client_id=" + encodeURIComponent(resolvedCid));
-        }
+        // A verified new client is signed in immediately and sent to their own
+        // server-authorized dashboard, just like an existing client.
+        loginPassword.value = "";
+        window.location.replace("./dashboard.html?client_id=" + encodeURIComponent(resolvedCid));
       } finally {
         setButtonBusy(verifyBtn, false, "Verifying...", "Verify & Continue");
       }
@@ -1754,7 +1698,6 @@
 
       const storeName = document.getElementById("regStoreInput").value.trim();
       const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
-      const pwCheck = validateStrongPassword(regPassInput.value);
       const brVal = document.getElementById("regBrInput").value.trim().toUpperCase();
 
       if (!storeName || !emailVal || !brVal) {
@@ -1764,11 +1707,6 @@
 
       if (!isValidEmailAddress(emailVal)) {
         showErrorPopup("වලංගු Email Address එකක් ඇතුළත් කරන්න.");
-        return;
-      }
-
-      if (!pwCheck.valid) {
-        showFieldPasswordError(regPassInput, regPwErrorPop, pwCheck.missing);
         return;
       }
 
@@ -1801,7 +1739,6 @@
           email: emailVal,
           owner_email: emailVal,
           business_reg_no: brVal,
-          password: pwCheck.formatted,
           username: creds.generated_username,
           generated_username: creds.generated_username,
           plan_active: false,
