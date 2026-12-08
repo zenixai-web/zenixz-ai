@@ -1450,6 +1450,28 @@
         max-height: 100% !important;
       }
     }
+
+    .toggle-item { min-height: 46px; align-items: center; }
+    .toggle-item > span { flex: 1 1 auto; min-width: 0; line-height: 1.35; text-align: left; }
+    .toggle-item input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; margin: 0 1px 0 8px; align-self: center; vertical-align: middle; }
+    .real-bot-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:nowrap; }
+    .real-bot-pill { min-width:30px; min-height:28px; padding:4px 8px; display:inline-flex; align-items:center; justify-content:center; line-height:1; white-space:nowrap; }
+    .real-bot-quick-card { width:100%; display:block; cursor:pointer; text-align:left; line-height:1.4; transition:background .16s ease, transform .16s ease; }
+    .real-bot-quick-card:hover { background:rgba(37,99,235,.16); transform:translateY(-1px); }
+    .pricing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+    .pricing-plan-card { border:1px solid var(--border); border-radius:14px; padding:16px; background:var(--panel); display:flex; flex-direction:column; gap:8px; }
+    .pricing-plan-card .price { font-size:27px; font-weight:800; letter-spacing:-.5px; }
+    .pricing-plan-card .setup { color:var(--muted); font-size:12px; }
+    .credit-package-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:9px; }
+    .credit-package { border:1px solid var(--border); background:var(--panel); border-radius:11px; padding:11px; display:flex; align-items:center; gap:8px; cursor:pointer; }
+    .credit-package:has(input:checked) { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 18%,transparent); }
+    .credit-package input { accent-color:var(--accent); }
+    .credit-package strong { display:block; }
+    .credit-package small { color:var(--muted); }
+    .credit-topup-form { display:grid; gap:12px; }
+    .credit-topup-form input[type=file] { width:100%; }
+    @media(max-width:640px) { .real-bot-header-actions { gap:4px; } .real-bot-pill { min-width:27px; padding:4px 5px; font-size:10px; } }
+
   </style>
 </head>
 <body>
@@ -1498,6 +1520,12 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
         </span>
         <span class="rail-text">Order Tracking</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="pricingPlansSection" title="Pricing Plans">
+        <span class="rail-ico">＄</span><span class="rail-text">Pricing Plans</span>
+      </button>
+      <button type="button" class="rail-btn" data-jump="creditTopupSection" title="Add AI Credits">
+        <span class="rail-ico">＋</span><span class="rail-text">Add AI Credits</span>
       </button>
       <button type="button" class="rail-btn" data-jump="contactCardAnchor" title="Direct Contact Details">
         <span class="rail-ico">
@@ -1645,6 +1673,39 @@
         <div class="card-sub" id="rowRem">Remaining: 0</div>
         <div class="progress-track"><div class="progress-fill" id="rowBar"></div></div>
       </div>
+    </section>
+
+
+    <section class="card" id="pricingPlansSection" style="margin-top:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div><h3 style="font-size:16px;margin-bottom:4px;">Zenix AI Pricing Plans</h3><p style="font-size:12px;color:var(--muted);">Website එකේ plan prices සහ setup fees. Full details සඳහා official website එක බලන්න.</p></div>
+        <a class="btn-ghost" href="https://zenixai.online/" target="_blank" rel="noopener">View Official Website ↗</a>
+      </div>
+      <div class="pricing-grid">
+        <article class="pricing-plan-card"><span class="badge">Starter Bot</span><div class="price">LKR 3,900 <small style="font-size:12px;color:var(--muted);font-weight:500;">/ month</small></div><div class="setup">One-time setup: <strong>LKR 9,900</strong> <span style="text-decoration:line-through;opacity:.55;">12,500</span></div><p style="font-size:12px;color:var(--muted);">Small business chatbot starter plan.</p></article>
+        <article class="pricing-plan-card"><span class="badge">Pro Business</span><div class="price">LKR 7,900 <small style="font-size:12px;color:var(--muted);font-weight:500;">/ month</small></div><div class="setup">One-time setup: <strong>LKR 24,900</strong> <span style="text-decoration:line-through;opacity:.55;">29,500</span></div><p style="font-size:12px;color:var(--muted);">Expanded business chatbot plan.</p></article>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">Setup fees shown here are adjusted suggested prices. Monthly plan prices remain as supplied: LKR 3,900 and LKR 7,900. Confirm any other website plan details on the official site.</p>
+    </section>
+
+    <section class="card" id="creditTopupSection" style="margin-top:18px;">
+      <h3 style="font-size:16px;margin-bottom:5px;">Add AI Credits</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Package එක තෝරලා payment slip එක attach කරන්න. Request එක <strong>support@zenixai.online</strong> වෙත “Add to Credits” subject එකෙන් යනවා. Payment verify කළාට පස්සේ Admin විසින් credits add කරනවා.</p>
+      <form id="creditTopupForm" class="credit-topup-form">
+        <div class="field"><label>Client ID</label><input id="creditTopupClientId" type="text" readonly /></div>
+        <div class="field"><label>Select LKR Package</label>
+          <div class="credit-package-grid">
+            <label class="credit-package"><input type="radio" name="creditPackage" value="starter_500" required /><span><strong>LKR 500</strong><small>Starter</small></span></label>
+            <label class="credit-package"><input type="radio" name="creditPackage" value="basic_1000" /><span><strong>LKR 1,000</strong><small>Basic</small></span></label>
+            <label class="credit-package"><input type="radio" name="creditPackage" value="standard_2500" /><span><strong>LKR 2,500</strong><small>Standard</small></span></label>
+            <label class="credit-package"><input type="radio" name="creditPackage" value="pro_5000" /><span><strong>LKR 5,000</strong><small>Pro</small></span></label>
+          </div>
+        </div>
+        <div class="field"><label for="creditPaymentSlip">Payment Slip (PDF / JPG / PNG, maximum 5 MB)</label><input id="creditPaymentSlip" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></div>
+        <div style="font-size:11.5px;color:var(--muted);">AI credit USD amount එක payment verification සහ අදාළ exchange / usage rate අනුව Admin විසින් calculate කර add කරනවා. Request එක submit කළා කියලා credits auto-add වෙන්නේ නැහැ.</div>
+        <button class="btn" id="submitCreditTopupBtn" type="submit">Send Add to Credits Request</button>
+        <div id="creditTopupStatus" class="ok-msg" role="status"></div>
+      </form>
     </section>
 
     <div id="setupAnchor"></div>
@@ -2235,7 +2296,7 @@
         <div class="real-bot-body" id="realBotBody" aria-live="polite">
           <div class="real-bot-msg-bubble" id="realBotWelcomeBubble" role="status"></div>
         </div>
-        <div class="real-bot-quick-card" id="realBotQuickCard"></div>
+        <button type="button" class="real-bot-quick-card" id="realBotQuickCard" aria-label="Preview quick question">සේවා විස්තර දැනගන්න</button>
 
         <div class="real-bot-footer" id="realBotFooter">
           <input type="file" id="realBotPreviewFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none;" />
@@ -3963,6 +4024,37 @@
 
     document.getElementById("refreshBtn").addEventListener("click", loadFirestoreClientData);
 
+    const creditTopupForm = document.getElementById("creditTopupForm");
+    const creditTopupClientId = document.getElementById("creditTopupClientId");
+    const creditTopupStatus = document.getElementById("creditTopupStatus");
+    if (creditTopupClientId) creditTopupClientId.value = ACTIVE_CLIENT_ID;
+    if (creditTopupForm) creditTopupForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const chosen = creditTopupForm.querySelector('input[name="creditPackage"]:checked');
+      const slip = document.getElementById("creditPaymentSlip")?.files?.[0];
+      if (!chosen) { if (creditTopupStatus) creditTopupStatus.textContent = "LKR package එකක් තෝරන්න."; return; }
+      if (!slip) { if (creditTopupStatus) creditTopupStatus.textContent = "Payment slip එක attach කරන්න."; return; }
+      const allowed = ["application/pdf", "image/jpeg", "image/png"];
+      if (!allowed.includes(slip.type) || slip.size > 5 * 1024 * 1024) { if (creditTopupStatus) creditTopupStatus.textContent = "PDF/JPG/PNG file එකක් (5 MB උපරිම) තෝරන්න."; return; }
+      const token = String(authPass.token || "").trim();
+      if (!API_BASE || !token) { if (creditTopupStatus) creditTopupStatus.textContent = "Login session එක නැවත ලබාගන්න."; return; }
+      const submit = document.getElementById("submitCreditTopupBtn");
+      submit.disabled = true; submit.textContent = "Sending request...";
+      if (creditTopupStatus) creditTopupStatus.textContent = "Payment slip එක සහ request එක support වෙත යවනවා...";
+      try {
+        const fd = new FormData(); fd.append("client_id", ACTIVE_CLIENT_ID); fd.append("package_code", chosen.value); fd.append("file", slip);
+        const response = await fetch(API_BASE + "/api/my/credit-topup-request", { method: "POST", headers: { "Authorization": "Bearer " + token }, body: fd });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.detail || "Credit request could not be sent");
+        if (creditTopupStatus) creditTopupStatus.textContent = `Request sent successfully. Request ID: ${data.request_id}. Payment verify කළාට පස්සේ credits add කරනවා.`;
+        creditTopupForm.reset();
+        if (creditTopupClientId) creditTopupClientId.value = ACTIVE_CLIENT_ID;
+      } catch (error) {
+        if (creditTopupStatus) creditTopupStatus.textContent = error.message || "Request failed. Please try again.";
+      } finally { submit.disabled = false; submit.textContent = "Send Add to Credits Request"; }
+    });
+
+
     document.getElementById("logoutBtn").addEventListener("click", () => {
       sessionStorage.removeItem("zenix_auth_pass");
       window.location.replace(resolveLoginPageUrl());
@@ -4441,6 +4533,16 @@
         sendDashboardPreviewMessage(value, "appearance");
       }
       if (realBotSendBtn) realBotSendBtn.addEventListener("click", sendAppearancePreviewMessage);
+      if (realBotQuickCard) {
+        realBotQuickCard.addEventListener("click", () => {
+          const question = appearancePreviewLang === "si" ? "සේවා ගැන විස්තර දැනගන්න" : "What services do you provide?";
+          sendDashboardPreviewMessage(question, "appearance");
+        });
+        realBotQuickCard.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); realBotQuickCard.click(); }
+        });
+      }
+
       if (realBotInput) realBotInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") { event.preventDefault(); sendAppearancePreviewMessage(); }
       });

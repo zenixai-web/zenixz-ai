@@ -5,6 +5,7 @@ import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
+import html
 import hmac
 import json
 import mimetypes
@@ -70,6 +71,7 @@ OUTPUT_USD_PER_1K_TOKENS = float(os.environ.get("OUTPUT_USD_PER_1K_TOKENS", "0.0
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "").strip()
 SENDER_NAME = os.environ.get("SENDER_NAME", "Zenix AI").strip()
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "support@zenixai.online").strip() or "support@zenixai.online"
 SESSION_TOKEN_SECRET = (
     os.environ.get("SESSION_TOKEN_SECRET", "").strip() or secrets.token_hex(32)
 )
@@ -159,6 +161,26 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
     "ok": "හරි",
     "okay": "හරි",
     "hari": "හරි",
+    "oya": "ඔයා", "oyala": "ඔයාලා", "mama": "මම", "api": "අපි",
+    "mata": "මට", "mage": "මගේ", "oyaage": "ඔයාගේ", "eken": "එකෙන්",
+    "mokakda": "මොකක්ද", "mokak": "මොකක්", "kohomada": "කොහොමද",
+    "karanne": "කරන්නේ", "karanna": "කරන්න", "puluwanda": "පුළුවන්ද",
+    "puluwan": "පුළුවන්", "thiyenawada": "තියෙනවද", "thiyenawa": "තියෙනවා",
+    "nadda": "නැද්ද", "ona": "ඕන", "one": "ඕන", "epada": "එපාද",
+    "ganna": "ගන්න", "gannada": "ගන්නද", "denna": "දෙන්න", "danna": "දාන්න",
+    "hadanna": "හදන්න", "hadala": "හදලා", "wada": "වැඩ", "weda": "වැඩ",
+    "business": "business", "businesses": "businesses", "product": "product",
+    "products": "products", "stock": "stock", "available": "available",
+    "availability": "availability", "delivery": "delivery", "deliver": "deliver",
+    "cash": "cash", "cod": "COD", "refund": "refund", "return": "return",
+    "warranty": "warranty", "size": "size", "colour": "colour", "color": "colour",
+    "small": "small", "medium": "medium", "large": "large", "s": "S", "m": "M", "l": "L",
+    "ada": "අද", "heta": "හෙට", "dawas": "දවස්", "kiyadha": "කීයද",
+    "ganan": "ගණන්", "adu": "අඩු", "wadi": "වැඩි", "free": "free",
+    "open": "open", "close": "close", "closed": "closed", "time": "time",
+    "address": "address", "place": "place", "location": "location",
+    "email": "email", "phone": "phone", "call": "call", "whatsapp": "WhatsApp",
+    "thanks": "ස්තූතියි", "thankyou": "ස්තූතියි", "plz": "කරුණාකර", "please": "කරුණාකර",
 }
 
 BAD_SINHALA_PHRASE_FIXES: List[Tuple[str, str]] = [
@@ -1657,6 +1679,39 @@ def _extract_contact_and_kb_hints(kb_text: str, store_name: str, is_si: bool) ->
     )
 
 
+def _match_client_faq(message: str, kb_text: str, is_si: bool) -> Optional[str]:
+    """Match explicit FAQ pairs stored in the tenant knowledge base without an AI call."""
+    if not message or not kb_text:
+        return None
+    q = re.sub(r"[^\w\u0D80-\u0DFF ]+", " ", (message + " " + _normalize_singlish_query(message)).lower())
+    q_tokens = {t for t in q.split() if len(t) > 1 and t not in {"what", "how", "the", "is", "are", "and", "for", "මොකක්ද", "කොහොමද", "ද", "එක"}}
+    if not q_tokens:
+        return None
+    blocks = re.split(r"\n(?=\s*(?:Q(?:uestion)?|ප්‍රශ්නය)\s*[:：-])", kb_text, flags=re.I)
+    for block in blocks:
+        qmatch = re.search(r"(?:Q(?:uestion)?|ප්‍රශ්නය)\s*[:：-]\s*(.+)", block, flags=re.I)
+        amatch = re.search(r"(?:A(?:nswer)?|පිළිතුර)\s*[:：-]\s*(.+?)(?=\n\s*(?:Q(?:uestion)?|ප්‍රශ්නය)\s*[:：-]|$)", block, flags=re.I|re.S)
+        if not qmatch or not amatch:
+            # Inline form: question | answer or question => answer
+            inline = re.search(r"^\s*(.{4,100}?)\s*(?:\||=>|::)\s*(.{4,500})\s*$", block, flags=re.M)
+            if inline:
+                question, answer = inline.group(1), inline.group(2)
+            else:
+                continue
+        else:
+            question, answer = qmatch.group(1), amatch.group(1)
+        q_norm = re.sub(r"[^\w\u0D80-\u0DFF ]+", " ", question.lower())
+        qset = {t for t in q_norm.split() if len(t) > 1}
+        if not qset:
+            continue
+        overlap = len(q_tokens & qset) / max(1, min(len(qset), 5))
+        if overlap >= 0.5 or (len(qset) <= 2 and qset.issubset(q_tokens)):
+            clean = re.sub(r"^\s*(?:A(?:nswer)?|පිළිතුර)\s*[:：-]\s*", "", answer, flags=re.I).strip()
+            if clean:
+                return _clean_sinhala_and_markdown(clean[:1200])
+    return None
+
+
 def _try_instant_faq_reply(
     message: str, entry: Dict[str, Any], cid: str
 ) -> Optional[str]:
@@ -1668,6 +1723,45 @@ def _try_instant_faq_reply(
     is_si = _is_sinhala_request(raw)
     store_name = str(entry.get("store_name") or cid).strip()
     kb_text = str(entry.get("knowledge_base") or "").strip()
+
+    matched_faq = _match_client_faq(raw, kb_text, is_si)
+    if matched_faq:
+        return matched_faq
+
+    product_intent_markers = (
+        "price", "cost", "kiyada", "keeyada", "gana", "මිල", "ගාණ", "කීයද",
+        "stock", "available", "availability", "තිබේද", "තියෙනවද", "ඉතුරු", "ප්‍රමාණය",
+    )
+    if any(marker in low for marker in product_intent_markers):
+        try:
+            inventory = _get_stock_inventory(entry)
+            for product_name, product_info in inventory.items():
+                pname = str(product_name).strip().lower()
+                pname_tokens = [t for t in re.split(r"[^\w\u0D80-\u0DFF]+", pname) if len(t) > 1]
+                if not pname_tokens:
+                    continue
+                matched = pname in low or sum(1 for t in pname_tokens if t in low) >= max(1, min(2, len(pname_tokens)))
+                if not matched:
+                    continue
+                info = product_info if isinstance(product_info, dict) else {"quantity": product_info}
+                qty = info.get("quantity", info.get("qty", "unknown"))
+                price = info.get("price", info.get("unit_price", ""))
+                desc = str(info.get("description") or "").strip()
+                if is_si:
+                    bits = [f"{product_name} ගැන විස්තර මෙන්න:", f"Stock: {qty}"]
+                    if price not in (None, ""):
+                        bits.append(f"Price: LKR {price}")
+                    if desc:
+                        bits.append(desc)
+                    return _clean_sinhala_and_markdown("\n".join(bits))
+                bits = [f"Here are the details for {product_name}:", f"Available stock: {qty}"]
+                if price not in (None, ""):
+                    bits.append(f"Price: LKR {price}")
+                if desc:
+                    bits.append(desc)
+                return _clean_sinhala_and_markdown("\n".join(bits))
+        except Exception:
+            pass
 
     scenario_markers = (
         "උදාහරණ",
@@ -1695,9 +1789,18 @@ def _try_instant_faq_reply(
         "what services",
         "services",
         "what do you do",
+        "monawada sewa",
+        "sewa monawada",
+        "services monawada",
         "features",
     )
     if any(m in low for m in services_markers):
+        if kb_text:
+            useful = [ln.strip().lstrip("-*• ") for ln in kb_text.splitlines() if ln.strip()]
+            selected = useful[:5]
+            if selected:
+                intro = (f"{store_name} හි සේවා / products ගැන විස්තර මෙන්න:\n" if is_si else f"Here are the services and products from {store_name}:\n")
+                return _clean_sinhala_and_markdown(intro + "\n".join(f"• {x}" for x in selected))
         return COMMON_SINHALA_SERVICES_REPLY if is_si else COMMON_ENGLISH_SERVICES_REPLY
 
     contact_markers = (
@@ -3420,6 +3523,128 @@ async def upload_client_stock_csv(
     return {"ok": True, "client_id": resolved_cid, "product_count": rows, "stock_json": products, "message": "Stock CSV imported successfully"}
 
 
+@app.post("/api/my/credit-topup-request")
+async def create_credit_topup_request(
+    request: Request,
+    client_id: str = Form(...),
+    package_code: str = Form(...),
+    file: UploadFile = File(...),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Create a manual LKR credit top-up request and email the payment slip to support."""
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    requested_cid = (client_id or "").strip().upper()
+    if not authed_cid or authed_cid != requested_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    packages = {"starter_500": 500, "basic_1000": 1000, "standard_2500": 2500, "pro_5000": 5000}
+    amount_lkr = packages.get((package_code or "").strip())
+    if not amount_lkr:
+        raise HTTPException(status_code=400, detail="Select a valid LKR credit package")
+    content_type = (file.content_type or "").lower().strip()
+    if content_type not in UPLOAD_ALLOWED_TYPES:
+        raise HTTPException(status_code=415, detail="Only PDF, JPG and PNG payment slips are accepted")
+    raw = await file.read(UPLOAD_MAX_BYTES + 1)
+    if not raw or len(raw) > UPLOAD_MAX_BYTES:
+        raise HTTPException(status_code=413, detail="Payment slip must be 5 MB or smaller")
+    valid = (content_type == "application/pdf" and raw.startswith(b"%PDF-")) or (content_type == "image/jpeg" and raw.startswith(b"\xff\xd8\xff")) or (content_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n"))
+    if not valid:
+        raise HTTPException(status_code=415, detail="Payment slip content does not match its file type")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database is temporarily unavailable. Please try again later.")
+    resolved_cid, rec = _resolve_client(db, client_id=requested_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client account not found")
+    req_id = "CR-" + secrets.token_hex(6).upper()
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(file.filename or "payment-slip").name)[:100]
+    storage_path = ""
+    download_url = ""
+    try:
+        bucket = firebase_storage.bucket()
+        if not bucket.name:
+            raise RuntimeError("Firebase Storage bucket is not configured")
+        storage_path = f"credit_topups/{resolved_cid}/{req_id}_{safe_name}"
+        blob = bucket.blob(storage_path)
+        blob.upload_from_string(raw, content_type=content_type)
+        download_url = _signed_upload_url(blob, 72)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Could not securely store the payment slip: {exc}")
+    request_record = {
+        "request_id": req_id, "client_id": resolved_cid,
+        "client_email": str(rec.get("email") or "").strip().lower(),
+        "store_name": str(rec.get("store_name") or resolved_cid),
+        "package_code": package_code, "amount_lkr": amount_lkr,
+        "status": "pending_review", "file_name": safe_name,
+        "content_type": content_type, "size_bytes": len(raw),
+        "storage_path": storage_path, "download_url": download_url,
+        "created_at": _utc_now_iso(), "email_status": "pending",
+    }
+    db.collection("credit_topup_requests").document(req_id).set(request_record)
+    if not BREVO_API_KEY or not SENDER_EMAIL:
+        request_record["email_status"] = "not_configured"
+        db.collection("credit_topup_requests").document(req_id).set(request_record, merge=True)
+        raise HTTPException(status_code=503, detail=f"Request {req_id} saved, but support email is not configured on the server. Please contact support.")
+    subject = "Add to Credits"
+    safe_cid = html.escape(resolved_cid)
+    safe_store = html.escape(request_record["store_name"])
+    safe_email = html.escape(request_record["client_email"] or "Not provided")
+    safe_url = html.escape(download_url)
+    mail_payload = {
+        "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+        "to": [{"email": SUPPORT_EMAIL}],
+        "replyTo": ({"email": request_record["client_email"]} if request_record["client_email"] else {"email": SENDER_EMAIL}),
+        "subject": subject,
+        "htmlContent": (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            "<h2>New AI Credit Top-up Request</h2>"
+            f"<p><b>Request ID:</b> {req_id}</p><p><b>Client ID:</b> {safe_cid}</p>"
+            f"<p><b>Business:</b> {safe_store}</p><p><b>Client Email:</b> {safe_email}</p>"
+            f"<p><b>Package:</b> LKR {amount_lkr:,}</p>"
+            f"<p><b>Payment slip:</b> <a href='{safe_url}'>View uploaded slip</a></p>"
+            "<p>Review the payment and add the appropriate AI credits manually to this Client ID.</p></div>"
+        ),
+        "attachment": [{"name": safe_name, "content": base64.b64encode(raw).decode("ascii")}],
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(mail_payload).encode("utf-8"),
+        headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo HTTP {resp.status}")
+        request_record["email_status"] = "sent"
+        request_record["emailed_to"] = SUPPORT_EMAIL
+        db.collection("credit_topup_requests").document(req_id).set(request_record, merge=True)
+    except Exception as exc:
+        request_record["email_status"] = "failed"
+        request_record["email_error"] = str(exc)[:300]
+        db.collection("credit_topup_requests").document(req_id).set(request_record, merge=True)
+        raise HTTPException(status_code=502, detail=f"Request {req_id} saved, but email delivery failed. Please contact support and quote this Request ID.")
+    return {"ok": True, "request_id": req_id, "amount_lkr": amount_lkr, "status": "pending_review", "message": "Credit request sent to support. Credits will be added after payment verification."}
+
+
+@app.get("/api/admin/credit-topup-requests")
+def list_credit_topup_requests(
+    x_admin_secret: Optional[str] = Header(default=None),
+    limit: int = Query(default=100, ge=1, le=300),
+):
+    _require_admin(x_admin_secret)
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    docs = db.collection("credit_topup_requests").order_by("created_at", direction="DESCENDING").limit(limit).stream()
+    rows = []
+    for doc in docs:
+        row = doc.to_dict() or {}
+        row.pop("storage_path", None)
+        rows.append(row)
+    return {"ok": True, "requests": rows}
+
+
 @app.post("/api/customer/upload")
 async def customer_upload(
     client_id: str = Form(...),
@@ -3723,8 +3948,13 @@ def chat_endpoint(payload: ChatIn, request: Request):
         return {"ok": False, "blocked": True, "reason": reason, "reply": f"Service {reason}."}
 
     entry = dict(rec)
+    instant_reply = (
+        _try_instant_faq_reply(msg_text, entry, resolved_cid)
+        if (msg_text and not has_order)
+        else None
+    )
     quota = _get_client_quota(entry)
-    if quota["ai_credits_usd"] <= 0 and not has_order:
+    if quota["ai_credits_usd"] <= 0 and not has_order and not instant_reply:
         return {
             "ok": False, "blocked": True, "reason": "no_ai_credits",
             "reply": "ඔබගේ AI credit balance එක අවසන් වී ඇත. සේවාව නැවත සක්‍රිය කරගැනීමට account owner අමතන්න.",
@@ -3847,12 +4077,6 @@ def chat_endpoint(payload: ChatIn, request: Request):
             order_obj=order_for_process,
             customer_ip=customer_ip,
         )
-
-    instant_reply = (
-        _try_instant_faq_reply(msg_text, entry, resolved_cid)
-        if (msg_text and not has_order)
-        else None
-    )
 
     if has_order and saved_order:
         q_now = _get_client_quota(entry)
