@@ -1,4 +1,7 @@
 import base64
+import csv
+import io
+import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -74,6 +77,10 @@ ADMIN_SECRET = os.environ.get("ZENIX_ADMIN_SECRET", "").strip()
 OTP_STORE: Dict[str, Dict[str, Any]] = {}
 OTP_TTL_SECONDS = 300
 IP_OTP_HISTORY: Dict[str, List[float]] = defaultdict(list)
+OTP_RATE_LOCK = threading.Lock()
+OTP_RATE_FILE = DATA_DIR / "otp_rate_limits.json"
+OTP_RATE_MAX = 5
+OTP_RATE_WINDOW_SECONDS = 3 * 60 * 60
 SEEN_CONV_SESSIONS = set()
 
 CUSTOMER_WINDOW_MINUTES = int(os.environ.get("CUSTOMER_ORDER_WINDOW_MINUTES", "15"))
@@ -694,6 +701,7 @@ def _save_client_record(
         "business_area": area_val,
         "delivery_info": area_val,
         "bank_details": (entry.get("bank_details") or "").strip(),
+        "bank_accounts": entry.get("bank_accounts") if isinstance(entry.get("bank_accounts"), list) else [],
         "basic_info": (entry.get("basic_info") or "").strip(),
         "plan": (entry.get("plan") or "normal").strip().lower(),
         "plan_active": bool(entry.get("plan_active", False)) and not is_susp,
@@ -708,9 +716,12 @@ def _save_client_record(
         "output_webhook_url": (entry.get("output_webhook_url") or "").strip(),
         "stock_csv_url": (entry.get("stock_csv_url") or "").strip(),
         "stock_webapp_url": (entry.get("stock_webapp_url") or "").strip(),
+        "stock_csv_filename": (entry.get("stock_csv_filename") or "").strip(),
+        "stock_csv_uploaded_at": entry.get("stock_csv_uploaded_at"),
         "stock_json": (
             entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
         ),
+        "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
         "conversations_limit": quota["conversations_limit"],
         "conversations_used": quota["conversations_used"],
         "ai_credits": quota["ai_credits_usd"],
@@ -784,40 +795,71 @@ def _build_embed_html(
 
 
 def _build_premium_apps_script(cid: str, secret_key: str) -> str:
-    return (
-        f"// Zenix AI Premium Stock Auto-Deduct Script for {cid}\n"
-        f"// 1. Open your Google Sheet -> Extensions -> Apps Script\n"
-        f"// 2. Paste this code -> Deploy -> New deployment -> Web app (Execute as: Me, Access: Anyone)\n"
-        f"// 3. Copy the Web App URL and paste it in Zenix AI Dashboard (Premium Stock Web App URL)\n\n"
-        f'const ZENIX_CLIENT_ID = "{cid}";\n'
-        f'const ZENIX_SECRET_KEY = "{secret_key}";\n'
-        f'const STOCK_SHEET_NAME = "Stock"; // Columns: Item | Quantity\n\n'
-        f"function doPost(e) {{\n"
-        f"  try {{\n"
-        f'    const data = JSON.parse((e && e.postData && e.postData.contents) || "{{}}");\n'
-        f"    if (data.client_id && String(data.client_id).toUpperCase() !== ZENIX_CLIENT_ID) {{\n"
-        f'      return ContentService.createTextOutput(JSON.stringify({{ ok: false, error: "Client mismatch" }})).setMimeType(ContentService.MimeType.JSON);\n'
-        f"    }}\n"
-        f'    const itemName = String(data.item || "").trim().toLowerCase();\n'
-        f"    const qty = Math.max(1, parseInt(data.quantity || 1, 10));\n"
-        f"    const ss = SpreadsheetApp.getActiveSpreadsheet();\n"
-        f"    const sheet = ss.getSheetByName(STOCK_SHEET_NAME) || ss.getSheets()[0];\n"
-        f"    const values = sheet.getDataRange().getValues();\n"
-        f"    for (let i = 1; i < values.length; i++) {{\n"
-        f'      const rowItem = String(values[i][0] || "").trim().toLowerCase();\n'
-        f'      if (rowItem && (rowItem === itemName || rowItem.indexOf(itemName) !== -1)) {{\n'
-        f"        const curQty = parseInt(values[i][1] || 0, 10) || 0;\n"
-        f"        const nextQty = Math.max(0, curQty - qty);\n"
-        f"        sheet.getRange(i + 1, 2).setValue(nextQty);\n"
-        f'        return ContentService.createTextOutput(JSON.stringify({{ ok: true, item: values[i][0], remaining: nextQty }})).setMimeType(ContentService.MimeType.JSON);\n'
-        f"      }}\n"
-        f"    }}\n"
-        f'    return ContentService.createTextOutput(JSON.stringify({{ ok: false, error: "Item not found" }})).setMimeType(ContentService.MimeType.JSON);\n'
-        f"  }} catch (err) {{\n"
-        f'    return ContentService.createTextOutput(JSON.stringify({{ ok: false, error: String(err) }})).setMimeType(ContentService.MimeType.JSON);\n'
-        f"  }}\n"
-        f"}}\n"
-    )
+    template = r'''// Zenix AI Premium Inventory Connector — client __CLIENT_ID__
+// Google Sheet columns: Product | Quantity | Price | Description | SKU
+// Deploy: Extensions > Apps Script > Deploy > New deployment > Web app
+// Execute as: Me | Who has access: Anyone. Keep the secret key private.
+const ZENIX_CLIENT_ID = "__CLIENT_ID__";
+const ZENIX_SECRET_KEY = "__SECRET_KEY__";
+const STOCK_SHEET_NAME = "Stock";
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (String(p.client_id || "").toUpperCase() !== ZENIX_CLIENT_ID || String(p.secret_key || "") !== ZENIX_SECRET_KEY) return jsonOut({ok:false,error:"Unauthorized"});
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(STOCK_SHEET_NAME) || ss.getSheets()[0];
+  const values = sheet.getDataRange().getValues();
+  if (!values.length) return jsonOut({ok:true,products:[]});
+  const headers = values[0].map(v => String(v || "").trim().toLowerCase());
+  const col = (names, fallback) => { for (const n of names) { const i=headers.indexOf(n); if(i>=0)return i; } return fallback; };
+  const productCol=col(["product","item","product_name","name"],0), qtyCol=col(["quantity","qty","stock"],1), priceCol=col(["price","unit_price","selling_price"],2), descCol=col(["description","details"],3), skuCol=col(["sku","code","product_code"],4);
+  const products=[];
+  for(let i=1;i<values.length;i++){ const name=String(values[i][productCol]||"").trim(); if(name) products.push({name,quantity:Number(values[i][qtyCol]||0)||0,price:Number(values[i][priceCol]||0)||0,description:String(values[i][descCol]||""),sku:String(values[i][skuCol]||"")}); }
+  return jsonOut({ok:true,products});
+}
+function doPost(e) {
+  try {
+    const data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if (String(data.client_id || "").toUpperCase() !== ZENIX_CLIENT_ID) return jsonOut({ok:false,error:"Client mismatch"});
+    if (!data.secret_key || String(data.secret_key) !== ZENIX_SECRET_KEY) return jsonOut({ok:false,error:"Unauthorized"});
+    const itemName = String(data.item || "").trim().toLowerCase();
+    const qty = Math.max(1, parseInt(data.quantity || 1, 10));
+    if (!itemName) return jsonOut({ok:false,error:"Product name required"});
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(STOCK_SHEET_NAME) || ss.getSheets()[0];
+    const values = sheet.getDataRange().getValues();
+    const headers = values[0].map(v => String(v || "").trim().toLowerCase());
+    const col = (names, fallback) => { for (const n of names) { const i=headers.indexOf(n); if(i>=0)return i; } return fallback; };
+    const productCol = col(["product","item","product_name","name"],0);
+    const qtyCol = col(["quantity","qty","stock"],1);
+    const priceCol = col(["price","unit_price","selling_price"],2);
+    const descCol = col(["description","details"],3);
+    const skuCol = col(["sku","code","product_code"],4);
+    for (let i=1; i<values.length; i++) {
+      const product = String(values[i][productCol] || "").trim();
+      if (!product || product.toLowerCase() !== itemName) continue;
+      const available = Math.max(0, parseInt(values[i][qtyCol] || 0,10) || 0);
+      const price = Number(values[i][priceCol] || 0) || 0;
+      const description = String(values[i][descCol] || "");
+      const sku = String(values[i][skuCol] || "");
+      const action = String(data.action || "check").toLowerCase();
+      if (action === "check") return jsonOut({ok:true,available:available>=qty,product,quantity:available,requested:qty,price,description,sku});
+      if (action === "deduct") {
+        if (available < qty) return jsonOut({ok:false,error:"Insufficient stock",product,quantity:available});
+        const remaining = available - qty;
+        sheet.getRange(i+1, qtyCol+1).setValue(remaining);
+        return jsonOut({ok:true,product,remaining,price,description,sku});
+      }
+      return jsonOut({ok:false,error:"Unsupported action"});
+    }
+    return jsonOut({ok:false,error:"Product not found"});
+  } catch (err) { return jsonOut({ok:false,error:String(err)}); }
+}
+'''
+    return template.replace("__CLIENT_ID__", cid).replace("__SECRET_KEY__", secret_key)
 
 
 def _match_local_client(
@@ -940,6 +982,49 @@ def _send_otp_email(to_email: str, otp_code: str, client_id: str) -> None:
     with urllib.request.urlopen(req, timeout=10) as resp:
         if resp.status not in (200, 201, 202):
             raise RuntimeError(f"Brevo HTTP {resp.status}")
+
+
+def _otp_document_id(email: str) -> str:
+    return hashlib.sha256((email or "").strip().lower().encode("utf-8")).hexdigest()
+
+
+def _store_otp_record(email: str, record: Dict[str, Any], db=None) -> None:
+    clean_email = (email or "").strip().lower()
+    safe_record = dict(record)
+    otp_value = str(safe_record.pop("otp", ""))
+    safe_record["otp_hash"] = hashlib.sha256(otp_value.encode("utf-8")).hexdigest()
+    safe_record["email"] = clean_email
+    target_db = db or _get_db()
+    if target_db:
+        target_db.collection("login_otps").document(_otp_document_id(clean_email)).set(safe_record)
+    else:
+        # Local fallback for single-instance development environments only.
+        OTP_STORE[clean_email] = {**safe_record, "otp": otp_value}
+
+
+def _load_otp_record(email: str, db=None) -> Optional[Dict[str, Any]]:
+    clean_email = (email or "").strip().lower()
+    target_db = db or _get_db()
+    if target_db:
+        try:
+            doc = target_db.collection("login_otps").document(_otp_document_id(clean_email)).get()
+            if not doc.exists:
+                return None
+            return doc.to_dict() or None
+        except Exception:
+            return None
+    return OTP_STORE.get(clean_email)
+
+
+def _delete_otp_record(email: str, db=None) -> None:
+    clean_email = (email or "").strip().lower()
+    target_db = db or _get_db()
+    if target_db:
+        try:
+            target_db.collection("login_otps").document(_otp_document_id(clean_email)).delete()
+        except Exception:
+            pass
+    OTP_STORE.pop(clean_email, None)
 
 
 def _post_webhook(url: str, payload: Dict[str, Any], timeout: int = 8) -> bool:
@@ -1232,8 +1317,14 @@ def _update_order_status(
             str(o.get("client_id") or "").strip().upper() == clean_cid
             and str(o.get("order_id") or "").strip() == clean_oid
         ):
+            old_status = str(o.get("status") or "Pending")
             o["status"] = new_status
             o["updated_at"] = _utc_now_iso()
+            if new_status == "Confirmed" and old_status != "Confirmed" and not o.get("stock_deducted"):
+                db = _get_db()
+                _, client_rec = _resolve_client(db, client_id=clean_cid)
+                if client_rec:
+                    o["stock_deducted"] = _deduct_stock_for_order(client_rec, clean_cid, str(o.get("item") or ""), int(o.get("quantity") or 1))
             updated_order = dict(o)
             break
 
@@ -1256,25 +1347,56 @@ def _update_order_status(
 
 def _deduct_stock_if_present(
     entry: Dict[str, Any], cid: str, item_name: str, qty: int
-) -> None:
+) -> bool:
     plan_name = str(entry.get("plan") or "normal").strip().lower()
-    if "premium" not in plan_name:
-        return
-
+    if "premium" not in plan_name or not item_name:
+        return False
     stock_map = entry.get("stock_json")
-    if not isinstance(stock_map, dict) or not item_name:
-        return
+    if not isinstance(stock_map, dict) or not stock_map:
+        return False
+    for key in list(stock_map.keys()):
+        if str(key).strip().lower() != item_name.strip().lower():
+            continue
+        try:
+            current = stock_map[key]
+            if isinstance(current, dict):
+                current_qty = int(float(current.get("quantity", current.get("qty", 0)) or 0))
+                if current_qty < max(1, int(qty or 1)):
+                    return False
+                current["quantity"] = current_qty - max(1, int(qty or 1))
+                stock_map[key] = current
+            else:
+                current_qty = int(float(current or 0))
+                if current_qty < max(1, int(qty or 1)):
+                    return False
+                stock_map[key] = max(0, current_qty - max(1, int(qty or 1)))
+            entry["stock_json"] = stock_map
+            _save_client_record(cid, entry)
+            return True
+        except (TypeError, ValueError):
+            return False
+    return False
 
-    for k in list(stock_map.keys()):
-        if k.strip().lower() == item_name.strip().lower():
-            try:
-                cur = int(stock_map[k])
-                stock_map[k] = max(0, cur - max(1, int(qty or 1)))
-                entry["stock_json"] = stock_map
-                _save_client_record(cid, entry)
-            except (TypeError, ValueError):
-                pass
-            break
+
+def _deduct_stock_for_order(entry: Dict[str, Any], cid: str, item_name: str, qty: int) -> bool:
+    stock_map = entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
+    if stock_map:
+        return _deduct_stock_if_present(entry, cid, item_name, qty)
+    webapp_url = str(entry.get("stock_webapp_url") or "").strip()
+    secret = str(entry.get("sheet_secret_key") or "").strip()
+    if not webapp_url or not secret:
+        return False
+    try:
+        parsed = urllib.parse.urlparse(webapp_url)
+        if parsed.scheme != "https" or (parsed.hostname or "").lower() != "script.google.com":
+            return False
+        payload = json.dumps({"client_id": cid.upper(), "secret_key": secret, "action": "deduct", "item": item_name, "quantity": max(1, int(qty))}).encode("utf-8")
+        req = urllib.request.Request(webapp_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=8) as response:
+            result = json.loads(response.read(65536).decode("utf-8", errors="replace"))
+        return bool(isinstance(result, dict) and result.get("ok"))
+    except Exception:
+        return False
 
 
 def _has_order_submission(order_obj: Optional[Dict[str, Any]]) -> bool:
@@ -1299,9 +1421,17 @@ def _process_order_submission(
         else "Pending"
     )
     req_status = str(order_obj.get("status") or default_status).strip()
-    if req_status not in ("Pending", "Confirmed", "Close"):
+    if req_status not in ("Pending", "Confirmed", "Cancelled", "Close"):
         req_status = default_status
 
+    inventory = _get_stock_inventory(entry)
+    unit_price = 0.0
+    for stock_name, stock_info in inventory.items():
+        if item_name and (item_name.lower() == str(stock_name).lower() or item_name.lower() in str(stock_name).lower() or str(stock_name).lower() in item_name.lower()):
+            if isinstance(stock_info, dict):
+                try: unit_price = float(stock_info.get("price") or 0)
+                except Exception: unit_price = 0.0
+            break
     saved_order = _save_client_order(
         cid,
         {
@@ -1312,16 +1442,24 @@ def _process_order_submission(
             "address": str(order_obj.get("address") or "").strip(),
             "item": item_name,
             "quantity": qty,
+            "unit_price": unit_price,
+            "total_amount": round(unit_price * qty, 2),
             "payment_method": pay_method,
+            "stock_deducted": False,
             "payment_proof": str(order_obj.get("payment_proof") or "").strip(),
             "payment_proof_name": str(
                 order_obj.get("payment_proof_name") or ""
             ).strip(),
+            "payment_proof_upload_id": str(order_obj.get("payment_proof_upload_id") or "").strip(),
             "status": req_status,
             "customer_ip": customer_ip,
         },
     )
-    _deduct_stock_if_present(entry, cid, item_name, qty)
+    if str(saved_order.get("status") or "").lower() == "confirmed":
+        deducted = _deduct_stock_for_order(entry, cid, item_name, qty)
+        if deducted:
+            saved_order["stock_deducted"] = True
+            _save_client_order(cid, saved_order)
     out_hook = str(entry.get("output_webhook_url") or "").strip()
     if out_hook:
         _post_webhook(
@@ -1764,6 +1902,57 @@ def _apply_real_token_cost_deduction(
     }
 
 
+
+def _get_stock_inventory(entry: Dict[str, Any]) -> Dict[str, Any]:
+    stock_map = entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
+    if stock_map:
+        return stock_map
+
+    # Premium Apps Script connector takes priority over a legacy CSV URL.
+    webapp_url = str(entry.get("stock_webapp_url") or "").strip()
+    cid = str(entry.get("client_id") or "").strip().upper()
+    secret = str(entry.get("sheet_secret_key") or "").strip()
+    if webapp_url and cid and secret and "premium" in str(entry.get("plan") or "").lower():
+        try:
+            parsed = urllib.parse.urlparse(webapp_url)
+            if parsed.scheme == "https" and (parsed.hostname or "").lower() == "script.google.com":
+                query = urllib.parse.urlencode({"client_id": cid, "secret_key": secret})
+                separator = "&" if "?" in webapp_url else "?"
+                req = urllib.request.Request(webapp_url + separator + query, headers={"User-Agent": "ZenixAI-StockReader/1.0"})
+                with urllib.request.urlopen(req, timeout=5) as response:
+                    result = json.loads(response.read(1024 * 1024).decode("utf-8", errors="replace"))
+                for product in result.get("products", []) if isinstance(result, dict) else []:
+                    if isinstance(product, dict) and product.get("name"):
+                        stock_map[str(product["name"])] = {"quantity": product.get("quantity", 0), "price": product.get("price", 0), "description": product.get("description", ""), "sku": product.get("sku", "")}
+                if stock_map:
+                    return stock_map
+        except Exception:
+            stock_map = {}
+
+    # Normal plan and legacy clients can use a public HTTPS Google Sheets CSV URL.
+    stock_csv_url = str(entry.get("stock_csv_url") or "").strip()
+    if stock_csv_url:
+        try:
+            parsed = urllib.parse.urlparse(stock_csv_url)
+            if parsed.scheme == "https" and (parsed.hostname or "").lower() in ("docs.google.com", "drive.google.com", "googleusercontent.com"):
+                req = urllib.request.Request(stock_csv_url, headers={"User-Agent": "ZenixAI-StockReader/1.0"})
+                with urllib.request.urlopen(req, timeout=4) as response:
+                    csv_text = response.read(1024 * 1024).decode("utf-8-sig", errors="replace")
+                reader = csv.DictReader(io.StringIO(csv_text))
+                for row in reader:
+                    norm = {str(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+                    name = next((norm.get(k) for k in ("product", "item", "product_name", "name") if norm.get(k)), "")
+                    qty_raw = next((norm.get(k) for k in ("quantity", "qty", "stock") if norm.get(k) is not None), "0")
+                    if name:
+                        price_raw = next((norm.get(k) for k in ("price", "unit_price", "selling_price") if norm.get(k)), "")
+                        desc = next((norm.get(k) for k in ("description", "details") if norm.get(k)), "")
+                        sku = next((norm.get(k) for k in ("sku", "code", "product_code") if norm.get(k)), "")
+                        stock_map[name] = {"quantity": int(float(qty_raw or 0)), "price": price_raw, "description": desc, "sku": sku}
+        except Exception:
+            return {}
+    return stock_map
+
+
 def _call_ai_with_credit_check(
     message: str,
     history: List[Dict[str, Any]],
@@ -1795,6 +1984,20 @@ def _call_ai_with_credit_check(
         profile_blocks.append(f"Basic Info & Products/Prices:\n{basic_info}")
     if kb_instruction:
         profile_blocks.append(f"Knowledge Base & Products:\n{kb_instruction}")
+
+    # Use the same authoritative inventory source for AI answers and order validation.
+    stock_map = _get_stock_inventory(entry)
+    if stock_map:
+        inventory_lines = []
+        for product_name, product_data in list(stock_map.items())[:300]:
+            if isinstance(product_data, dict):
+                qty = product_data.get("quantity", product_data.get("qty", 0))
+                price = product_data.get("price", "not specified")
+                desc = product_data.get("description", "")
+            else:
+                qty, price, desc = product_data, "not specified", ""
+            inventory_lines.append(f"{product_name}: available quantity {qty}; unit price {price}; description {desc}")
+        profile_blocks.append("Live Stock Inventory (authoritative; never claim unavailable stock is available):\n" + "\n".join(inventory_lines))
 
     combined_kb_context = "\n\n".join(profile_blocks) if profile_blocks else "No custom knowledge base configured yet."
     normalized_msg = _normalize_singlish_query(message)
@@ -1845,6 +2048,8 @@ def _call_ai_with_credit_check(
         f"1. Understand the core concepts, products, prices, delivery rules, and bank account details in the client's Knowledge Base below "
         f"and use them accurately to answer questions or predict/suggest relevant products and payment steps.\n"
         f"2. Follow all rules and instructions in the client's Knowledge Base strictly.\n"
+        f"2a. If Live Stock Inventory is provided, treat it as the source of truth: check the exact product, available quantity and unit price before answering stock questions. Never invent stock, price or availability. If stock is zero or insufficient, say so clearly and suggest only the available quantity. Use product descriptions from the Knowledge Base or inventory when introducing products.\n"
+        f"2b. When a customer shows purchase intent, explain the product briefly and ask how many they need; the website's secure Order Automation card will collect payment and delivery details. Do not claim an order is placed unless the order system confirms it.\n"
         f"3. NATURAL SRI LANKAN STYLE & ACCURATE SINHALA SPELLING: If the user writes in Sinhala or Singlish, "
         f"reply in warm, natural Sri Lankan conversational Sinhala written in Sinhala script, blended with Singlish-style English terms. "
         f"Keep common and technical business words in English exactly as written instead of forcing Sinhala translations or awkward transliterations. "
@@ -2094,6 +2299,7 @@ class KnowledgeSave(BaseModel):
     business_area: Optional[str] = None
     delivery_info: Optional[str] = None
     bank_details: Optional[str] = None
+    bank_accounts: Optional[List[Dict[str, str]]] = None
     basic_info: Optional[str] = None
     workflow_rules: Optional[str] = None
     widget_options: Optional[Dict[str, bool]] = None
@@ -2101,6 +2307,7 @@ class KnowledgeSave(BaseModel):
     stock_csv_url: Optional[str] = ""
     stock_webapp_url: Optional[str] = ""
     stock_json: Any = Field(default_factory=dict)
+    order_workflow_enabled: Optional[bool] = None
 
 
 class OrderStatusUpdateIn(BaseModel):
@@ -2162,7 +2369,7 @@ class OtpVerifyIn(BaseModel):
     is_new_account: bool = False
 
 
-app = FastAPI(title="Zenix AI Client Server", version="5.6.0")
+app = FastAPI(title="Zenix AI Client Server", version="5.7.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -2588,38 +2795,36 @@ def get_client_embed(
 
 @app.post("/api/auth/password-login")
 @app.post("/api/password-login")  # Backward-compatible route alias
+
 def password_login(payload: PasswordLoginIn, request: Request):
+    """Validate password, but never issue a session until email OTP is verified."""
     identifier = payload.identifier.strip()
     db = _get_db()
     if db is None:
         raise HTTPException(status_code=503, detail="Client database is unavailable")
     cid_in = identifier.upper() if identifier.upper().startswith("CLT-") else ""
     email_in = identifier.lower() if "@" in identifier else ""
-    username_in = identifier
-    resolved_cid, rec = _resolve_client(db, client_id=cid_in, email=email_in, username=username_in)
+    resolved_cid, rec = _resolve_client(db, client_id=cid_in, email=email_in, username=identifier)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Account not found")
     stored_hash = str(rec.get("password_hash") or "")
     if not stored_hash or not _verify_password(payload.password, stored_hash):
         raise HTTPException(status_code=401, detail="Incorrect username / Client ID / email or password")
-    login_ip = _extract_client_ip(request)
-    rec = _record_login_ip(resolved_cid, rec, login_ip)
-    active, reason, changed = _is_client_active(rec)
-    if changed:
-        rec = _save_client_record(resolved_cid, rec)
+    if rec.get("suspended") is True:
+        raise HTTPException(status_code=403, detail="Account is suspended")
     email = str(rec.get("email") or "").strip().lower()
-    token = _issue_client_token(resolved_cid, email)
-    username = rec.get("username") or rec.get("generated_username") or resolved_cid
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="A verified email address is required for OTP login")
     return {
-        "ok": True, "verified": True, "client_id": resolved_cid,
-        "username": username, "generated_username": rec.get("generated_username") or username,
+        "ok": True, "authenticated": True, "otp_required": True,
+        "client_id": resolved_cid,
+        "username": rec.get("username") or rec.get("generated_username") or resolved_cid,
+        "generated_username": rec.get("generated_username") or rec.get("username") or resolved_cid,
         "store_name": rec.get("store_name") or f"{resolved_cid} Store",
         "email": email, "owner_email": email,
-        "business_reg_no": rec.get("business_reg_no") or rec.get("br_number") or rec.get("business_registration") or rec.get("business_registration_no") or "",
-        "br_number": rec.get("business_reg_no") or rec.get("br_number") or rec.get("business_registration") or rec.get("business_registration_no") or "",
-        "suspended": bool(rec.get("suspended", False)), "plan": rec.get("plan") or "normal",
-        "plan_active": bool(active), "reason": reason, "token": token,
-        "last_login_ip": login_ip, "last_login_at": rec.get("last_login_at") or _utc_now_iso(),
+        "business_reg_no": rec.get("business_reg_no") or rec.get("br_number") or "",
+        "plan": rec.get("plan") or "normal",
+        "plan_active": bool(rec.get("plan_active", False)),
     }
 
 
@@ -2668,7 +2873,26 @@ def save_client_appearance(
 
 @app.post("/api/otp/send")
 @app.post("/api/password/reset/send-otp")
-def send_otp(payload: OtpSendIn):
+def send_otp(payload: OtpSendIn, request: Request):
+    if payload.is_new_account:
+        signup_store = str(payload.store_name or "").strip()
+        signup_email = str(payload.email or "").strip().lower()
+        signup_br = str(payload.business_reg_no or "").strip().upper()
+        if len(signup_store) < 2 or len(signup_store) > 120:
+            raise HTTPException(status_code=400, detail="Enter a valid Store / Business Name (2–120 characters).")
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}", signup_email):
+            raise HTTPException(status_code=400, detail="Enter a valid email address.")
+        if not re.fullmatch(r"(?:BR|PV|NR)[-\s]?\d{4,10}", signup_br, flags=re.I):
+            raise HTTPException(status_code=400, detail="Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).")
+        signup_password = str(payload.password or "")
+        missing_rules = []
+        if len(signup_password) < 8: missing_rules.append("at least 8 characters")
+        if not re.search(r"[A-Z]", signup_password): missing_rules.append("a capital letter")
+        if not re.search(r"[a-z]", signup_password): missing_rules.append("a lowercase letter")
+        if not re.search(r"[0-9]", signup_password): missing_rules.append("a number")
+        if not re.search(r"[^A-Za-z0-9]", signup_password): missing_rules.append("a symbol")
+        if missing_rules:
+            raise HTTPException(status_code=400, detail="Password must contain " + ", ".join(missing_rules) + ".")
     raw_ident = (payload.identifier or "").strip()
     cid_in = (payload.client_id or "").strip().upper()
     usr_in = (payload.username or "").strip()
@@ -2727,24 +2951,52 @@ def send_otp(payload: OtpSendIn):
         target_cid = "NEW-CLIENT"
 
     now = time.time()
-    recent = [t for t in IP_OTP_HISTORY[target_email] if now - t < 600]
-    IP_OTP_HISTORY[target_email] = recent
-    if len(recent) >= 10:
-        raise HTTPException(status_code=429, detail="Too many OTP requests")
-    recent.append(now)
+    request_ip = _extract_client_ip(request)
+    if request_ip == "Unknown":
+        request_ip = "unknown-client"
+    # Store a one-way IP hash rather than the raw address. Firestore is preferred
+    # so the limit survives application restarts and multiple Render instances.
+    ip_rate_key = hashlib.sha256(request_ip.encode("utf-8")).hexdigest()
+    rate_ref = None
+    rate_recent = []
+    rate_db = _get_db()
+    if rate_db:
+        try:
+            rate_ref = rate_db.collection("otp_ip_rate_limits").document(ip_rate_key)
+            rate_doc = rate_ref.get()
+            rate_row = rate_doc.to_dict() if rate_doc.exists else {}
+            rate_recent = [float(t) for t in (rate_row.get("timestamps") or []) if now - float(t) < OTP_RATE_WINDOW_SECONDS]
+        except Exception:
+            rate_ref = None
+    with OTP_RATE_LOCK:
+        if rate_ref is None:
+            rate_data = _load_json(OTP_RATE_FILE, {})
+            if not isinstance(rate_data, dict): rate_data = {}
+            rate_recent = [float(t) for t in rate_data.get(ip_rate_key, []) if now - float(t) < OTP_RATE_WINDOW_SECONDS]
+        if len(rate_recent) >= OTP_RATE_MAX:
+            wait = max(1, int(OTP_RATE_WINDOW_SECONDS - (now - rate_recent[0])))
+            raise HTTPException(status_code=429, detail=f"මෙම IP එකෙන් OTP requests 5ක් දැනටමත් යවා ඇත. නැවත උත්සාහ කිරීමට පැය {max(1, (wait + 3599) // 3600)}ක් පමණ රැඳී සිටින්න.")
+        rate_recent.append(now)
+        try:
+            if rate_ref is not None:
+                rate_ref.set({"timestamps": rate_recent, "updated_at": _utc_now_iso()}, merge=True)
+            else:
+                rate_data[ip_rate_key] = rate_recent
+                _save_json(OTP_RATE_FILE, rate_data)
+        except Exception:
+            raise HTTPException(status_code=503, detail="OTP security limit service is temporarily unavailable. Please retry later.")
 
     otp_code = f"{random.randint(100000, 999999)}"
-    OTP_STORE[target_email] = {
+    _store_otp_record(target_email, {
         "otp": otp_code,
-        "email": target_email,
         "client_id": target_cid,
         "username": usr_in,
         "store_name": (payload.store_name or "").strip(),
         "business_reg_no": (payload.business_reg_no or "").strip().upper(),
-        "password": payload.new_password or payload.password or "",
+        "password_hash": _hash_password(str(payload.password or "")) if payload.is_new_account else "",
         "is_new_account": bool(payload.is_new_account),
         "expires_at": now + OTP_TTL_SECONDS,
-    }
+    }, db=db)
 
     try:
         _send_otp_email(target_email, otp_code, target_cid)
@@ -2755,6 +3007,7 @@ def send_otp(payload: OtpSendIn):
             "client_id": target_cid,
         }
     except Exception as exc:
+        _delete_otp_record(target_email, db=db)
         raise HTTPException(status_code=500, detail=str(exc))
 
 
@@ -2788,16 +3041,17 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     if not target_email:
         raise HTTPException(status_code=400, detail="Email or registered account required")
 
-    rec = OTP_STORE.get(target_email)
-    if (
-        not rec
-        or time.time() > float(rec.get("expires_at", 0))
-        or str(rec.get("otp")) != payload.otp.strip()
-    ):
+    rec = _load_otp_record(target_email, db=db)
+    submitted_hash = hashlib.sha256(payload.otp.strip().encode("utf-8")).hexdigest()
+    expected_hash = str((rec or {}).get("otp_hash") or "")
+    if rec and rec.get("otp") and not expected_hash:
+        expected_hash = hashlib.sha256(str(rec.get("otp")).encode("utf-8")).hexdigest()
+    if not rec or time.time() > float(rec.get("expires_at", 0)) or not hmac.compare_digest(expected_hash, submitted_hash):
         raise HTTPException(status_code=401, detail="Invalid or expired OTP")
 
     stored_cid = str(rec.get("client_id") or "").strip().upper()
-    stored_pw = str(rec.get("password") or "")
+    stored_pw = ""
+    stored_password_hash = str(rec.get("password_hash") or "")
     stored_store = str(rec.get("store_name") or "")
     stored_br = str(rec.get("business_reg_no") or "")
     stored_new_acc = bool(rec.get("is_new_account"))
@@ -2815,13 +3069,13 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
             business_reg_no=signup_br,
         )
         if duplicate:
-            OTP_STORE.pop(target_email, None)
+            _delete_otp_record(target_email, db=db)
             match_label = "email address" if duplicate.get("matched") == "email" else "Business Registration Number"
             raise HTTPException(
                 status_code=409,
                 detail=f"An account already exists for this {match_label}. Please sign in to the existing account.",
             )
-    OTP_STORE.pop(target_email, None)
+    _delete_otp_record(target_email, db=db)
 
     final_cid = (resolved_cid or cid_in or stored_cid or "").upper()
     if not final_cid or final_cid == "NEW-CLIENT":
@@ -2890,9 +3144,13 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     entry["last_login_ip"] = login_ip
     entry["last_login_at"] = _utc_now_iso()
 
-    initial_password = ("".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$%!") for _ in range(14))) if (payload.is_new_account or stored_new_acc) else ""
-    raw_pw = initial_password or payload.new_password or payload.password or stored_pw or ""
-    pw_hash = _hash_password(raw_pw) if raw_pw else None
+    if payload.is_new_account or stored_new_acc:
+        if not stored_password_hash:
+            raise HTTPException(status_code=400, detail="A valid password is required when creating an account. Please restart registration.")
+        pw_hash = stored_password_hash
+    else:
+        raw_pw = payload.new_password or payload.password or stored_pw or ""
+        pw_hash = _hash_password(raw_pw) if raw_pw else None
     saved_entry = _save_client_record(final_cid, entry, password_hash=pw_hash)
 
     token = _issue_client_token(final_cid, target_email)
@@ -2917,7 +3175,6 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         "token": token,
         "plan": saved_entry.get("plan") or "normal",
         "plan_active": bool(saved_entry.get("plan_active", False)),
-        "initial_password": initial_password,
     }
 
 
@@ -2980,6 +3237,17 @@ def save_knowledge(
             entry["business_area"] = payload.delivery_info.strip()
     if payload.bank_details is not None:
         entry["bank_details"] = payload.bank_details.strip()
+    if payload.bank_accounts is not None:
+        clean_accounts = []
+        for account in payload.bank_accounts[:10]:
+            if not isinstance(account, dict):
+                continue
+            clean = {k: str(account.get(k) or "").strip()[:160] for k in ("bank", "branch", "account_name", "account_number", "instructions")}
+            if any(clean.values()):
+                clean_accounts.append(clean)
+        entry["bank_accounts"] = clean_accounts
+        if clean_accounts:
+            entry["bank_details"] = "\n\n".join("\n".join(f"{k.replace('_', ' ').title()}: {v}" for k, v in acc.items() if v) for acc in clean_accounts)
     if payload.basic_info is not None:
         entry["basic_info"] = payload.basic_info.strip()
 
@@ -2990,6 +3258,10 @@ def save_knowledge(
     if payload.stock_webapp_url is not None:
         entry["stock_webapp_url"] = payload.stock_webapp_url.strip()
     entry["stock_json"] = stock_obj if isinstance(stock_obj, dict) else {}
+    if payload.order_workflow_enabled is not None:
+        if "premium" not in str(entry.get("plan") or "").lower() or not active:
+            raise HTTPException(status_code=403, detail="Order automation is available on the active Premium plan only")
+        entry["order_workflow_enabled"] = bool(payload.order_workflow_enabled)
     saved = _save_client_record(resolved_cid, entry)
 
     return {
@@ -3000,6 +3272,7 @@ def save_knowledge(
         "contact_phone": saved.get("contact_phone") or "",
         "business_area": saved.get("business_area") or "",
         "bank_details": saved.get("bank_details") or "",
+        "bank_accounts": saved.get("bank_accounts") if isinstance(saved.get("bank_accounts"), list) else [],
         "basic_info": saved.get("basic_info") or "",
         "widget_options": merged_widget_opts,
         "output_webhook_url": saved.get("output_webhook_url") or "",
@@ -3008,13 +3281,75 @@ def save_knowledge(
     }
 
 
+@app.post("/api/client/stock-csv")
+async def upload_client_stock_csv(
+    client_id: str = Form(...),
+    file: UploadFile = File(...),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Premium-only CSV stock import. Expected columns: product, quantity, price, description, sku."""
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    cid = client_id.strip().upper()
+    if not authed_cid or authed_cid != cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    resolved_cid, rec = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+    active, reason, _ = _is_client_active(rec)
+    plan = str(rec.get("plan") or "").lower()
+    if not active or "premium" not in plan:
+        raise HTTPException(status_code=403, detail="Stock CSV upload is available on the active Premium plan only")
+    if not (file.filename or "").lower().endswith(".csv"):
+        raise HTTPException(status_code=415, detail="Please upload a .csv file")
+    raw = await file.read(2 * 1024 * 1024 + 1)
+    if not raw or len(raw) > 2 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="CSV file must be 2 MB or smaller")
+    try:
+        decoded = raw.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(decoded))
+        headers = {str(h or "").strip().lower() for h in (reader.fieldnames or [])}
+        product_col = next((h for h in ("product", "item", "product_name", "name") if h in headers), None)
+        qty_col = next((h for h in ("quantity", "qty", "stock") if h in headers), None)
+        if not product_col or not qty_col:
+            raise ValueError("CSV must include Product and Quantity columns")
+        products = {}
+        rows = 0
+        for row in reader:
+            clean = {str(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+            name = clean.get(product_col, "").strip()
+            if not name:
+                continue
+            qty = int(float(clean.get(qty_col, "0") or 0))
+            if qty < 0:
+                raise ValueError(f"Quantity cannot be negative for {name}")
+            price_col = next((h for h in ("price", "unit_price", "selling_price") if h in clean), None)
+            desc_col = next((h for h in ("description", "details", "product_description") if h in clean), None)
+            sku_col = next((h for h in ("sku", "code", "product_code") if h in clean), None)
+            price = float(clean.get(price_col, "0") or 0) if price_col else 0.0
+            products[name] = {"quantity": qty, "price": price, "description": clean.get(desc_col, "") if desc_col else "", "sku": clean.get(sku_col, "") if sku_col else ""}
+            rows += 1
+        if not rows:
+            raise ValueError("CSV contains no valid product rows")
+    except (UnicodeDecodeError, csv.Error, ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid stock CSV: {exc}")
+    entry = dict(rec)
+    entry["stock_json"] = products
+    entry["stock_csv_filename"] = Path(file.filename or "stock.csv").name[:120]
+    entry["stock_csv_uploaded_at"] = _utc_now_iso()
+    _save_client_record(resolved_cid, entry)
+    return {"ok": True, "client_id": resolved_cid, "product_count": rows, "stock_json": products, "message": "Stock CSV imported successfully"}
+
+
 @app.post("/api/customer/upload")
 async def customer_upload(
     client_id: str = Form(...),
     session_id: str = Form(default=""),
+    purpose: str = Form(default="attachment"),
     file: UploadFile = File(...),
 ):
-    """Store a customer attachment privately in this client's Firebase Storage path."""
+    """Store a customer attachment or bank-transfer proof privately."""
     cid = client_id.strip().upper()
     db = _get_db()
     resolved_cid, rec = _resolve_client(db, client_id=cid)
@@ -3024,7 +3359,10 @@ async def customer_upload(
     if not active:
         raise HTTPException(status_code=403, detail=f"Client plan is not active: {reason}")
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
-    if not widget_opts.get("show_attachment_button", False):
+    upload_purpose = (purpose or "attachment").strip().lower()
+    if upload_purpose not in ("attachment", "payment_proof"):
+        raise HTTPException(status_code=400, detail="Invalid upload purpose")
+    if upload_purpose == "attachment" and not widget_opts.get("show_attachment_button", False):
         raise HTTPException(status_code=403, detail="Attachments are disabled for this chatbot")
     content_type = (file.content_type or "").lower().strip()
     if content_type not in UPLOAD_ALLOWED_TYPES:
@@ -3049,6 +3387,7 @@ async def customer_upload(
         record = {
             "upload_id": upload_id, "client_id": resolved_cid,
             "session_id": (session_id or "")[:120], "file_name": safe_name,
+            "purpose": upload_purpose,
             "content_type": content_type, "size_bytes": len(raw),
             "storage_path": object_name, "created_at": now.isoformat(),
             "expires_at": (now + timedelta(hours=24)).isoformat(),
@@ -3176,6 +3515,10 @@ def widget_status(client_id: str = Query(...)):
         "appearance": rec.get("appearance") or {},
         "stock_csv_url": (rec.get("stock_csv_url") or "").strip(),
         "stock_webapp_url": (rec.get("stock_webapp_url") or "").strip(),
+        "stock_inventory": _get_stock_inventory(rec),
+        "order_workflow_enabled": bool(active and "premium" in str(rec.get("plan") or "").lower() and rec.get("order_workflow_enabled", False)),
+        "bank_details": (rec.get("bank_details") or "") if bool(active and "premium" in str(rec.get("plan") or "").lower() and rec.get("order_workflow_enabled", False)) else "",
+        "bank_accounts": (rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else []) if bool(active and "premium" in str(rec.get("plan") or "").lower() and rec.get("order_workflow_enabled", False)) else [],
         "conversations_used": used,
         "conversations_limit": limit,
         "ai_credits": quota["ai_credits_usd"],
@@ -3275,8 +3618,9 @@ def chat_endpoint(payload: ChatIn, request: Request):
     msg_text = (payload.message or "").strip()
     session_id = (payload.session_id or "").strip()
     customer_ip = _extract_client_ip(request)
+    has_order = _has_order_submission(payload.order)
 
-    if not msg_text and not _has_order_submission(payload.order):
+    if not msg_text and not has_order:
         raise HTTPException(status_code=400, detail="Message or order required")
 
     db = _get_db()
@@ -3301,7 +3645,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
 
     entry = dict(rec)
     quota = _get_client_quota(entry)
-    if quota["ai_credits_usd"] <= 0:
+    if quota["ai_credits_usd"] <= 0 and not has_order:
         return {
             "ok": False, "blocked": True, "reason": "no_ai_credits",
             "reply": "ඔබගේ AI credit balance එක අවසන් වී ඇත. සේවාව නැවත සක්‍රිය කරගැනීමට account owner අමතන්න.",
@@ -3321,8 +3665,14 @@ def chat_endpoint(payload: ChatIn, request: Request):
             "reply": "Conversation limit reached.",
         }
 
-    has_order = _has_order_submission(payload.order)
     widget_opts = _normalize_widget_options(entry.get("widget_options"))
+    if has_order:
+        premium_order_enabled = bool(active and "premium" in str(entry.get("plan") or "").lower() and entry.get("order_workflow_enabled", False))
+        if not premium_order_enabled:
+            raise HTTPException(status_code=403, detail="Customer order checkout is available only when the active Premium plan has Order Automation enabled")
+        order_data = payload.order or {}
+        if not str(order_data.get("item") or "").strip() or not str(order_data.get("customer_name") or "").strip() or not str(order_data.get("phone") or "").strip() or not str(order_data.get("address") or "").strip():
+            raise HTTPException(status_code=400, detail="Product, customer name, phone number and delivery address are required")
 
     if (
         not has_order
@@ -3386,10 +3736,36 @@ def chat_endpoint(payload: ChatIn, request: Request):
 
     saved_order = None
     if has_order:
+        order_payload = payload.order or {}
+        pay_choice = str(order_payload.get("payment_method") or "COD").strip().lower()
+        proof_value = str(order_payload.get("payment_proof") or "").strip()
+        if ("bank" in pay_choice or "transfer" in pay_choice) and not proof_value:
+            return {"ok": True, "blocked": False, "order": None, "reply": "Bank Transfer එක තෝරාගෙන තිබෙනවා. Order එක ඉදිරියට යැවීමට පෙර PDF, JPG හෝ PNG payment receipt එක upload කරන්න (5 MB උපරිම). නැත්නම් Cash on Delivery තෝරාගන්න."}
+        requested_item = str(order_payload.get("item") or "").strip()
+        requested_qty = max(1, int(order_payload.get("quantity", 1) or 1))
+        inventory = _get_stock_inventory(entry)
+        if not inventory:
+            return {"ok": True, "blocked": False, "order": None, "reply": "දැනට store එකේ live stock information ලබාගත නොහැකියි. කරුණාකර ටික වේලාවකින් නැවත උත්සාහ කරන්න හෝ store එක අමතන්න."}
+        matched_stock = None
+        if inventory and requested_item:
+            for stock_name, stock_info in inventory.items():
+                if requested_item.lower() == str(stock_name).lower() or requested_item.lower() in str(stock_name).lower() or str(stock_name).lower() in requested_item.lower():
+                    matched_stock = (stock_name, stock_info)
+                    break
+            if not matched_stock:
+                return {"ok": True, "blocked": False, "order": None, "reply": "මෙම product එක stock list එකේ හමු වුණේ නැහැ. කරුණාකර product name එක නැවත තහවුරු කරන්න."}
+            stock_qty = matched_stock[1].get("quantity", matched_stock[1].get("qty", 0)) if isinstance(matched_stock[1], dict) else matched_stock[1]
+            try: stock_qty = int(float(stock_qty or 0))
+            except Exception: stock_qty = 0
+            if requested_qty > stock_qty:
+                return {"ok": True, "blocked": False, "order": None, "reply": f"දැනට {matched_stock[0]} product එකෙන් stock {stock_qty}ක් පමණයි තිබෙන්නේ. ඔයාට ඒ ප්‍රමාණය ගන්න කැමතිද?"}
+        order_for_process = dict(order_payload)
+        if matched_stock:
+            order_for_process["item"] = matched_stock[0]
         saved_order = _process_order_submission(
             entry=entry,
             cid=resolved_cid,
-            order_obj=payload.order or {},
+            order_obj=order_for_process,
             customer_ip=customer_ip,
         )
 
@@ -3399,7 +3775,18 @@ def chat_endpoint(payload: ChatIn, request: Request):
         else None
     )
 
-    if instant_reply:
+    if has_order and saved_order:
+        q_now = _get_client_quota(entry)
+        reply_text = (
+            f"ඔයාගේ order එක සාර්ථකව ලැබුණා!\nOrder ID: {saved_order.get('order_id')}\n"
+            f"Product: {saved_order.get('item')}\nQuantity: {saved_order.get('quantity')}\n"
+            f"Total: {saved_order.get('total_amount', 0)}\nPayment: {saved_order.get('payment_method')}\n"
+            f"Status: {saved_order.get('status')}\nඅපගේ team එක order එක update කළ පසු tracking page එකෙන් බලන්න පුළුවන්."
+        )
+        credit_used = False
+        ai_err = ""
+        usage_info = {"model":"order-workflow", "prompt_tokens":0, "completion_tokens":0, "total_tokens":0, "cost_usd":0.0, "remaining_credits_usd":q_now["ai_credits_usd"]}
+    elif instant_reply:
         q_now = _get_client_quota(entry)
         reply_text = _clean_sinhala_and_markdown(instant_reply)
         credit_used = False
@@ -3415,7 +3802,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
     else:
         prompt_input = msg_text or (
             f"Customer submitted order {saved_order['order_id']} for {saved_order.get('item')} "
-            f"(qty {saved_order.get('quantity')}, payment: {saved_order.get('payment_method')}). "
+            f"(qty {saved_order.get('quantity')}, unit price: {saved_order.get('unit_price')}, total: {saved_order.get('total_amount')}, payment: {saved_order.get('payment_method')}). "
             f"Acknowledge politely based on the store's knowledge base."
         )
         reply_text, credit_used, ai_err, usage_info = _call_ai_with_credit_check(
@@ -3532,6 +3919,7 @@ def my_dashboard(
         "business_area": rec.get("business_area") or rec.get("delivery_info") or "",
         "delivery_info": rec.get("delivery_info") or rec.get("business_area") or "",
         "bank_details": rec.get("bank_details") or "",
+        "bank_accounts": rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else [],
         "basic_info": rec.get("basic_info") or "",
         "dashboard_lang": dash_lang,
         "last_login_ip": rec.get("last_login_ip") or req_ip,
@@ -3571,6 +3959,27 @@ def my_dashboard(
     }
 
 
+def _refresh_order_payment_proofs(orders: List[Dict[str, Any]], client_id: str) -> List[Dict[str, Any]]:
+    db = _get_db()
+    if not db:
+        return orders
+    refreshed = []
+    for original in orders:
+        row = dict(original)
+        upload_id = str(row.get("payment_proof_upload_id") or "").strip()
+        if upload_id:
+            try:
+                doc = db.collection("customer_uploads").document(upload_id).get()
+                upload = doc.to_dict() if doc.exists else None
+                if upload and str(upload.get("client_id") or "").upper() == client_id.upper() and upload.get("purpose") == "payment_proof":
+                    blob = firebase_storage.bucket().blob(upload.get("storage_path", ""))
+                    row["payment_proof"] = _signed_upload_url(blob, 24)
+            except Exception:
+                pass
+        refreshed.append(row)
+    return refreshed
+
+
 @app.get("/api/my/orders")
 def my_orders(
     request: Request,
@@ -3593,6 +4002,7 @@ def my_orders(
     else:
         filtered = _filter_orders_24h_or_30d_search(mine, search_query=search)
 
+    filtered = _refresh_order_payment_proofs(filtered, target_cid)
     return {
         "ok": True,
         "client_id": target_cid,
@@ -3613,9 +4023,9 @@ def my_order_status(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     st = payload.status.strip()
-    if st not in ("Pending", "Confirmed", "Close"):
+    if st not in ("Pending", "Confirmed", "Cancelled", "Close"):
         raise HTTPException(
-            status_code=400, detail="Status must be Pending, Confirmed, or Close"
+            status_code=400, detail="Status must be Pending, Confirmed, or Cancelled"
         )
 
     updated = _update_order_status(target_cid, payload.order_id, st)

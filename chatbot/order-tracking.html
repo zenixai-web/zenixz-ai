@@ -868,6 +868,7 @@
         '<div class="detail-box"><span>Address</span><strong>' + escapeHtml(order.address || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Item</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Quantity</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
+        '<div class="detail-box"><span>Unit Price / Total</span><strong>' + escapeHtml(order.unit_price ?? "-") + ' / ' + escapeHtml(order.total_amount ?? "-") + '</strong></div>' +
         '<div class="detail-box"><span>Payment Method</span><strong>' + escapeHtml(payMethod) + '</strong></div>' +
         '<div class="detail-box"><span>Status</span><strong>' + escapeHtml(order.status || "Pending") + '</strong></div>' +
         '<div class="detail-box"><span>Date</span><strong>' + escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : "-") + '</strong></div>';
@@ -978,7 +979,7 @@
         const tdStatus = document.createElement("td");
         const sel = document.createElement("select");
         sel.className = "status-select";
-        ["Pending", "Confirmed", "Close"].forEach((st) => {
+        ["Pending", "Confirmed", "Cancelled"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;

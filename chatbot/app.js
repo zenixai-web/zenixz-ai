@@ -31,6 +31,12 @@
   let isSuspendedAccount = false;
   let attachedFile = null;
   let appearance = {};
+  let stockInventory = {};
+  let bankDetails = "";
+  let bankAccounts = [];
+  let orderFlowActive = false;
+  let activeOrderCard = null;
+  let orderFeatureEnabled = false;
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
@@ -474,6 +480,19 @@
         opacity: 0.6;
         cursor: not-allowed;
       }
+      .zx-order-card { margin: 12px 0; padding: 14px; border: 1px solid rgba(100,116,139,.35); border-radius: 14px; background: rgba(100,116,139,.08); color: inherit; display: grid; gap: 9px; }
+      .zx-order-card h4 { margin: 0; font-size: 14px; }
+      .zx-order-card label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
+      .zx-order-card input, .zx-order-card select, .zx-order-card textarea { width:100%; min-width:0; box-sizing:border-box; padding:9px 10px; border-radius:8px; border:1px solid rgba(100,116,139,.45); background:rgba(255,255,255,.9); color:#0f172a; font:inherit; }
+      .zx-order-card .zx-order-actions { display:flex; gap:8px; flex-wrap:wrap; }
+      .zx-order-card button { border:0; border-radius:9px; padding:9px 12px; cursor:pointer; font-weight:700; }
+      .zx-order-payment { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+      .zx-order-payment button { border:1px solid rgba(100,116,139,.4); background:rgba(100,116,139,.1); color:inherit; min-height:44px; }
+      .zx-order-payment button.selected { border-color:#2563eb; background:rgba(37,99,235,.16); box-shadow:inset 0 0 0 1px #2563eb; }
+      .zx-order-submit { background:#2563eb; color:#fff; }
+      .zx-order-cancel { background:rgba(100,116,139,.2); color:inherit; }
+      .zx-order-bank { padding:9px; border-radius:9px; background:rgba(37,99,235,.08); font-size:12px; white-space:pre-wrap; }
+      .zx-order-help { color:inherit; opacity:.72; font-size:11px; }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -728,12 +747,142 @@
     renderAllMessages();
   }
 
+  function isOrderIntent(text) {
+    return /\b(order|buy|purchase|checkout)\b|order එකක්|ඕඩර්|ගන්න ඕන|ගන්නම්|මිලදී ගන්න/i.test(String(text || ""));
+  }
+
+  function formatBankDetails() {
+    const lines = [];
+    (Array.isArray(bankAccounts) ? bankAccounts : []).forEach((a, i) => {
+      const parts = [a.bank, a.branch, a.account_name, a.account_number, a.instructions].filter(Boolean);
+      if (parts.length) lines.push((bankAccounts.length > 1 ? `Account ${i + 1}:\n` : "") + parts.join("\n"));
+    });
+    if (!lines.length && bankDetails) lines.push(bankDetails);
+    return lines.join("\n\n");
+  }
+
+  function startOrderFlow() {
+    if (orderFlowActive || !ui.messagesEl || isBlockedByStatus || isSuspendedAccount) return;
+    const products = Object.entries(stockInventory || {}).filter(([, item]) => Number(item && (item.quantity ?? item.qty) || 0) > 0);
+    if (!products.length) {
+      appendBubble("bot", lang === "si" ? "දැනට order කිරීමට available stock එකක් නැහැ. කරුණාකර ටික වේලාවකින් නැවත උත්සාහ කරන්න." : "There are currently no in-stock products available to order. Please try again later.");
+      return;
+    }
+    orderFlowActive = true;
+    const card = document.createElement("form");
+    card.className = "zx-order-card";
+    const productControl = products.length
+      ? `<select name="product" required>${products.map(([name, item]) => `<option value="${String(name).replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}">${String(name).replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))} — Stock: ${Number(item && (item.quantity ?? item.qty) || 0)}${item && Number.isFinite(Number(item.price)) && Number(item.price) > 0 ? ` • ${Number(item.price).toLocaleString()}` : ""}</option>`).join("")}</select>`
+      : `<input name="product" type="text" placeholder="Product name" required maxlength="120" />`;
+    const bankText = formatBankDetails();
+    const paymentOptions = `<div class="zx-order-payment"><button type="button" class="selected" data-pay="COD">Cash on Delivery</button>${bankText ? `<button type="button" data-pay="Bank Transfer">Bank Transfer</button>` : ""}</div><input type="hidden" name="payment_method" value="COD" />`;
+    card.innerHTML = `<h4>${lang === "si" ? "Order එකක් Place කරන්න" : "Place an Order"}</h4>
+      <label>${lang === "si" ? "Product" : "Product"}${productControl}</label>
+      <label>${lang === "si" ? "Quantity" : "Quantity"}<input name="quantity" type="number" min="1" max="999" value="1" required /></label>
+      <div><div style="font-size:12px;font-weight:600;margin-bottom:5px;">${lang === "si" ? "Payment Method" : "Payment method"}</div>${paymentOptions}</div>
+      <div class="zx-order-bank" data-order-bank hidden></div>
+      <label data-order-proof-wrap hidden>${lang === "si" ? "Payment Receipt (PDF / JPG / PNG, max 5 MB)" : "Payment receipt (PDF / JPG / PNG, max 5 MB)"}<input name="payment_proof" type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" /></label>
+      <div data-order-customer-fields>
+        <label>${lang === "si" ? "ඔබගේ නම" : "Your name"}<input name="customer_name" type="text" required maxlength="120" /></label>
+        <label>${lang === "si" ? "දුරකථන අංකය" : "Phone number"}<input name="phone" type="tel" required maxlength="30" /></label>
+        <label>${lang === "si" ? "ලිපිනය" : "Delivery address"}<textarea name="address" rows="2" required maxlength="500"></textarea></label>
+      </div>
+      <div class="zx-order-help">${lang === "si" ? "Bank Transfer තෝරාගත්තොත් receipt එක upload කරන තුරු order එක submit කළ නොහැකියි." : "For Bank Transfer, upload the receipt before submitting the order."}</div>
+      <div class="zx-order-actions"><button class="zx-order-submit" type="submit">${lang === "si" ? "Place Order" : "Place Order"}</button><button class="zx-order-cancel" type="button" data-order-cancel>${lang === "si" ? "Cancel" : "Cancel"}</button></div>`;
+    ui.messagesEl.appendChild(card);
+    activeOrderCard = card;
+    const payment = card.querySelector('[name="payment_method"]');
+    const paymentButtons = Array.from(card.querySelectorAll("[data-pay]"));
+    const bankBox = card.querySelector("[data-order-bank]");
+    const proofWrap = card.querySelector("[data-order-proof-wrap]");
+    const proofInput = card.querySelector('[name="payment_proof"]');
+    const customerFields = card.querySelector("[data-order-customer-fields]");
+    const updatePayment = () => {
+      const isBank = payment.value === "Bank Transfer";
+      const hasProof = Boolean(proofInput.files && proofInput.files[0]);
+      bankBox.hidden = !isBank; proofWrap.hidden = !isBank; proofInput.required = isBank;
+      customerFields.hidden = isBank && !hasProof;
+      customerFields.querySelectorAll("input,textarea").forEach(el => { el.required = !customerFields.hidden; });
+      bankBox.textContent = isBank ? bankText : "";
+    };
+    proofInput.addEventListener("change", updatePayment);
+    paymentButtons.forEach(button => button.addEventListener("click", () => {
+      payment.value = button.dataset.pay || "COD";
+      paymentButtons.forEach(other => other.classList.toggle("selected", other === button));
+      updatePayment();
+    }));
+    updatePayment();
+    card.querySelector("[data-order-cancel]").addEventListener("click", () => {
+      orderFlowActive = false; activeOrderCard = null; card.remove(); appendBubble("bot", lang === "si" ? "Order process එක cancel කළා. අවශ්‍ය නම් නැවත order එකක් ආරම්භ කරන්න." : "Order process cancelled. You can start a new order anytime.");
+    });
+    card.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (card.dataset.busy === "1") return;
+      const fd = new FormData(card);
+      const product = String(fd.get("product") || "").trim();
+      const quantity = Math.max(1, Number(fd.get("quantity") || 1));
+      const customerName = String(fd.get("customer_name") || "").trim();
+      const phone = String(fd.get("phone") || "").trim();
+      const address = String(fd.get("address") || "").trim();
+      const paymentMethod = String(fd.get("payment_method") || "COD");
+      const proofFile = proofInput.files && proofInput.files[0];
+      if (!product || !customerName || !phone || !address || !Number.isInteger(quantity)) { alert("Please complete all required order fields."); return; }
+      if (paymentMethod === "Bank Transfer" && !proofFile) { alert("Please upload the bank transfer receipt before continuing."); return; }
+      if (proofFile) {
+        const allowed = ["application/pdf", "image/jpeg", "image/png"];
+        if (!allowed.includes((proofFile.type || "").toLowerCase()) || proofFile.size > 5 * 1024 * 1024) { alert("Only PDF, JPG or PNG files up to 5 MB are allowed."); return; }
+      }
+      card.dataset.busy = "1";
+      const submitBtn = card.querySelector(".zx-order-submit"); submitBtn.disabled = true; submitBtn.textContent = lang === "si" ? "Submitting..." : "Submitting...";
+      try {
+        let proof = "", proofName = "", proofUploadId = "";
+        if (paymentMethod === "Bank Transfer" && proofFile) {
+          const uploadFd = new FormData(); uploadFd.append("client_id", CLIENT_ID); uploadFd.append("session_id", sessionId); uploadFd.append("purpose", "payment_proof"); uploadFd.append("file", proofFile);
+          const uploadRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: uploadFd });
+          const uploadData = await uploadRes.json().catch(() => ({}));
+          if (!uploadRes.ok || !uploadData.upload) throw new Error(uploadData.detail || "Payment receipt upload failed");
+          proof = uploadData.upload.download_url || uploadData.upload.upload_id;
+          proofName = uploadData.upload.file_name || proofFile.name;
+          proofUploadId = uploadData.upload.upload_id || "";
+        }
+        const order = { item: product, quantity, customer_name: customerName, phone, address, payment_method: paymentMethod, payment_proof: proof, payment_proof_name: proofName, payment_proof_upload_id: proofUploadId };
+        const res = await fetch(`${API_BASE}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_id: CLIENT_ID, session_id: sessionId, message: "", history: chatHistory.slice(-8), order }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Order could not be submitted");
+        const reply = cleanDisplayText(data.reply || (data.order ? `Order received: ${data.order.order_id}` : "Order could not be completed."));
+        card.remove(); orderFlowActive = false; activeOrderCard = null; appendBubble("bot", reply); chatHistory.push({ role: "assistant", content: reply }); saveLocalCache();
+      } catch (error) {
+        alert(error.message || "Order submission failed. Please try again.");
+        card.dataset.busy = "0"; submitBtn.disabled = false; submitBtn.textContent = "Place Order";
+      }
+    });
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
   async function sendMessage(text) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
     const combined = rawText;
     const fileToUpload = attachedFile;
     if ((!combined && !fileToUpload) || isSending) return;
+    if (orderFlowActive && rawText && /^(cancel|stop|අවලංගු|cancel order)$/i.test(rawText)) {
+      if (activeOrderCard) activeOrderCard.remove();
+      activeOrderCard = null; orderFlowActive = false;
+      appendBubble("user", rawText);
+      appendBubble("bot", lang === "si" ? "Order process එක cancel කළා. අලුත් order එකක් අවශ්‍ය නම් කියන්න." : "Order process cancelled. Tell me if you want to start a new order.");
+      return;
+    }
+    if (orderFlowActive && rawText) {
+      if (activeOrderCard) activeOrderCard.remove();
+      activeOrderCard = null; orderFlowActive = false;
+    }
+    if (orderFeatureEnabled && !orderFlowActive && rawText && isOrderIntent(rawText)) {
+      appendBubble("user", rawText);
+      chatHistory.push({ role: "user", content: rawText });
+      saveLocalCache();
+      startOrderFlow();
+      return;
+    }
 
     isSending = true;
     applyTexts();
@@ -820,6 +969,10 @@
       if (st && st.widget_options && typeof st.widget_options === "object") {
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
+      if (st && st.stock_inventory && typeof st.stock_inventory === "object") stockInventory = st.stock_inventory;
+      orderFeatureEnabled = st && st.order_workflow_enabled === true;
+      if (st && typeof st.bank_details === "string") bankDetails = st.bank_details;
+      if (st && Array.isArray(st.bank_accounts)) bankAccounts = st.bank_accounts;
       if (st && st.appearance && typeof st.appearance === "object") {
         appearance = st.appearance;
         if (appearance.showAttachmentButton === true) widgetOptions.show_attachment_button = true;

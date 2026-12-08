@@ -1675,7 +1675,27 @@
 
         <div class="field">
           <label for="basicBankInput" id="lblBasicBank">Bank Account Details (Bank, Branch, Account Name, Account Number)</label>
-          <textarea id="basicBankInput" style="min-height: 76px;" placeholder="e.g. Commercial Bank - Maharagama Branch | Name: ABC Traders | Acc No: 8012345678"></textarea>
+          <textarea id="basicBankInput" style="min-height: 76px;" placeholder="Legacy / additional bank instructions (optional)"></textarea>
+          <div class="grid-2" style="gap:10px;margin-top:10px;">
+            <div class="field"><label for="bankNameField">Bank Name</label><input id="bankNameField" type="text" placeholder="Commercial Bank" /></div>
+            <div class="field"><label for="bankBranchField">Branch</label><input id="bankBranchField" type="text" placeholder="Colombo / Maharagama" /></div>
+            <div class="field"><label for="bankAccountNameField">Account Holder Name</label><input id="bankAccountNameField" type="text" placeholder="ABC Traders" /></div>
+            <div class="field"><label for="bankAccountNumberField">Account Number</label><input id="bankAccountNumberField" type="text" inputmode="numeric" placeholder="0123456789" /></div>
+          </div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:5px;">මෙම Bank Details customer තෝරාගත් Bank Transfer payment method එකේදී පෙන්වීමට භාවිත වේ.</div>
+          <details style="margin-top:10px;">
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;">Add additional bank accounts (optional)</summary>
+            <div class="grid-2" style="gap:10px;margin-top:10px;">
+              <div class="field"><label for="bank2NameField">Bank 2 — Bank Name</label><input id="bank2NameField" type="text" placeholder="Sampath Bank" /></div>
+              <div class="field"><label for="bank2BranchField">Bank 2 — Branch</label><input id="bank2BranchField" type="text" /></div>
+              <div class="field"><label for="bank2AccountNameField">Bank 2 — Account Holder</label><input id="bank2AccountNameField" type="text" /></div>
+              <div class="field"><label for="bank2AccountNumberField">Bank 2 — Account Number</label><input id="bank2AccountNumberField" type="text" /></div>
+              <div class="field"><label for="bank3NameField">Bank 3 — Bank Name</label><input id="bank3NameField" type="text" placeholder="Commercial Bank" /></div>
+              <div class="field"><label for="bank3BranchField">Bank 3 — Branch</label><input id="bank3BranchField" type="text" /></div>
+              <div class="field"><label for="bank3AccountNameField">Bank 3 — Account Holder</label><input id="bank3AccountNameField" type="text" /></div>
+              <div class="field"><label for="bank3AccountNumberField">Bank 3 — Account Number</label><input id="bank3AccountNumberField" type="text" /></div>
+            </div>
+          </details>
         </div>
 
         <div class="field">
@@ -1808,6 +1828,15 @@
           </div>
         </div>
 
+        <div class="stock-mode-box" id="premiumOrderAutomationGroup" style="display:none;margin-bottom:12px;">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Premium Feature — Order Automation</div>
+          <label class="toggle-item" for="toggleOrderAutomation">
+            <span>Enable Customer Order Checkout<small style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් customer ට product, quantity, payment method, receipt සහ delivery details capture කර order එක place කළ හැකියි.</small></span>
+            <input id="toggleOrderAutomation" type="checkbox" />
+          </label>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි. Cash on Delivery තෝරාගත හැකියි.</div>
+        </div>
+
         <div class="stock-mode-box">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 8px;" id="stockModeTitle">
             Normal Plan — Stock CSV / SVG URL Check
@@ -1824,8 +1853,18 @@
                 <input id="stockWebappInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
               </div>
               <div class="field" style="margin-bottom: 8px;">
-                <label for="stockSvgUrlInput" id="stockSvgUrlLabel">Option B: SVG / Custom Asset URL (Optional)</label>
+                <label for="stockSvgUrlInput" id="stockSvgUrlLabel">Optional: Custom Asset URL (not used for stock checking)</label>
                 <input id="stockSvgUrlInput" type="url" placeholder="https://your-cdn.example.com/bot-badge.svg" />
+              </div>
+            </div>
+            <div class="field" style="margin:8px 0 12px;padding:12px;border:1px solid var(--border);border-radius:12px;">
+              <label for="premiumStockCsvUpload">Option B: Upload Stock CSV (Premium)</label>
+              <input id="premiumStockCsvUpload" type="file" accept=".csv,text/csv" />
+              <div style="font-size:11.5px;color:var(--muted);margin:5px 0;">Required columns: Product, Quantity. Optional: Price, Description, SKU. Maximum file size: 2 MB.</div>
+              <div class="inline-row" style="gap:8px;">
+                <button class="btn-ghost" id="uploadStockCsvBtn" type="button">Upload Stock CSV</button>
+                <button class="btn-ghost" id="downloadStockCsvTemplateBtn" type="button">Download CSV Template</button>
+                <span id="stockCsvUploadStatus" class="ok-msg"></span>
               </div>
             </div>
             <div class="field" style="margin-bottom: 6px;">
@@ -2717,6 +2756,15 @@
     const basicPhoneInput = document.getElementById("basicPhoneInput");
     const basicLocationInput = document.getElementById("basicLocationInput");
     const basicBankInput = document.getElementById("basicBankInput");
+    const bankNameField = document.getElementById("bankNameField");
+    const bankBranchField = document.getElementById("bankBranchField");
+    const bankAccountNameField = document.getElementById("bankAccountNameField");
+    const bankAccountNumberField = document.getElementById("bankAccountNumberField");
+    const bankExtraFields = [2,3].map(n => ({ bank: document.getElementById(`bank${n}NameField`), branch: document.getElementById(`bank${n}BranchField`), account_name: document.getElementById(`bank${n}AccountNameField`), account_number: document.getElementById(`bank${n}AccountNumberField`) }));
+    const premiumStockCsvUpload = document.getElementById("premiumStockCsvUpload");
+    const uploadStockCsvBtn = document.getElementById("uploadStockCsvBtn");
+    const downloadStockCsvTemplateBtn = document.getElementById("downloadStockCsvTemplateBtn");
+    const stockCsvUploadStatus = document.getElementById("stockCsvUploadStatus");
     const basicCatalogInput = document.getElementById("basicCatalogInput");
     const saveBasicBtn = document.getElementById("saveBasicBtn");
     const requestCustomSetupBtn = document.getElementById("requestCustomSetupBtn");
@@ -2730,6 +2778,8 @@
     const toggleChoiceCards = document.getElementById("toggleChoiceCards");
     const toggleOffTopicGuard = document.getElementById("toggleOffTopicGuard");
     const stockCsvInput = document.getElementById("stockCsvInput");
+    const toggleOrderAutomation = document.getElementById("toggleOrderAutomation");
+    const premiumOrderAutomationGroup = document.getElementById("premiumOrderAutomationGroup");
     const stockWebappInput = document.getElementById("stockWebappInput");
     const premiumScriptBox = document.getElementById("premiumScriptBox");
     const copyScriptBtn = document.getElementById("copyScriptBtn");
@@ -2992,6 +3042,8 @@
       const basicScriptBox = document.getElementById("basicPremiumScriptBox");
       const resolvedScript = (scriptCode && String(scriptCode).trim()) ? scriptCode : DEFAULT_CODE_GS;
 
+      if (premiumOrderAutomationGroup) premiumOrderAutomationGroup.style.display = isPremiumPlan ? "block" : "none";
+      if (!isPremiumPlan && toggleOrderAutomation) toggleOrderAutomation.checked = false;
       if (isPremiumPlan) {
         stockModeTitle.textContent = tr("stockPremiumTitle");
         normalStockGroup.style.display = "none";
@@ -3032,6 +3084,7 @@
       basicPhoneInput.disabled = !active;
       basicLocationInput.disabled = !active;
       basicBankInput.disabled = !active;
+      [bankNameField, bankBranchField, bankAccountNameField, bankAccountNumberField, ...bankExtraFields.flatMap(f => Object.values(f))].forEach(el => { if (el) el.disabled = !active; });
       basicCatalogInput.disabled = !active;
 
       saveKbBtn.disabled = !active;
@@ -3196,6 +3249,8 @@
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailAddress")) + '</span><strong>' + escapeHtml(order.address || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailItem")) + '</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailQty")) + '</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
+        '<div class="detail-box"><span>Unit Price / Total</span><strong>' + escapeHtml(order.unit_price ?? "-") + ' / ' + escapeHtml(order.total_amount ?? "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Date</span><strong>' + escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailPayment")) + '</span><strong>' + escapeHtml(order.payment_method || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailStatus")) + '</span><strong>' + escapeHtml(order.status || "Pending") + '</strong></div>';
 
@@ -3254,7 +3309,7 @@
         const tdStatus = document.createElement("td");
         const sel = document.createElement("select");
         sel.className = "status-select";
-        ["Pending", "Confirmed", "Close"].forEach((st) => {
+        ["Pending", "Confirmed", "Cancelled"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
@@ -3330,6 +3385,7 @@
         kbInput.value = clientData.knowledge_base || "";
         stockCsvInput.value = clientData.stock_csv_url || "";
         stockWebappInput.value = clientData.stock_webapp_url || "";
+        if (toggleOrderAutomation) toggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
         outputWebhookInput.value = clientData.output_webhook_url || "";
         applyWidgetTogglesToUI(clientData.widget_options);
 
@@ -3339,6 +3395,12 @@
         basicPhoneInput.value = clientData.contact_phone || "";
         basicLocationInput.value = clientData.delivery_info || "";
         basicBankInput.value = clientData.bank_details || "";
+        const firstBank = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[0] || {}) : {};
+        bankNameField.value = firstBank.bank || "";
+        bankBranchField.value = firstBank.branch || "";
+        bankAccountNameField.value = firstBank.account_name || "";
+        bankAccountNumberField.value = firstBank.account_number || "";
+        bankExtraFields.forEach((fields, index) => { const account = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[index + 1] || {}) : {}; fields.bank.value = account.bank || ""; fields.branch.value = account.branch || ""; fields.account_name.value = account.account_name || ""; fields.account_number.value = account.account_number || ""; });
         basicCatalogInput.value = clientData.knowledge_base || "";
         kbInitialized = true;
       }
@@ -3492,6 +3554,8 @@
               widget_options: dashJson.widget_options || clientRecord.widget_options,
               stock_csv_url: dashJson.stock_csv_url || "",
               stock_webapp_url: dashJson.stock_webapp_url || "",
+              stock_csv_filename: dashJson.stock_csv_filename || "",
+              order_workflow_enabled: dashJson.order_workflow_enabled === true,
               premium_apps_script: dashJson.premium_apps_script || "",
               output_webhook_url: dashJson.output_webhook_url || ""
             });
@@ -3595,6 +3659,7 @@
               client_id: ACTIVE_CLIENT_ID,
               knowledge_base: combinedKb,
               bank_details: bBank,
+              bank_accounts: bankAccounts,
               contact_phone: bPhone,
               delivery_info: bLoc,
               widget_options: {
@@ -3616,6 +3681,7 @@
           currentDataset.clients[ACTIVE_CLIENT_ID].store_name = bStore;
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = combinedKb;
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_details = bBank;
+          currentDataset.clients[ACTIVE_CLIENT_ID].bank_accounts = bankAccounts;
           currentDataset.clients[ACTIVE_CLIENT_ID].contact_phone = bPhone;
           currentDataset.clients[ACTIVE_CLIENT_ID].delivery_info = bLoc;
           currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
@@ -3704,6 +3770,37 @@
       }
     });
 
+    if (downloadStockCsvTemplateBtn) {
+      downloadStockCsvTemplateBtn.addEventListener("click", () => {
+        const csv = "Product,Quantity,Price,Description,SKU\nSmart Watch,10,12500,Smart watch with Bluetooth,SW-001\nWireless Earbuds,25,4500,Noise reduction earbuds,WE-002\n";
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = "zenix-stock-template.csv"; a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+    if (uploadStockCsvBtn) {
+      uploadStockCsvBtn.addEventListener("click", async () => {
+        stockCsvUploadStatus.textContent = "";
+        if (!isPremiumPlan) { stockCsvUploadStatus.textContent = "Premium plan required"; return; }
+        const file = premiumStockCsvUpload.files && premiumStockCsvUpload.files[0];
+        if (!file) { stockCsvUploadStatus.textContent = "Select a CSV file first"; return; }
+        if (file.size > 2 * 1024 * 1024) { stockCsvUploadStatus.textContent = "CSV must be 2 MB or smaller"; return; }
+        const token = String(authPass.token || "").trim();
+        const fd = new FormData(); fd.append("client_id", ACTIVE_CLIENT_ID); fd.append("file", file);
+        uploadStockCsvBtn.disabled = true; stockCsvUploadStatus.textContent = "Uploading...";
+        try {
+          const res = await fetch(API_BASE + "/api/client/stock-csv", { method: "POST", headers: { "Authorization": "Bearer " + token }, body: fd });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || "Stock CSV upload failed");
+          stockCsvUploadStatus.textContent = `Imported ${data.product_count} products successfully`;
+          if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].stock_json = data.stock_json || {};
+          premiumStockCsvUpload.value = "";
+        } catch (err) { stockCsvUploadStatus.textContent = err.message || "Upload failed"; }
+        finally { uploadStockCsvBtn.disabled = !isPremiumPlan; }
+      });
+    }
+
     copyScriptBtn.addEventListener("click", async () => {
       if (!isPremiumPlan || !premiumScriptBox.textContent) return;
       try {
@@ -3748,6 +3845,7 @@
               widget_options: widgetOpts,
               stock_csv_url: stockCsvInput.value.trim(),
               stock_webapp_url: stockWebappInput.value.trim(),
+              order_workflow_enabled: isPremiumPlan ? Boolean(toggleOrderAutomation && toggleOrderAutomation.checked) : undefined,
               output_webhook_url: outputWebhookInput.value.trim()
             })
           });
@@ -3758,6 +3856,7 @@
         }
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = kbInput.value.trim();
+          if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
         }
         basicCatalogInput.value = kbInput.value.trim();
         kbStatus.textContent = tr("kbSavedPrefix") + ACTIVE_CLIENT_ID + tr("kbSavedSuffix");
@@ -3779,16 +3878,30 @@
       renderOrdersTable(nextOpen ? searchClientOrders(trackOrderIdInput.value) : []);
     });
 
-    function runOrderSearch() {
+    async function runOrderSearch() {
       if (!isPlanActive) {
         renderOrdersTable([]);
         orderDetailPanel.style.display = "none";
         activeOrderDetailRef = null;
         return;
       }
-      const matches = searchClientOrders(trackOrderIdInput.value);
+      const query = String(trackOrderIdInput.value || "").trim();
+      if (query && API_BASE && authPass.token) {
+        try {
+          const res = await fetch(API_BASE + "/api/my/orders?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID) + "&search=" + encodeURIComponent(query), {
+            headers: { "Authorization": "Bearer " + authPass.token }, cache: "no-store"
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || "Order search failed");
+          clientAllOrders = Array.isArray(data.orders) ? data.orders : [];
+        } catch (err) {
+          const hintEl = document.getElementById("trackingHint");
+          if (hintEl) hintEl.textContent = err.message || "Order search failed";
+        }
+      }
+      const matches = searchClientOrders(query);
       renderOrdersTable(matches);
-      if (matches.length === 1 && trackOrderIdInput.value.trim()) {
+      if (matches.length === 1 && query) {
         showOrderDetail(matches[0]);
       } else if (matches.length === 0) {
         orderDetailPanel.style.display = "none";

@@ -299,6 +299,17 @@
       box-shadow: 0 2px 0 0 #ef4444;
     }
 
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-wrap input {
+      width: 100%;
+      padding-right: 64px;
+    }
+
     .pw-rules-list {
       list-style: disc;
       padding-left: 18px;
@@ -306,6 +317,10 @@
       font-size: 12px;
       color: var(--muted);
       line-height: 1.55;
+    }
+
+    .pw-rules-list li.valid {
+      color: var(--ok);
     }
 
     .field-error-popup {
@@ -667,11 +682,26 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         </div>
 
         <div class="field">
-          <label>Login Password</label>
-          <div class="pw-top-instruction">ඔබගේ account එක verify වූ පසු Zenix AI මඟින් ශක්තිමත් password එකක් ස්වයංක්‍රීයව generate කර එක් වරක් පෙන්වනු ඇත. එය ආරක්ෂිතව save කරගන්න.</div>
-          <input id="regPassInput" type="hidden" value="" />
-          <button type="button" class="toggle-pw" id="toggleRegPw" style="display:none">Show</button>
+          <label for="regPassInput">Create Login Password</label>
+          <div class="pw-top-instruction">ඔබගේම Password එකක් සාදන්න. අවම අක්ෂර 8ක්, Capital letter එකක්, Simple letter එකක්, Number එකක් සහ Symbol එකක් අනිවාර්යයි.</div>
+          <div class="password-input-wrap">
+            <input id="regPassInput" type="password" autocomplete="new-password" placeholder="Create a strong password" required minlength="8" />
+            <button type="button" class="toggle-pw" id="toggleRegPw">Show</button>
+          </div>
+          <ul class="pw-rules-list" id="regPwRules">
+            <li data-rule="length">At least 8 characters</li>
+            <li data-rule="upper">Capital letter (A–Z)</li>
+            <li data-rule="lower">Simple letter (a–z)</li>
+            <li data-rule="number">Number (0–9)</li>
+            <li data-rule="symbol">Symbol (e.g. @, #, !, $)</li>
+          </ul>
           <div id="regPwErrorPop" class="field-error-popup hidden"></div>
+        </div>
+
+        <div class="field">
+          <label for="regPassConfirmInput">Confirm Login Password</label>
+          <input id="regPassConfirmInput" type="password" autocomplete="new-password" placeholder="Re-enter your password" required minlength="8" />
+          <div id="regPwMatchError" class="field-error-popup hidden"></div>
         </div>
 
         <div class="field">
@@ -679,7 +709,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
           <input id="regBrInput" type="text" placeholder="e.g. BR-12345" required />
         </div>
 
-        <div class="otp-notice" style="margin: 8px 0 12px;">Account එක create කිරීමට පෙර ඔබ ඇතුළත් කළ Email Address එකට OTP verification code එකක් යවනු ලැබේ. OTP එක verify කළ පසුව පමණක් account එක සෑදේ. සාමාන්‍ය Login සඳහා OTP අවශ්‍ය නොවේ.</div>
+        <div class="otp-notice" style="margin: 8px 0 12px;">සෑම Login එකකටම සහ අලුත් Account එකක් සෑදීමට පෙර Email OTP Verification අනිවාර්යයි. Password එක නිවැරදි වුවත් OTP එක verify කරන තුරු Dashboard එකට ඇතුළු විය නොහැක.</div>
         <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
       </form>
     </div>
@@ -1050,6 +1080,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
     });
 
     const regPassInput = document.getElementById("regPassInput");
+    const regPassConfirmInput = document.getElementById("regPassConfirmInput");
     const regPwErrorPop = document.getElementById("regPwErrorPop");
     document.getElementById("toggleRegPw").addEventListener("click", (e) => {
       const hidden = regPassInput.type === "password";
@@ -1059,6 +1090,24 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 
     regPassInput.addEventListener("input", () => {
       clearFieldPasswordError(regPassInput, regPwErrorPop);
+      const value = String(regPassInput.value || "");
+      const checks = {
+        length: value.length >= 8,
+        upper: /[A-Z]/.test(value),
+        lower: /[a-z]/.test(value),
+        number: /[0-9]/.test(value),
+        symbol: /[^A-Za-z0-9]/.test(value)
+      };
+      document.querySelectorAll("#regPwRules [data-rule]").forEach((li) => {
+        li.classList.toggle("valid", Boolean(checks[li.dataset.rule]));
+      });
+    });
+    regPassConfirmInput.addEventListener("input", () => {
+      const matchError = document.getElementById("regPwMatchError");
+      if (!regPassConfirmInput.value || regPassConfirmInput.value === regPassInput.value) {
+        matchError.classList.add("hidden");
+        matchError.textContent = "";
+      }
     });
 
     const newPassInput = document.getElementById("newPassInput");
@@ -1302,14 +1351,14 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       const identifier = loginEmailOrUser.value.trim();
       const password = String(loginPassword.value || "");
       if (!identifier || !password) { showErrorPopup("Username / Client ID / Email සහ Password ඇතුළත් කරන්න."); return; }
+      if (!OTP_CONFIG.API_BASE_URL) { showErrorPopup("OTP verification server එක සකසා නැත. පසුව නැවත උත්සාහ කරන්න."); return; }
       const btn = document.getElementById("continueBtn");
-      setButtonBusy(btn, true, "Signing in...", "Continue");
+      setButtonBusy(btn, true, "Checking credentials...", "Continue");
       try {
         const loginPayload = JSON.stringify({ identifier, password });
         let res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/auth/password-login`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
         });
-        // Compatibility fallback for deployments still exposing the shorter route.
         if (res.status === 404) {
           res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/password-login`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
@@ -1317,23 +1366,28 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         }
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) { showErrorPopup(data.detail || "Login failed. Please check your credentials."); return; }
+        if (data.otp_required !== true) {
+          showErrorPopup("Security check failed: server did not require Email OTP. Please update the server and try again.");
+          return;
+        }
         const cid = String(data.client_id || "").toUpperCase();
         const username = data.username || data.generated_username || cid;
         const email = normalizeEmail(data.email || data.owner_email || "");
+        if (!isValidEmailAddress(email)) { showErrorPopup("මෙම account එකට OTP යැවීමට වලංගු email address එකක් නැත."); return; }
         sessionStorage.setItem(LAST_ID_KEY, username);
-        if (email) sessionStorage.setItem(LAST_EMAIL_KEY, email);
-        sessionStorage.setItem(SESSION_PASS_KEY, JSON.stringify({
-          client_id: cid, store_name: data.store_name || `${cid} Store`, email, owner_email: email,
-          business_reg_no: data.business_reg_no || data.br_number || "", br_number: data.br_number || data.business_reg_no || "",
-          username, generated_username: data.generated_username || username, plan_active: Boolean(data.plan_active),
-          api_base: OTP_CONFIG.API_BASE_URL, token: data.token, logged_in_at: new Date().toISOString(),
-          last_login_ip: data.last_login_ip || "", expires_at: Date.now() + 7 * 24 * 60 * 60 * 1000
-        }));
+        sessionStorage.setItem(LAST_EMAIL_KEY, email);
+        const loginDraft = {
+          client_id: cid, store_name: data.store_name || `${cid} Store`,
+          email, owner_email: email, username,
+          generated_username: data.generated_username || username,
+          business_reg_no: data.business_reg_no || "", br_number: data.business_reg_no || "",
+          plan_active: Boolean(data.plan_active), password
+        };
         loginPassword.value = "";
-        window.location.replace("./dashboard.html?client_id=" + encodeURIComponent(cid));
+        await openOtpStep(username || cid, "login", "", loginDraft);
       } catch (err) {
         showErrorPopup("Server connection failed. Please try again.");
-      } finally { setButtonBusy(btn, false, "Signing in...", "Continue"); }
+      } finally { setButtonBusy(btn, false, "Checking credentials...", "Continue"); }
     });
 
     resendOtpBtn.addEventListener("click", async () => {
@@ -1371,7 +1425,6 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         <div><strong>Client ID:</strong> <code>${rec.client_id}</code></div>
         <div><strong>Username:</strong> <code>${userDisp}</code></div>
         <div><strong>Owner Email:</strong> <code>${boundEmail}</code></div>
-        <div><strong>Password:</strong> <code>${rec.password}</code></div>
         <div><strong>Plan Status:</strong> <code>Inactive (false)</code></div>
       `;
     }
@@ -1456,7 +1509,6 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
                   identifier: resolvedUsername || rec.client_id || boundEmail,
                   store_name: rec.store_name || "",
                   business_reg_no: rec.business_reg_no || "",
-                  password: rec.password || "",
                   otp: enteredOtp,
                   is_new_account: pendingFlowType === "register"
                 })
@@ -1535,6 +1587,8 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         }
 
         rec.last_login_at = new Date().toLocaleString();
+        // Never persist the just-entered password in browser localStorage.
+        delete rec.password;
         records[resolvedCid] = rec;
         saveRecords(records);
         pendingUserKey = resolvedCid;
@@ -1542,12 +1596,6 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         sessionStorage.setItem(LAST_ID_KEY, resolvedUsername);
         sessionStorage.setItem(LAST_EMAIL_KEY, boundEmail);
 
-        if (verifyData.initial_password) {
-          sessionStorage.setItem("zenix_new_account_credentials", JSON.stringify({
-            client_id: resolvedCid, username: resolvedUsername, email: boundEmail,
-            password: verifyData.initial_password
-          }));
-        }
         sessionStorage.setItem(
           SESSION_PASS_KEY,
           JSON.stringify({
@@ -1702,9 +1750,11 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       const storeName = document.getElementById("regStoreInput").value.trim();
       const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
       const brVal = document.getElementById("regBrInput").value.trim().toUpperCase();
+      const passwordCheck = validateStrongPassword(regPassInput.value);
+      const confirmPassword = String(regPassConfirmInput.value || "");
 
-      if (!storeName || !emailVal || !brVal) {
-        showErrorPopup("Store Name, Email Address, සහ Business Registration Number ඇතුළත් කරන්න.");
+      if (!storeName || !emailVal || !brVal || !regPassInput.value || !confirmPassword) {
+        showErrorPopup("Store Name, Email Address, Business Registration Number සහ Password fields සියල්ල පුරවන්න.");
         return;
       }
 
@@ -1712,6 +1762,19 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         showErrorPopup("වලංගු Email Address එකක් ඇතුළත් කරන්න.");
         return;
       }
+
+      if (!passwordCheck.valid) {
+        showFieldPasswordError(regPassInput, regPwErrorPop, passwordCheck.missing);
+        return;
+      }
+      if (passwordCheck.formatted !== confirmPassword) {
+        const matchError = document.getElementById("regPwMatchError");
+        matchError.textContent = "Passwords do not match. Please enter the same password in both fields.";
+        matchError.classList.remove("hidden");
+        regPassConfirmInput.focus();
+        return;
+      }
+      document.getElementById("regPwMatchError").classList.add("hidden");
 
       if (!isValidBusinessReg(brVal)) {
         showErrorPopup("Business Registration Number (BR / PV / NR + 4-10 digits) නිවැරදිව ඇතුළත් කරන්න.");
@@ -1744,11 +1807,12 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
           business_reg_no: brVal,
           username: creds.generated_username,
           generated_username: creds.generated_username,
+          password: passwordCheck.formatted,
           plan_active: false,
           last_login_at: "-"
         };
-        records[key] = newRec;
-        saveRecords(records);
+        // Keep the password only in this temporary in-memory OTP draft.
+        // Never write a plaintext password to localStorage.
         clearFieldPasswordError(regPassInput, regPwErrorPop);
 
         tabSignIn.classList.add("active");
@@ -1757,6 +1821,8 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         signInSection.classList.remove("hidden");
 
         await openOtpStep(key, "register", "", newRec);
+        regPassInput.value = "";
+        regPassConfirmInput.value = "";
       } finally {
         setButtonBusy(regBtn, false, "Sending OTP...", "Continue");
       }
