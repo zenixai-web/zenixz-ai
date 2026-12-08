@@ -10,7 +10,7 @@
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
-  const CLIENT_NAME = (
+  let clientName = (
     scriptEl.getAttribute("data-client-name") ||
     CLIENT_ID ||
     "Zenix AI"
@@ -27,34 +27,50 @@
   let isDark = true;
   let lang = "si";
   let isSending = false;
+  let isBlockedByStatus = false;
   let attachedFile = null;
-
-  const I18N = {
-    si: {
-      subtitle: "AI Assistant • Online",
-      placeholder: "ඔබේ පණිවිඩය මෙතන ලියන්න...",
-      send: "Send",
-      typing: "ටයිප් කරමින්...",
-      attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
-      resetTitle: "අලුත් චැට් එකක් (Reset)",
-      welcome: `ආයුබෝවන්! මම ${CLIENT_NAME} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
-      choiceTitle: "සේවා ගැන විස්තර දැනගන්න",
-      choiceMsg: "ඔබේ සේවා ගැන විස්තර පැහැදිලි කරන්න.",
-      errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
-    },
-    en: {
-      subtitle: "AI Assistant • Online",
-      placeholder: "Type your message here...",
-      send: "Send",
-      typing: "Typing...",
-      attachTitle: "Attach file",
-      resetTitle: "Reset chat",
-      welcome: `Hello! I'm the ${CLIENT_NAME} AI assistant. Ask me anything about our services.`,
-      choiceTitle: "Learn About Services",
-      choiceMsg: "Tell me more about your services.",
-      errNet: "Connection issue occurred. Please try again.",
-    },
+  let widgetOptions = {
+    show_language_switcher: true,
+    show_theme_toggle: true,
+    show_choice_cards: true,
+    strict_off_topic: true,
   };
+
+  function getI18N() {
+    return {
+      si: {
+        subtitle: "AI Assistant • Online",
+        placeholder: "ඔබේ පණිවිඩය මෙතන ලියන්න...",
+        send: "Send",
+        typing: "ටයිප් කරමින්...",
+        attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
+        resetTitle: "අලුත් චැට් එකක් (Reset)",
+        welcome: `ආයුබෝවන්! මම ${clientName} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
+        choiceTitle: "සේවා ගැන විස්තර දැනගන්න",
+        choiceMsg: "ඔබේ සේවා ගැන විස්තර පැහැදිලි කරන්න.",
+        errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
+      },
+      en: {
+        subtitle: "AI Assistant • Online",
+        placeholder: "Type your message here...",
+        send: "Send",
+        typing: "Typing...",
+        attachTitle: "Attach file",
+        resetTitle: "Reset chat",
+        welcome: `Hello! I'm the ${clientName} AI assistant. Ask me anything about our services.`,
+        choiceTitle: "Learn About Services",
+        choiceMsg: "Tell me more about your services.",
+        errNet: "Connection issue occurred. Please try again.",
+      },
+    };
+  }
+
+  function cleanDisplayText(txt) {
+    return String(txt || "")
+      .replace(/\*\*/g, "")
+      .replace(/__/g, "")
+      .trim();
+  }
 
   function saveLocalCache() {
     try {
@@ -66,6 +82,7 @@
           messages: chatHistory,
           lang,
           isDark,
+          clientName,
         })
       );
     } catch (_) {}
@@ -83,6 +100,7 @@
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
+      if (parsed.clientName) clientName = String(parsed.clientName).trim();
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
       return true;
     } catch (_) {
@@ -439,7 +457,7 @@
     panel.innerHTML = `
       <div class="zx-header" data-zenix-header="1">
         <div>
-          <div class="zx-brand-title">${CLIENT_NAME} Assistant</div>
+          <div class="zx-brand-title" data-zx-title>${clientName} Assistant</div>
           <div class="zx-brand-sub" data-zx-sub></div>
         </div>
         <div class="zx-header-actions">
@@ -481,6 +499,7 @@
     ui = {
       fab,
       panel,
+      title: panel.querySelector("[data-zx-title]"),
       sub: panel.querySelector("[data-zx-sub]"),
       langBtn: panel.querySelector("[data-zx-lang]"),
       themeBtn: panel.querySelector("[data-zx-theme]"),
@@ -507,7 +526,9 @@
   }
 
   function applyTexts() {
-    const t = I18N[lang] || I18N.si;
+    const i18n = getI18N();
+    const t = i18n[lang] || i18n.si;
+    if (ui.title) ui.title.textContent = `${clientName} Assistant`;
     ui.sub.textContent = t.subtitle;
     ui.input.placeholder = t.placeholder;
     ui.sendBtn.textContent = t.send;
@@ -517,6 +538,23 @@
     ui.resetBtn.title = t.resetTitle;
     ui.c1Title.textContent = t.choiceTitle;
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
+    if (ui.langBtn) {
+      ui.langBtn.style.display =
+        widgetOptions.show_language_switcher === false ? "none" : "inline-flex";
+    }
+    if (ui.themeBtn) {
+      ui.themeBtn.style.display =
+        widgetOptions.show_theme_toggle === false ? "none" : "inline-flex";
+    }
+    if (ui.choicesEl) {
+      ui.choicesEl.style.display =
+        widgetOptions.show_choice_cards === false || isBlockedByStatus
+          ? "none"
+          : "flex";
+    }
+    ui.input.disabled = isBlockedByStatus || isSending;
+    ui.sendBtn.disabled = isBlockedByStatus || isSending;
+    ui.attachBtn.disabled = isBlockedByStatus || isSending;
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
   }
 
@@ -538,10 +576,11 @@
   }
 
   function appendBubble(role, text) {
-    if (!text || !ui.messagesEl) return;
+    const cleaned = cleanDisplayText(text);
+    if (!cleaned || !ui.messagesEl) return;
     const bubble = document.createElement("div");
     bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
-    bubble.textContent = text;
+    bubble.textContent = cleaned;
     ui.messagesEl.appendChild(bubble);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
@@ -549,7 +588,8 @@
   function renderAllMessages() {
     if (!ui.messagesEl) return;
     ui.messagesEl.innerHTML = "";
-    const t = I18N[lang] || I18N.si;
+    const i18n = getI18N();
+    const t = i18n[lang] || i18n.si;
     if (!chatHistory.length) {
       appendBubble("bot", t.welcome);
       return;
@@ -568,13 +608,14 @@
   }
 
   async function sendMessage(text) {
+    if (isBlockedByStatus) return;
     const rawText = (text || "").trim();
     const attachLabel = attachedFile ? `[Attached: ${attachedFile.name}]` : "";
     const combined = [rawText, attachLabel].filter(Boolean).join(" ").trim();
     if (!combined || isSending) return;
 
     isSending = true;
-    ui.sendBtn.disabled = true;
+    applyTexts();
     ui.input.value = "";
     clearAttachment();
 
@@ -584,7 +625,8 @@
     saveLocalCache();
 
     setTyping(true);
-    const t = I18N[lang] || I18N.si;
+    const i18n = getI18N();
+    const t = i18n[lang] || i18n.si;
 
     try {
       const res = await fetch(`${API_BASE}/api/chat`, {
@@ -600,10 +642,19 @@
       const data = await res.json();
       setTyping(false);
 
-      const reply =
+      if (data && data.maintenance_mode) {
+        isBlockedByStatus = true;
+      }
+
+      let reply =
         data && typeof data.reply === "string" && data.reply.trim()
-          ? data.reply.trim()
+          ? cleanDisplayText(data.reply.trim())
           : t.errNet;
+
+      if (data && data.order && data.order.order_id) {
+        reply += `\n\nOrder ID: ${data.order.order_id}`;
+      }
+
       appendBubble("bot", reply);
       chatHistory.push({ role: "assistant", content: reply });
       saveLocalCache();
@@ -614,9 +665,38 @@
       saveLocalCache();
     } finally {
       isSending = false;
-      ui.sendBtn.disabled = false;
+      applyTexts();
       ui.input.focus();
     }
+  }
+
+  async function checkWidgetStatus() {
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/widget/status?client_id=${encodeURIComponent(CLIENT_ID)}`
+      );
+      if (!res.ok) return;
+      const st = await res.json();
+      if (st && st.store_name && !scriptEl.getAttribute("data-client-name")) {
+        clientName = String(st.store_name).trim();
+      }
+      if (st && st.widget_options && typeof st.widget_options === "object") {
+        widgetOptions = { ...widgetOptions, ...st.widget_options };
+      }
+      if (st && st.maintenance_mode) {
+        isBlockedByStatus = true;
+        if (!chatHistory.length && st.message) {
+          chatHistory.push({ role: "assistant", content: String(st.message) });
+          renderAllMessages();
+        }
+      } else if (st && st.allowed === false) {
+        isBlockedByStatus = true;
+      } else {
+        isBlockedByStatus = false;
+      }
+      applyTexts();
+      saveLocalCache();
+    } catch (_) {}
   }
 
   async function restore15MinIpHistory() {
@@ -635,7 +715,10 @@
             restored.push({ role: "user", content: row.user_message });
           }
           if (row.bot_reply) {
-            restored.push({ role: "assistant", content: row.bot_reply });
+            restored.push({
+              role: "assistant",
+              content: cleanDisplayText(row.bot_reply),
+            });
           }
         });
         if (restored.length > 0) {
@@ -698,7 +781,8 @@
     });
 
     ui.c1Btn.addEventListener("click", () => {
-      const t = I18N[lang] || I18N.si;
+      const i18n = getI18N();
+      const t = i18n[lang] || i18n.si;
       sendMessage(t.choiceMsg);
     });
 
@@ -712,7 +796,7 @@
     loadLocalCache();
     buildUI();
     renderAllMessages();
-    restore15MinIpHistory();
+    checkWidgetStatus().then(() => restore15MinIpHistory());
   }
 
   if (document.readyState === "loading") {
