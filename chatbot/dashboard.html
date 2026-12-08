@@ -1376,6 +1376,78 @@
       font-weight: 700;
     }
 
+
+
+    /* Zenix preview layout consistency patch: one continuous widget surface */
+    .studio-right-emulator {
+      justify-content: flex-start !important;
+      overflow: hidden !important;
+      min-height: 0;
+    }
+    .studio-right-emulator.appearance-active {
+      justify-content: flex-start !important;
+      align-items: stretch !important;
+      padding: 10px !important;
+      overflow: hidden !important;
+    }
+    .studio-right-emulator.appearance-active > .real-bot-widget-shell {
+      width: 100% !important;
+      height: min(720px, calc(100vh - var(--topbar-h) - 40px)) !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      flex: 1 1 auto !important;
+    }
+    .real-bot-widget-shell {
+      min-height: 0 !important;
+      height: 100%;
+      max-height: 100%;
+      flex: 1 1 auto;
+      background: var(--widget-canvas, #0b1020);
+      border-color: var(--widget-border, rgba(255,255,255,.14));
+      gap: 0 !important;
+    }
+    .real-bot-header,
+    .real-bot-footer,
+    .real-bot-powered-bar { flex: 0 0 auto; }
+    .real-bot-body {
+      flex: 1 1 0 !important;
+      min-height: 0 !important;
+      height: auto !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+      justify-content: flex-start !important;
+      align-items: stretch;
+      gap: 10px !important;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      background: var(--widget-canvas, #0b1020) !important;
+    }
+    .real-bot-msg-bubble,
+    .real-bot-preview-bot { flex: 0 0 auto; }
+    .real-bot-quick-card { flex: 0 0 auto; }
+    .real-bot-footer {
+      margin: 0 !important;
+      border-top: 1px solid var(--widget-border, rgba(255,255,255,.1)) !important;
+      background: var(--widget-canvas, #0b1020) !important;
+    }
+    .real-bot-powered-bar {
+      margin: 0 !important;
+      border-top: 0 !important;
+      background: var(--widget-canvas, #0b1020) !important;
+    }
+    #realBotInput { background: var(--widget-input, #161f38); color: var(--widget-text, #eef2ff); }
+    @media (max-width: 1060px) {
+      .studio-right-emulator.appearance-active {
+        position: relative !important;
+        top: auto !important;
+        height: min(680px, 82vh) !important;
+        padding: 10px !important;
+      }
+      .studio-right-emulator.appearance-active > .real-bot-widget-shell {
+        height: 100% !important;
+        max-height: 100% !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2106,9 +2178,9 @@
         </div>
 
         <div class="real-bot-body" id="realBotBody" aria-live="polite">
-          <div class="real-bot-msg-bubble" id="realBotWelcomeBubble"></div>
-          <div class="real-bot-quick-card" id="realBotQuickCard"></div>
+          <div class="real-bot-msg-bubble" id="realBotWelcomeBubble" role="status"></div>
         </div>
+        <div class="real-bot-quick-card" id="realBotQuickCard"></div>
 
         <div class="real-bot-footer" id="realBotFooter">
           <input type="file" id="realBotPreviewFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none;" />
@@ -3919,7 +3991,7 @@
     function appendAppearancePreviewBubble(role, text) {
       const body = document.getElementById("realBotBody");
       if (!body) return;
-      if (!appearancePreviewStarted) { body.innerHTML = ""; appearancePreviewStarted = true; }
+      if (!appearancePreviewStarted) { appearancePreviewStarted = true; }
       const cfg = (typeof collectCurrentAppearanceForm === "function") ? collectCurrentAppearanceForm() : {};
       const bubble = document.createElement("div");
       bubble.className = role === "user" ? "real-bot-preview-user" : "real-bot-preview-bot";
@@ -4242,36 +4314,51 @@
         const bWelcome = String(cfg.welcomeMsg || defaultAppearance.welcomeMsg).trim();
         const bQuick = String(cfg.quickCard || defaultAppearance.quickCard).trim();
         const fSize = cfg.fontSize || "13.5px";
+        // Resolve elements each time: setRightPaneView can recreate these nodes.
+        const welcomeBubble = realBotBody?.querySelector("#realBotWelcomeBubble") || realBotWelcomeBubble;
+        const quickCard = realBotBody?.querySelector(".real-bot-quick-card") || realBotQuickCard;
+        const userBubbles = realBotBody?.querySelectorAll(".real-bot-preview-user") || [];
+        const botBubbles = realBotBody?.querySelectorAll(".real-bot-preview-bot") || [];
+        const canvas = cfg.canvasBg || "#0b1020";
+        const botBg = cfg.botBg || "#161f38";
+        const fontColor = cfg.fontColor || "#eef2ff";
+        const userBg = cfg.userBg || "#2563eb";
 
         if (realBotTitle) realBotTitle.textContent = bName;
         if (realBotSubtitle) realBotSubtitle.textContent = bSub;
-        if (realBotWelcomeBubble && !appearancePreviewStarted) {
-          realBotWelcomeBubble.textContent = bWelcome;
-          realBotWelcomeBubble.style.fontSize = fSize;
-          realBotWelcomeBubble.style.background = cfg.botBg || "#161f38";
-          realBotWelcomeBubble.style.color = cfg.fontColor || "#eef2ff";
+        if (welcomeBubble) {
+          welcomeBubble.textContent = bWelcome;
+          welcomeBubble.style.fontSize = fSize;
+          welcomeBubble.style.background = botBg;
+          welcomeBubble.style.color = fontColor;
         }
-        if (realBotSampleUserBubble) {
-          realBotSampleUserBubble.style.fontSize = fSize;
-          realBotSampleUserBubble.style.background = cfg.userBg || "#2563eb";
+        if (quickCard) {
+          quickCard.textContent = bQuick;
+          quickCard.style.fontSize = fSize;
+          quickCard.style.borderColor = cfg.headerBg || "#2563eb";
+          quickCard.style.color = fontColor;
         }
-        if (realBotQuickCard) {
-          realBotQuickCard.textContent = bQuick;
-          realBotQuickCard.style.fontSize = fSize;
-          realBotQuickCard.style.borderColor = cfg.headerBg || "#2563eb";
-          realBotQuickCard.style.color = cfg.fontColor || "#eef2ff";
-        }
+        userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
+        botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
 
         if (realBotHeader) realBotHeader.style.background = cfg.headerBg || "#2563eb";
-        if (realBotBody) realBotBody.style.background = cfg.canvasBg || "#0b1020";
-        if (realBotFooter) realBotFooter.style.background = cfg.canvasBg || "#0b1020";
+        if (realBotBody) realBotBody.style.background = canvas;
+        if (realBotFooter) realBotFooter.style.background = canvas;
         const rbPow = document.getElementById("realBotPoweredByBar");
-        if (rbPow) rbPow.style.background = cfg.canvasBg || "#0b1020";
-        if (realBotSendBtn) realBotSendBtn.style.background = cfg.userBg || "#2563eb";
+        if (rbPow) rbPow.style.background = canvas;
+        if (realBotSendBtn) realBotSendBtn.style.background = userBg;
         const attachPreviewBtn = document.getElementById("realBotAttachBtn");
         if (attachPreviewBtn) attachPreviewBtn.style.display = cfg.showAttachmentButton ? "inline-flex" : "none";
         const attachToggle = document.getElementById("toggleAttachmentButton");
         if (attachToggle) attachToggle.checked = Boolean(cfg.showAttachmentButton);
+        if (realBotInput) {
+          realBotInput.style.background = botBg;
+          realBotInput.style.color = fontColor;
+        }
+        realBotShell.style.setProperty("--widget-canvas", canvas);
+        realBotShell.style.setProperty("--widget-input", botBg);
+        realBotShell.style.setProperty("--widget-text", fontColor);
+        realBotShell.style.setProperty("--widget-border", "color-mix(in srgb, " + fontColor + " 16%, transparent)");
 
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
@@ -4282,29 +4369,19 @@
           }
         }
 
-        // Shape variants
         const shape = cfg.shape || "rounded";
-        if (shape === "pill") {
-          realBotShell.style.borderRadius = "26px";
-          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "20px";
-          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "20px";
-          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "18px";
-        } else if (shape === "sharp") {
-          realBotShell.style.borderRadius = "6px";
-          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "5px";
-          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "5px";
-          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "5px";
-        } else if (shape === "leaf") {
-          realBotShell.style.borderRadius = "20px";
-          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "18px 18px 18px 4px";
-          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "18px 18px 4px 18px";
-          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "12px";
-        } else {
-          realBotShell.style.borderRadius = "18px";
-          if (realBotWelcomeBubble) realBotWelcomeBubble.style.borderRadius = "14px";
-          if (realBotSampleUserBubble) realBotSampleUserBubble.style.borderRadius = "14px";
-          if (realBotQuickCard) realBotQuickCard.style.borderRadius = "11px";
-        }
+        const shapeMap = {
+          pill: { window: "26px", bubble: "20px", quick: "18px" },
+          sharp: { window: "6px", bubble: "5px", quick: "5px" },
+          leaf: { window: "20px", bubble: "18px 18px 18px 4px", quick: "12px" },
+          rounded: { window: "18px", bubble: "14px", quick: "11px" }
+        };
+        const selectedShape = shapeMap[shape] || shapeMap.rounded;
+        realBotShell.style.borderRadius = selectedShape.window;
+        if (welcomeBubble) welcomeBubble.style.borderRadius = selectedShape.bubble;
+        if (quickCard) quickCard.style.borderRadius = selectedShape.quick;
+        userBubbles.forEach(el => { el.style.borderRadius = shape === "leaf" ? "18px 18px 4px 18px" : selectedShape.bubble; });
+        botBubbles.forEach(el => { el.style.borderRadius = selectedShape.bubble; });
       }
 
       function collectCurrentAppearanceForm() {
@@ -4738,10 +4815,9 @@
           welcome.id = "realBotWelcomeBubble";
           welcome.textContent = cfg.welcomeMsg || defaultAppearance.welcomeMsg;
           realBotBody.appendChild(welcome);
-          const quick = document.createElement("div");
-          quick.className = "real-bot-quick-card";
-          quick.textContent = cfg.quickCard || "";
-          realBotBody.appendChild(quick);
+          const quick = document.getElementById("realBotQuickCard");
+          if (quick) quick.textContent = cfg.quickCard || "";
+          applyLiveAppearanceToRealWidget(cfg);
         }
         const rightWrapper = document.getElementById("studioRightEmulator");
         const fabDock = document.querySelector(".emulator-launcher-dock");

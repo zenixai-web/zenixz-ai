@@ -250,16 +250,13 @@
       .zx-icon-btn:hover {
         background: rgba(255, 255, 255, 0.28);
       }
-      .zx-welcome-pinned {
+      /* Welcome is the first normal chat message, so it scrolls with the conversation. */
+      .zx-welcome-message {
+        align-self: flex-start;
+        max-width: 100%;
+        margin: 0;
         flex: 0 0 auto;
-        margin: 10px 14px 4px;
-        padding: 10px 12px;
-        border-radius: 13px;
-        font-size: 13px;
-        line-height: 1.45;
       }
-      .dark .zx-welcome-pinned { background: #162033; color: #f1f5f9; }
-      .light .zx-welcome-pinned { background: #eaf2ff; color: #172554; }
       .zx-messages {
         flex: 1 1 auto;
         overflow-y: auto;
@@ -512,8 +509,9 @@
           <button type="button" class="zx-icon-btn" data-zx-close title="Close">✕</button>
         </div>
       </div>
-      <div class="zx-welcome-pinned" data-zx-welcome role="status"></div>
-      <div class="zx-messages" data-zenix-messages="1"></div>
+      <div class="zx-messages" data-zenix-messages="1">
+        <div class="zx-msg bot zx-welcome-message" data-zx-welcome role="status"></div>
+      </div>
       <div class="zx-typing-wrap" data-zx-typing>
         <span data-zx-typing-text></span>
         <span class="zx-dots"><span></span><span></span><span></span></span>
@@ -597,16 +595,26 @@
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
       ui.panel.style.borderRadius = radius;
     }
-    if (ui.messagesEl && a.canvasBg) ui.messagesEl.style.background = a.canvasBg;
-    if (ui.footer && a.canvasBg) ui.footer.style.background = a.canvasBg;
+    const palette = {
+      canvas: a.canvasBg && a.canvasBg.toLowerCase() !== "#0b1020" ? a.canvasBg : (isDark ? "#0b1220" : "#f8fafc"),
+      bot: a.botBg && a.botBg.toLowerCase() !== "#161f38" ? a.botBg : (isDark ? "#162033" : "#ffffff"),
+      text: a.fontColor && a.fontColor.toLowerCase() !== "#eef2ff" ? a.fontColor : (isDark ? "#e2e8f0" : "#0f172a"),
+      input: isDark ? "#1e293b" : "#f1f5f9"
+    };
+    if (ui.panel) ui.panel.style.background = palette.canvas;
+    if (ui.messagesEl) ui.messagesEl.style.background = palette.canvas;
+    if (ui.footer) ui.footer.style.background = palette.canvas;
+    if (ui.input) { ui.input.style.background = palette.input; ui.input.style.color = palette.text; }
+    if (ui.welcome) { ui.welcome.style.background = palette.bot; ui.welcome.style.color = palette.text; }
+    ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => { el.style.background = palette.bot; el.style.color = palette.text; });
     if (a.fontSize) ui.panel.querySelectorAll(".zx-msg, .zx-input, .zx-send-btn").forEach(el => { el.style.fontSize = a.fontSize; });
     if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
     if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
     if (ui.sendBtn && a.userBg) ui.sendBtn.style.background = a.userBg;
     if (ui.input && a.fontColor) ui.input.style.color = a.fontColor;
     ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => {
-      if (a.botBg) el.style.background = a.botBg;
-      if (a.fontColor) el.style.color = a.fontColor;
+      el.style.background = palette.bot;
+      el.style.color = palette.text;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
     ui.panel.querySelectorAll(".zx-msg.user").forEach(el => {
@@ -652,6 +660,7 @@
     ui.sendBtn.disabled = lockInput;
     ui.attachBtn.disabled = lockInput;
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
+    applyAppearance();
   }
 
   function setTyping(active) {
@@ -678,10 +687,10 @@
     bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
     bubble.textContent = cleaned;
     if (appearance && typeof appearance === "object") {
-      if (role === "bot") {
-        if (appearance.botBg) bubble.style.background = appearance.botBg;
-        if (appearance.fontColor) bubble.style.color = appearance.fontColor;
-      } else if (appearance.userBg) bubble.style.background = appearance.userBg;
+      const botBg = appearance.botBg && appearance.botBg.toLowerCase() !== "#161f38" ? appearance.botBg : (isDark ? "#162033" : "#ffffff");
+      const textColor = appearance.fontColor && appearance.fontColor.toLowerCase() !== "#eef2ff" ? appearance.fontColor : (isDark ? "#e2e8f0" : "#0f172a");
+      if (role === "bot") { bubble.style.background = botBg; bubble.style.color = textColor; }
+      else if (appearance.userBg) bubble.style.background = appearance.userBg;
       if (appearance.fontSize) bubble.style.fontSize = appearance.fontSize;
     }
     ui.messagesEl.appendChild(bubble);
@@ -691,6 +700,14 @@
   function renderAllMessages() {
     if (!ui.messagesEl) return;
     ui.messagesEl.innerHTML = "";
+    const welcome = document.createElement("div");
+    welcome.className = "zx-msg bot zx-welcome-message";
+    welcome.setAttribute("data-zx-welcome", "");
+    welcome.setAttribute("role", "status");
+    welcome.textContent = String(appearance.welcomeMsg || getI18N()[lang].welcome || "");
+    ui.messagesEl.appendChild(welcome);
+    ui.welcome = welcome;
+    applyAppearance();
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
     if (isSuspendedAccount) {
