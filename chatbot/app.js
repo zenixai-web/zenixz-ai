@@ -69,6 +69,10 @@
     return String(txt || "")
       .replace(/\*\*/g, "")
       .replace(/__/g, "")
+      .replace(/කාර්ය\s*මනඃකල්පනය/g, "සේවා වේලාවන්")
+      .replace(/කාර්ය\s*සාධ්‍ය/g, "සේවා වේලාවන්")
+      .replace(/සති\s*6ක්/g, "සතියේ දින 6ක්")
+      .replace(/සති\s*6/g, "සතියේ දින 6")
       .trim();
   }
 
@@ -576,7 +580,7 @@
   }
 
   function appendBubble(role, text) {
-    const cleaned = cleanDisplayText(text);
+    const cleaned = role === "user" ? String(text || "").trim() : cleanDisplayText(text);
     if (!cleaned || !ui.messagesEl) return;
     const bubble = document.createElement("div");
     bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
@@ -686,7 +690,10 @@
       if (st && st.maintenance_mode) {
         isBlockedByStatus = true;
         if (!chatHistory.length && st.message) {
-          chatHistory.push({ role: "assistant", content: String(st.message) });
+          chatHistory.push({
+            role: "assistant",
+            content: cleanDisplayText(String(st.message)),
+          });
           renderAllMessages();
         }
       } else if (st && st.allowed === false) {
