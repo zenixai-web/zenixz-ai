@@ -1328,31 +1328,22 @@ def _call_ai_with_credit_check(
     kb_instruction = str(entry.get("knowledge_base") or "").strip()
     store_name = entry.get("store_name") or cid
 
-    gem_key_env = (os.environ.get("gemini_api_key") or gemini_api_key or "").strip()
-    gem_model_env = (os.environ.get("gemini_model") or gemini_model or "gemini-2.5-flash").strip()
+    openai_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
+    openai_url_env = os.environ.get("AI_API_URL", AI_API_URL).strip()
+    openai_model_env = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-4o-mini"
 
-    raw_model = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-4o-mini"
-    api_key_env = (gem_key_env or os.environ.get("AI_API_KEY", AI_API_KEY)).strip()
-    api_url_env = os.environ.get("AI_API_URL", AI_API_URL).strip()
-    is_openai_key = api_key_env.startswith("sk-")
-    if is_openai_key and (
-        not api_url_env or "generativelanguage.googleapis.com" in api_url_env
-    ):
-        api_url_env = "https://api.openai.com/v1/chat/completions"
+    gem_key_env = (
+        os.environ.get("gemini_api_key") or gemini_api_key or ""
+    ).strip()
+    gem_model_env = (
+        os.environ.get("gemini_model") or gemini_model or "gemini-2.5-flash"
+    ).strip()
 
-    active_model = (
-        raw_model
-        if is_openai_key and not raw_model.lower().startswith("gemini")
-        else (
-            "gpt-4o-mini"
-            if is_openai_key
-            else (
-                raw_model
-                if raw_model.lower().startswith("gemini")
-                else gem_model_env
-            )
-        )
+    use_openai = bool(
+        openai_key_env.startswith("sk-")
+        or (openai_url_env and "generativelanguage.googleapis.com" not in openai_url_env)
     )
+    active_model = openai_model_env if use_openai else gem_model_env
 
     empty_usage = {
         "model": active_model,
@@ -1365,11 +1356,16 @@ def _call_ai_with_credit_check(
 
     if remaining_usd <= 0:
         fair_reply = _smart_kb_fallback(
-            message, kb_instruction, store_name, api_key_env, api_url_env, active_model
+            message,
+            kb_instruction,
+            store_name,
+            openai_key_env if use_openai else "",
+            openai_url_env if use_openai else "",
+            openai_model_env,
         )
         return fair_reply, False, "no_ai_credits", empty_usage
 
-    if not api_key_env:
+    if not use_openai and not gem_key_env:
         fair_reply = _smart_kb_fallback(message, kb_instruction, store_name)
         return fair_reply, False, "missing_ai_api_key", empty_usage
 
@@ -1386,46 +1382,40 @@ def _call_ai_with_credit_check(
         f"{kb_instruction or 'No custom knowledge base configured yet.'}"
     )
 
-    if not api_url_env or "generativelanguage.googleapis.com" in api_url_env:
-        model_id = (
-            raw_model if raw_model.lower().startswith("gemini") else gem_model_env
-        )
-        gem_url = api_url_env
-        if not gem_url:
-            q_key = urllib.parse.quote(api_key_env)
-            gem_url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{urllib.parse.quote(model_id)}:generateContent?key={q_key}"
-            )
-        contents: List[Dict[str, Any]] = []
+    if use_openai:
+        target_url = openai_url_env or "https://api.openai.com/v1/chat/completions"
+        model_id = openai_model_env
+        msgs: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
         for h in (history or [])[-4:]:
-            role = "model" if h.get("role") == "assistant" else "user"
+            role = "assistant" if h.get("role") == "assistant" else "user"
             txt = str(h.get("content") or "").strip()
             if txt:
-                contents.append({"role": role, "parts": [{"text": txt}]})
-        contents.append({"role": "user", "parts": [{"text": message}]})
+                msgs.append({"role": role, "content": txt})
+        msgs.append({"role": "user", "content": message})
 
-        gem_payload = {
-            "system_instruction": {"parts": [{"text": system_prompt}]},
-            "contents": contents,
-        }
         req = urllib.request.Request(
-            gem_url,
-            data=json.dumps(gem_payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            target_url,
+            data=json.dumps({"model": model_id, "messages": msgs}).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {openai_key_env}",
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
             method="POST",
         )
+
         try:
             with urllib.request.urlopen(req, timeout=14) as resp:
                 parsed = json.loads(resp.read().decode("utf-8"))
-                usage = parsed.get("usageMetadata") or {}
-                p_tok = int(usage.get("promptTokenCount") or 0)
-                c_tok = int(usage.get("candidatesTokenCount") or 0)
-                t_tok = int(usage.get("totalTokenCount") or (p_tok + c_tok))
-                cands = parsed.get("candidates") or []
-                if cands:
-                    parts = ((cands[0].get("content") or {}).get("parts")) or []
-                    content = "".join(str(p.get("text") or "") for p in parts).strip()
+                usage = parsed.get("usage") or {}
+                p_tok = int(usage.get("prompt_tokens") or 0)
+                c_tok = int(usage.get("completion_tokens") or 0)
+                t_tok = int(usage.get("total_tokens") or (p_tok + c_tok))
+                choices = parsed.get("choices") or []
+                if choices:
+                    content = (
+                        (choices[0].get("message") or {}).get("content") or ""
+                    ).strip()
                     if content:
                         usage_info = _apply_real_token_cost_deduction(
                             entry,
@@ -1442,9 +1432,9 @@ def _call_ai_with_credit_check(
                             usage_info,
                         )
                 fair_reply = _smart_kb_fallback(
-                    message, kb_instruction, store_name, api_key_env, gem_url, model_id
+                    message, kb_instruction, store_name, openai_key_env, target_url, model_id
                 )
-                return fair_reply, False, "empty_candidates", empty_usage
+                return fair_reply, False, "empty_choices", empty_usage
         except urllib.error.HTTPError as exc:
             body_txt = ""
             try:
@@ -1452,7 +1442,7 @@ def _call_ai_with_credit_check(
             except Exception:
                 pass
             fair_reply = _smart_kb_fallback(
-                message, kb_instruction, store_name, api_key_env, gem_url, model_id
+                message, kb_instruction, store_name, openai_key_env, target_url, model_id
             )
             return (
                 fair_reply,
@@ -1462,42 +1452,45 @@ def _call_ai_with_credit_check(
             )
         except Exception as exc:
             fair_reply = _smart_kb_fallback(
-                message, kb_instruction, store_name, api_key_env, gem_url, model_id
+                message, kb_instruction, store_name, openai_key_env, target_url, model_id
             )
             return fair_reply, False, f"AI error: {exc}", empty_usage
 
-    model_id = active_model
-    msgs: List[Dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+    model_id = gem_model_env
+    q_key = urllib.parse.quote(gem_key_env)
+    gem_url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{urllib.parse.quote(model_id)}:generateContent?key={q_key}"
+    )
+    contents: List[Dict[str, Any]] = []
     for h in (history or [])[-4:]:
-        role = "assistant" if h.get("role") == "assistant" else "user"
+        role = "model" if h.get("role") == "assistant" else "user"
         txt = str(h.get("content") or "").strip()
         if txt:
-            msgs.append({"role": role, "content": txt})
-    msgs.append({"role": "user", "content": message})
+            contents.append({"role": role, "parts": [{"text": txt}]})
+    contents.append({"role": "user", "parts": [{"text": message}]})
 
+    gem_payload = {
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": contents,
+    }
     req = urllib.request.Request(
-        api_url_env,
-        data=json.dumps({"model": model_id, "messages": msgs}).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {api_key_env}",
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        },
+        gem_url,
+        data=json.dumps(gem_payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
-
     try:
         with urllib.request.urlopen(req, timeout=14) as resp:
             parsed = json.loads(resp.read().decode("utf-8"))
-            usage = parsed.get("usage") or {}
-            p_tok = int(usage.get("prompt_tokens") or 0)
-            c_tok = int(usage.get("completion_tokens") or 0)
-            t_tok = int(usage.get("total_tokens") or (p_tok + c_tok))
-            choices = parsed.get("choices") or []
-            if choices:
-                content = (
-                    (choices[0].get("message") or {}).get("content") or ""
-                ).strip()
+            usage = parsed.get("usageMetadata") or {}
+            p_tok = int(usage.get("promptTokenCount") or 0)
+            c_tok = int(usage.get("candidatesTokenCount") or 0)
+            t_tok = int(usage.get("totalTokenCount") or (p_tok + c_tok))
+            cands = parsed.get("candidates") or []
+            if cands:
+                parts = ((cands[0].get("content") or {}).get("parts")) or []
+                content = "".join(str(p.get("text") or "") for p in parts).strip()
                 if content:
                     usage_info = _apply_real_token_cost_deduction(
                         entry,
@@ -1513,19 +1506,15 @@ def _call_ai_with_credit_check(
                         "",
                         usage_info,
                     )
-            fair_reply = _smart_kb_fallback(
-                message, kb_instruction, store_name, api_key_env, api_url_env, model_id
-            )
-            return fair_reply, False, "empty_choices", empty_usage
+            fair_reply = _smart_kb_fallback(message, kb_instruction, store_name)
+            return fair_reply, False, "empty_candidates", empty_usage
     except urllib.error.HTTPError as exc:
         body_txt = ""
         try:
             body_txt = exc.read().decode("utf-8", errors="replace")[:300]
         except Exception:
             pass
-        fair_reply = _smart_kb_fallback(
-            message, kb_instruction, store_name, api_key_env, api_url_env, model_id
-        )
+        fair_reply = _smart_kb_fallback(message, kb_instruction, store_name)
         return (
             fair_reply,
             False,
@@ -1533,9 +1522,7 @@ def _call_ai_with_credit_check(
             empty_usage,
         )
     except Exception as exc:
-        fair_reply = _smart_kb_fallback(
-            message, kb_instruction, store_name, api_key_env, api_url_env, model_id
-        )
+        fair_reply = _smart_kb_fallback(message, kb_instruction, store_name)
         return fair_reply, False, f"AI error: {exc}", empty_usage
 
 
