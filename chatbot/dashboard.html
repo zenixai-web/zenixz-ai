@@ -1757,6 +1757,69 @@
       #studioRightEmulator.appearance-active { width: 100% !important; height: min(78vh, 720px) !important; }
       #studioRightEmulator.appearance-active > #realBotAppearanceShell { height: 100% !important; }
     }
+
+    /* Desktop-only: keep primary dashboard controls on one aligned row at the right. */
+    @media (min-width: 1100px) {
+      .topbar {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 8px;
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .store-group {
+        flex: 0 1 auto;
+        min-width: 0;
+        flex-wrap: nowrap;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .store-title { font-size: 16px; }
+      .store-group .badge { padding: 4px 7px; font-size: 11px; }
+      .controls-group {
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-left: auto !important;
+        flex-wrap: nowrap;
+        justify-content: flex-end !important;
+        align-items: center;
+        gap: 5px;
+        text-align: right;
+        white-space: nowrap;
+      }
+      .controls-group .mode-switch,
+      .controls-group .lang-switch,
+      .controls-group #agentSelectLabel,
+      .controls-group #agentSelect,
+      .controls-group #orderTrackingBtn,
+      .controls-group #fullOrderTrackingLink {
+        flex: 0 0 auto;
+      }
+      .controls-group #agentSelect { max-width: 132px; min-width: 92px; }
+      .controls-group .btn-ghost,
+      .controls-group .btn,
+      .controls-group .btn-link { padding-left: 8px; padding-right: 8px; }
+    }
+    @media (min-width: 1100px) and (max-width: 1450px) {
+      #publishSavedAt { display: none !important; }
+      .controls-group #refreshBtn { font-size: 11px; }
+      .controls-group #toggleRightEmulatorBtn,
+      .controls-group #publishKbBtn,
+      .controls-group #themeBtn,
+      .controls-group #refreshBtn,
+      .controls-group #logoutBtn { min-height: 32px; }
+    }
+    /* Smaller desktop widths retain the same right alignment without changing mobile styles. */
+    @media (min-width: 761px) and (max-width: 1099px) {
+      .topbar { justify-content: space-between; }
+      .controls-group {
+        margin-left: auto !important;
+        justify-content: flex-end !important;
+        align-content: center;
+        text-align: right;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2531,9 +2594,6 @@
               <div style="font-size: 15px; font-weight: 700;" id="sidePreviewTitle">Flow Emulator</div>
               <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Knowledge Base Builder only — no general AI chat</div>
             </div>
-          </div>
-          <span class="badge" id="publishStateBadge">Draft</span>
-        </div>
         <div id="flowApiStatusPopup" class="flow-api-status-popup" role="alert" aria-live="assertive" hidden>
           <strong id="flowApiErrorTitle">තාවකාලික තාක්ෂණික දෝෂයක්</strong>
           <span id="flowApiErrorBody">AI සේවාවට මේ මොහොතේ සම්බන්ධ වීමට නොහැකියි. අපි නැවත සක්‍රිය කිරීමට පරීක්ෂා කරමින් සිටිමු. පැය 1–2කින් නැවත උත්සාහ කරන්න.</span>
