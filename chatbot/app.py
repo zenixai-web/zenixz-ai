@@ -4500,7 +4500,8 @@ def my_dashboard(
     embed_key = str(rec.get("client_key") or "")
     secret_key = str(rec.get("sheet_secret_key") or "")
     plan_name = (rec.get("plan") or "normal").strip().lower()
-    is_premium = bool(active and "premium" in plan_name)
+    tier_name = str(rec.get("tier") or rec.get("plan_tier") or "").strip().lower()
+    is_premium = bool(active and ("premium" in plan_name or "premium" in tier_name))
     br_no = (rec.get("business_reg_no") or rec.get("br_number") or rec.get("business_registration") or rec.get("business_registration_no") or "").strip().upper()
     is_susp = bool(rec.get("suspended", False))
 
@@ -4513,6 +4514,9 @@ def my_dashboard(
         "email": rec.get("email") or "",
         "business_reg_no": br_no,
         "br_number": br_no,
+        "business_registration": rec.get("business_registration") or br_no,
+        "business_registration_no": rec.get("business_registration_no") or br_no,
+        "registration_number": rec.get("registration_number") or br_no,
         "suspended": is_susp,
         "contact_phone": rec.get("contact_phone") or "",
         "whatsapp_number": rec.get("whatsapp_number") or rec.get("contact_phone") or "",
@@ -4521,6 +4525,14 @@ def my_dashboard(
         "bank_details": rec.get("bank_details") or "",
         "bank_accounts": rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else [],
         "basic_info": rec.get("basic_info") or "",
+        "business_name": rec.get("business_name") or rec.get("store_name") or "",
+        "business_type": rec.get("business_type") or rec.get("business_category") or "",
+        "owner_name": rec.get("owner_name") or rec.get("full_name") or "",
+        "tier": rec.get("tier") or rec.get("plan_tier") or ("premium" if "premium" in plan_name else "normal"),
+        "plan_tier": rec.get("plan_tier") or rec.get("tier") or ("premium" if "premium" in plan_name else "normal"),
+        "mode": rec.get("mode") or rec.get("dashboard_mode") or "",
+        "dashboard_mode": rec.get("dashboard_mode") or rec.get("mode") or "",
+        "agent": rec.get("agent") or rec.get("agent_id") or "",
         "dashboard_lang": dash_lang,
         "last_login_ip": rec.get("last_login_ip") or req_ip,
         "previous_login_ip": rec.get("previous_login_ip") or "",
@@ -4547,7 +4559,10 @@ def my_dashboard(
         "table_rows_limit": quota["table_rows_limit"],
         "knowledge_base": rec.get("knowledge_base") or "",
         "widget_options": widget_opts,
-        "appearance": rec.get("appearance") or {},
+        "appearance": rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {},
+        "agent_settings": rec.get("agent_settings") if isinstance(rec.get("agent_settings"), dict) else {},
+        "integrations": rec.get("integrations") if isinstance(rec.get("integrations"), dict) else {},
+        "business_profile": rec.get("business_profile") if isinstance(rec.get("business_profile"), dict) else {},
         "output_webhook_url": rec.get("output_webhook_url") or "",
         "stock_csv_url": rec.get("stock_csv_url") or "",
         "stock_webapp_url": rec.get("stock_webapp_url") or "",

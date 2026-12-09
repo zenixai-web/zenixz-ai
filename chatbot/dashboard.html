@@ -3885,7 +3885,7 @@ if (optimizeKbBtn && kbInput) {
       showLastLoginIpPopupIfNeeded(clientData);
 
       const brValue = String(
-        (clientData && (clientData.business_reg_no || clientData.br_number || clientData.business_registration || clientData.business_registration_no)) ||
+        (clientData && (clientData.business_reg_no || clientData.br_number || clientData.business_registration || clientData.business_registration_no || clientData.registration_number)) ||
         authPass.business_reg_no || authPass.br_number || authPass.business_registration || authPass.business_registration_no ||
         ""
       ).trim();
@@ -4065,8 +4065,18 @@ if (optimizeKbBtn && kbInput) {
               client_key: dashJson.client_key || clientRecord.client_key,
               store_name: dashJson.store_name || clientRecord.store_name,
               br_number: dashJson.br_number || clientRecord.br_number,
+              business_reg_no: dashJson.business_reg_no || dashJson.br_number || dashJson.business_registration || dashJson.business_registration_no || dashJson.registration_number || clientRecord.br_number,
+              business_registration: dashJson.business_registration || dashJson.business_reg_no || dashJson.br_number || "",
+              business_registration_no: dashJson.business_registration_no || dashJson.business_reg_no || dashJson.br_number || "",
+              registration_number: dashJson.registration_number || dashJson.business_reg_no || dashJson.br_number || "",
+              plan: dashJson.plan || "normal",
+              tier: dashJson.tier || dashJson.plan_tier || "normal",
+              plan_tier: dashJson.plan_tier || dashJson.tier || "normal",
+              mode: dashJson.mode || dashJson.dashboard_mode || "",
+              dashboard_mode: dashJson.dashboard_mode || dashJson.mode || "",
+              agent: dashJson.agent || dashJson.agent_id || "",
               plan_active: dashJson.plan_active === true,
-              is_premium: dashJson.is_premium === true,
+              is_premium: dashJson.is_premium === true || String(dashJson.tier || dashJson.plan_tier || dashJson.plan || "").toLowerCase().includes("premium"),
               expires_at: dashJson.expires_at ?? null,
               last_login_ip: dashJson.last_login_ip || clientRecord.last_login_ip,
               previous_login_ip: dashJson.previous_login_ip || "",
@@ -4086,9 +4096,20 @@ if (optimizeKbBtn && kbInput) {
               table_rows_limit: Number(dashJson.table_rows_limit || 0),
               knowledge_base: dashJson.knowledge_base || "",
               bank_details: dashJson.bank_details || "",
-              contact_phone: dashJson.contact_phone || "",
-              delivery_info: dashJson.delivery_info || "",
+              bank_accounts: Array.isArray(dashJson.bank_accounts) ? dashJson.bank_accounts : [],
+              basic_info: dashJson.basic_info || "",
+              business_name: dashJson.business_name || dashJson.store_name || "",
+              business_type: dashJson.business_type || "",
+              owner_name: dashJson.owner_name || "",
+              business_area: dashJson.business_area || dashJson.delivery_info || "",
+              contact_phone: dashJson.contact_phone || dashJson.whatsapp_number || "",
+              whatsapp_number: dashJson.whatsapp_number || dashJson.contact_phone || "",
+              delivery_info: dashJson.delivery_info || dashJson.business_area || "",
               widget_options: dashJson.widget_options || clientRecord.widget_options,
+              appearance: dashJson.appearance && typeof dashJson.appearance === "object" ? dashJson.appearance : {},
+              agent_settings: dashJson.agent_settings && typeof dashJson.agent_settings === "object" ? dashJson.agent_settings : {},
+              integrations: dashJson.integrations && typeof dashJson.integrations === "object" ? dashJson.integrations : {},
+              business_profile: dashJson.business_profile && typeof dashJson.business_profile === "object" ? dashJson.business_profile : {},
               stock_csv_url: dashJson.stock_csv_url || "",
               stock_webapp_url: dashJson.stock_webapp_url || "",
               stock_csv_filename: dashJson.stock_csv_filename || "",
@@ -4097,6 +4118,10 @@ if (optimizeKbBtn && kbInput) {
               premium_apps_script: dashJson.premium_apps_script || "",
               output_webhook_url: dashJson.output_webhook_url || ""
             });
+            const savedDashboardMode = String(dashJson.dashboard_mode || dashJson.mode || "").trim().toLowerCase();
+            if (savedDashboardMode === "basic" || savedDashboardMode === "advanced") {
+              setMode(savedDashboardMode);
+            }
 
             if (clientRecord.plan_active) {
               const uploadsRes = await fetch(
