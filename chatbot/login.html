@@ -1519,11 +1519,24 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
                 return;
               }
               backendToken = String(verifyData.token || "").trim();
-              if (verifyData.client_id) {
-                resolvedCid = String(verifyData.client_id).trim().toUpperCase();
-              } else if (lastBackendClientId) {
-                resolvedCid = lastBackendClientId;
+              if (!backendToken || verifyData.firebase_record_loaded !== true || !verifyData.client_id) {
+                showErrorPopup("Firebase account record was not confirmed after OTP. Dashboard login was stopped for safety.");
+                return;
               }
+              resolvedCid = String(verifyData.client_id).trim().toUpperCase();
+
+              // Re-read the authenticated account from Firestore after OTP verification.
+              // Do not continue using only browser localStorage account data.
+              const accountReadRes = await fetch(
+                `${OTP_CONFIG.API_BASE_URL}/api/my/dashboard?client_id=${encodeURIComponent(resolvedCid)}`,
+                { method: "GET", headers: { "Authorization": `Bearer ${backendToken}` }, cache: "no-store" }
+              );
+              const accountReadData = await accountReadRes.json().catch(() => ({}));
+              if (!accountReadRes.ok || accountReadData.ok !== true || String(accountReadData.client_id || "").toUpperCase() !== resolvedCid) {
+                showErrorPopup(accountReadData.detail || "Firebase account data could not be loaded. Please try again.");
+                return;
+              }
+              verifyData = { ...verifyData, ...accountReadData, firebase_record_loaded: true };
               if (typeof verifyData.plan_active === "boolean") {
                 resolvedPlanActive = pendingFlowType === "register" ? false : (verifyData.plan_active === true);
               }
@@ -1538,6 +1551,41 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         } else if (!expectedOtp || enteredOtp !== expectedOtp) {
           showErrorPopup("OTP rejected: Invalid Email OTP code.");
           return;
+        }
+
+        // Existing-account login is not complete until the verified session can
+        // read its own client document from Firebase through the authenticated API.
+        if (pendingFlowType === "login") {
+          if (!backendToken || !resolvedCid) {
+            showErrorPopup("OTP verified, but the secure Firebase session was not created. Please try signing in again.");
+            return;
+          }
+          const readRes = await fetch(
+            `${OTP_CONFIG.API_BASE_URL}/api/my/dashboard?client_id=${encodeURIComponent(resolvedCid)}`,
+            { method: "GET", headers: { "Authorization": "Bearer " + backendToken }, cache: "no-store" }
+          );
+          const firebaseData = await readRes.json().catch(() => ({}));
+          if (!readRes.ok || !firebaseData.ok || String(firebaseData.client_id || "").toUpperCase() !== String(resolvedCid).toUpperCase()) {
+            showErrorPopup(firebaseData.detail || "OTP verified, but Firebase account data could not be loaded. Please retry; dashboard access was not granted.");
+            return;
+          }
+          verifyData.dashboard = firebaseData;
+          resolvedPlanActive = firebaseData.plan_active === true;
+          rec = {
+            ...rec,
+            client_id: resolvedCid,
+            store_name: firebaseData.store_name || rec.store_name,
+            email: firebaseData.email || boundEmail,
+            owner_email: firebaseData.email || boundEmail,
+            username: firebaseData.username || resolvedUsername,
+            generated_username: firebaseData.username || resolvedUsername,
+            business_reg_no: firebaseData.business_reg_no || firebaseData.br_number || rec.business_reg_no || "",
+            br_number: firebaseData.br_number || firebaseData.business_reg_no || rec.br_number || "",
+            plan_active: resolvedPlanActive,
+            last_login_ip: firebaseData.last_login_ip || "",
+            previous_login_ip: firebaseData.previous_login_ip || "",
+            last_login_at: firebaseData.last_login_at || ""
+          };
         }
 
         clearOtpResendCooldown();
@@ -1603,13 +1651,18 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
             store_name: rec.store_name,
             email: boundEmail,
             owner_email: boundEmail,
-            business_reg_no: rec.business_reg_no,
+            business_reg_no: rec.business_reg_no || rec.br_number || "",
+            br_number: rec.br_number || rec.business_reg_no || "",
+            client_key: (verifyData.dashboard && verifyData.dashboard.client_key) || "",
             username: resolvedUsername,
             generated_username: rec.generated_username || resolvedUsername,
             plan_active: resolvedPlanActive,
             api_base: OTP_CONFIG.API_BASE_URL,
             token: backendToken,
-            logged_in_at: rec.last_login_at,
+            last_login_ip: verifyData.last_login_ip || "",
+            previous_login_ip: verifyData.previous_login_ip || "",
+            last_login_at: verifyData.last_login_at || verifyData.logged_in_at || rec.last_login_at,
+            logged_in_at: verifyData.last_login_at || verifyData.logged_in_at || rec.last_login_at,
             expires_at: Date.now() + 60 * 60 * 1000
           })
         );
