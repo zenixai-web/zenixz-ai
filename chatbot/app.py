@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 import firebase_admin
@@ -3232,6 +3232,73 @@ def update_client_settings(
     }
 
 
+class PreviewLinkIn(BaseModel):
+    client_id: str = Field(..., min_length=1, max_length=100)
+
+
+@app.post("/api/client/preview-link")
+def create_client_preview_link(
+    payload: PreviewLinkIn,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target_cid = payload.client_id.strip().upper()
+    if not authed_cid or authed_cid != target_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Preview links require the Firebase database")
+    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if rec.get("public_preview_enabled") is False:
+        raise HTTPException(status_code=403, detail="Shareable preview is disabled by the administrator")
+    active, reason, _ = _is_client_active(rec)
+    if not active:
+        raise HTTPException(status_code=403, detail=f"Client account is not active: {reason}")
+    token = secrets.token_urlsafe(36)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    db.collection("client_preview_links").document(resolved_cid).set({
+        "client_id": resolved_cid,
+        "token_hash": token_hash,
+        "enabled": True,
+        "created_at": _utc_now_iso(),
+    }, merge=True)
+    base = (os.environ.get("PUBLIC_PREVIEW_BASE_URL") or os.environ.get("PUBLIC_API_BASE") or "https://zenixz-ai-1.onrender.com").rstrip("/")
+    return {"ok": True, "client_id": resolved_cid, "preview_url": f"{base}/preview/{token}", "created_at": _utc_now_iso()}
+
+
+@app.get("/preview/{token}", response_class=HTMLResponse)
+def public_client_preview(token: str):
+    if not token or len(token) < 30 or len(token) > 160:
+        raise HTTPException(status_code=404, detail="Preview not found")
+    db = _get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Preview service is temporarily unavailable")
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    try:
+        matches = list(db.collection("client_preview_links").where("token_hash", "==", token_hash).limit(1).stream())
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not verify preview link") from exc
+    if not matches:
+        raise HTTPException(status_code=404, detail="This preview link is invalid or has been replaced")
+    link = matches[0].to_dict() or {}
+    if not link.get("enabled", True):
+        raise HTTPException(status_code=404, detail="This preview link is disabled")
+    cid = str(link.get("client_id") or matches[0].id).strip().upper()
+    resolved_cid, rec = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not rec or rec.get("public_preview_enabled") is False:
+        raise HTTPException(status_code=404, detail="This preview is unavailable")
+    active, _, _ = _is_client_active(rec)
+    if not active or rec.get("suspended") is True:
+        raise HTTPException(status_code=403, detail="This chatbot is currently unavailable")
+    store_name = str(rec.get("store_name") or resolved_cid).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    api_base = (os.environ.get("PUBLIC_API_BASE") or "https://zenixz-ai-1.onrender.com").rstrip("/")
+    html = f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>{store_name} - Chat</title><style>html,body{{margin:0;min-height:100%;background:transparent}}body{{font-family:system-ui,sans-serif}}</style></head><body><script src="{api_base}/chatbot/app.js" data-api-base="{api_base}" data-client-id="{resolved_cid}" data-client-name="{store_name}" defer></script></body></html>'
+    return HTMLResponse(content=html, headers={"Cache-Control": "no-store, max-age=0", "X-Robots-Tag": "noindex, nofollow"})
+
+
 @app.get("/api/client/embed")
 def get_client_embed(
     client_id: Optional[str] = Query(default=None),
@@ -3322,14 +3389,16 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "chatIconScheme", "userGuide", "usageRules"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
         if value is None:
             continue
         value = str(value).strip()
-        max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
+        max_len = 1200 if key == "welcomeMsg" else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else 160))
+        if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
+            raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
         if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
             clean[key] = value.lower() in ("true", "1", "yes")
         elif key == "quickCardCount":

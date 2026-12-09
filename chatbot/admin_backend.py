@@ -218,6 +218,7 @@ SAFE_CLIENT_FIELDS = (
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
     "bank_details", "basic_info", "knowledge_base", "dashboard_lang", "otp_limit_mode",
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
+    "appearance", "public_preview_enabled",
 )
 
 
@@ -233,6 +234,12 @@ def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
     result["is_premium"] = bool(raw.get("is_premium", "premium" in result["plan"].lower()))
     result["widget_options"] = raw.get("widget_options") if isinstance(raw.get("widget_options"), dict) else {}
     result["feature_permissions"] = raw.get("feature_permissions") if isinstance(raw.get("feature_permissions"), dict) else {}
+    appearance = raw.get("appearance") if isinstance(raw.get("appearance"), dict) else {}
+    result["appearance"] = appearance
+    result["chat_icon_scheme"] = str(appearance.get("chatIconScheme") or "gradient")
+    result["user_guide"] = str(appearance.get("userGuide") or "")
+    result["usage_rules"] = str(appearance.get("usageRules") or "")
+    result["public_preview_enabled"] = bool(raw.get("public_preview_enabled", True))
     return result
 
 
@@ -252,7 +259,7 @@ EDITABLE_TEXT = {
     "email", "username", "store_name", "business_reg_no", "plan", "expires_at",
     "dashboard_lang", "otp_limit_mode", "contact_phone", "business_area",
     "delivery_info", "bank_details", "basic_info", "knowledge_base",
-    "stock_csv_url", "stock_webapp_url",
+    "stock_csv_url", "stock_webapp_url", "chat_icon_scheme", "user_guide", "usage_rules",
 }
 EDITABLE_NUMBERS = {
     "conversations_limit", "conversations_used", "ai_credits_usd", "file_storage_mb",
@@ -260,7 +267,7 @@ EDITABLE_NUMBERS = {
 }
 EDITABLE_BOOLEANS = {
     "plan_active", "suspended", "is_premium", "order_automation_access",
-    "order_workflow_enabled", "show_attachment_button", "show_language_switcher",
+    "order_workflow_enabled", "public_preview_enabled", "show_attachment_button", "show_language_switcher",
     "show_theme_toggle", "show_refresh_button", "show_choice_cards",
     "show_microphone_button", "hide_branding", "strict_off_topic",
 }
@@ -310,6 +317,17 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 raise HTTPException(status_code=400, detail="Invalid OTP limit mode")
             if key == "plan":
                 value = value.lower()
+            if key in {"chat_icon_scheme", "user_guide", "usage_rules"}:
+                if key == "chat_icon_scheme" and value not in {"gradient", "bubble", "outline", "minimal"}:
+                    raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
+                if key in {"user_guide", "usage_rules"} and len(value) > 4000:
+                    raise HTTPException(status_code=400, detail=f"{key} must be 4000 characters or fewer")
+                old_appearance = current.get("appearance") if isinstance(current.get("appearance"), dict) else {}
+                merged_appearance = dict(old_appearance)
+                appearance_key = {"chat_icon_scheme": "chatIconScheme", "user_guide": "userGuide", "usage_rules": "usageRules"}[key]
+                merged_appearance[appearance_key] = value
+                patch["appearance"] = merged_appearance
+                continue
             patch[key] = value
             if key == "username":
                 patch["generated_username"] = value

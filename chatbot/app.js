@@ -170,6 +170,38 @@
         transform: translateY(-2px) scale(1.03);
         box-shadow: 0 14px 30px rgba(37, 99, 235, 0.55);
       }
+      #zenix-guide-tab {
+        position: fixed; right: 20px; bottom: 86px; z-index: 2147483646;
+        border: 1px solid rgba(148,163,184,.35); border-radius: 999px;
+        padding: 7px 12px; background: #111827; color: #f8fafc;
+        font: 600 11px/1.2 system-ui,sans-serif; cursor: pointer;
+        box-shadow: 0 8px 20px rgba(0,0,0,.22);
+      }
+      #zenix-guide-panel {
+        position: fixed; right: 20px; bottom: 132px; z-index: 2147483647;
+        width: min(320px, calc(100vw - 28px)); max-height: min(360px, 55vh);
+        overflow: auto; border: 1px solid rgba(148,163,184,.3); border-radius: 14px;
+        background: #0f172a; color: #f8fafc; box-shadow: 0 16px 40px rgba(0,0,0,.35);
+        padding: 12px; display: none; font: 13px/1.55 system-ui,sans-serif;
+      }
+      #zenix-guide-panel.open { display:block; }
+      #zenix-guide-panel .zx-guide-tabs { display:flex; gap:6px; margin-bottom:10px; }
+      #zenix-guide-panel .zx-guide-tab-btn { flex:1; border:1px solid rgba(148,163,184,.35); border-radius:8px; padding:7px; background:transparent; color:inherit; cursor:pointer; }
+      #zenix-guide-panel .zx-guide-tab-btn.active { background:#2563eb; border-color:#2563eb; }
+      #zenix-guide-panel [data-zx-guide-content] { white-space:pre-wrap; overflow-wrap:anywhere; }
+      .zx-voice-wave {
+        flex:1; min-width:0; height:36px; display:flex; align-items:center; justify-content:center;
+        gap:4px; border:1px solid rgba(59,130,246,.45); border-radius:10px;
+        background:rgba(37,99,235,.10); color:#60a5fa; padding:0 10px;
+      }
+      .zx-voice-wave[hidden] { display:none !important; }
+      .zx-voice-wave i { display:block; width:3px; height:8px; border-radius:8px; background:currentColor; animation:zx-wave .75s ease-in-out infinite alternate; }
+      .zx-voice-wave i:nth-child(2n) { animation-delay:.12s; }
+      .zx-voice-wave i:nth-child(3n) { animation-delay:.24s; }
+      .zx-voice-wave span { font-size:11px; margin-left:7px; white-space:nowrap; }
+      @keyframes zx-wave { from { height:5px; opacity:.55; } to { height:24px; opacity:1; } }
+      #zenix-chat-panel.open ~ #zenix-guide-tab { display:none !important; }
+      #zenix-chat-panel.open ~ #zenix-guide-panel { display:none !important; }
       #zenix-chat-panel,
       #zenix-chat-panel * {
         font-family: "Google Sans Text", "Google Sans", "Noto Sans Sinhala", system-ui, -apple-system, sans-serif !important;
@@ -544,6 +576,7 @@
         <button type="button" class="zx-attach-btn" data-zx-mic title="Voice input" aria-label="Voice input" style="display:none;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>
         </button>
+        <div class="zx-voice-wave" data-zx-wave hidden aria-live="polite"><i></i><i></i><i></i><i></i><i></i><span>Listening…</span></div>
         <input type="text" class="zx-input" data-zx-input autocomplete="off" />
         <button type="submit" class="zx-send-btn" data-zx-send></button>
       </form>
@@ -552,6 +585,16 @@
 
     document.body.appendChild(fab);
     document.body.appendChild(panel);
+    const guideBtn = document.createElement("button");
+    guideBtn.id = "zenix-guide-tab";
+    guideBtn.type = "button";
+    guideBtn.textContent = "Guide & Rules";
+    guideBtn.style.display = "none";
+    const guidePanel = document.createElement("div");
+    guidePanel.id = "zenix-guide-panel";
+    guidePanel.innerHTML = '<div class="zx-guide-tabs"><button type="button" class="zx-guide-tab-btn active" data-zx-guide-tab="guide">User Guide</button><button type="button" class="zx-guide-tab-btn" data-zx-guide-tab="rules">Rules</button></div><div data-zx-guide-content></div>';
+    document.body.appendChild(guideBtn);
+    document.body.appendChild(guidePanel);
 
     ui = {
       fab,
@@ -584,11 +627,17 @@
       c3Title: panel.querySelector("[data-zx-c3-t]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
+      waveEl: panel.querySelector("[data-zx-wave]"),
       sendBtn: panel.querySelector("[data-zx-send]"),
+      guideBtn,
+      guidePanel,
+      guideContent: guidePanel.querySelector("[data-zx-guide-content]"),
+      guideTabs: Array.from(guidePanel.querySelectorAll("[data-zx-guide-tab]")),
     };
 
     applyTexts();
     applyAppearance();
+    if (ui.guideBtn) ui.guideBtn.addEventListener("click", () => ui.guidePanel.classList.toggle("open"));
     bindEvents();
   }
 
@@ -618,6 +667,30 @@
     if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
     if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
     if (ui.sendBtn && a.userBg) ui.sendBtn.style.background = a.userBg;
+    if (ui.fab) {
+      const scheme = String(a.chatIconScheme || "gradient").toLowerCase();
+      const styles = {
+        gradient: { background: "linear-gradient(135deg,#2563eb,#7c3aed)", border: "0", radius: "999px", shadow: "0 10px 25px rgba(37,99,235,.45)" },
+        bubble: { background: "#2563eb", border: "0", radius: "18px 18px 5px 18px", shadow: "0 10px 25px rgba(37,99,235,.35)" },
+        outline: { background: "#0f172a", border: "2px solid #60a5fa", radius: "16px", shadow: "0 8px 22px rgba(0,0,0,.28)" },
+        minimal: { background: "#111827", border: "1px solid rgba(148,163,184,.45)", radius: "14px", shadow: "0 8px 20px rgba(0,0,0,.22)" },
+      };
+      const chosen = styles[scheme] || styles.gradient;
+      ui.fab.style.background = chosen.background; ui.fab.style.border = chosen.border;
+      ui.fab.style.borderRadius = chosen.radius; ui.fab.style.boxShadow = chosen.shadow;
+    }
+    const guideText = String(a.userGuide || "").trim();
+    const rulesText = String(a.usageRules || "").trim();
+    const hasGuide = Boolean(guideText || rulesText);
+    if (ui.guideBtn) ui.guideBtn.style.display = hasGuide ? "inline-flex" : "none";
+    if (ui.guideContent) ui.guideContent.textContent = guideText || "No user guide has been added yet.";
+    if (ui.guideTabs) ui.guideTabs.forEach(btn => {
+      btn.onclick = () => {
+        const isRules = btn.getAttribute("data-zx-guide-tab") === "rules";
+        ui.guideTabs.forEach(x => x.classList.toggle("active", x === btn));
+        if (ui.guideContent) ui.guideContent.textContent = isRules ? (rulesText || "No rules have been added yet.") : (guideText || "No user guide has been added yet.");
+      };
+    });
     if (ui.input && a.fontColor) ui.input.style.color = a.fontColor;
     ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => {
       if (a.botBg) el.style.background = a.botBg;
@@ -1001,6 +1074,15 @@
     let voiceFinalTranscript = "";
     let voiceInterimTranscript = "";
     let applyingVoiceText = false;
+    let pendingVoiceSend = false;
+    const setVoiceVisual = (active) => {
+      if (ui.input) { ui.input.disabled = !!active; ui.input.style.display = active ? "none" : ""; }
+      if (ui.waveEl) ui.waveEl.hidden = !active;
+      if (ui.micBtn) {
+        ui.micBtn.style.color = active ? "#dc2626" : "";
+        ui.micBtn.title = active ? (lang === "si" ? "අහගෙන සිටී… නවත්වන්න" : "Listening… tap to stop") : "Voice input";
+      }
+    };
     if (ui.micBtn) {
       ui.micBtn.addEventListener("click", () => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1011,9 +1093,7 @@
         if (voiceInputActive) {
           voiceInputActive = false;
           if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} }
-          ui.micBtn.style.color = "";
-          ui.micBtn.title = "Voice input";
-          ui.input.focus();
+          else setVoiceVisual(false);
           return;
         }
         voiceInputActive = true;
@@ -1022,8 +1102,7 @@
         voiceInsertEnd = Number.isInteger(ui.input.selectionEnd) ? ui.input.selectionEnd : voiceInsertStart;
         voiceFinalTranscript = "";
         voiceInterimTranscript = "";
-        ui.micBtn.style.color = "#dc2626";
-        ui.micBtn.title = lang === "si" ? "අහගෙන සිටී… නවත්වන්න නැවත ඔබන්න" : "Listening… tap to stop";
+        setVoiceVisual(true);
         const renderVoiceDraft = () => {
           const inserted = voiceFinalTranscript + voiceInterimTranscript;
           const before = voiceSessionBase.slice(0, voiceInsertStart);
@@ -1056,6 +1135,8 @@
           recognition.onerror = (event) => {
             if (event.error === "not-allowed" || event.error === "service-not-allowed") {
               voiceInputActive = false;
+              pendingVoiceSend = false;
+              setVoiceVisual(false);
               appendBubble("bot", lang === "si" ? "Microphone permission ලබාදී නැහැ. Browser microphone permission පරීක්ෂා කරන්න." : "Microphone permission was denied. Check browser microphone permission.");
             }
           };
@@ -1064,14 +1145,14 @@
             if (voiceInputActive) { setTimeout(runRecognition, 250); return; }
             voiceInterimTranscript = "";
             renderVoiceDraft();
-            ui.micBtn.style.color = "";
-            ui.micBtn.title = "Voice input";
-            ui.input.focus();
+            setVoiceVisual(false);
             const caret = Math.min(ui.input.value.length, voiceInsertStart + voiceFinalTranscript.length);
             try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
-            draftText = ui.input.value || "";
-            draftCaret = caret;
-            saveLocalCache();
+            draftText = ui.input.value || ""; draftCaret = caret; saveLocalCache();
+            if (pendingVoiceSend) {
+              pendingVoiceSend = false;
+              sendMessage(ui.input.value);
+            } else if (ui.input) ui.input.focus();
           };
           try { recognition.start(); } catch (_) { if (voiceInputActive) setTimeout(runRecognition, 500); }
         };
@@ -1081,6 +1162,13 @@
 
     ui.form.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (voiceInputActive) {
+        pendingVoiceSend = true;
+        voiceInputActive = false;
+        if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} }
+        else { pendingVoiceSend = false; setVoiceVisual(false); sendMessage(ui.input.value); }
+        return;
+      }
       sendMessage(ui.input.value);
     });
 
