@@ -3657,6 +3657,30 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         pw_hash = _hash_password(raw_pw) if raw_pw else None
     saved_entry = _save_client_record(final_cid, entry, password_hash=pw_hash)
 
+    # Confirm the account can be read back from Firestore before issuing a
+    # dashboard session. _save_client_record also updates the local fallback
+    # and intentionally does not raise on Firestore write errors, so its return
+    # value alone is NOT proof that the Firebase document exists.
+    verify_db = _get_db()
+    if verify_db is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Firebase account verification is temporarily unavailable. Please retry.",
+        )
+    firestore_entry = _fs_get_client(verify_db, final_cid)
+    firestore_cid = str((firestore_entry or {}).get("client_id") or "").strip().upper()
+    firestore_email = str((firestore_entry or {}).get("email") or (firestore_entry or {}).get("owner_email") or "").strip().lower()
+    if (
+        not firestore_entry
+        or firestore_cid != final_cid
+        or not firestore_email
+        or not hmac.compare_digest(firestore_email, target_email)
+    ):
+        raise HTTPException(
+            status_code=503,
+            detail="Firebase account record could not be confirmed. Please retry; dashboard access was not granted.",
+        )
+
     token = _issue_client_token(final_cid, target_email)
     final_br = (saved_entry.get("business_reg_no") or saved_entry.get("br_number") or "").strip().upper()
     return {
@@ -3677,6 +3701,7 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         "previous_login_ip": saved_entry.get("previous_login_ip") or "",
         "last_login_at": saved_entry.get("last_login_at") or "",
         "token": token,
+        "firebase_record_loaded": True,
         "plan": saved_entry.get("plan") or "normal",
         "plan_active": bool(saved_entry.get("plan_active", False)),
     }
