@@ -764,9 +764,21 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: center;
+      gap: 9px 12px;
+      text-align: center;
     }
+    .publish-bar #publishHintText { flex: 1 1 100%; text-align: center; line-height: 1.45; }
+    .publish-bar #sidePublishBtn { flex: 0 0 auto; min-width: 142px; }
+    .side-preview-header { position: relative; justify-content: center; text-align: center; }
+    .side-preview-header > div:first-child { flex: 1 1 auto; justify-content: center; }
+    .side-preview-header #publishStateBadge { position: absolute; right: 0; top: 50%; transform: translateY(-50%); max-width: 116px; white-space: normal; text-align: center; line-height: 1.25; }
+    .side-preview-panel { box-shadow: 0 12px 34px rgba(15, 23, 42, .12); outline: 2px solid rgba(79,124,255,.20); outline-offset: 3px; }
+    .studio-right-emulator > .side-preview-panel { border: 1px solid var(--border) !important; }
+    .studio-right-emulator .chat-box { scrollbar-width: thin; scrollbar-color: var(--accent) var(--panel); overscroll-behavior: contain; touch-action: pan-y; }
+    .studio-right-emulator .chat-box::-webkit-scrollbar { width: 7px; }
+    .studio-right-emulator .chat-box::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 99px; border: 2px solid var(--panel-2); }
+    .studio-right-emulator .chat-box::-webkit-scrollbar-track { background: transparent; }
 
     .chat-box {
       background: var(--panel-2);
@@ -775,6 +787,8 @@
       padding: 12px;
       height: 250px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1000,6 +1014,54 @@
       z-index: 25;
     }
 
+    /* Mobile studio navigation: compact, scrollable bottom dock; desktop rail is unchanged. */
+    @media (max-width: 760px) {
+      body { padding-left: 0 !important; padding-bottom: 76px; }
+      .studio-left-rail {
+        top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+        width: 100% !important; height: 68px !important; flex-direction: row !important;
+        border-right: 0 !important; border-top: 1px solid var(--border);
+        box-shadow: 0 -8px 28px rgba(0,0,0,.18); overflow: visible !important;
+        background: var(--panel); padding-bottom: env(safe-area-inset-bottom);
+      }
+      .studio-left-rail:hover { width: 100% !important; }
+      .rail-top-group {
+        flex: 1 1 auto; min-width: 0; flex-direction: row !important; align-items: stretch;
+        gap: 5px !important; padding: 7px 8px !important; overflow-x: auto !important;
+        overflow-y: hidden !important; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      }
+      .rail-top-group::-webkit-scrollbar { display: none; }
+      .rail-brand { display: none !important; }
+      .rail-btn {
+        flex: 0 0 66px; width: 66px !important; min-width: 66px; min-height: 52px;
+        padding: 5px 3px !important; border-radius: 10px !important;
+        flex-direction: column !important; justify-content: center; gap: 3px !important;
+        text-align: center !important; white-space: normal !important; font-size: 9px !important;
+        line-height: 1.15;
+      }
+      .rail-ico { width: 20px; height: 20px; }
+      .rail-text, .studio-left-rail:hover .rail-text {
+        display: block !important; opacity: 1 !important; transform: none !important;
+        max-width: 64px; overflow: hidden; text-overflow: ellipsis;
+      }
+      .rail-bottom-group {
+        display: flex !important; align-items: center; padding: 7px 8px !important;
+        border-top: 0 !important; border-left: 1px solid var(--border); width: 76px;
+      }
+      .rail-support-btn {
+        width: 60px !important; min-height: 52px; padding: 5px 3px !important;
+        flex-direction: column !important; justify-content: center; gap: 3px !important;
+        text-align: center !important; white-space: normal !important; font-size: 9px !important;
+      }
+      .rail-support-btn .rail-text { display: block !important; }
+      .topbar { position: sticky; top: 0; transform: none !important; }
+      .studio-shell { min-height: calc(100dvh - var(--topbar-h)); }
+      .studio-center-scroll { padding: 12px 10px 28px !important; min-width: 0; }
+      .studio-right-emulator { width: 100% !important; height: auto !important; position: static !important; }
+      .adv-workspace { grid-template-columns: minmax(0, 1fr) !important; }
+      input, select, textarea { max-width: 100%; }
+    }
+
     .studio-right-emulator > .side-preview-panel {
       width: 100%;
       flex: 1 1 auto !important;
@@ -1012,6 +1074,19 @@
       border-top: none !important;
       border-right: none !important;
       border-bottom: none !important;
+    }
+
+
+    @media (max-width: 760px) {
+      .side-preview-panel { outline-offset: 2px; padding: 12px !important; }
+      .side-preview-header { min-height: 48px; padding-right: 0; padding-bottom: 12px; }
+      .side-preview-header #publishStateBadge { position: static; transform: none; max-width: 104px; flex: 0 0 auto; font-size: 10px; }
+      .side-preview-header > div:first-child { justify-content: flex-start; text-align: left; }
+      .publish-bar { padding: 10px; gap: 8px; }
+      .publish-bar #publishHintText { font-size: 11px !important; }
+      .publish-bar #sidePublishBtn { width: 100%; min-height: 40px; }
+      .kb-save-actions > button { flex: 1 1 100%; min-height: 42px; }
+      .kb-save-actions #publishSavedAt { padding-top: 2px; }
     }
 
     .studio-right-emulator.appearance-active {
@@ -1475,6 +1550,213 @@
     .credit-topup-form input[type=file] { width:100%; }
     @media(max-width:640px) { .real-bot-header-actions { gap:4px; } .real-bot-pill { min-width:27px; padding:4px 5px; font-size:10px; } }
 
+
+
+    /* Final layout polish: keep a visible gap below the dashboard toolbar. */
+    .studio-right-emulator {
+      top: calc(var(--topbar-h) + 14px) !important;
+      height: calc(100vh - var(--topbar-h) - 28px) !important;
+      padding: 8px 10px 10px !important;
+      box-sizing: border-box !important;
+    }
+    .studio-right-emulator.appearance-active {
+      top: calc(var(--topbar-h) + 14px) !important;
+      height: calc(100vh - var(--topbar-h) - 28px) !important;
+      padding: 8px 10px 10px !important;
+    }
+    .studio-right-emulator > .side-preview-panel {
+      border-radius: 20px !important;
+      margin-top: 2px !important;
+      height: calc(100% - 2px) !important;
+      border: 1px solid var(--border) !important;
+      outline: 1px solid rgba(148,163,184,.18) !important;
+      outline-offset: 2px !important;
+    }
+    .real-bot-widget-shell.has-embedded-preview {
+      padding: 0 !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 20px !important;
+      background: var(--panel) !important;
+      overflow: hidden !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      max-height: none !important;
+    }
+    .real-bot-widget-shell.has-embedded-preview { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; overflow: visible !important; }
+    .real-bot-widget-shell.has-embedded-preview > #realBotEmbedPreviewFrame { flex: 1 1 auto; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+    .real-bot-widget-shell.has-embedded-preview > :not(#realBotEmbedPreviewFrame) { display: none !important; }
+    .flow-api-status-popup {
+      position: absolute;
+      z-index: 12;
+      left: 18px;
+      right: 18px;
+      top: 62px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 38px 12px 13px;
+      border: 1px solid rgba(245,158,11,.42);
+      border-radius: 12px;
+      color: var(--text);
+      background: color-mix(in srgb, var(--panel) 96%, #f59e0b 4%);
+      box-shadow: 0 12px 28px rgba(0,0,0,.2);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .flow-api-status-popup[hidden] { display: none !important; }
+    .flow-api-status-popup strong { font-size: 13px; }
+    .flow-api-status-popup button {
+      position: absolute; right: 9px; top: 7px; border: 0; background: transparent;
+      color: inherit; font-size: 21px; cursor: pointer; line-height: 1;
+    }
+    @media (max-width: 1060px) {
+      .studio-right-emulator,
+      .studio-right-emulator.appearance-active {
+        top: auto !important;
+        height: min(620px, 78vh) !important;
+        padding: 8px !important;
+      }
+      .studio-right-emulator > .side-preview-panel { height: 100% !important; }
+      .real-bot-widget-shell.has-embedded-preview { height: min(620px, 78vh) !important; }
+    }
+
+    /* Flow Emulator: framed, stable preview surface. */
+    .studio-right-emulator {
+      position: sticky !important;
+      top: var(--topbar-h) !important;
+      align-self: flex-start !important;
+      height: calc(100vh - var(--topbar-h)) !important;
+      overflow: hidden !important;
+      z-index: 25;
+    }
+    .studio-right-emulator > .side-preview-panel {
+      position: relative !important;
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none !important;
+      box-sizing: border-box !important;
+      padding: 14px !important;
+      margin: 0 !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 22px !important;
+      background: var(--panel) !important;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, .16), 0 0 0 1px rgba(148,163,184,.08) !important;
+      overflow: hidden !important;
+    }
+    .studio-right-emulator .side-preview-header {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 2;
+      flex: 0 0 auto !important;
+      justify-content: center !important;
+      text-align: center !important;
+      background: var(--panel) !important;
+      padding: 2px 0 12px !important;
+    }
+    .studio-right-emulator .side-preview-header > div:first-child {
+      justify-content: center !important;
+      text-align: center !important;
+    }
+    .studio-right-emulator .side-preview-header #publishStateBadge {
+      position: absolute !important;
+      right: 0 !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+    }
+    .studio-right-emulator .chat-box {
+      flex: 1 1 0 !important;
+      min-height: 180px !important;
+      height: auto !important;
+      overflow-y: auto !important;
+    }
+    .studio-right-emulator .inline-row { flex: 0 0 auto !important; }
+    .studio-right-emulator .powered-by-bar { flex: 0 0 auto !important; }
+    .studio-right-emulator.appearance-active {
+      position: sticky !important;
+      top: var(--topbar-h) !important;
+      height: calc(100vh - var(--topbar-h)) !important;
+      overflow: hidden !important;
+      padding: 10px !important;
+    }
+    .studio-right-emulator.appearance-active > .real-bot-widget-shell {
+      border: 1px solid var(--border) !important;
+      border-radius: 22px !important;
+      overflow: hidden !important;
+      box-shadow: 0 14px 36px rgba(15,23,42,.16) !important;
+    }
+    @media (max-width: 1060px) {
+      .studio-right-emulator,
+      .studio-right-emulator.appearance-active {
+        position: relative !important;
+        top: auto !important;
+        width: 100% !important;
+        height: min(720px, 82dvh) !important;
+        min-height: 440px !important;
+        overflow: hidden !important;
+        padding: 10px !important;
+      }
+      .studio-right-emulator > .side-preview-panel {
+        border-radius: 20px !important;
+        padding: 12px !important;
+      }
+    }
+    @media (max-width: 640px) {
+      .topbar { position: sticky !important; top: 0 !important; transform: none !important; z-index: 50 !important; }
+      .studio-right-emulator,
+      .studio-right-emulator.appearance-active {
+        height: min(680px, 78dvh) !important;
+        min-height: 420px !important;
+      }
+      .studio-right-emulator .side-preview-header #publishStateBadge {
+        position: static !important;
+        transform: none !important;
+        max-width: 90px;
+        font-size: 10px;
+      }
+      .studio-right-emulator .side-preview-header { gap: 8px; }
+    }
+
+    /* Definitive right-pane mode switch: never render both previews together. */
+    #studioRightEmulator.appearance-active > #sideBotPreviewPanel {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #studioRightEmulator.appearance-active > #realBotAppearanceShell {
+      display: flex !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      flex: 1 1 100% !important;
+      align-self: stretch !important;
+    }
+    #studioRightEmulator:not(.appearance-active) > #realBotAppearanceShell {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #studioRightEmulator:not(.appearance-active) > #sideBotPreviewPanel {
+      display: flex !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+    }
+
+    #publishKbBtn { min-height: 36px; min-width: 82px; padding: 7px 13px; border-radius: 9px; font-weight: 750; white-space: nowrap; }
+    #publishKbBtn:disabled { opacity: .48 !important; cursor: not-allowed !important; box-shadow: none; }
+    #publishKbBtn:not(:disabled) { opacity: 1 !important; cursor: pointer !important; }
+    #publishKbBtn.is-publishing { opacity: .72 !important; cursor: progress !important; }
+    @media (max-width: 760px) { #publishSavedAt { display:none; } #publishKbBtn { min-width:68px; min-height:34px; padding:6px 10px; font-size:12px; } }
+    @media (max-width: 760px) {
+      #studioRightEmulator.appearance-active { width: 100% !important; height: min(78vh, 720px) !important; }
+      #studioRightEmulator.appearance-active > #realBotAppearanceShell { height: 100% !important; }
+    }
   </style>
 </head>
 <body>
@@ -1539,11 +1821,11 @@
     </div>
 
     <div class="rail-bottom-group">
-      <button type="button" class="rail-support-btn" id="railSupportJumpBtn" title="Personal Message to Support">
+      <button type="button" class="rail-support-btn" id="railSupportJumpBtn" title="Support Ticket">
         <span class="rail-ico">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </span>
-        <span class="rail-text">Personal Message to Support</span>
+        <span class="rail-text">Support Ticket</span>
       </button>
     </div>
   </nav>
@@ -1590,11 +1872,11 @@
       <select id="agentSelect"></select>
       <button class="btn-ghost" id="orderTrackingBtn" type="button">Order Tracking</button>
       <a class="btn-link btn-ghost" id="fullOrderTrackingLink" href="./order-tracking.html">Full Tracking Page</a>
-      <button class="btn" id="publishAppearanceTopBtn" type="button" style="display:inline-flex;align-items:center;gap:6px;">Publish</button>
       <button class="btn-ghost" id="toggleRightEmulatorBtn" type="button" title="Toggle Live Bot Preview" style="display:inline-flex; align-items:center; gap:6px;">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         <span id="toggleRightEmulatorLabel">Preview</span>
       </button>
+      <button class="btn" id="publishKbBtn" type="button" disabled title="Publish saved dashboard and chatbot settings" style="background:var(--accent-2);opacity:.48;cursor:not-allowed;">Publish</button>
+      <span id="publishSavedAt" style="font-size:10.5px;color:var(--muted);white-space:nowrap;">No changes to publish</span>
       <button class="btn-ghost" id="themeBtn" type="button" title="Toggle Dark / Light Theme" style="display:inline-flex; align-items:center; gap:6px;"></button>
       <button class="btn-ghost" id="refreshBtn" type="button">↻ Sync Now</button>
       <button class="btn-ghost" id="logoutBtn" type="button">Logout</button>
@@ -1681,7 +1963,7 @@
 
     <section class="card" id="pricingPlansSection" style="margin-top:18px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-        <div><h3 style="font-size:16px;margin-bottom:4px;">Zenix AI Pricing Plans</h3><p style="font-size:12px;color:var(--muted);">Website එකේ plan prices සහ setup fees. Full details සඳහා official website එක බලන්න.</p></div>
+        <div><h3 style="font-size:16px;margin-bottom:4px;">Zenix AI Pricing Plans</h3><p id="pricingIntroDesc" style="font-size:12px;color:var(--muted);">Website එකේ plan prices සහ setup fees. Full details සඳහා official website එක බලන්න.</p></div>
         <a class="btn-ghost" href="https://zenixai.online/" target="_blank" rel="noopener">View Official Website ↗</a>
       </div>
       <div class="pricing-grid">
@@ -1693,7 +1975,7 @@
 
     <section class="card" id="creditTopupSection" style="margin-top:18px;">
       <h3 style="font-size:16px;margin-bottom:5px;">Add AI Credits</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Package එක තෝරලා payment slip එක attach කරන්න. Request එක <strong>support@zenixai.online</strong> වෙත “Add to Credits” subject එකෙන් යනවා. Payment verify කළාට පස්සේ Admin විසින් credits add කරනවා.</p>
+      <p id="creditTopupHelp" style="font-size:12px;color:var(--muted);margin-bottom:14px;">Package එක තෝරලා payment slip එක attach කරන්න. Request එක <strong>support@zenixai.online</strong> වෙත “Add to Credits” subject එකෙන් යනවා. Payment verify කළාට පස්සේ Admin විසින් credits add කරනවා.</p>
       <form id="creditTopupForm" class="credit-topup-form">
         <div class="field"><label>Client ID</label><input id="creditTopupClientId" type="text" readonly /></div>
         <div class="field"><label>Select LKR Package</label>
@@ -1705,7 +1987,7 @@
           </div>
         </div>
         <div class="field"><label for="creditPaymentSlip">Payment Slip (PDF / JPG / PNG, maximum 5 MB)</label><input id="creditPaymentSlip" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required /></div>
-        <div style="font-size:11.5px;color:var(--muted);">AI credit USD amount එක payment verification සහ අදාළ exchange / usage rate අනුව Admin විසින් calculate කර add කරනවා. Request එක submit කළා කියලා credits auto-add වෙන්නේ නැහැ.</div>
+        <div id="creditTopupInfo" style="font-size:11.5px;color:var(--muted);">AI credit USD amount එක payment verification සහ අදාළ exchange / usage rate අනුව Admin විසින් calculate කර add කරනවා. Request එක submit කළා කියලා credits auto-add වෙන්නේ නැහැ.</div>
         <button class="btn" id="submitCreditTopupBtn" type="submit">Send Add to Credits Request</button>
         <div id="creditTopupStatus" class="ok-msg" role="status"></div>
       </form>
@@ -1748,7 +2030,7 @@
             <div class="field"><label for="bankAccountNameField">Account Holder Name</label><input id="bankAccountNameField" type="text" placeholder="ABC Traders" /></div>
             <div class="field"><label for="bankAccountNumberField">Account Number</label><input id="bankAccountNumberField" type="text" inputmode="numeric" placeholder="0123456789" /></div>
           </div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:5px;">මෙම Bank Details customer තෝරාගත් Bank Transfer payment method එකේදී පෙන්වීමට භාවිත වේ.</div>
+          <div id="bankTransferHelp" style="font-size:11.5px;color:var(--muted);margin-top:5px;">මෙම Bank Details customer තෝරාගත් Bank Transfer payment method එකේදී පෙන්වීමට භාවිත වේ.</div>
           <details style="margin-top:10px;">
             <summary style="cursor:pointer;font-size:12px;font-weight:600;">Add additional bank accounts (optional)</summary>
             <div class="grid-2" style="gap:10px;margin-top:10px;">
@@ -1898,12 +2180,12 @@
           <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Customer Order Collection</div>
           <div id="orderAutomationPremiumToggleWrap">
             <label class="toggle-item" for="toggleOrderAutomation">
-              <span>Enable Chatbot Order Collection<small style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් product, quantity, payment method, receipt සහ delivery details collect කර order එකක් create කරනවා.</small></span>
+              <span>Enable Chatbot Order Collection<small id="orderAutomationHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් product, quantity, payment method, receipt සහ delivery details collect කර order එකක් create කරනවා.</small></span>
               <input id="toggleOrderAutomation" type="checkbox" />
             </label>
           </div>
           <div id="orderAutomationAdminEnabledNote" style="display:none;font-size:12px;color:var(--accent-2);font-weight:600;">Admin විසින් මෙම plan එකට Order Collection enable කර ඇත. Feature එක සක්‍රියයි.</div>
-          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Admin enable කළ accounts සඳහා පමණයි. Premium clients හට තමන්ගේ Dashboard එකෙන් On / Off කළ හැකියි. Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි; COD ද ලබාගත හැකියි.</div>
+          <div id="orderAutomationFootnote" style="font-size:11.5px;color:var(--muted);margin-top:6px;">Admin enable කළ accounts සඳහා පමණයි. Premium clients හට තමන්ගේ Dashboard එකෙන් On / Off කළ හැකියි. Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි; COD ද ලබාගත හැකියි.</div>
         </div>
 
         <div class="stock-mode-box">
@@ -1969,10 +2251,9 @@
           <label for="outputWebhookInput" id="webhookInputLabel">Optional Output Webhook URL (Order Variables Receiver)</label>
           <input id="outputWebhookInput" type="url" placeholder="https://your-endpoint.example.com/webhook" />
         </div>
-        <div class="inline-row" style="gap: 10px; flex-wrap: wrap;">
+        <div class="inline-row kb-save-actions" style="gap: 10px; flex-wrap: wrap; justify-content:center; align-items:center; text-align:center;">
           <button class="btn" id="saveKbBtn" type="submit">Save Draft & Toggles</button>
-          <button class="btn" id="publishKbBtn" type="button" disabled style="background: var(--accent-2);opacity:.55;cursor:not-allowed;">Publish Changes</button>
-          <span id="publishSavedAt" style="font-size:11.5px;color:var(--muted);">No changes to publish</span>
+          <span id="publishKbHelp" style="font-size:11.5px;color:var(--muted); flex:1 1 100%; text-align:center;">Use the Publish button beside Preview after reviewing your changes.</span>
         </div>
         <div class="ok-msg" id="kbStatus"></div>
         <div class="err-msg" id="kbError"></div>
@@ -2028,7 +2309,7 @@
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
             </button>
           </div>
-          <div style="font-size:11.5px;color:var(--muted);">DP එකේ Pencil icon එක click කර PNG, JPG හෝ WEBP image එකක් තෝරන්න. Preview එකට වෙනස්කම පෙන්වයි; Save / Publish කළාම customer chatbot එකට යාවත්කාලීන වේ.</div>
+          <div id="botAvatarHelp" style="font-size:11.5px;color:var(--muted);">DP එකේ Pencil icon එක click කර PNG, JPG හෝ WEBP image එකක් තෝරන්න. Preview එකට වෙනස්කම පෙන්වයි; Save / Publish කළාම customer chatbot එකට යාවත්කාලීන වේ.</div>
         </div>
       </div>
 
@@ -2106,7 +2387,7 @@
       <div class="field" style="margin: 10px 0 14px;">
         <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
           <input id="toggleAttachmentButton" type="checkbox" style="width:18px;height:18px;" />
-          <span><strong>Enable customer file attachment button</strong><small style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
+          <span><strong>Enable customer file attachment button</strong><small id="fileAttachmentHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
         </label>
       </div>
 
@@ -2117,7 +2398,7 @@
           <label class="toggle-item" for="appearanceShowTheme"><span>Show Dark / Light Mode</span><input id="appearanceShowTheme" type="checkbox" checked /></label>
           <label class="toggle-item" for="appearanceShowRefresh"><span>Show Refresh / Reset Chat</span><input id="appearanceShowRefresh" type="checkbox" checked /></label>
         </div>
-        <small style="display:block;color:var(--muted);margin-top:6px;">මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ.</small>
+        <small id="appearanceOptionsHelp" style="display:block;color:var(--muted);margin-top:6px;">මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ.</small>
       </div>
 
       <div class="branding-lock-box" id="brandingOptionBox">
@@ -2137,8 +2418,7 @@
       </div>
 
       <div class="inline-row" style="gap: 10px; margin-bottom: 12px;">
-        <button class="btn" id="saveAppearanceDbBtn" type="button" style="padding: 8px 14px; font-size: 13px; background: var(--accent-2);">Save Appearance Settings</button>
-        <button class="btn" id="publishAppearanceBtn" type="button" style="padding: 8px 14px; font-size: 13px;">Publish</button>
+
         <span id="appearancePublishCountdown" aria-live="polite" style="font-size:12px;color:var(--muted);"></span>
         <button class="btn-ghost" id="resetBotAppearanceBtn" type="button" title="Reset colours to Zenix AI defaults" aria-label="Reset default colours" style="padding: 8px 11px; font-size: 18px; line-height:1;">↺</button>
         <button class="btn-ghost" id="backToEmulatorBtn" type="button" style="padding: 8px 14px; font-size: 13px;">Back to Chat Emulator</button>
@@ -2247,9 +2527,6 @@
       <aside class="side-preview-panel" id="sideBotPreviewPanel">
         <div class="side-preview-header">
           <div style="display:flex; align-items:center; gap:8px;">
-            <span style="width:28px; height:28px; border-radius:7px; background:rgba(79, 124, 255, 0.16); color:var(--accent); display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(79, 124, 255, 0.32);">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </span>
             <div>
               <div style="font-size: 15px; font-weight: 700;" id="sidePreviewTitle">Flow Emulator</div>
               <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Knowledge Base Builder only — no general AI chat</div>
@@ -2257,10 +2534,10 @@
           </div>
           <span class="badge" id="publishStateBadge">Draft</span>
         </div>
-
-        <div class="publish-bar">
-          <span style="font-size: 12px; color: var(--muted);" id="publishHintText">Publish Changes pushes active settings to live bot & DB.</span>
-          <button class="btn" id="sidePublishBtn" type="button" disabled style="background: var(--accent-2);opacity:.55;cursor:not-allowed;padding:6px 12px;font-size:12.5px;">Publish Changes</button>
+        <div id="flowApiStatusPopup" class="flow-api-status-popup" role="alert" aria-live="assertive" hidden>
+          <strong id="flowApiErrorTitle">තාවකාලික තාක්ෂණික දෝෂයක්</strong>
+          <span id="flowApiErrorBody">AI සේවාවට මේ මොහොතේ සම්බන්ධ වීමට නොහැකියි. අපි නැවත සක්‍රිය කිරීමට පරීක්ෂා කරමින් සිටිමු. පැය 1–2කින් නැවත උත්සාහ කරන්න.</span>
+          <button type="button" id="flowApiStatusClose" aria-label="Close notice">×</button>
         </div>
 
         <div class="chat-box" id="previewChatBox"></div>
@@ -2270,7 +2547,7 @@
           <button type="button" class="emulator-attach-btn" id="previewAttachBtn" title="Add / Quick Action">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
-          <input id="previewChatInput" type="text" placeholder="ඔබගේ business එක ගැන notes / keywords ලියන්න..." style="background: var(--panel-2); color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 110px;" />
+          <input id="previewChatInput" type="text" placeholder="Enter business notes or keywords..." style="background: var(--panel-2); color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 110px;" />
           <button class="btn" id="previewSendBtn" type="button" style="padding: 8px 11px; font-size: 13px;">Send</button>
           <button class="btn-ghost" id="previewResetBtn" type="button" style="padding: 8px 9px; font-size: 12.5px;">Reset</button>
         </div>
@@ -2278,7 +2555,8 @@
       </aside>
 
       <!-- View B: Real Support Bot Appearance Live View (Replaces Emulator when Bot Appearance is active) -->
-      <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Real Support Bot Live Design">
+      <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Customer Chatbot Live Preview">
+        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="lazy" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" style="display:block;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
         <div class="real-bot-header" id="realBotHeader">
           <div class="real-bot-title-wrap">
             <div class="real-bot-avatar" id="realBotAvatar" aria-label="Bot profile picture">Z</div>
@@ -2308,7 +2586,7 @@
               <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
             </svg>
           </button>
-          <input id="realBotInput" type="text" placeholder="ඔබේ පණිවිඩය මෙතන ලියන්න..." autocomplete="off" />
+          <input id="realBotInput" type="text" placeholder="Type a message..." autocomplete="off" />
           <button type="button" class="real-bot-send-mock" id="realBotSendBtn">Send</button>
         </div>
         <div class="real-bot-powered-bar" id="realBotPoweredByBar">Powered by <span>Zenix AI</span></div>
@@ -2420,7 +2698,7 @@
         advancedWorkflowDesc: "Configure order collection steps, payment branching rules, and custom triggers.",
         lblWorkflowRules: "Workflow Variables & Transition Rules (JSON / Notes)",
         widgetTogglesTitle: "Chatbot Widget Feature Toggles (On / Off)",
-        lblToggleLang: "Language Switcher (සිං / EN / தமிழ்)",
+        lblToggleLang: "Language Switcher (Sinhala / English / Tamil)",
         lblToggleTheme: "Dark / Light Theme Icon",
         lblToggleChoice: "2-Option Choice Cards Popup",
         lblToggleGuard: "Strict Off-Topic Guard Popup",
@@ -3010,6 +3288,25 @@
       document.getElementById("msgTextLabel").textContent = tr("msgTextLabel");
       document.getElementById("msgText").placeholder = tr("msgTextPlaceholder");
       document.getElementById("sendMsgBtn").textContent = tr("sendMsgBtn");
+      const dashboardCopy = {
+        pricingIntroDesc: ["Website එකේ plan prices සහ setup fees. Full details සඳහා official website එක බලන්න.", "Plan prices and setup fees are shown here. Visit the official website for full details."],
+        creditTopupHelp: ['Package එක තෝරලා payment slip එක attach කරන්න. Request එක <strong>support@zenixai.online</strong> වෙත “Add to Credits” subject එකෙන් යනවා. Payment verify කළාට පස්සේ Admin විසින් credits add කරනවා.', 'Choose a package and attach your payment slip. The request is sent to <strong>support@zenixai.online</strong> with the subject “Add to Credits”. Credits are added by an Admin after payment verification.'],
+        creditTopupInfo: ["AI credit USD amount එක payment verification සහ අදාළ exchange / usage rate අනුව Admin විසින් calculate කර add කරනවා. Request එක submit කළා කියලා credits auto-add වෙන්නේ නැහැ.", "The Admin calculates and adds the USD credit amount after payment verification using the applicable exchange and usage rate. Submitting a request does not automatically add credits."],
+        bankTransferHelp: ["මෙම Bank Details customer තෝරාගත් Bank Transfer payment method එකේදී පෙන්වීමට භාවිත වේ.", "These bank details are shown to customers when they select Bank Transfer as their payment method."],
+        orderAutomationHelp: ["ON කළ විට chatbot එකෙන් product, quantity, payment method, receipt සහ delivery details collect කර order එකක් create කරනවා.", "When enabled, the chatbot collects the product, quantity, payment method, receipt and delivery details, then creates an order."],
+        orderAutomationAdminEnabledNote: ["Admin විසින් මෙම plan එකට Order Collection enable කර ඇත. Feature එක සක්‍රියයි.", "Order Collection has been enabled for this plan by the Admin. This feature is active."],
+        orderAutomationFootnote: ["Admin enable කළ accounts සඳහා පමණයි. Premium clients හට තමන්ගේ Dashboard එකෙන් On / Off කළ හැකියි. Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි; COD ද ලබාගත හැකියි.", "Available only for accounts enabled by the Admin. Premium clients can turn this feature on or off from their Dashboard. A PDF, JPG or PNG receipt is required for Bank Transfer. Cash on Delivery is also available."],
+        botAvatarHelp: ["DP එකේ Pencil icon එක click කර PNG, JPG හෝ WEBP image එකක් තෝරන්න. Preview එකට වෙනස්කම පෙන්වයි; Save / Publish කළාම customer chatbot එකට යාවත්කාලීන වේ.", "Click the pencil icon to choose a PNG, JPG or WEBP image. The preview updates immediately; click Publish to save it to Firebase and update the customer chatbot."],
+        fileAttachmentHelp: ["ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.", "When enabled, the paperclip icon appears in both the preview and the live website chatbot. When disabled, it is hidden in both."],
+        appearanceOptionsHelp: ["මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ.", "These options update the buttons shown in the live customer chatbot and the preview together."],
+        flowApiErrorTitle: ["තාවකාලික තාක්ෂණික දෝෂයක්", "Temporary technical issue"],
+        flowApiErrorBody: ["AI සේවාවට මේ මොහොතේ සම්බන්ධ වීමට නොහැකියි. අපි නැවත සක්‍රිය කිරීමට පරීක්ෂා කරමින් සිටිමු. පැය 1–2කින් නැවත උත්සාහ කරන්න.", "The AI service is temporarily unavailable. We are checking the connection. Please try again in 1–2 hours."]
+      };
+      Object.entries(dashboardCopy).forEach(([id, pair]) => { const el = document.getElementById(id); if (el) el.innerHTML = pair[currentLang === "en" ? 1 : 0]; });
+      const previewInput = document.getElementById("previewChatInput"); if (previewInput) previewInput.placeholder = currentLang === "en" ? "Enter business notes or keywords..." : "ඔබගේ business එක ගැන notes / keywords ලියන්න...";
+      const realInput = document.getElementById("realBotInput"); if (realInput) realInput.placeholder = currentLang === "en" ? "Type a message..." : "ඔබේ පණිවිඩය මෙතන ලියන්න...";
+      const welcomeInput = document.getElementById("appWelcomeInput"); if (welcomeInput) welcomeInput.placeholder = currentLang === "en" ? "e.g. Hello! I'm your Zenix AI assistant. How can I help?" : "උදා: ආයුබෝවන්! මම Zenix AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.";
+      const quickInput = document.getElementById("appQuickCardInput"); if (quickInput) quickInput.placeholder = currentLang === "en" ? "e.g. Learn about our services" : "උදා: සේවා ගැන විස්තර දැනගන්න";
 
       document.getElementById("contactSectionTitle").textContent = tr("contactSectionTitle");
       document.getElementById("lblProvider").textContent = tr("lblProvider");
@@ -4035,21 +4332,21 @@
       event.preventDefault();
       const chosen = creditTopupForm.querySelector('input[name="creditPackage"]:checked');
       const slip = document.getElementById("creditPaymentSlip")?.files?.[0];
-      if (!chosen) { if (creditTopupStatus) creditTopupStatus.textContent = "LKR package එකක් තෝරන්න."; return; }
-      if (!slip) { if (creditTopupStatus) creditTopupStatus.textContent = "Payment slip එක attach කරන්න."; return; }
+      if (!chosen) { if (creditTopupStatus) creditTopupStatus.textContent = (currentLang === "en" ? "Select an LKR package." : "LKR package එකක් තෝරන්න."); return; }
+      if (!slip) { if (creditTopupStatus) creditTopupStatus.textContent = (currentLang === "en" ? "Attach your payment slip." : "Payment slip එක attach කරන්න."); return; }
       const allowed = ["application/pdf", "image/jpeg", "image/png"];
-      if (!allowed.includes(slip.type) || slip.size > 5 * 1024 * 1024) { if (creditTopupStatus) creditTopupStatus.textContent = "PDF/JPG/PNG file එකක් (5 MB උපරිම) තෝරන්න."; return; }
+      if (!allowed.includes(slip.type) || slip.size > 5 * 1024 * 1024) { if (creditTopupStatus) creditTopupStatus.textContent = (currentLang === "en" ? "Choose a PDF, JPG or PNG file (5 MB maximum)." : "PDF/JPG/PNG file එකක් (5 MB උපරිම) තෝරන්න."); return; }
       const token = String(authPass.token || "").trim();
-      if (!API_BASE || !token) { if (creditTopupStatus) creditTopupStatus.textContent = "Login session එක නැවත ලබාගන්න."; return; }
+      if (!API_BASE || !token) { if (creditTopupStatus) creditTopupStatus.textContent = (currentLang === "en" ? "Please sign in again to refresh your session." : "Login session එක නැවත ලබාගන්න."); return; }
       const submit = document.getElementById("submitCreditTopupBtn");
       submit.disabled = true; submit.textContent = "Sending request...";
-      if (creditTopupStatus) creditTopupStatus.textContent = "Payment slip එක සහ request එක support වෙත යවනවා...";
+      if (creditTopupStatus) creditTopupStatus.textContent = (currentLang === "en" ? "Sending your payment slip and request to support…" : "Payment slip එක සහ request එක support වෙත යවනවා...");
       try {
         const fd = new FormData(); fd.append("client_id", ACTIVE_CLIENT_ID); fd.append("package_code", chosen.value); fd.append("file", slip);
         const response = await fetch(API_BASE + "/api/my/credit-topup-request", { method: "POST", headers: { "Authorization": "Bearer " + token }, body: fd });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.ok) throw new Error(data.detail || "Credit request could not be sent");
-        if (creditTopupStatus) creditTopupStatus.textContent = `Request sent successfully. Request ID: ${data.request_id}. Payment verify කළාට පස්සේ credits add කරනවා.`;
+        if (creditTopupStatus) creditTopupStatus.textContent = currentLang === "en" ? `Request sent successfully. Request ID: ${data.request_id}. Credits will be added after payment verification.` : `Request sent successfully. Request ID: ${data.request_id}. Payment verify කළාට පස්සේ credits add කරනවා.`;
         creditTopupForm.reset();
         if (creditTopupClientId) creditTopupClientId.value = ACTIVE_CLIENT_ID;
       } catch (error) {
@@ -4085,7 +4382,6 @@
     const newNodeTypeSelect = document.getElementById("newNodeTypeSelect");
     const addFlowNodeBtn = document.getElementById("addFlowNodeBtn");
     const publishKbBtn = document.getElementById("publishKbBtn");
-    const sidePublishBtn = document.getElementById("sidePublishBtn");
     const publishStateBadge = document.getElementById("publishStateBadge");
     const previewChatBox = document.getElementById("previewChatBox");
     const previewChatInput = document.getElementById("previewChatInput");
@@ -4110,8 +4406,8 @@
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
-      const dirty = JSON.stringify(collectDashboardPublishPayload()) !== JSON.stringify(publishedSnapshot);
-      [publishKbBtn, sidePublishBtn].forEach(btn => { if (btn) { btn.disabled = !isPlanActive || !dirty; btn.style.opacity = dirty && isPlanActive ? "1" : ".55"; btn.style.cursor = dirty && isPlanActive ? "pointer" : "not-allowed"; } });
+      const dirty = JSON.stringify(collectDashboardPublishPayload()) !== JSON.stringify(publishedSnapshot) || window.__zenixAppearanceDirty === true;
+      if (publishKbBtn) { publishKbBtn.disabled = !isPlanActive || !dirty; publishKbBtn.style.opacity = dirty && isPlanActive ? "1" : ".48"; publishKbBtn.style.cursor = dirty && isPlanActive ? "pointer" : "not-allowed"; }
       if (publishStateBadge) { publishStateBadge.textContent = dirty ? "Unsaved changes" : "Published"; publishStateBadge.classList.toggle("plan-tier", !dirty); }
       const savedAt = document.getElementById("publishSavedAt");
       if (savedAt) savedAt.textContent = dirty ? "Unsaved changes" : (lastPublishedAt ? "Saved " + formatTimeAgo(lastPublishedAt) : "No changes to publish");
@@ -4237,6 +4533,20 @@
 
     const previewSessionId = "dashboard_preview_" + ACTIVE_CLIENT_ID + "_" + Date.now();
     let previewHistory = [];
+    let flowStatusTimer = null;
+    function showFlowApiStatusPopup() {
+      const popup = document.getElementById("flowApiStatusPopup");
+      if (!popup) return;
+      popup.hidden = false;
+      if (flowStatusTimer) clearTimeout(flowStatusTimer);
+      flowStatusTimer = setTimeout(() => { popup.hidden = true; }, 9000);
+    }
+    const flowStatusClose = document.getElementById("flowApiStatusClose");
+    if (flowStatusClose) flowStatusClose.addEventListener("click", () => {
+      const popup = document.getElementById("flowApiStatusPopup");
+      if (popup) popup.hidden = true;
+      if (flowStatusTimer) clearTimeout(flowStatusTimer);
+    });
     let previewSending = false;
     let appearancePreviewStarted = false;
 
@@ -4265,14 +4575,55 @@
       const saved = currentDataset && currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID];
       const appearance = (saved && saved.appearance) || {};
       return String((field && field.value || appearance.welcomeMsg || "")).trim()
-        || "ආයුබෝවන්! ඔබට මොනවද දැනගන්න අවශ්‍ය?";
+        || (currentLang === "en" ? "Hello! How can I help you today?" : "ආයුබෝවන්! ඔබට මොනවද දැනගන්න අවශ්‍ය?");
     }
+
+    const kbIntakeQuestions = currentLang === "en" ? [
+      { key: "business", question: "Great! First, what is your business name, and what type of business do you run? (For example: clothing store, food, electronics or services.)" },
+      { key: "offerings", question: "What products do you sell or services do you provide? Share a few main items and their details." },
+      { key: "value", question: "What makes your business special? Why should customers buy from you? Mention quality, offers or anything that makes you different." },
+      { key: "operations", question: "Share any details you know about prices, delivery areas / fees / times, payment methods and how customers place orders. You can leave unknown details blank." }
+    ] : [
+      { key: "business", question: "හොඳයි! මුලින්ම ඔබගේ Business එකේ නම මොකක්ද? ඔබ කරන්නේ මොන වගේ Business එකක්ද? (උදා: Clothing Store, Food, Electronics, Service)" },
+      { key: "offerings", question: "ඔබ විකුණන Products හෝ ලබාදෙන Services මොනවාද? ප්‍රධාන Items කිහිපයක් සහ ඒවායේ විස්තර කියන්න." },
+      { key: "value", question: "ඔබගේ Business එකේ විශේෂත්වය මොකක්ද? Customers ඔබගෙන්ම මිලදී ගන්න හේතුව, quality, offers හෝ වෙනස්කම් තියෙනවාද?" },
+      { key: "operations", question: "මිල ගණන්, Delivery ප්‍රදේශ/ගාස්තු/කාලය, Payment ක්‍රම සහ Order කරන විදිහ ගැන දන්න විස්තර කියන්න. නොදන්න දේවල් හිස්ව තියන්න පුළුවන්." }
+    ];
+    let kbIntakeIndex = 0;
+    let kbIntakeAnswers = {};
+    let kbIntakeActive = true;
 
     function resetPreviewChat() {
       if (!previewChatBox) return;
       previewChatBox.innerHTML = "";
       previewHistory = [];
-      appendPreviewMsg("bot", "මෙය Knowledge Base Builder පමණයි. ඔබගේ business එක ගැන කෙටි notes / keywords ලියන්න. මම ඒවා සකස් කළ Knowledge Base draft එකක් බවට පත් කර දෙන්නම්. සාමාන්‍ය customer ප්‍රශ්නවලට මෙතැනින් පිළිතුරු ලබා දෙන්නේ නැහැ.");
+      kbIntakeIndex = 0;
+      kbIntakeAnswers = {};
+      kbIntakeActive = true;
+      const intro = currentLang === "en" ? "Let's build a private Knowledge Base for your business step by step. I'll ask a few simple questions. Share only the details you know; you can add anything missing later.\n\n" : "අපි ඔබගේ Business එකට ගැළපෙන Private Knowledge Base එකක් පියවරෙන් පියවර හදමු. මම මුලින්ම සරල ප්‍රශ්න කිහිපයක් අහන්නම්. ඔබ දන්න විස්තර පමණක් දෙන්න; නොදන්න දේවල් පසුව එකතු කළ හැකියි.\n\n";
+      appendPreviewMsg("bot", intro + kbIntakeQuestions[0].question);
+    }
+
+    async function handleKnowledgeIntakeAnswer(message) {
+      const answer = String(message || "").trim();
+      if (!answer) return;
+      const question = kbIntakeQuestions[kbIntakeIndex];
+      kbIntakeAnswers[question.key] = answer;
+      if (kbIntakeIndex < kbIntakeQuestions.length - 1) {
+        kbIntakeIndex += 1;
+        appendPreviewMsg("bot", kbIntakeQuestions[kbIntakeIndex].question);
+        return;
+      }
+      kbIntakeActive = false;
+      const compiled = [
+        "BUSINESS PROFILE", "Business name and type: " + (kbIntakeAnswers.business || "Not provided"),
+        "Products / Services: " + (kbIntakeAnswers.offerings || "Not provided"),
+        "Unique value and customer benefits: " + (kbIntakeAnswers.value || "Not provided"),
+        "Prices, delivery, payments and ordering: " + (kbIntakeAnswers.operations || "Not provided"),
+        "\n" + (currentLang === "en" ? "Create a customer-friendly, well-structured private knowledge base in clear English. Do not invent missing facts. Clearly mark missing details as [Add details]. Include a concise business overview, offerings, customer benefits, pricing, delivery, payment, order process, FAQs and information still needed." : "Create a customer-friendly, well-structured private knowledge base in natural Sinhala while retaining English product terms. Do not invent missing facts. Clearly mark missing details as [Add details]. Include a concise business overview, offerings, customer benefits, pricing, delivery, payment, order process, FAQs and information still needed.")
+      ].join("\n");
+      appendPreviewMsg("bot", currentLang === "en" ? "Thank you! I'll use your answers to prepare a Knowledge Base draft. Review it, then use Insert Into KB and Publish." : "ස්තුතියි! ඔබ දුන්න විස්තර එකතු කරලා AI එකෙන් Knowledge Base draft එක සකස් කරනවා. එය review කරලා Insert Into KB සහ Publish භාවිතා කළ හැකියි.");
+      await requestKnowledgeBaseDraft(compiled, "flow_builder");
     }
 
     async function sendDashboardPreviewMessage(message, target) {
@@ -4290,22 +4641,26 @@
         const response = await fetch(API_BASE + "/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history })
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "Chat request failed");
-        const reply = String(data.reply || "AI එකෙන් පිළිතුරක් ලැබුණේ නැහැ.");
+        if (data.maintenance_mode || (data.ai_error && !String(data.ai_error).includes("no_ai_credits"))) showFlowApiStatusPopup();
+        const reply = String(data.reply || (currentLang === "en" ? "The AI did not return a response." : "AI එකෙන් පිළිතුරක් ලැබුණේ නැහැ."));
         previewHistory.push({ role: "assistant", content: reply });
         if (target === "flow") appendPreviewMsg("bot", reply);
         else appendAppearancePreviewBubble("bot", reply);
         if (data.ai_credits_usd !== undefined) updatePreviewUsage(data);
         if (data.blocked && data.reason) {
-          const status = data.reason === "no_ai_credits" ? "AI credits අවසන්." : "Chatbot එක දැනට සක්‍රිය නැහැ.";
+          const status = currentLang === "en" ? (data.reason === "no_ai_credits" ? "AI credits have run out." : "The chatbot is currently inactive.") : (data.reason === "no_ai_credits" ? "AI credits අවසන්." : "Chatbot එක දැනට සක්‍රිය නැහැ.");
           if (target === "flow") appendPreviewMsg("bot", status);
           else appendAppearancePreviewBubble("bot", status);
         }
       } catch (error) {
-        const msgError = "Chat API සම්බන්ධතාවය අසාර්ථකයි: " + (error.message || "නැවත උත්සාහ කරන්න.");
+        if (target === "flow") showFlowApiStatusPopup();
+        const msgError = currentLang === "en"
+          ? (target === "flow" ? "The AI service is temporarily unavailable. Please try again shortly." : "Chat API connection failed: " + (error.message || "Please try again."))
+          : (target === "flow" ? "දැනට AI සේවාවට සම්බන්ධ වීමේ තාවකාලික ගැටලුවක් තිබෙනවා. කරුණාකර මඳ වේලාවකින් නැවත උත්සාහ කරන්න." : "Chat API සම්බන්ධතාවය අසාර්ථකයි: " + (error.message || "නැවත උත්සාහ කරන්න."));
         if (target === "flow") appendPreviewMsg("bot", msgError);
         else appendAppearancePreviewBubble("bot", msgError);
       } finally {
@@ -4329,14 +4684,19 @@
         if (!res.ok || !data.ok) throw new Error(data.detail || "Knowledge Base generation failed");
         const draft = String(data.draft || "").trim();
         if (!draft) throw new Error("AI returned an empty Knowledge Base draft");
-        if (kbInput) kbInput.value = draft;
-        if (basicCatalogInput) basicCatalogInput.value = draft;
         generatedKbDraft = draft;
-        appendPreviewMsg("bot", "Knowledge Base draft එක සකස් කළා. පහළ Knowledge Base editor එකටත් ඇතුළත් කළා. අවශ්‍ය නම් edit කරලා Publish Changes click කරන්න.\n\n" + draft);
+        if (target !== "builder") {
+          if (kbInput) kbInput.value = draft;
+          if (basicCatalogInput) basicCatalogInput.value = draft;
+          refreshPublishDirtyState();
+        }
+        appendPreviewMsg("bot", currentLang === "en"
+          ? (target === "builder" ? "The AI Knowledge Base draft is ready. Your existing Knowledge Base has not been changed. It will be added to the editor only when you click Insert Into KB.\n\n" : "The Knowledge Base draft has been added to your Dashboard editor as an unsaved draft. Review it; it will not go live until you click Publish.\n\n") + draft
+          : (target === "builder" ? "AI Knowledge Base draft එක සකස් කළා. ඔබගේ දැනට තිබෙන Knowledge Base එක වෙනස් කරන්නේ නැහැ. Insert Into KB click කළාම පමණක් editor එකට එකතු වේ.\n\n" : "Knowledge Base draft එක ඔබගේ Dashboard editor එකේ unsaved draft එකක් ලෙස එකතු කළා. Review කරලා Publish click කරන තුරු Live Database එකට යන්නේ නැහැ.\n\n") + draft);
         if (data.ai_credits_usd !== undefined) updatePreviewUsage(data);
         refreshPublishDirtyState();
       } catch (error) {
-        appendPreviewMsg("bot", "Knowledge Base draft එක සකස් කරන්න බැරි වුණා: " + (error.message || "නැවත උත්සාහ කරන්න."));
+        appendPreviewMsg("bot", (currentLang === "en" ? "Could not prepare the Knowledge Base draft: " : "Knowledge Base draft එක සකස් කරන්න බැරි වුණා: ") + (error.message || (currentLang === "en" ? "Please try again." : "නැවත උත්සාහ කරන්න.")));
       } finally {
         previewSending = false;
         if (previewChatInput) previewChatInput.disabled = false;
@@ -4349,8 +4709,18 @@
       const msg = previewChatInput.value.trim();
       if (!msg || previewSending) return;
       previewChatInput.value = "";
-      appendPreviewMsg("user", msg);
-      await requestKnowledgeBaseDraft(msg, "flow");
+      if (kbIntakeActive) {
+        appendPreviewMsg("user", msg);
+        await handleKnowledgeIntakeAnswer(msg);
+      } else {
+        const existingKb = String(kbInput && kbInput.value || "").trim();
+        const ownerNote = "Additional business information from owner: " + msg;
+        if (kbInput) kbInput.value = existingKb ? existingKb + "\n\n" + ownerNote : ownerNote;
+        if (basicCatalogInput && kbInput) basicCatalogInput.value = kbInput.value;
+        refreshPublishDirtyState();
+        await sendDashboardPreviewMessage(msg, "flow");
+        appendPreviewMsg("bot", currentLang === "en" ? "These details were added to the unsaved Knowledge Base draft. Click Publish to make them live." : "මෙම විස්තර Knowledge Base editor එකේ unsaved draft එකට එකතු කළා. Live වෙන්න Publish click කරන්න.");
+      }
     }
 
     const previewAttachBtn = document.getElementById("previewAttachBtn");
@@ -4361,7 +4731,7 @@
       previewFileInput.addEventListener("change", () => {
         const file = previewFileInput.files && previewFileInput.files[0];
         if (!file) return;
-        appendPreviewMsg("bot", "File upload API එක තවම මේ backend එකේ සකස් කරලා නැහැ. ඒ නිසා file එක upload කළා කියලා මෙතැන ව්‍යාජව පෙන්වන්නේ නැහැ.");
+        appendPreviewMsg("bot", currentLang === "en" ? "The file upload API is not configured on this backend yet, so this preview will not pretend the file was uploaded." : "File upload API එක තවම මේ backend එකේ සකස් කරලා නැහැ. ඒ නිසා file එක upload කළා කියලා මෙතැන ව්‍යාජව පෙන්වන්නේ නැහැ.");
         previewFileInput.value = "";
       });
     }
@@ -4380,53 +4750,43 @@
     async function publishDashboardChanges() {
       kbStatus.textContent = "";
       kbError.textContent = "";
-      if (!isPlanActive) {
-        kbError.textContent = tr("errPlanKb");
-        return;
-      }
-
+      if (!isPlanActive) { kbError.textContent = tr("errPlanKb"); return; }
+      const kbDirty = publishedSnapshot && JSON.stringify(collectDashboardPublishPayload()) !== JSON.stringify(publishedSnapshot);
+      const appearanceDirty = window.__zenixAppearanceDirty === true;
+      if (!kbDirty && !appearanceDirty) return;
       const payload = { ...collectDashboardPublishPayload(), published: true };
-
       const token = String(authPass.token || "").trim();
-      if (publishKbBtn) publishKbBtn.disabled = true;
-      if (sidePublishBtn) sidePublishBtn.disabled = true;
+      if (!API_BASE || !token) { kbError.textContent = currentLang === "en" ? "Your secure login session has expired. Please sign in again." : "Secure login session එක කල් ඉකුත් වී ඇත. නැවත login වන්න."; return; }
+      const originalText = publishKbBtn ? publishKbBtn.textContent : "Publish";
+      if (publishKbBtn) { publishKbBtn.disabled = true; publishKbBtn.classList.add("is-publishing"); publishKbBtn.textContent = "Publishing…"; }
       try {
-        if (API_BASE && token) {
-          const res = await fetch(API_BASE + "/api/client/knowledge", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": "Bearer " + token
-            },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.detail || "Failed to publish changes");
-          }
+        if (kbDirty) {
+          const res = await fetch(API_BASE + "/api/client/knowledge", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify(payload) });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.detail || "Failed to publish Knowledge Base");
+          publishedSnapshot = collectDashboardPublishPayload();
+          lastPublishedAt = Date.now();
+          if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
+          basicCatalogInput.value = payload.knowledge_base;
         }
-        publishedSnapshot = collectDashboardPublishPayload();
-        lastPublishedAt = Date.now();
-        if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
-          currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
+        if (appearanceDirty) {
+          if (typeof window.ZenixPublishAppearance !== "function") throw new Error("Bot Appearance publisher is not ready. Reload the dashboard and try again.");
+          await window.ZenixPublishAppearance();
+          window.__zenixAppearanceDirty = false;
         }
-        basicCatalogInput.value = payload.knowledge_base;
-        if (publishStateBadge) {
-          publishStateBadge.textContent = "Published";
-          publishStateBadge.classList.add("plan-tier");
-        }
-        kbStatus.textContent = "Published Changes (" + ACTIVE_CLIENT_ID + ") — Live bot preview & settings updated.";
-        appendPreviewMsg("bot", "Knowledge Base සහ settings සාර්ථකව publish කළා.");
-        refreshPublishDirtyState();
+        if (publishStateBadge) { publishStateBadge.textContent = "Published"; publishStateBadge.classList.add("plan-tier"); }
+        if (kbStatus) kbStatus.textContent = currentLang === "en" ? "Published successfully. Your saved settings are now live." : "Settings සාර්ථකව publish කළා. දැන් live.";
+        if (appearanceDirty && document.getElementById("botAppearanceStatus")) document.getElementById("botAppearanceStatus").textContent = "Published successfully. Firebase and chatbot preview updated.";
+        if (publishedSnapshot) refreshPublishDirtyState();
       } catch (err) {
         kbError.textContent = err.message || tr("errKbSave");
       } finally {
+        if (publishKbBtn) { publishKbBtn.classList.remove("is-publishing"); publishKbBtn.textContent = originalText; }
         refreshPublishDirtyState();
       }
     }
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
-    if (sidePublishBtn) sidePublishBtn.addEventListener("click", publishDashboardChanges);
     [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
     function setPublishedBaseline() { publishedSnapshot = collectDashboardPublishPayload(); lastPublishedAt = Date.now(); refreshPublishDirtyState(); }
     setInterval(() => { if (publishedSnapshot) refreshPublishDirtyState(); }, 10000);
@@ -4452,49 +4812,42 @@
     if (generateKbBtn) {
       generateKbBtn.addEventListener("click", async () => {
         const promptVal = kbHelperPromptInput ? kbHelperPromptInput.value.trim() : "";
-        if (!promptVal) { if (kbHelperStatus) kbHelperStatus.textContent = "Business notes ඇතුළත් කරන්න."; return; }
+        if (!promptVal) { if (kbHelperStatus) kbHelperStatus.textContent = (currentLang === "en" ? "Enter your business notes first." : "Business notes ඇතුළත් කරන්න."); return; }
         generateKbBtn.disabled = true;
-        if (kbHelperStatus) kbHelperStatus.textContent = "AI Knowledge Base draft එක සකස් කරනවා...";
-        try { await requestKnowledgeBaseDraft(promptVal, "builder"); if (kbHelperStatus) kbHelperStatus.textContent = "AI Knowledge Base draft එක සකස් කර editor එකට ඇතුළත් කළා. Publish Changes click කරන්න."; }
-        finally { generateKbBtn.disabled = false; }
+        if (kbHelperStatus) kbHelperStatus.textContent = (currentLang === "en" ? "Preparing your AI Knowledge Base draft…" : "AI Knowledge Base draft එක සකස් කරනවා...");
+        try {
+          await requestKnowledgeBaseDraft(promptVal, "builder");
+          if (kbHelperStatus) kbHelperStatus.textContent = generatedKbDraft
+            ? (currentLang === "en" ? "AI draft is ready. Click Insert Into KB, review it, then click Publish." : "AI draft එක සූදානම්. Insert Into KB click කරලා පසුව Publish කරන්න.")
+            : (currentLang === "en" ? "Could not prepare the AI draft. Check the preview for details." : "AI draft එක සකස් කළ නොහැකි වුණා. Preview එකේ error එක බලන්න.");
+        } finally { generateKbBtn.disabled = false; }
       });
     }
 
     if (applyGeneratedKbBtn) {
       applyGeneratedKbBtn.addEventListener("click", () => {
         const promptVal = kbHelperPromptInput ? kbHelperPromptInput.value : "";
-        const draft = generatedKbDraft || buildStructuredKbFromPrompt(promptVal);
+        if (!generatedKbDraft) {
+          if (kbHelperStatus) kbHelperStatus.textContent = (currentLang === "en" ? "Generate the AI Knowledge Base draft first." : "පළමුව Generate AI Knowledge Base click කරලා AI draft එක සකස් කරන්න.");
+          return;
+        }
+        const draft = generatedKbDraft;
         if (kbInput) {
           kbInput.value = kbInput.value.trim() ? kbInput.value.trim() + "\n\n" + draft : draft;
         }
         if (basicCatalogInput) basicCatalogInput.value = kbInput.value;
+        generatedKbDraft = "";
         refreshPublishDirtyState();
-        if (kbHelperStatus) kbHelperStatus.textContent = "Inserted into Knowledge Base. Click Publish Changes to go live.";
+        if (kbHelperStatus) kbHelperStatus.textContent = "Inserted into Knowledge Base. Review the draft, then click Publish Changes to go live.";
       });
     }
 
+    // Keep the dashboard toolbar visible while scrolling on mobile and desktop.
     (function () {
       const topbarEl = document.querySelector(".topbar");
-      if (!topbarEl) return;
-      let lastY = window.scrollY || 0;
-      window.addEventListener(
-        "scroll",
-        () => {
-          if (!window.matchMedia("(max-width: 640px)").matches) {
-            topbarEl.style.transform = "";
-            return;
-          }
-          const curY = window.scrollY || 0;
-          if (curY > lastY + 12 && curY > 64) {
-            topbarEl.style.transform = "translateY(-100%)";
-          } else if (curY < lastY - 8 || curY <= 24) {
-            topbarEl.style.transform = "translateY(0)";
-          }
-          lastY = curY;
-        },
-        { passive: true }
-      );
+      if (topbarEl) topbarEl.style.transform = "none";
     })();
+
 
     (function () {
       const appNameIn = document.getElementById("appBotNameInput");
@@ -4509,7 +4862,6 @@
       const appFontColorIn = document.getElementById("appFontColorInput");
       const appUserBgIn = document.getElementById("appUserBgInput");
 
-      const saveDbBtn = document.getElementById("saveAppearanceDbBtn");
       const resetBtn = document.getElementById("resetBotAppearanceBtn");
       const backToEmuBtn = document.getElementById("backToEmulatorBtn");
       const statusEl = document.getElementById("botAppearanceStatus");
@@ -4842,12 +5194,15 @@
       }
 
       function handleLiveAppearanceChange() {
+        window.__zenixAppearanceDirty = true;
         const cfg = collectCurrentAppearanceForm();
         try {
           localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
         } catch (_) {}
         applyLiveAppearanceToRealWidget(cfg);
+        syncAppearanceToEmbedPreview();
         encryptAndSyncStateToDb(false);
+        if (typeof refreshPublishDirtyState === "function") refreshPublishDirtyState();
       }
 
       // Hydrate form inputs
@@ -4878,7 +5233,7 @@
           const file = avatarFileInput.files && avatarFileInput.files[0];
           if (!file) return;
           if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-            if (statusEl) statusEl.textContent = "PNG, JPG හෝ WEBP image එකක් (5MB ට අඩු) තෝරන්න.";
+            if (statusEl) statusEl.textContent = currentLang === "en" ? "Choose a PNG, JPG or WEBP image under 5 MB." : "PNG, JPG හෝ WEBP image එකක් (5MB ට අඩු) තෝරන්න.";
             avatarFileInput.value = "";
             return;
           }
@@ -4896,15 +5251,15 @@
               let compressed = canvas.toDataURL("image/jpeg", 0.82);
               if (compressed.length > 280000) compressed = canvas.toDataURL("image/jpeg", 0.68);
               if (compressed.length > 300000) {
-                if (statusEl) statusEl.textContent = "Image එක තව කුඩා එකක් තෝරන්න.";
+                if (statusEl) statusEl.textContent = (currentLang === "en" ? "Please choose a smaller image." : "Image එක තව කුඩා එකක් තෝරන්න.");
                 return;
               }
               currentAvatarData = compressed;
               paintAvatarEditor(currentAvatarData);
               handleLiveAppearanceChange();
-              if (statusEl) statusEl.textContent = "Profile picture preview updated. Save Appearance Settings හෝ Publish කරන්න.";
+              if (statusEl) statusEl.textContent = currentLang === "en" ? "Profile picture preview updated. Click Publish to save it to Firebase." : "Profile picture preview එක update කළා. Firebase එකට save කිරීමට Publish කරන්න.";
             };
-            image.onerror = () => { if (statusEl) statusEl.textContent = "Image එක කියවීමට නොහැකි විය."; };
+            image.onerror = () => { if (statusEl) statusEl.textContent = (currentLang === "en" ? "The image could not be read." : "Image එක කියවීමට නොහැකි විය."); };
             image.src = String(reader.result || "");
           };
           reader.readAsDataURL(file);
@@ -4982,42 +5337,14 @@
         if (el) el.addEventListener("change", () => encryptAndSyncStateToDb(false));
       });
 
-      const publishAppearanceBtn = document.getElementById("publishAppearanceBtn");
-      const publishAppearanceTopBtn = document.getElementById("publishAppearanceTopBtn");
-      const publishCountdown = document.getElementById("appearancePublishCountdown");
-      let appearancePublishing = false;
-      async function publishAppearanceWithCountdown() {
-        if (appearancePublishing) return;
-        appearancePublishing = true;
-        const controls = Array.from(document.querySelectorAll("#botAppearanceSection input, #botAppearanceSection select, #botAppearanceSection button, #publishAppearanceTopBtn"));
-        const priorDisabled = controls.map(el => el.disabled);
-        controls.forEach(el => { el.disabled = true; });
-        try {
-          if (statusEl) statusEl.textContent = "Settings publish කිරීමට සූදානම් කරනවා...";
-          for (let seconds = 15; seconds > 0; seconds--) {
-            if (publishCountdown) publishCountdown.textContent = `Publishing in ${seconds}s`;
-            await new Promise(resolve => setTimeout(resolve, 1000));
-          }
-          const cfg = collectCurrentAppearanceForm();
-          await savePublicAppearanceToServer(cfg);
-          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
-          applyLiveAppearanceToRealWidget(cfg);
-          await encryptAndSyncStateToDb(true);
-          if (statusEl) statusEl.textContent = "Published successfully. Database සහ chatbot preview settings update වුණා.";
-          if (publishCountdown) publishCountdown.textContent = "Published ✓";
-        } catch (err) {
-          if (statusEl) statusEl.textContent = "Publish failed: " + (err.message || "නැවත උත්සාහ කරන්න.");
-          if (publishCountdown) publishCountdown.textContent = "";
-        } finally {
-          controls.forEach((el, i) => { el.disabled = priorDisabled[i]; });
-          if (publishAppearanceBtn) publishAppearanceBtn.disabled = false;
-          if (publishAppearanceTopBtn) publishAppearanceTopBtn.disabled = false;
-          appearancePublishing = false;
-        }
-      }
-      [publishAppearanceBtn, publishAppearanceTopBtn].forEach(btn => {
-        if (btn) btn.addEventListener("click", publishAppearanceWithCountdown);
-      });
+      window.ZenixPublishAppearance = async function () {
+        const cfg = collectCurrentAppearanceForm();
+        await savePublicAppearanceToServer(cfg);
+        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
+        applyLiveAppearanceToRealWidget(cfg);
+        await encryptAndSyncStateToDb(true);
+        return true;
+      };
 
       const realBotAttachBtn = document.getElementById("realBotAttachBtn");
       const realBotPreviewFileInput = document.getElementById("realBotPreviewFileInput");
@@ -5031,24 +5358,11 @@
           if (!f) return;
           const allowed = ["application/pdf", "image/jpeg", "image/png"];
           if (!allowed.includes(f.type) || f.size > 5 * 1024 * 1024) {
-            if (statusEl) statusEl.textContent = "PDF, JPG, PNG files පමණයි. එක් file එක 5MB ට අඩු විය යුතුයි.";
+            if (statusEl) statusEl.textContent = (currentLang === "en" ? "Only PDF, JPG and PNG files are supported. Each file must be under 5 MB." : "PDF, JPG, PNG files පමණයි. එක් file එක 5MB ට අඩු විය යුතුයි.");
           } else if (statusEl) {
-            statusEl.textContent = "Preview attachment selected. සැබෑ customer upload සඳහා published chatbot embed එක භාවිතා කරන්න.";
+            statusEl.textContent = currentLang === "en" ? "Preview attachment selected. Use the published chatbot embed for real customer uploads." : "Preview attachment selected. සැබෑ customer upload සඳහා published chatbot embed එක භාවිතා කරන්න.";
           }
           realBotPreviewFileInput.value = "";
-        });
-      }
-
-      if (saveDbBtn) {
-        saveDbBtn.addEventListener("click", async () => {
-          const cfg = collectCurrentAppearanceForm();
-          localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
-          applyLiveAppearanceToRealWidget(cfg);
-          await savePublicAppearanceToServer(cfg);
-          await encryptAndSyncStateToDb(true);
-          if (statusEl) {
-            statusEl.textContent = "Saved to Client Database. Live widget and preview are synchronized (" + ACTIVE_CLIENT_ID + ").";
-          }
         });
       }
 
@@ -5067,9 +5381,9 @@
           if (appFontColorIn) appFontColorIn.value = colourDefaults.fontColor;
           if (appUserBgIn) appUserBgIn.value = colourDefaults.userBg;
           applyLiveAppearanceToRealWidget(resetColours);
-          await savePublicAppearanceToServer(resetColours);
-          await encryptAndSyncStateToDb(true);
-          if (statusEl) statusEl.textContent = "Default colours restored. Other bot settings were kept.";
+          window.__zenixAppearanceDirty = true;
+          handleLiveAppearanceChange();
+          if (statusEl) statusEl.textContent = currentLang === "en" ? "Default colours restored in preview. Click Publish to apply them." : "Default colours preview එකට restore කළා. Apply කිරීමට Publish කරන්න.";
         });
       }
 
@@ -5160,40 +5474,69 @@
         });
       }
 
-      // Switch Right Pane between Emulator and Real Support Bot Appearance View
+      // Load the same public embed script used by customer websites inside the Appearance preview.
+      let realEmbedPreviewLoaded = false;
+      function loadRealCustomerEmbedPreview() {
+        if (realEmbedPreviewLoaded) return;
+        const frame = document.getElementById("realBotEmbedPreviewFrame");
+        const shell = document.getElementById("realBotAppearanceShell");
+        if (!frame || !shell) return;
+        const safeApi = String(API_BASE || "").replace(/\/+$/, "");
+        const safeClient = String(ACTIVE_CLIENT_ID || "").replace(/[^A-Za-z0-9_-]/g, "");
+        if (!safeApi || !safeClient) return;
+        shell.classList.add("has-embedded-preview");
+        const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;"><script src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"><\/script></body></html>`;
+        frame.addEventListener("load", () => {
+          setTimeout(() => {
+            try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+          }, 80);
+        }, { once: true });
+        frame.srcdoc = doc;
+        realEmbedPreviewLoaded = true;
+      }
+
+      function syncAppearanceToEmbedPreview() {
+        const frame = document.getElementById("realBotEmbedPreviewFrame");
+        if (!frame || !frame.contentWindow || activePreviewType !== "appearance") return;
+        try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+      }
+      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh")].forEach(el => {
+        if (el) { el.addEventListener("input", syncAppearanceToEmbedPreview); el.addEventListener("change", syncAppearanceToEmbedPreview); }
+      });
+
+      // Switch exclusively between Flow Emulator and the customer-facing embed.
       function setRightPaneView(mode) {
-        activePreviewType = mode === "appearance" ? "appearance" : "emulator";
-        if (activePreviewType === "appearance" && !appearancePreviewStarted && realBotBody) {
-          const cfg = collectCurrentAppearanceForm();
-          realBotBody.innerHTML = "";
-          const welcome = document.createElement("div");
-          welcome.className = "real-bot-preview-bot";
-          welcome.id = "realBotWelcomeBubble";
-          welcome.textContent = cfg.welcomeMsg || defaultAppearance.welcomeMsg;
-          realBotBody.appendChild(welcome);
-          const quick = document.getElementById("realBotQuickCard");
-          if (quick) quick.textContent = cfg.quickCard || "";
-          applyLiveAppearanceToRealWidget(cfg);
-        }
+        const showAppearance = mode === "appearance";
+        activePreviewType = showAppearance ? "appearance" : "emulator";
         const rightWrapper = document.getElementById("studioRightEmulator");
         const fabDock = document.querySelector(".emulator-launcher-dock");
-        if (rightWrapper) rightWrapper.classList.remove("collapsed");
-        if (mode === "appearance") {
-          if (rightWrapper) rightWrapper.classList.add("appearance-active");
-          if (fabDock) fabDock.style.display = "flex";
-          if (emulatorPanel) emulatorPanel.style.display = "none";
+        if (!rightWrapper) return;
+        rightWrapper.classList.remove("collapsed");
+        rightWrapper.classList.toggle("appearance-active", showAppearance);
+        if (showAppearance) {
+          loadRealCustomerEmbedPreview();
+          if (fabDock) fabDock.style.display = "none";
+          if (emulatorPanel) {
+            emulatorPanel.style.display = "none";
+            emulatorPanel.setAttribute("aria-hidden", "true");
+          }
           if (realBotShell) {
             realBotShell.classList.add("active");
             realBotShell.style.display = "flex";
+            realBotShell.setAttribute("aria-hidden", "false");
           }
+          requestAnimationFrame(() => syncAppearanceToEmbedPreview());
         } else {
-          if (rightWrapper) rightWrapper.classList.remove("appearance-active");
           if (fabDock) fabDock.style.display = "none";
           if (realBotShell) {
             realBotShell.classList.remove("active");
             realBotShell.style.display = "none";
+            realBotShell.setAttribute("aria-hidden", "true");
           }
-          if (emulatorPanel) emulatorPanel.style.display = "flex";
+          if (emulatorPanel) {
+            emulatorPanel.style.display = "flex";
+            emulatorPanel.setAttribute("aria-hidden", "false");
+          }
         }
       }
 
@@ -5209,8 +5552,10 @@
           const targetId = btn.getAttribute("data-jump");
 
           if (targetId === "botAppearanceSection") {
+            appearanceNavOverrideUntil = Date.now() + 1100;
             setRightPaneView("appearance");
           } else {
+            appearanceNavOverrideUntil = 0;
             setRightPaneView("emulator");
           }
 
@@ -5227,6 +5572,39 @@
           }
         });
       });
+
+      // Default to Flow Emulator. While scrolling, switch to the real embed only
+      // when the Bot Appearance section reaches the active viewport threshold;
+      // scrolling above or below that section restores the Flow Emulator.
+      setRightPaneView("emulator");
+      const appearanceSectionForScroll = document.getElementById("botAppearanceSection");
+      let scrollModeFrame = 0;
+      let appearanceNavOverrideUntil = 0;
+      function updatePreviewModeFromScroll() {
+        if (Date.now() < appearanceNavOverrideUntil) return;
+        if (scrollModeFrame) return;
+        scrollModeFrame = requestAnimationFrame(() => {
+          scrollModeFrame = 0;
+          if (!appearanceSectionForScroll) return;
+          const rect = appearanceSectionForScroll.getBoundingClientRect();
+          const topbar = document.querySelector(".topbar");
+          const threshold = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 28;
+          const isInsideAppearanceSection = rect.top <= threshold && rect.bottom > threshold;
+          const desired = isInsideAppearanceSection ? "appearance" : "emulator";
+          if (activePreviewType !== desired) {
+            setRightPaneView(desired);
+            railBtns.forEach(btn => {
+              const active = btn.getAttribute("data-jump") === (desired === "appearance" ? "botAppearanceSection" : "");
+              btn.classList.toggle("active", active);
+            });
+          }
+        });
+      }
+      window.addEventListener("scroll", updatePreviewModeFromScroll, { passive: true });
+      const centerScrollerForPreview = document.querySelector(".studio-center-scroll");
+      if (centerScrollerForPreview) centerScrollerForPreview.addEventListener("scroll", updatePreviewModeFromScroll, { passive: true });
+      window.addEventListener("resize", updatePreviewModeFromScroll, { passive: true });
+      updatePreviewModeFromScroll();
 
       const railSupportBtn = document.getElementById("railSupportJumpBtn");
       if (railSupportBtn) {

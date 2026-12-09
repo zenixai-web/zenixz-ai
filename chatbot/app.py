@@ -2268,6 +2268,14 @@ class ClientLimitUpdate(BaseModel):
     show_choice_cards: Optional[bool] = None
     strict_off_topic: Optional[bool] = None
     otp_limit_mode: Optional[str] = None
+    contact_phone: Optional[str] = None
+    business_area: Optional[str] = None
+    delivery_info: Optional[str] = None
+    bank_details: Optional[str] = None
+    basic_info: Optional[str] = None
+    knowledge_base: Optional[str] = None
+    dashboard_lang: Optional[str] = None
+    order_workflow_enabled: Optional[bool] = None
 
 
 class ClientQuotasUpdate(BaseModel):
@@ -2531,6 +2539,210 @@ def admin_update_otp_limit(payload: OtpLimitUpdate, x_admin_secret: Optional[str
     return {"ok": True, "client_id": cid, "otp_limit_mode": mode, "email": saved.get("email", ""), "storage": "firestore" if db else "local-fallback"}
 
 
+# ------------------------- Secure Admin Portfolio Portal -------------------------
+class AdminPortalEmailIn(BaseModel):
+    email: str = Field(..., min_length=5, max_length=254)
+
+
+class AdminPortalOtpVerifyIn(BaseModel):
+    email: str = Field(..., min_length=5, max_length=254)
+    otp: str = Field(..., min_length=6, max_length=6)
+
+
+def _admin_portal_email() -> str:
+    return (os.environ.get("ZENIX_ADMIN_EMAIL") or os.environ.get("ADMIN_EMAIL") or "").strip().lower()
+
+
+def _admin_portal_doc_id(email: str) -> str:
+    return hashlib.sha256((email or "").strip().lower().encode("utf-8")).hexdigest()
+
+
+def _send_admin_portal_otp(to_email: str, otp_code: str) -> None:
+    if not BREVO_API_KEY or not SENDER_EMAIL:
+        raise HTTPException(status_code=503, detail="Admin OTP email service is not configured")
+    payload = {
+        "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+        "to": [{"email": to_email}],
+        "subject": "Zenix AI — Admin Portal Verification OTP",
+        "htmlContent": (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            "<h3>Zenix AI Admin Portal</h3>"
+            "<p>Your one-time verification code is:</p>"
+            f"<p style='font-size:26px;font-weight:bold;letter-spacing:5px'>{otp_code}</p>"
+            "<p>This code expires in 5 minutes. If you did not request it, ignore this email.</p></div>"
+        ),
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo HTTP {resp.status}")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not send Admin OTP email: {exc}")
+
+
+@app.post("/api/admin/portal/request-otp")
+def admin_portal_request_otp(payload: AdminPortalEmailIn):
+    email = payload.email.strip().lower()
+    allowed_email = _admin_portal_email()
+    if not allowed_email:
+        raise HTTPException(status_code=503, detail="Set ZENIX_ADMIN_EMAIL in Render environment variables first")
+    if not secrets.compare_digest(email, allowed_email):
+        raise HTTPException(status_code=403, detail="This email is not authorized for the Admin Portal")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is required for secure Admin Portal login")
+    doc_ref = db.collection("admin_portal_otps").document(_admin_portal_doc_id(email))
+    previous = doc_ref.get()
+    previous_row = previous.to_dict() if previous.exists else {}
+    now = time.time()
+    last_sent = float((previous_row or {}).get("last_sent_at") or 0)
+    if now - last_sent < 60:
+        raise HTTPException(status_code=429, detail="Please wait 60 seconds before requesting another Admin OTP")
+    code = f"{secrets.randbelow(900000) + 100000}"
+    row = {
+        "email": email,
+        "otp_hash": hashlib.sha256(code.encode("utf-8")).hexdigest(),
+        "expires_at": now + 300,
+        "last_sent_at": now,
+        "attempts": 0,
+        "created_at": _utc_now_iso(),
+    }
+    doc_ref.set(row)
+    _send_admin_portal_otp(email, code)
+    return {"ok": True, "message": "Admin OTP sent", "expires_in": 300}
+
+
+@app.post("/api/admin/portal/verify-otp")
+def admin_portal_verify_otp(payload: AdminPortalOtpVerifyIn):
+    email = payload.email.strip().lower()
+    if not _admin_portal_email() or not secrets.compare_digest(email, _admin_portal_email()):
+        raise HTTPException(status_code=403, detail="Admin email is not authorized")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is required for secure Admin Portal login")
+    doc_ref = db.collection("admin_portal_otps").document(_admin_portal_doc_id(email))
+    snap = doc_ref.get()
+    row = snap.to_dict() if snap.exists else None
+    if not row:
+        raise HTTPException(status_code=400, detail="Request a new Admin OTP first")
+    attempts = int(row.get("attempts") or 0)
+    if attempts >= 5:
+        doc_ref.delete()
+        raise HTTPException(status_code=429, detail="Too many incorrect OTP attempts. Request a new code")
+    if time.time() > float(row.get("expires_at") or 0):
+        doc_ref.delete()
+        raise HTTPException(status_code=400, detail="Admin OTP expired. Request a new code")
+    supplied_hash = hashlib.sha256(payload.otp.strip().encode("utf-8")).hexdigest()
+    if not secrets.compare_digest(supplied_hash, str(row.get("otp_hash") or "")):
+        doc_ref.set({"attempts": attempts + 1}, merge=True)
+        raise HTTPException(status_code=400, detail="Incorrect Admin OTP")
+    doc_ref.delete()
+    session_token = secrets.token_urlsafe(40)
+    token_hash = hashlib.sha256(session_token.encode("utf-8")).hexdigest()
+    db.collection("admin_portal_sessions").document(token_hash).set({
+        "email": email,
+        "created_at": _utc_now_iso(),
+        "expires_at": time.time() + 8 * 60 * 60,
+    })
+    return {"ok": True, "session_token": session_token, "expires_in": 8 * 60 * 60}
+
+
+def _require_admin_portal(x_admin_secret: Optional[str], x_admin_portal_token: Optional[str], db=None) -> None:
+    _require_admin(x_admin_secret)
+    token = (x_admin_portal_token or "").strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="Admin email OTP verification is required")
+    target_db = db or _get_db()
+    if not target_db:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is required for Admin Portal sessions")
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    snap = target_db.collection("admin_portal_sessions").document(token_hash).get()
+    row = snap.to_dict() if snap.exists else None
+    if not row or time.time() > float(row.get("expires_at") or 0):
+        raise HTTPException(status_code=401, detail="Admin Portal session expired. Sign in again")
+    if not secrets.compare_digest(str(row.get("email") or "").lower(), _admin_portal_email()):
+        raise HTTPException(status_code=403, detail="Admin Portal session is not authorized")
+
+
+@app.get("/api/admin/portal/clients")
+def admin_portal_list_clients(
+    x_admin_secret: Optional[str] = Header(default=None),
+    x_admin_portal_token: Optional[str] = Header(default=None),
+):
+    _require_admin_portal(x_admin_secret, x_admin_portal_token)
+    db = _get_db()
+    records = []
+    if db:
+        try:
+            for doc in db.collection("clients").stream():
+                rec = doc.to_dict() or {}
+                cid = str(rec.get("client_id") or doc.id or "").strip().upper()
+                if cid:
+                    records.append((cid, rec))
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Could not load Firebase clients: {exc}")
+    else:
+        local = _load_json(CLIENTS_FILE, {})
+        if isinstance(local, dict):
+            records = [(str(v.get("client_id") or k).upper(), v) for k, v in local.items() if isinstance(v, dict)]
+    rows = []
+    for cid, rec in records:
+        quota = _get_client_quota(rec)
+        rows.append({
+            "client_id": cid,
+            "email": str(rec.get("email") or rec.get("owner_email") or ""),
+            "username": str(rec.get("username") or rec.get("generated_username") or ""),
+            "store_name": str(rec.get("store_name") or ""),
+            "business_reg_no": str(rec.get("business_reg_no") or rec.get("br_number") or ""),
+            "contact_phone": str(rec.get("contact_phone") or rec.get("whatsapp_number") or ""),
+            "business_area": str(rec.get("business_area") or ""),
+            "delivery_info": str(rec.get("delivery_info") or ""),
+            "bank_details": str(rec.get("bank_details") or ""),
+            "basic_info": str(rec.get("basic_info") or ""),
+            "knowledge_base": str(rec.get("knowledge_base") or ""),
+            "dashboard_lang": str(rec.get("dashboard_lang") or "en"),
+            "plan": str(rec.get("plan") or "normal"),
+            "plan_active": bool(rec.get("plan_active", False)),
+            "suspended": bool(rec.get("suspended", False)),
+            "is_premium": bool(rec.get("is_premium", "premium" in str(rec.get("plan") or "").lower())),
+            "expires_at": rec.get("expires_at"),
+            "conversations_limit": quota.get("conversations_limit", 0),
+            "conversations_used": quota.get("conversations_used", 0),
+            "ai_credits_usd": quota.get("ai_credits_usd", 0),
+            "file_storage_mb": quota.get("file_storage_mb", 0),
+            "file_storage_limit_mb": quota.get("file_storage_limit_mb", 0),
+            "vector_db_mb": quota.get("vector_db_mb", 0),
+            "vector_db_limit_mb": quota.get("vector_db_limit_mb", 0),
+            "table_rows_used": quota.get("table_rows_used", 0),
+            "table_rows_limit": quota.get("table_rows_limit", 0),
+            "last_login_ip": str(rec.get("last_login_ip") or ""),
+            "stock_webapp_url": str(rec.get("stock_webapp_url") or ""),
+            "stock_csv_url": str(rec.get("stock_csv_url") or ""),
+            "order_automation_access": bool(rec.get("order_automation_access", False)),
+            "order_workflow_enabled": bool(rec.get("order_workflow_enabled", False)),
+            "otp_limit_mode": str(rec.get("otp_limit_mode") or "no_limit"),
+            "widget_options": _normalize_widget_options(rec.get("widget_options")),
+        })
+    rows.sort(key=lambda x: (x["store_name"].lower(), x["client_id"]))
+    return {"ok": True, "clients": rows, "storage": "firestore" if db else "local-fallback"}
+
+
+@app.post("/api/admin/portal/client/update")
+def admin_portal_update_client(
+    payload: ClientLimitUpdate,
+    x_admin_secret: Optional[str] = Header(default=None),
+    x_admin_portal_token: Optional[str] = Header(default=None),
+):
+    _require_admin_portal(x_admin_secret, x_admin_portal_token)
+    return admin_update_client(payload, x_admin_secret)
+
+
 @app.post("/api/admin/client/update")
 def admin_update_client(
     payload: ClientLimitUpdate, x_admin_secret: Optional[str] = Header(default=None)
@@ -2618,6 +2830,21 @@ def admin_update_client(
                 raise HTTPException(status_code=400, detail=f"{field_name} must be an http(s) URL")
             entry[field_name] = value
 
+    # Additional business profile / content fields managed only by the Admin Portal.
+    for field_name in ("contact_phone", "business_area", "delivery_info", "bank_details", "basic_info", "knowledge_base"):
+        value = getattr(payload, field_name)
+        if value is not None:
+            entry[field_name] = str(value).strip()
+    if payload.dashboard_lang is not None:
+        lang_value = payload.dashboard_lang.strip().lower()
+        if lang_value not in ("en", "si"):
+            raise HTTPException(status_code=400, detail="dashboard_lang must be 'en' or 'si'")
+        entry["dashboard_lang"] = lang_value
+    if payload.order_workflow_enabled is not None:
+        if payload.order_workflow_enabled and not bool(entry.get("order_automation_access")):
+            raise HTTPException(status_code=400, detail="Enable Order Automation Access before enabling its workflow")
+        entry["order_workflow_enabled"] = bool(payload.order_workflow_enabled)
+
     widget_options = _normalize_widget_options(entry.get("widget_options"))
     for api_name, stored_name in (
         ("show_attachment_button", "show_attachment_button"),
@@ -2645,7 +2872,9 @@ def admin_update_client(
         "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
         "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
         "stock_csv_url", "widget_options", "appearance", "suspended",
-        "order_automation_access", "order_workflow_enabled"
+        "order_automation_access", "order_workflow_enabled", "contact_phone",
+        "business_area", "delivery_info", "bank_details", "basic_info",
+        "knowledge_base", "dashboard_lang", "otp_limit_mode"
     )
     return {"ok": True, "client_id": resolved_cid, "client": {k: saved_entry.get(k) for k in safe_fields}}
 
