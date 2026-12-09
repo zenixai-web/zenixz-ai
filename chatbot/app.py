@@ -43,7 +43,9 @@ DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
     "show_choice_cards": True,
     "strict_off_topic": True,
     "show_attachment_button": False,
+    "show_microphone_button": False,
     "show_refresh_button": True,
+    "hide_branding": False,
 }
 
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
@@ -1966,6 +1968,55 @@ def _get_stock_inventory(entry: Dict[str, Any]) -> Dict[str, Any]:
     return stock_map
 
 
+def _select_relevant_ai_inventory(stock_map: Dict[str, Any], query_text: str) -> List[Tuple[str, Any]]:
+    """Keep AI inventory context small while retaining products relevant to the current chat.
+
+    This affects prompt context only. Order validation and stock deduction continue to use
+    the complete authoritative inventory in the existing Python workflow.
+    """
+    if not isinstance(stock_map, dict) or not stock_map:
+        return []
+
+    items = list(stock_map.items())
+    query = str(query_text or "").lower()
+    words = {w for w in re.findall(r"[a-z0-9][a-z0-9_-]{1,}", query) if w not in {
+        "the", "and", "for", "with", "from", "this", "that", "have", "want",
+        "need", "price", "please", "what", "which", "show", "tell", "about",
+        "stock", "available", "product", "products", "item", "items", "order",
+        "buy", "purchase", "can", "you", "is", "are", "do", "does", "how",
+    }}
+    broad_catalog = any(term in query for term in (
+        "all products", "list products", "product list", "what products",
+        "show products", "catalog", "catalogue", "products do you have",
+        "මොන products", "products මොනවා",
+    ))
+
+    if broad_catalog:
+        return items[:15]
+
+    scored: List[Tuple[int, int, str, Any]] = []
+    for index, (name, data) in enumerate(items):
+        name_text = str(name).lower()
+        if isinstance(data, dict):
+            searchable = " ".join(str(data.get(k) or "") for k in ("description", "sku", "code")).lower()
+        else:
+            searchable = ""
+        name_words = set(re.findall(r"[a-z0-9][a-z0-9_-]{1,}", name_text))
+        detail_words = set(re.findall(r"[a-z0-9][a-z0-9_-]{1,}", searchable))
+        score = (len(words & name_words) * 5) + len(words & detail_words)
+        if query and name_text and name_text in query:
+            score += 20
+        if score > 0:
+            scored.append((score, -index, str(name), data))
+
+    if scored:
+        scored.sort(reverse=True)
+        return [(name, data) for _, _, name, data in scored[:8]]
+
+    # For vague follow-up messages, provide a small sample instead of injecting up to 300 rows.
+    return items[:10]
+
+
 def _call_ai_with_credit_check(
     message: str,
     history: List[Dict[str, Any]],
@@ -2003,7 +2054,15 @@ def _call_ai_with_credit_check(
     stock_map = _get_stock_inventory(entry)
     if stock_map:
         inventory_lines = []
-        for product_name, product_data in list(stock_map.items())[:300]:
+        # Include only products relevant to this turn and recent context. The full inventory
+        # remains untouched for Python-side order validation and stock deduction.
+        recent_context = " ".join(
+            str(h.get("content") or "") for h in (history or [])[-4:] if isinstance(h, dict)
+        )
+        relevant_inventory = _select_relevant_ai_inventory(
+            stock_map, f"{message} {recent_context}"
+        )
+        for product_name, product_data in relevant_inventory:
             if isinstance(product_data, dict):
                 qty = product_data.get("quantity", product_data.get("qty", 0))
                 price = product_data.get("price", "not specified")
@@ -2011,7 +2070,7 @@ def _call_ai_with_credit_check(
             else:
                 qty, price, desc = product_data, "not specified", ""
             inventory_lines.append(f"{product_name}: available quantity {qty}; unit price {price}; description {desc}")
-        profile_blocks.append("Live Stock Inventory (authoritative; never claim unavailable stock is available):\n" + "\n".join(inventory_lines))
+        profile_blocks.append("Relevant Live Stock Inventory (authoritative; selected for this conversation; never claim unavailable stock is available):\n" + "\n".join(inventory_lines))
 
     combined_kb_context = "\n\n".join(profile_blocks) if profile_blocks else "No custom knowledge base configured yet."
     normalized_msg = _normalize_singlish_query(message)
@@ -3171,7 +3230,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -3179,7 +3238,7 @@ def save_client_appearance(
             continue
         value = str(value).strip()
         max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton"):
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"):
             clean[key] = value.lower() in ("true", "1", "yes")
         else:
             clean[key] = value[:max_len]
@@ -3199,6 +3258,12 @@ def save_client_appearance(
         widget_opts["show_theme_toggle"] = bool(clean["showThemeToggle"])
     if "showRefreshButton" in clean:
         widget_opts["show_refresh_button"] = bool(clean["showRefreshButton"])
+    if "showMicrophoneButton" in clean:
+        widget_opts["show_microphone_button"] = bool(clean["showMicrophoneButton"])
+    if "hideBranding" in clean:
+        plan_active, _, _ = _is_client_active(rec)
+        can_hide_branding = bool(plan_active and rec.get("is_premium") is True)
+        widget_opts["hide_branding"] = bool(clean["hideBranding"] and can_hide_branding)
     rec["widget_options"] = widget_opts
     _save_client_record(resolved_cid, rec)
     return {"ok": True, "client_id": resolved_cid, "appearance": clean, "widget_options": widget_opts}
@@ -3841,6 +3906,8 @@ def widget_status(client_id: str = Query(...)):
     limit = quota["conversations_limit"]
     used = quota["conversations_used"]
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
+    can_hide_branding = bool(active and rec.get("is_premium") is True)
+    widget_opts["hide_branding"] = bool(widget_opts.get("hide_branding") and can_hide_branding)
 
     if active and quota["ai_credits_usd"] <= 0:
         return {

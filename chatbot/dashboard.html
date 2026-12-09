@@ -2460,8 +2460,9 @@
           <label class="toggle-item" for="appearanceShowLanguage"><span>Show Sinhala / English Switch</span><input id="appearanceShowLanguage" type="checkbox" checked /></label>
           <label class="toggle-item" for="appearanceShowTheme"><span>Show Dark / Light Mode</span><input id="appearanceShowTheme" type="checkbox" checked /></label>
           <label class="toggle-item" for="appearanceShowRefresh"><span>Show Refresh / Reset Chat</span><input id="appearanceShowRefresh" type="checkbox" checked /></label>
+          <label class="toggle-item" for="appearanceShowMicrophone"><span>Show Microphone / Voice Input</span><input id="appearanceShowMicrophone" type="checkbox" /></label>
         </div>
-        <small id="appearanceOptionsHelp" style="display:block;color:var(--muted);margin-top:6px;">මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ.</small>
+        <small id="appearanceOptionsHelp" style="display:block;color:var(--muted);margin-top:6px;">මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ. Microphone ON කළ විට voice එක text බවට හරවා input එකට ඇතුළත් වේ.</small>
       </div>
 
       <div class="branding-lock-box" id="brandingOptionBox">
@@ -2595,7 +2596,7 @@
               <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Knowledge Base Builder only — no general AI chat</div>
             </div>
           </div>
-          
+          <span class="badge" id="publishStateBadge">Ready</span>
         </div>
         <div id="flowApiStatusPopup" class="flow-api-status-popup" role="alert" aria-live="assertive" hidden>
           <strong id="flowApiErrorTitle">තාවකාලික තාක්ෂණික දෝෂයක්</strong>
@@ -2609,6 +2610,9 @@
           <input id="previewFileInput" type="file" accept="image/*,.pdf" style="display:none;" />
           <button type="button" class="emulator-attach-btn" id="previewAttachBtn" title="Add / Quick Action">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button type="button" class="emulator-attach-btn" id="previewMicBtn" title="Speak to type" aria-label="Voice input" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>
           </button>
           <input id="previewChatInput" type="text" placeholder="Enter business notes or keywords..." style="background: var(--panel-2); color: var(--text); padding: 8px 10px; font-size: 13px; flex: 1; min-width: 110px;" />
           <button class="btn" id="previewSendBtn" type="button" style="padding: 8px 11px; font-size: 13px;">Send</button>
@@ -3790,6 +3794,10 @@
       toggleOffTopicGuard.checked = w.strict_off_topic !== false;
       const attachmentToggle = document.getElementById("toggleAttachmentButton");
       if (attachmentToggle) attachmentToggle.checked = w.show_attachment_button === true;
+      const microphoneToggle = document.getElementById("appearanceShowMicrophone");
+      if (microphoneToggle) microphoneToggle.checked = w.show_microphone_button === true;
+      const previewMic = document.getElementById("previewMicBtn");
+      if (previewMic) previewMic.style.display = w.show_microphone_button === true ? "inline-flex" : "none";
     }
 
     function renderDashboard() {
@@ -3951,6 +3959,7 @@
           show_theme_toggle: true,
           show_refresh_button: true,
           show_choice_cards: true,
+          show_microphone_button: false,
           strict_off_topic: true
         },
         stock_csv_url: "",
@@ -4120,7 +4129,8 @@
                 show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
                 show_choice_cards: Boolean(toggleChoiceCards.checked),
                 strict_off_topic: Boolean(toggleOffTopicGuard.checked),
-                show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
+                show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+                show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked)
               }
             })
           });
@@ -4139,7 +4149,8 @@
           currentDataset.clients[ACTIVE_CLIENT_ID].delivery_info = bLoc;
           currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
             ...(currentDataset.clients[ACTIVE_CLIENT_ID].widget_options || {}),
-            show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked)
+            show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+            show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked)
           };
         }
         kbInput.value = combinedKb;
@@ -4279,6 +4290,7 @@
         show_theme_toggle: Boolean(toggleThemeSwitch.checked),
         show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
         show_choice_cards: Boolean(toggleChoiceCards.checked),
+        show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked),
         strict_off_topic: Boolean(toggleOffTopicGuard.checked)
       };
 
@@ -4465,7 +4477,7 @@
     let lastPublishedAt = null;
     let generatedKbDraft = "";
     function collectDashboardPublishPayload() {
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: kbInput.value.trim(), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: kbInput.value.trim(), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
@@ -4798,6 +4810,32 @@
         previewFileInput.value = "";
       });
     }
+    const previewMicBtn = document.getElementById("previewMicBtn");
+    let previewSpeechRecognition = null;
+    function startPreviewVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) { appendPreviewMsg("bot", currentLang === "en" ? "Voice input is not supported in this browser. Please use Chrome or type your message." : "මෙම browser එකේ voice input පහසුකම නැහැ. Chrome භාවිතා කරන්න හෝ message එක type කරන්න."); return; }
+      if (previewSpeechRecognition) { try { previewSpeechRecognition.stop(); } catch (_) {} previewSpeechRecognition = null; return; }
+      const recognition = new SpeechRecognition();
+      previewSpeechRecognition = recognition;
+      recognition.lang = currentLang === "en" ? "en-US" : "si-LK";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      let finalText = "";
+      if (previewMicBtn) { previewMicBtn.style.color = "#dc2626"; previewMicBtn.title = currentLang === "en" ? "Listening… tap to stop" : "අහගෙන සිටී… නවත්වන්න නැවත ඔබන්න"; }
+      recognition.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0] && event.results[i][0].transcript || "";
+          if (event.results[i].isFinal) finalText += transcript + " "; else interim += transcript;
+        }
+        if (previewChatInput) previewChatInput.value = (finalText + interim).trim();
+      };
+      recognition.onerror = () => { if (previewChatInput && !previewChatInput.value.trim()) appendPreviewMsg("bot", currentLang === "en" ? "Microphone permission or speech recognition failed. Check browser microphone permission." : "Microphone permission හෝ speech recognition ක්‍රියාත්මක වුණේ නැහැ. Browser microphone permission පරීක්ෂා කරන්න."); };
+      recognition.onend = () => { previewSpeechRecognition = null; if (previewMicBtn) { previewMicBtn.style.color = ""; previewMicBtn.title = "Speak to type"; } if (previewChatInput && finalText.trim()) previewChatInput.focus(); };
+      try { recognition.start(); } catch (_) { previewSpeechRecognition = null; if (previewMicBtn) previewMicBtn.style.color = ""; }
+    }
+    if (previewMicBtn) previewMicBtn.addEventListener("click", startPreviewVoiceInput);
     if (previewSendBtn) previewSendBtn.addEventListener("click", handlePreviewSend);
     if (previewResetBtn) previewResetBtn.addEventListener("click", resetPreviewChat);
     if (previewChatInput) {
@@ -4850,7 +4888,12 @@
     }
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
-    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    const microphoneControl = document.getElementById("appearanceShowMicrophone");
+    if (microphoneControl) microphoneControl.addEventListener("change", () => {
+      const micButton = document.getElementById("previewMicBtn");
+      if (micButton) micButton.style.display = microphoneControl.checked ? "inline-flex" : "none";
+    });
     function setPublishedBaseline() { publishedSnapshot = collectDashboardPublishPayload(); lastPublishedAt = Date.now(); refreshPublishDirtyState(); }
     setInterval(() => { if (publishedSnapshot) refreshPublishDirtyState(); }, 10000);
 
@@ -5033,7 +5076,8 @@
         showAttachmentButton: false,
         showLanguageSwitcher: true,
         showThemeToggle: true,
-        showRefreshButton: true
+        showRefreshButton: true,
+        showMicrophoneButton: false
       };
 
       function getAppearanceState() {
@@ -5146,7 +5190,9 @@
           showAttachmentButton: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
           showLanguageSwitcher: Boolean(document.getElementById("appearanceShowLanguage")?.checked),
           showThemeToggle: Boolean(document.getElementById("appearanceShowTheme")?.checked),
-          showRefreshButton: Boolean(document.getElementById("appearanceShowRefresh")?.checked)
+          showRefreshButton: Boolean(document.getElementById("appearanceShowRefresh")?.checked),
+          showMicrophoneButton: Boolean(document.getElementById("appearanceShowMicrophone")?.checked),
+          hideBranding: Boolean(isPaidPlanActivated() && localStorage.getItem(BRANDING_PREF_KEY) === "true")
         };
       }
 
@@ -5280,6 +5326,7 @@
       if (document.getElementById("appearanceShowLanguage")) document.getElementById("appearanceShowLanguage").checked = initCfg.showLanguageSwitcher !== false;
       if (document.getElementById("appearanceShowTheme")) document.getElementById("appearanceShowTheme").checked = initCfg.showThemeToggle !== false;
       if (document.getElementById("appearanceShowRefresh")) document.getElementById("appearanceShowRefresh").checked = initCfg.showRefreshButton !== false;
+      if (document.getElementById("appearanceShowMicrophone")) document.getElementById("appearanceShowMicrophone").checked = initCfg.showMicrophoneButton === true || initialWidgetOptions.show_microphone_button === true;
       function paintAvatarEditor(value) {
         if (!avatarEditorPreview) return;
         const imageUrl = String(value || "").trim();
@@ -5376,7 +5423,8 @@
         document.getElementById("toggleAttachmentButton"),
         document.getElementById("appearanceShowLanguage"),
         document.getElementById("appearanceShowTheme"),
-        document.getElementById("appearanceShowRefresh")
+        document.getElementById("appearanceShowRefresh"),
+        document.getElementById("appearanceShowMicrophone")
       ].forEach((el) => {
         if (el) {
           el.addEventListener("input", handleLiveAppearanceChange);
@@ -5504,10 +5552,38 @@
           }
           localStorage.setItem(BRANDING_PREF_KEY, toggleHidePoweredBy.checked ? "true" : "false");
           syncPoweredByBrandingUI();
+          syncAppearanceToEmbedPreview();
+          const cfg = collectCurrentAppearanceForm();
+          savePublicAppearanceToServer(cfg).then(() => {
+            const statusEl = document.getElementById("botAppearanceStatus");
+            if (statusEl) statusEl.textContent = toggleHidePoweredBy.checked
+              ? "Powered by Zenix AI branding hidden and saved."
+              : "Powered by Zenix AI branding restored and saved.";
+          }).catch((err) => {
+            localStorage.setItem(BRANDING_PREF_KEY, "false");
+            toggleHidePoweredBy.checked = false;
+            syncPoweredByBrandingUI();
+            syncAppearanceToEmbedPreview();
+            const statusEl = document.getElementById("botAppearanceStatus");
+            if (statusEl) statusEl.textContent = err.message || "Could not save branding setting.";
+          });
         });
       }
 
       syncPoweredByBrandingUI();
+      // Hydrate the saved branding choice from the server so it follows the account across browsers.
+      (async function loadSavedBrandingPreference() {
+        try {
+          const response = await fetch(API_BASE + "/api/widget/status?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID));
+          if (!response.ok) return;
+          const status = await response.json();
+          if (!status || !status.widget_options || typeof status.widget_options.hide_branding !== "boolean") return;
+          const canHide = isPaidPlanActivated() && status.plan_active !== false;
+          localStorage.setItem(BRANDING_PREF_KEY, canHide && status.widget_options.hide_branding ? "true" : "false");
+          syncPoweredByBrandingUI();
+          syncAppearanceToEmbedPreview();
+        } catch (_) {}
+      })();
       setInterval(syncPoweredByBrandingUI, 1500);
 
       // Small Chat Icon below centered preview toggles widget visibility
@@ -5548,7 +5624,39 @@
         const safeClient = String(ACTIVE_CLIENT_ID || "").replace(/[^A-Za-z0-9_-]/g, "");
         if (!safeApi || !safeClient) return;
         shell.classList.add("has-embedded-preview");
-        const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;"><script src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"><\/script></body></html>`;
+        const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
+<script>
+(function () {
+  // Dashboard-only bridge: apply unsaved avatar changes to the real customer widget preview.
+  // This does not publish or change the live website widget.
+  let latestAppearance = null;
+  function applyPreviewAvatar() {
+    if (!latestAppearance) return;
+    const avatar = document.querySelector('[data-zx-avatar]');
+    if (!avatar) return;
+    const imageUrl = String(latestAppearance.avatarSvgUrl || '').trim();
+    if (imageUrl && /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(imageUrl)) {
+      avatar.textContent = '';
+      const image = document.createElement('img');
+      image.src = imageUrl;
+      image.alt = 'Bot profile picture';
+      image.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block';
+      avatar.appendChild(image);
+    } else {
+      avatar.textContent = String(latestAppearance.botName || 'Z').trim().charAt(0).toUpperCase() || 'Z';
+    }
+  }
+  window.addEventListener('message', function (event) {
+    const message = event.data;
+    if (!message || message.type !== 'ZENIX_PREVIEW_APPEARANCE' || !message.appearance) return;
+    latestAppearance = message.appearance;
+    applyPreviewAvatar();
+  });
+  const observer = new MutationObserver(applyPreviewAvatar);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+})();
+<\/script>
+<script src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"><\/script></body></html>`;
         frame.addEventListener("load", () => {
           setTimeout(() => {
             try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
@@ -5563,7 +5671,7 @@
         if (!frame || !frame.contentWindow || activePreviewType !== "appearance") return;
         try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
       }
-      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh")].forEach(el => {
+      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone")].forEach(el => {
         if (el) { el.addEventListener("input", syncAppearanceToEmbedPreview); el.addEventListener("change", syncAppearanceToEmbedPreview); }
       });
 

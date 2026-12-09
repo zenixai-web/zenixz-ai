@@ -31,17 +31,12 @@
   let isSuspendedAccount = false;
   let attachedFile = null;
   let appearance = {};
-  let stockInventory = {};
-  let bankDetails = "";
-  let bankAccounts = [];
-  let orderFlowActive = false;
-  let activeOrderCard = null;
-  let orderFeatureEnabled = false;
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
-    show_refresh_button: true,
     show_choice_cards: true,
+    show_microphone_button: false,
+    hide_branding: false,
     strict_off_topic: true,
   };
 
@@ -218,9 +213,7 @@
         transition: transform 0.22s ease, opacity 0.22s ease;
       }
       @media (max-width: 640px) {
-        .zx-header.zx-mobile-hidden {
-          display: none;
-        }
+        .zx-header { transition: none; }
       }
       .zx-brand-title {
         font-size: 14px;
@@ -256,13 +249,6 @@
       }
       .zx-icon-btn:hover {
         background: rgba(255, 255, 255, 0.28);
-      }
-      /* Welcome is the first normal chat message, so it scrolls with the conversation. */
-      .zx-welcome-message {
-        align-self: flex-start;
-        max-width: 100%;
-        margin: 0;
-        flex: 0 0 auto;
       }
       .zx-messages {
         flex: 1 1 auto;
@@ -352,17 +338,6 @@
         0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
         40% { transform: translateY(-4px); opacity: 1; }
       }
-      .zx-attach-btn {
-        width: 32px; height: 32px; min-width: 32px; flex: 0 0 32px;
-        display: inline-flex; align-items: center; justify-content: center;
-        border: 1px solid rgba(100,116,139,.42); border-radius: 12px;
-        background: rgba(100,116,139,.12); color: currentColor;
-        cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease;
-      }
-      .zx-attach-btn:hover { background: rgba(59,130,246,.16); border-color: #3b82f6; transform: translateY(-1px); }
-      .zx-attach-btn:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-      .zx-attach-btn svg { width: 16px; height: 16px; stroke-width: 2.1; }
-      .zx-attach-btn[style*="display: none"] { display: none !important; }
       .zx-attach-preview {
         display: none;
         align-items: center;
@@ -428,11 +403,22 @@
       .light .zx-footer {
         background: #ffffff;
       }
+      .zx-powered-by {
+        flex-shrink: 0;
+        padding: 0 10px 7px;
+        text-align: center;
+        font-size: 10px;
+        line-height: 1.35;
+        letter-spacing: .15px;
+        color: #94a3b8;
+        background: #0f172a;
+      }
+      .light .zx-powered-by { background: #ffffff; color: #94a3b8; }
+      .zx-powered-by strong { color: #64748b; font-weight: 700; }
       .zx-attach-btn {
-        width: 32px;
-        height: 32px;
-        min-width: 32px;
-        border-radius: 9px;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
         border: 1px solid rgba(148, 163, 184, 0.35);
         background: transparent;
         color: inherit;
@@ -443,7 +429,6 @@
         flex-shrink: 0;
         transition: all 0.15s ease;
       }
-      .zx-attach-btn svg { width:16px; height:16px; }
       .zx-attach-btn:hover {
         border-color: #2563eb;
         color: #3b82f6;
@@ -481,25 +466,6 @@
         opacity: 0.6;
         cursor: not-allowed;
       }
-      .zx-order-card { margin: 12px 0; padding: 14px; border: 1px solid rgba(100,116,139,.35); border-radius: 14px; background: rgba(100,116,139,.08); color: inherit; display: grid; gap: 9px; }
-      .zx-order-card h4 { margin: 0; font-size: 14px; }
-      .zx-order-card label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; }
-      .zx-order-card input, .zx-order-card select, .zx-order-card textarea { width:100%; min-width:0; box-sizing:border-box; padding:9px 10px; border-radius:8px; border:1px solid rgba(100,116,139,.45); background:rgba(255,255,255,.9); color:#0f172a; font:inherit; }
-      .zx-order-card .zx-order-actions { display:flex; gap:8px; flex-wrap:wrap; }
-      .zx-order-card button { border:0; border-radius:9px; padding:9px 12px; cursor:pointer; font-weight:700; }
-      .zx-order-payment { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-      .zx-order-payment button { border:1px solid rgba(100,116,139,.4); background:rgba(100,116,139,.1); color:inherit; min-height:44px; }
-      .zx-order-payment button.selected { border-color:#2563eb; background:rgba(37,99,235,.16); box-shadow:inset 0 0 0 1px #2563eb; }
-      .zx-order-submit { background:#2563eb; color:#fff; }
-      .zx-order-cancel { background:rgba(100,116,139,.2); color:inherit; }
-      .zx-order-bank { display:grid; gap:8px; padding:0; background:transparent; font-size:12px; }
-      .zx-bank-card { padding:11px 12px; border:1px solid rgba(59,130,246,.28); border-radius:11px; background:rgba(37,99,235,.075); display:grid; gap:7px; }
-      .zx-bank-card-title { font-size:12px; font-weight:800; color:inherit; padding-bottom:5px; border-bottom:1px solid rgba(100,116,139,.22); }
-      .zx-bank-row { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
-      .zx-bank-row span { opacity:.68; flex:0 0 38%; }
-      .zx-bank-row strong { text-align:right; overflow-wrap:anywhere; font-weight:700; }
-      .zx-bank-note { opacity:.78; line-height:1.5; white-space:normal; }
-      .zx-order-help { color:inherit; opacity:.72; font-size:11px; }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -535,9 +501,7 @@
           <button type="button" class="zx-icon-btn" data-zx-close title="Close">✕</button>
         </div>
       </div>
-      <div class="zx-messages" data-zenix-messages="1">
-        <div class="zx-msg bot zx-welcome-message" data-zx-welcome role="status"></div>
-      </div>
+      <div class="zx-messages" data-zenix-messages="1"></div>
       <div class="zx-typing-wrap" data-zx-typing>
         <span data-zx-typing-text></span>
         <span class="zx-dots"><span></span><span></span><span></span></span>
@@ -558,9 +522,13 @@
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
           </svg>
         </button>
+        <button type="button" class="zx-attach-btn" data-zx-mic title="Voice input" aria-label="Voice input" style="display:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg>
+        </button>
         <input type="text" class="zx-input" data-zx-input autocomplete="off" />
         <button type="submit" class="zx-send-btn" data-zx-send></button>
       </form>
+      <div class="zx-powered-by" data-zx-powered-by>Powered by <strong>Zenix AI</strong></div>
     `;
 
     document.body.appendChild(fab);
@@ -571,6 +539,7 @@
       panel,
       header: panel.querySelector("[data-zenix-header]"),
       footer: panel.querySelector(".zx-footer"),
+      poweredBy: panel.querySelector("[data-zx-powered-by]"),
       title: panel.querySelector("[data-zx-title]"),
       sub: panel.querySelector("[data-zx-sub]"),
       avatar: panel.querySelector("[data-zx-avatar]"),
@@ -578,12 +547,12 @@
       themeBtn: panel.querySelector("[data-zx-theme]"),
       resetBtn: panel.querySelector("[data-zx-reset]"),
       closeBtn: panel.querySelector("[data-zx-close]"),
-      welcome: panel.querySelector("[data-zx-welcome]"),
       messagesEl: panel.querySelector("[data-zenix-messages]"),
       typingWrap: panel.querySelector("[data-zx-typing]"),
       typingText: panel.querySelector("[data-zx-typing-text]"),
       fileInput: panel.querySelector("[data-zx-file]"),
       attachBtn: panel.querySelector("[data-zx-attach-btn]"),
+      micBtn: panel.querySelector("[data-zx-mic]"),
       attachBar: panel.querySelector("[data-zx-attach-bar]"),
       attachName: panel.querySelector("[data-zx-attach-name]"),
       attachClear: panel.querySelector("[data-zx-attach-clear]"),
@@ -606,7 +575,6 @@
     if (a.botName) clientName = String(a.botName).slice(0, 120);
     if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
-    if (ui.welcome) ui.welcome.textContent = String(a.welcomeMsg || getI18N()[lang].welcome || "");
     if (ui.header && a.headerBg) ui.header.style.background = a.headerBg;
     if (ui.avatar) {
       const avatarUrl = String(a.avatarSvgUrl || "").trim();
@@ -621,32 +589,26 @@
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
       ui.panel.style.borderRadius = radius;
     }
-    const palette = {
-      canvas: a.canvasBg && a.canvasBg.toLowerCase() !== "#0b1020" ? a.canvasBg : (isDark ? "#0b1220" : "#f8fafc"),
-      bot: a.botBg && a.botBg.toLowerCase() !== "#161f38" ? a.botBg : (isDark ? "#162033" : "#ffffff"),
-      text: a.fontColor && a.fontColor.toLowerCase() !== "#eef2ff" ? a.fontColor : (isDark ? "#e2e8f0" : "#0f172a"),
-      input: isDark ? "#1e293b" : "#f1f5f9"
-    };
-    if (ui.panel) ui.panel.style.background = palette.canvas;
-    if (ui.messagesEl) ui.messagesEl.style.background = palette.canvas;
-    if (ui.footer) ui.footer.style.background = palette.canvas;
-    if (ui.input) { ui.input.style.background = palette.input; ui.input.style.color = palette.text; }
-    if (ui.welcome) { ui.welcome.style.background = palette.bot; ui.welcome.style.color = palette.text; }
-    ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => { el.style.background = palette.bot; el.style.color = palette.text; });
+    if (ui.messagesEl && a.canvasBg) ui.messagesEl.style.background = a.canvasBg;
+    if (ui.footer && a.canvasBg) ui.footer.style.background = a.canvasBg;
     if (a.fontSize) ui.panel.querySelectorAll(".zx-msg, .zx-input, .zx-send-btn").forEach(el => { el.style.fontSize = a.fontSize; });
     if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
     if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
     if (ui.sendBtn && a.userBg) ui.sendBtn.style.background = a.userBg;
     if (ui.input && a.fontColor) ui.input.style.color = a.fontColor;
     ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => {
-      el.style.background = palette.bot;
-      el.style.color = palette.text;
+      if (a.botBg) el.style.background = a.botBg;
+      if (a.fontColor) el.style.color = a.fontColor;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
     ui.panel.querySelectorAll(".zx-msg.user").forEach(el => {
       if (a.userBg) el.style.background = a.userBg;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
+    if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
+      ui.messagesEl.innerHTML = "";
+      appendBubble("bot", a.welcomeMsg);
+    }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
   }
 
@@ -660,12 +622,11 @@
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
     ui.attachBtn.setAttribute("aria-label", t.attachTitle);
-    const attachmentEnabled = widgetOptions.show_attachment_button === true || appearance.showAttachmentButton === true;
-    ui.attachBtn.style.display = attachmentEnabled ? "inline-flex" : "none";
-    if (ui.fileInput) ui.fileInput.disabled = !attachmentEnabled;
-    if (ui.welcome) ui.welcome.textContent = String(appearance.welcomeMsg || t.welcome);
+    ui.attachBtn.style.display = widgetOptions.show_attachment_button === true ? "inline-flex" : "none";
+    if (ui.fileInput) ui.fileInput.disabled = widgetOptions.show_attachment_button !== true;
+    if (ui.micBtn) ui.micBtn.style.display = widgetOptions.show_microphone_button === true ? "inline-flex" : "none";
+    if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
-    ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
     ui.c1Title.textContent = appearance.quickCard || t.choiceTitle;
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     if (ui.langBtn) {
@@ -686,8 +647,8 @@
     ui.input.disabled = lockInput;
     ui.sendBtn.disabled = lockInput;
     ui.attachBtn.disabled = lockInput;
+    if (ui.micBtn) ui.micBtn.disabled = lockInput;
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
-    applyAppearance();
   }
 
   function setTyping(active) {
@@ -714,10 +675,10 @@
     bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
     bubble.textContent = cleaned;
     if (appearance && typeof appearance === "object") {
-      const botBg = appearance.botBg && appearance.botBg.toLowerCase() !== "#161f38" ? appearance.botBg : (isDark ? "#162033" : "#ffffff");
-      const textColor = appearance.fontColor && appearance.fontColor.toLowerCase() !== "#eef2ff" ? appearance.fontColor : (isDark ? "#e2e8f0" : "#0f172a");
-      if (role === "bot") { bubble.style.background = botBg; bubble.style.color = textColor; }
-      else if (appearance.userBg) bubble.style.background = appearance.userBg;
+      if (role === "bot") {
+        if (appearance.botBg) bubble.style.background = appearance.botBg;
+        if (appearance.fontColor) bubble.style.color = appearance.fontColor;
+      } else if (appearance.userBg) bubble.style.background = appearance.userBg;
       if (appearance.fontSize) bubble.style.fontSize = appearance.fontSize;
     }
     ui.messagesEl.appendChild(bubble);
@@ -727,21 +688,16 @@
   function renderAllMessages() {
     if (!ui.messagesEl) return;
     ui.messagesEl.innerHTML = "";
-    const welcome = document.createElement("div");
-    welcome.className = "zx-msg bot zx-welcome-message";
-    welcome.setAttribute("data-zx-welcome", "");
-    welcome.setAttribute("role", "status");
-    welcome.textContent = String(appearance.welcomeMsg || getI18N()[lang].welcome || "");
-    ui.messagesEl.appendChild(welcome);
-    ui.welcome = welcome;
-    applyAppearance();
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
     if (isSuspendedAccount) {
       appendBubble("bot", t.suspendedMsg);
       return;
     }
-    if (!chatHistory.length) return;
+    if (!chatHistory.length) {
+      appendBubble("bot", appearance.welcomeMsg || t.welcome);
+      return;
+    }
     chatHistory.forEach((m) => appendBubble(m.role, m.content));
   }
 
@@ -755,155 +711,12 @@
     renderAllMessages();
   }
 
-  function isOrderIntent(text) {
-    return /\b(order|buy|purchase|checkout)\b|order එකක්|ඕඩර්|ගන්න ඕන|ගන්නම්|මිලදී ගන්න/i.test(String(text || ""));
-  }
-
-  function formatBankDetails() {
-    const lines = [];
-    (Array.isArray(bankAccounts) ? bankAccounts : []).forEach((a, i) => {
-      const parts = [a.bank, a.branch, a.account_name, a.account_number, a.instructions].filter(Boolean);
-      if (parts.length) lines.push((bankAccounts.length > 1 ? `Account ${i + 1}:\n` : "") + parts.join("\n"));
-    });
-    if (!lines.length && bankDetails) lines.push(bankDetails);
-    return lines.join("\n\n");
-  }
-
-  function escapeWidgetHtml(value) {
-    return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
-  }
-
-  function formatBankDetailsHtml() {
-    const accounts = Array.isArray(bankAccounts) ? bankAccounts.filter(a => a && (a.bank || a.branch || a.account_name || a.account_number)) : [];
-    if (!accounts.length) return `<div class="zx-bank-card"><div class="zx-bank-note">${escapeWidgetHtml(bankDetails).replace(/\n/g, "<br>")}</div></div>`;
-    return accounts.map((a, index) => {
-      const fields = [["Bank", a.bank], ["Branch", a.branch], ["Account Holder", a.account_name], ["Account Number", a.account_number]];
-      return `<div class="zx-bank-card"><div class="zx-bank-card-title">${accounts.length > 1 ? `Bank Account ${index + 1}` : "Bank Transfer Details"}</div>${fields.filter(x => x[1]).map(([label, value]) => `<div class="zx-bank-row"><span>${label}</span><strong>${escapeWidgetHtml(value)}</strong></div>`).join("")}${a.instructions ? `<div class="zx-bank-note">${escapeWidgetHtml(a.instructions)}</div>` : ""}</div>`;
-    }).join("");
-  }
-
-  function startOrderFlow() {
-    if (orderFlowActive || !ui.messagesEl || isBlockedByStatus || isSuspendedAccount) return;
-    const products = Object.entries(stockInventory || {}).filter(([, item]) => Number(item && (item.quantity ?? item.qty) || 0) > 0);
-    if (!products.length) {
-      appendBubble("bot", lang === "si" ? "දැනට order කිරීමට available stock එකක් නැහැ. කරුණාකර ටික වේලාවකින් නැවත උත්සාහ කරන්න." : "There are currently no in-stock products available to order. Please try again later.");
-      return;
-    }
-    orderFlowActive = true;
-    const card = document.createElement("form");
-    card.className = "zx-order-card";
-    const productControl = products.length
-      ? `<select name="product" required>${products.map(([name, item]) => `<option value="${String(name).replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}">${String(name).replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))} — Stock: ${Number(item && (item.quantity ?? item.qty) || 0)}${item && Number.isFinite(Number(item.price)) && Number(item.price) > 0 ? ` • ${Number(item.price).toLocaleString()}` : ""}</option>`).join("")}</select>`
-      : `<input name="product" type="text" placeholder="Product name" required maxlength="120" />`;
-    const bankText = formatBankDetails();
-    const paymentOptions = `<div class="zx-order-payment"><button type="button" class="selected" data-pay="COD">Cash on Delivery</button>${bankText ? `<button type="button" data-pay="Bank Transfer">Bank Transfer</button>` : ""}</div><input type="hidden" name="payment_method" value="COD" />`;
-    card.innerHTML = `<h4>${lang === "si" ? "Order එකක් Place කරන්න" : "Place an Order"}</h4>
-      <label>${lang === "si" ? "Product" : "Product"}${productControl}</label>
-      <label>${lang === "si" ? "Quantity" : "Quantity"}<input name="quantity" type="number" min="1" max="999" value="1" required /></label>
-      <div><div style="font-size:12px;font-weight:600;margin-bottom:5px;">${lang === "si" ? "Payment Method" : "Payment method"}</div>${paymentOptions}</div>
-      <div class="zx-order-bank" data-order-bank hidden></div>
-      <label data-order-proof-wrap hidden>${lang === "si" ? "Payment Receipt (PDF / JPG / PNG, max 5 MB)" : "Payment receipt (PDF / JPG / PNG, max 5 MB)"}<input name="payment_proof" type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" /></label>
-      <div data-order-customer-fields>
-        <label>${lang === "si" ? "ඔබගේ නම" : "Your name"}<input name="customer_name" type="text" required maxlength="120" /></label>
-        <label>${lang === "si" ? "දුරකථන අංකය" : "Phone number"}<input name="phone" type="tel" required maxlength="30" /></label>
-        <label>${lang === "si" ? "ලිපිනය" : "Delivery address"}<textarea name="address" rows="2" required maxlength="500"></textarea></label>
-      </div>
-      <div class="zx-order-help">${lang === "si" ? "Bank Transfer තෝරාගත්තොත් receipt එක upload කරන තුරු order එක submit කළ නොහැකියි." : "For Bank Transfer, upload the receipt before submitting the order."}</div>
-      <div class="zx-order-actions"><button class="zx-order-submit" type="submit">${lang === "si" ? "Place Order" : "Place Order"}</button><button class="zx-order-cancel" type="button" data-order-cancel>${lang === "si" ? "Cancel" : "Cancel"}</button></div>`;
-    ui.messagesEl.appendChild(card);
-    activeOrderCard = card;
-    const payment = card.querySelector('[name="payment_method"]');
-    const paymentButtons = Array.from(card.querySelectorAll("[data-pay]"));
-    const bankBox = card.querySelector("[data-order-bank]");
-    const proofWrap = card.querySelector("[data-order-proof-wrap]");
-    const proofInput = card.querySelector('[name="payment_proof"]');
-    const customerFields = card.querySelector("[data-order-customer-fields]");
-    const updatePayment = () => {
-      const isBank = payment.value === "Bank Transfer";
-      const hasProof = Boolean(proofInput.files && proofInput.files[0]);
-      bankBox.hidden = !isBank; proofWrap.hidden = !isBank; proofInput.required = isBank;
-      customerFields.hidden = isBank && !hasProof;
-      customerFields.querySelectorAll("input,textarea").forEach(el => { el.required = !customerFields.hidden; });
-      bankBox.innerHTML = isBank ? formatBankDetailsHtml() : "";
-    };
-    proofInput.addEventListener("change", updatePayment);
-    paymentButtons.forEach(button => button.addEventListener("click", () => {
-      payment.value = button.dataset.pay || "COD";
-      paymentButtons.forEach(other => other.classList.toggle("selected", other === button));
-      updatePayment();
-    }));
-    updatePayment();
-    card.querySelector("[data-order-cancel]").addEventListener("click", () => {
-      orderFlowActive = false; activeOrderCard = null; card.remove(); appendBubble("bot", lang === "si" ? "Order process එක cancel කළා. අවශ්‍ය නම් නැවත order එකක් ආරම්භ කරන්න." : "Order process cancelled. You can start a new order anytime.");
-    });
-    card.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (card.dataset.busy === "1") return;
-      const fd = new FormData(card);
-      const product = String(fd.get("product") || "").trim();
-      const quantity = Math.max(1, Number(fd.get("quantity") || 1));
-      const customerName = String(fd.get("customer_name") || "").trim();
-      const phone = String(fd.get("phone") || "").trim();
-      const address = String(fd.get("address") || "").trim();
-      const paymentMethod = String(fd.get("payment_method") || "COD");
-      const proofFile = proofInput.files && proofInput.files[0];
-      if (!product || !customerName || !phone || !address || !Number.isInteger(quantity)) { alert("Please complete all required order fields."); return; }
-      if (paymentMethod === "Bank Transfer" && !proofFile) { alert("Please upload the bank transfer receipt before continuing."); return; }
-      if (proofFile) {
-        const allowed = ["application/pdf", "image/jpeg", "image/png"];
-        if (!allowed.includes((proofFile.type || "").toLowerCase()) || proofFile.size > 5 * 1024 * 1024) { alert("Only PDF, JPG or PNG files up to 5 MB are allowed."); return; }
-      }
-      card.dataset.busy = "1";
-      const submitBtn = card.querySelector(".zx-order-submit"); submitBtn.disabled = true; submitBtn.textContent = lang === "si" ? "Submitting..." : "Submitting...";
-      try {
-        let proof = "", proofName = "", proofUploadId = "";
-        if (paymentMethod === "Bank Transfer" && proofFile) {
-          const uploadFd = new FormData(); uploadFd.append("client_id", CLIENT_ID); uploadFd.append("session_id", sessionId); uploadFd.append("purpose", "payment_proof"); uploadFd.append("file", proofFile);
-          const uploadRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: uploadFd });
-          const uploadData = await uploadRes.json().catch(() => ({}));
-          if (!uploadRes.ok || !uploadData.upload) throw new Error(uploadData.detail || "Payment receipt upload failed");
-          proof = uploadData.upload.download_url || uploadData.upload.upload_id;
-          proofName = uploadData.upload.file_name || proofFile.name;
-          proofUploadId = uploadData.upload.upload_id || "";
-        }
-        const order = { item: product, quantity, customer_name: customerName, phone, address, payment_method: paymentMethod, payment_proof: proof, payment_proof_name: proofName, payment_proof_upload_id: proofUploadId };
-        const res = await fetch(`${API_BASE}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_id: CLIENT_ID, session_id: sessionId, message: "", history: chatHistory.slice(-8), order }) });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.detail || "Order could not be submitted");
-        const reply = cleanDisplayText(data.reply || (data.order ? `Order received: ${data.order.order_id}` : "Order could not be completed."));
-        card.remove(); orderFlowActive = false; activeOrderCard = null; appendBubble("bot", reply); chatHistory.push({ role: "assistant", content: reply }); saveLocalCache();
-      } catch (error) {
-        alert(error.message || "Order submission failed. Please try again.");
-        card.dataset.busy = "0"; submitBtn.disabled = false; submitBtn.textContent = "Place Order";
-      }
-    });
-    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
-  }
-
   async function sendMessage(text) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
     const combined = rawText;
     const fileToUpload = attachedFile;
     if ((!combined && !fileToUpload) || isSending) return;
-    if (orderFlowActive && rawText && /^(cancel|stop|අවලංගු|cancel order)$/i.test(rawText)) {
-      if (activeOrderCard) activeOrderCard.remove();
-      activeOrderCard = null; orderFlowActive = false;
-      appendBubble("user", rawText);
-      appendBubble("bot", lang === "si" ? "Order process එක cancel කළා. අලුත් order එකක් අවශ්‍ය නම් කියන්න." : "Order process cancelled. Tell me if you want to start a new order.");
-      return;
-    }
-    if (orderFlowActive && rawText) {
-      if (activeOrderCard) activeOrderCard.remove();
-      activeOrderCard = null; orderFlowActive = false;
-    }
-    if (orderFeatureEnabled && !orderFlowActive && rawText && isOrderIntent(rawText)) {
-      appendBubble("user", rawText);
-      chatHistory.push({ role: "user", content: rawText });
-      saveLocalCache();
-      startOrderFlow();
-      return;
-    }
 
     isSending = true;
     applyTexts();
@@ -990,15 +803,7 @@
       if (st && st.widget_options && typeof st.widget_options === "object") {
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
-      if (st && st.stock_inventory && typeof st.stock_inventory === "object") stockInventory = st.stock_inventory;
-      orderFeatureEnabled = st && st.order_workflow_enabled === true;
-      if (st && typeof st.bank_details === "string") bankDetails = st.bank_details;
-      if (st && Array.isArray(st.bank_accounts)) bankAccounts = st.bank_accounts;
-      if (st && st.appearance && typeof st.appearance === "object") {
-        appearance = st.appearance;
-        if (appearance.showAttachmentButton === true) widgetOptions.show_attachment_button = true;
-        applyAppearance();
-      }
+      if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
         isBlockedByStatus = true;
@@ -1118,33 +923,64 @@
       sendMessage(t.choiceMsg);
     });
 
+    let speechRecognition = null;
+    if (ui.micBtn) {
+      ui.micBtn.addEventListener("click", () => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          appendBubble("bot", lang === "si" ? "මෙම browser එකේ voice input සහාය නැහැ. Chrome භාවිතා කරන්න හෝ message එක type කරන්න." : "Voice input is not supported in this browser. Please use Chrome or type your message.");
+          return;
+        }
+        if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} speechRecognition = null; ui.micBtn.style.color = ""; return; }
+        const recognition = new SpeechRecognition();
+        speechRecognition = recognition;
+        recognition.lang = lang === "en" ? "en-US" : "si-LK";
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        let finalTranscript = "";
+        ui.micBtn.style.color = "#dc2626";
+        ui.micBtn.title = lang === "si" ? "අහගෙන සිටී… නවත්වන්න නැවත ඔබන්න" : "Listening… tap to stop";
+        recognition.onresult = (event) => {
+          let interim = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0] && event.results[i][0].transcript || "";
+            if (event.results[i].isFinal) finalTranscript += transcript + " "; else interim += transcript;
+          }
+          ui.input.value = (finalTranscript + interim).trim();
+        };
+        recognition.onerror = () => {
+          appendBubble("bot", lang === "si" ? "Microphone permission හෝ voice recognition ගැටලුවක් ඇති වුණා. Browser microphone permission පරීක්ෂා කරන්න." : "Microphone permission or speech recognition failed. Check your browser microphone permission.");
+        };
+        recognition.onend = () => {
+          speechRecognition = null;
+          ui.micBtn.style.color = "";
+          ui.micBtn.title = lang === "si" ? "Voice input" : "Voice input";
+          if (finalTranscript.trim()) ui.input.focus();
+        };
+        try { recognition.start(); } catch (_) { speechRecognition = null; ui.micBtn.style.color = ""; }
+      });
+    }
+
     ui.form.addEventListener("submit", (e) => {
       e.preventDefault();
       sendMessage(ui.input.value);
     });
 
-    // Mobile scroll hide/show for widget header
-    let lastMsgScrollTop = 0;
-    if (ui.messagesEl && ui.header) {
-      ui.messagesEl.addEventListener(
-        "scroll",
-        () => {
-          if (!window.matchMedia("(max-width: 640px)").matches) {
-            ui.header.classList.remove("zx-mobile-hidden");
-            return;
-          }
-          const cur = ui.messagesEl.scrollTop;
-          if (cur > lastMsgScrollTop + 12 && cur > 24) {
-            ui.header.classList.add("zx-mobile-hidden");
-          } else if (cur < lastMsgScrollTop - 8 || cur <= 12) {
-            ui.header.classList.remove("zx-mobile-hidden");
-          }
-          lastMsgScrollTop = cur;
-        },
-        { passive: true }
-      );
-    }
+    // Keep the mobile header stationary while the message list scrolls.
   }
+
+
+  window.addEventListener("message", (event) => {
+    const message = event.data;
+    if (!message || message.type !== "ZENIX_PREVIEW_APPEARANCE" || !message.appearance) return;
+    if (typeof message.appearance.showMicrophoneButton === "boolean") {
+      widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
+    }
+    if (typeof message.appearance.hideBranding === "boolean") {
+      widgetOptions.hide_branding = message.appearance.hideBranding;
+    }
+    applyTexts();
+  });
 
   function init() {
     loadLocalCache();
