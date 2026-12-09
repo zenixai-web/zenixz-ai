@@ -37,11 +37,10 @@ ORDERS_FILE = DATA_DIR / "orders.json"
 CHATS_FILE = DATA_DIR / "customer_chats.json"
 SYSTEM_STATE_FILE = DATA_DIR / "system_state.json"
 
-DEFAULT_WIDGET_OPTIONS: Dict[str, Any] = {
+DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
     "show_language_switcher": True,
     "show_theme_toggle": True,
     "show_choice_cards": True,
-    "quick_card_count": 2,
     "strict_off_topic": True,
     "show_attachment_button": False,
     "show_microphone_button": False,
@@ -239,18 +238,11 @@ def _normalize_dashboard_lang(raw: Any) -> str:
     return val if val in ("en", "si") else "si"
 
 
-def _normalize_widget_options(raw: Any) -> Dict[str, Any]:
+def _normalize_widget_options(raw: Any) -> Dict[str, bool]:
     opts = dict(DEFAULT_WIDGET_OPTIONS)
     if isinstance(raw, dict):
         for k in DEFAULT_WIDGET_OPTIONS:
-            if k not in raw:
-                continue
-            if k == "quick_card_count":
-                try:
-                    opts[k] = max(1, min(3, int(raw[k])))
-                except (TypeError, ValueError):
-                    opts[k] = 2
-            else:
+            if k in raw:
                 opts[k] = bool(raw[k])
     return opts
 
@@ -3242,15 +3234,6 @@ def password_login(payload: PasswordLoginIn, request: Request):
     resolved_cid, rec = _resolve_client(db, client_id=cid_in, email=email_in, username=identifier)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Account not found")
-    # Login must be backed by the authoritative Firebase Firestore record;
-    # never authenticate against a stale local JSON fallback.
-    try:
-        firebase_snap = db.collection("clients").document(str(resolved_cid).upper()).get()
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Could not read account from Firebase: {exc}")
-    if not getattr(firebase_snap, "exists", False):
-        raise HTTPException(status_code=404, detail="Account not found in Firebase Firestore")
-    rec = firebase_snap.to_dict() or {}
     stored_hash = str(rec.get("password_hash") or "")
     if not stored_hash or not _verify_password(payload.password, stored_hash):
         raise HTTPException(status_code=401, detail="Incorrect username / Client ID / email or password")
@@ -3288,7 +3271,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -3296,13 +3279,8 @@ def save_client_appearance(
             continue
         value = str(value).strip()
         max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"):
             clean[key] = value.lower() in ("true", "1", "yes")
-        elif key == "quickCardCount":
-            try:
-                clean[key] = max(1, min(3, int(value)))
-            except (TypeError, ValueError):
-                clean[key] = 2
         else:
             clean[key] = value[:max_len]
     for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg"):
@@ -3323,10 +3301,6 @@ def save_client_appearance(
         widget_opts["show_refresh_button"] = bool(clean["showRefreshButton"])
     if "showMicrophoneButton" in clean:
         widget_opts["show_microphone_button"] = bool(clean["showMicrophoneButton"])
-    if "showChoiceCards" in clean:
-        widget_opts["show_choice_cards"] = bool(clean["showChoiceCards"])
-    if "quickCardCount" in clean:
-        widget_opts["quick_card_count"] = max(1, min(3, int(clean["quickCardCount"])))
     if "hideBranding" in clean:
         plan_active, _, _ = _is_client_active(rec)
         can_hide_branding = bool(plan_active and rec.get("is_premium") is True)
@@ -3373,22 +3347,14 @@ def send_otp(payload: OtpSendIn, request: Request):
             usr_in = raw_ident
 
     db = _get_db()
-    if db is None:
+    if payload.is_new_account and db is None:
         raise HTTPException(
             status_code=503,
-            detail="Firebase / Firestore is unavailable. OTP cannot complete login until the client database is reachable.",
+            detail="Client database is unavailable. Please try account creation again later.",
         )
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
     )
-    if not payload.is_new_account and resolved_cid:
-        try:
-            firebase_snap = db.collection("clients").document(str(resolved_cid).upper()).get()
-        except Exception as exc:
-            raise HTTPException(status_code=503, detail=f"Could not read account from Firebase after OTP: {exc}")
-        if not getattr(firebase_snap, "exists", False):
-            raise HTTPException(status_code=404, detail="Account record was not found in Firebase after OTP verification")
-        existing = firebase_snap.to_dict() or {}
 
     if payload.is_new_account:
         duplicate = _find_duplicate_client(
@@ -3628,18 +3594,6 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         raw_pw = payload.new_password or payload.password or stored_pw or ""
         pw_hash = _hash_password(raw_pw) if raw_pw else None
     saved_entry = _save_client_record(final_cid, entry, password_hash=pw_hash)
-
-    # Do not report OTP login as complete until the updated client document can
-    # actually be read back from Firestore. This prevents a local-cache-only login.
-    try:
-        readback_snap = db.collection("clients").document(final_cid).get()
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Firebase read-back failed after OTP verification: {exc}")
-    if not getattr(readback_snap, "exists", False):
-        raise HTTPException(status_code=503, detail="OTP verified, but the client record could not be read back from Firebase. Please retry.")
-    saved_entry = readback_snap.to_dict() or {}
-    if str(saved_entry.get("email") or "").strip().lower() != target_email:
-        raise HTTPException(status_code=403, detail="Firebase account email does not match the verified email")
 
     token = _issue_client_token(final_cid, target_email)
     final_br = (saved_entry.get("business_reg_no") or saved_entry.get("br_number") or "").strip().upper()
@@ -4433,16 +4387,9 @@ def my_dashboard(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     db = _get_db()
-    if db is None:
-        raise HTTPException(status_code=503, detail="Firebase / Firestore is unavailable; dashboard data cannot be loaded")
-    try:
-        dashboard_snap = db.collection("clients").document(target_cid).get()
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Could not read dashboard data from Firebase: {exc}")
-    if not getattr(dashboard_snap, "exists", False):
-        raise HTTPException(status_code=404, detail="Client record not found in Firebase Firestore")
-    resolved_cid = target_cid
-    rec = dashboard_snap.to_dict() or {}
+    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
 
     req_ip = _extract_client_ip(request)
     if not rec.get("last_login_ip") and req_ip and req_ip != "Unknown":
