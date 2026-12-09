@@ -1133,33 +1133,45 @@
     }
 
     .powered-by-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: var(--muted);
-      padding: 4px 8px 2px;
+      color: #e2e8f0;
+      padding: 6px 8px 7px;
+      line-height: 1.35;
       letter-spacing: 0.2px;
       user-select: none;
     }
 
     .powered-by-bar span {
-      color: var(--accent);
+      color: #3b82f6;
+      font-size: 10px;
       font-weight: 700;
+      margin-left: 3px;
     }
 
     .real-bot-powered-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       text-align: center;
       font-size: 10.5px;
       font-weight: 600;
-      color: #94a3b8;
+      color: #e2e8f0;
       background: #0e1528;
-      padding: 0 12px 8px;
+      padding: 6px 12px 9px;
+      line-height: 1.35;
       letter-spacing: 0.2px;
     }
 
     .real-bot-powered-bar span {
-      color: #60a5fa;
+      color: #3b82f6;
+      font-size: 10px;
       font-weight: 700;
+      margin-left: 3px;
     }
 
     .branding-lock-box {
@@ -2393,8 +2405,28 @@
           <input id="appWelcomeInput" type="text" placeholder="e.g. ආයුබෝවන්! මම Zenix AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න." />
         </div>
         <div class="field">
-          <label for="appQuickCardInput">Quick Action Prompt Card Text</label>
-          <input id="appQuickCardInput" type="text" placeholder="e.g. සේවා ගැන විස්තර දැනගන්න" />
+          <label for="appQuickCardInput">Service Card — Sinhala</label>
+          <input id="appQuickCardInput" type="text" placeholder="සේවා විස්තර දැනගන්න" />
+        </div>
+        <div class="field">
+          <label for="appQuickCardEnInput">Service Card — English</label>
+          <input id="appQuickCardEnInput" type="text" placeholder="Learn About Our Services" />
+        </div>
+        <div class="field">
+          <label for="appProductCardSiInput">Products Card — Sinhala</label>
+          <input id="appProductCardSiInput" type="text" placeholder="අපේ Products ගැන දැනගන්න" />
+        </div>
+        <div class="field">
+          <label for="appProductCardEnInput">Products Card — English</label>
+          <input id="appProductCardEnInput" type="text" placeholder="Explore Our Products" />
+        </div>
+        <div class="field">
+          <label for="appExtraCardSiInput">Custom Quick Card 3 — Sinhala (Optional)</label>
+          <input id="appExtraCardSiInput" type="text" placeholder="උදා: අපේ මිල ගණන් දැනගන්න" />
+        </div>
+        <div class="field">
+          <label for="appExtraCardEnInput">Custom Quick Card 3 — English (Optional)</label>
+          <input id="appExtraCardEnInput" type="text" placeholder="e.g. Ask About Our Pricing" />
         </div>
       </div>
 
@@ -2461,6 +2493,15 @@
           <label class="toggle-item" for="appearanceShowTheme"><span>Show Dark / Light Mode</span><input id="appearanceShowTheme" type="checkbox" checked /></label>
           <label class="toggle-item" for="appearanceShowRefresh"><span>Show Refresh / Reset Chat</span><input id="appearanceShowRefresh" type="checkbox" checked /></label>
           <label class="toggle-item" for="appearanceShowMicrophone"><span>Show Microphone / Voice Input</span><input id="appearanceShowMicrophone" type="checkbox" /></label>
+          <label class="toggle-item" for="appearanceShowQuickCards"><span>Enable Quick Action Prompt Cards</span><input id="appearanceShowQuickCards" type="checkbox" checked /></label>
+        </div>
+        <div class="field" style="max-width:260px;margin-top:10px;">
+          <label for="appearanceQuickCardCount">Number of Quick Action Cards</label>
+          <select id="appearanceQuickCardCount" style="width:100%;">
+            <option value="1">1 Card</option>
+            <option value="2" selected>2 Cards</option>
+            <option value="3">3 Cards</option>
+          </select>
         </div>
         <small id="appearanceOptionsHelp" style="display:block;color:var(--muted);margin-top:6px;">මෙම options ON/OFF කළ විට customer website එකේ real chatbot එකේ buttons පෙන්වීමත්, මෙහි preview එකේ ක්‍රියා කිරීමත් එකට update වේ. Microphone ON කළ විට voice එක text බවට හරවා input එකට ඇතුළත් වේ.</small>
       </div>
@@ -2596,7 +2637,7 @@
               <div style="font-size: 11.5px; color: var(--muted);" id="sidePreviewSub">Knowledge Base Builder only — no general AI chat</div>
             </div>
           </div>
-  
+          
         </div>
         <div id="flowApiStatusPopup" class="flow-api-status-popup" role="alert" aria-live="assertive" hidden>
           <strong id="flowApiErrorTitle">තාවකාලික තාක්ෂණික දෝෂයක්</strong>
@@ -2644,7 +2685,11 @@
         <div class="real-bot-body" id="realBotBody" aria-live="polite">
           <div class="real-bot-msg-bubble" id="realBotWelcomeBubble" role="status"></div>
         </div>
-        <button type="button" class="real-bot-quick-card" id="realBotQuickCard" aria-label="Preview quick question">සේවා විස්තර දැනගන්න</button>
+        <div id="realBotQuickCards" style="display:flex;flex-direction:column;gap:8px;padding:0 0 8px;">
+          <button type="button" class="real-bot-quick-card" id="realBotQuickCard" aria-label="Service information quick action">සේවා විස්තර දැනගන්න</button>
+          <button type="button" class="real-bot-quick-card" id="realBotProductCard" aria-label="Product information quick action">අපේ Products ගැන දැනගන්න</button>
+          <button type="button" class="real-bot-quick-card" id="realBotExtraCard" aria-label="Custom quick action" style="display:none;">අපේ මිල ගණන් දැනගන්න</button>
+        </div>
 
         <div class="real-bot-footer" id="realBotFooter">
           <input type="file" id="realBotPreviewFileInput" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" style="display:none;" />
@@ -4701,7 +4746,7 @@
       await requestKnowledgeBaseDraft(compiled, "flow_builder");
     }
 
-    async function sendDashboardPreviewMessage(message, target) {
+    async function sendDashboardPreviewMessage(message, target, quickAction, responseLanguage) {
       const msg = String(message || "").trim();
       if (!msg || previewSending) return;
       previewSending = true;
@@ -4716,7 +4761,7 @@
         const response = await fetch(API_BASE + "/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null })
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null, language: responseLanguage || currentLang, quick_action: quickAction || null })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "Chat request failed");
@@ -4812,28 +4857,75 @@
     }
     const previewMicBtn = document.getElementById("previewMicBtn");
     let previewSpeechRecognition = null;
+    let previewVoiceActive = false;
+    let previewVoiceBase = "";
+    let previewVoiceInsertStart = 0;
+    let previewVoiceInsertEnd = 0;
+    let previewVoiceFinalText = "";
+    let previewVoiceInterimText = "";
     function startPreviewVoiceInput() {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) { appendPreviewMsg("bot", currentLang === "en" ? "Voice input is not supported in this browser. Please use Chrome or type your message." : "මෙම browser එකේ voice input පහසුකම නැහැ. Chrome භාවිතා කරන්න හෝ message එක type කරන්න."); return; }
-      if (previewSpeechRecognition) { try { previewSpeechRecognition.stop(); } catch (_) {} previewSpeechRecognition = null; return; }
-      const recognition = new SpeechRecognition();
-      previewSpeechRecognition = recognition;
-      recognition.lang = currentLang === "en" ? "en-US" : "si-LK";
-      recognition.interimResults = true;
-      recognition.continuous = false;
-      let finalText = "";
+      if (previewVoiceActive) {
+        previewVoiceActive = false;
+        if (previewSpeechRecognition) { try { previewSpeechRecognition.stop(); } catch (_) {} }
+        if (previewMicBtn) { previewMicBtn.style.color = ""; previewMicBtn.title = "Speak to type"; }
+        if (previewChatInput) previewChatInput.focus();
+        return;
+      }
+      previewVoiceActive = true;
+      previewVoiceBase = previewChatInput ? (previewChatInput.value || "") : "";
+      previewVoiceInsertStart = previewChatInput && Number.isInteger(previewChatInput.selectionStart) ? previewChatInput.selectionStart : previewVoiceBase.length;
+      previewVoiceInsertEnd = previewChatInput && Number.isInteger(previewChatInput.selectionEnd) ? previewChatInput.selectionEnd : previewVoiceInsertStart;
+      previewVoiceFinalText = "";
+      previewVoiceInterimText = "";
       if (previewMicBtn) { previewMicBtn.style.color = "#dc2626"; previewMicBtn.title = currentLang === "en" ? "Listening… tap to stop" : "අහගෙන සිටී… නවත්වන්න නැවත ඔබන්න"; }
-      recognition.onresult = (event) => {
-        let interim = "";
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0] && event.results[i][0].transcript || "";
-          if (event.results[i].isFinal) finalText += transcript + " "; else interim += transcript;
-        }
-        if (previewChatInput) previewChatInput.value = (finalText + interim).trim();
+      const renderPreviewVoiceDraft = () => {
+        if (!previewChatInput) return;
+        const inserted = previewVoiceFinalText + previewVoiceInterimText;
+        const before = previewVoiceBase.slice(0, previewVoiceInsertStart);
+        const after = previewVoiceBase.slice(previewVoiceInsertEnd);
+        previewChatInput.value = before + inserted + after;
+        const caret = before.length + inserted.length;
+        try { previewChatInput.setSelectionRange(caret, caret); } catch (_) {}
       };
-      recognition.onerror = () => { if (previewChatInput && !previewChatInput.value.trim()) appendPreviewMsg("bot", currentLang === "en" ? "Microphone permission or speech recognition failed. Check browser microphone permission." : "Microphone permission හෝ speech recognition ක්‍රියාත්මක වුණේ නැහැ. Browser microphone permission පරීක්ෂා කරන්න."); };
-      recognition.onend = () => { previewSpeechRecognition = null; if (previewMicBtn) { previewMicBtn.style.color = ""; previewMicBtn.title = "Speak to type"; } if (previewChatInput && finalText.trim()) previewChatInput.focus(); };
-      try { recognition.start(); } catch (_) { previewSpeechRecognition = null; if (previewMicBtn) previewMicBtn.style.color = ""; }
+      const runRecognition = () => {
+        if (!previewVoiceActive) return;
+        const recognition = new SpeechRecognition();
+        previewSpeechRecognition = recognition;
+        recognition.lang = currentLang === "en" ? "en-US" : "si-LK";
+        recognition.interimResults = true;
+        recognition.continuous = true;
+        recognition.onresult = (event) => {
+          let interim = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const transcript = event.results[i][0] && event.results[i][0].transcript || "";
+            if (event.results[i].isFinal) previewVoiceFinalText += transcript + " "; else interim += transcript;
+          }
+          previewVoiceInterimText = interim;
+          renderPreviewVoiceDraft();
+        };
+        recognition.onerror = (event) => {
+          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+            previewVoiceActive = false;
+            appendPreviewMsg("bot", currentLang === "en" ? "Microphone permission was denied. Check browser microphone permission." : "Microphone permission ලබාදී නැහැ. Browser microphone permission පරීක්ෂා කරන්න.");
+          }
+        };
+        recognition.onend = () => {
+          if (previewSpeechRecognition === recognition) previewSpeechRecognition = null;
+          if (previewVoiceActive) { setTimeout(runRecognition, 250); return; }
+          previewVoiceInterimText = "";
+          renderPreviewVoiceDraft();
+          if (previewMicBtn) { previewMicBtn.style.color = ""; previewMicBtn.title = "Speak to type"; }
+          if (previewChatInput) {
+            previewChatInput.focus();
+            const caret = Math.min(previewChatInput.value.length, previewVoiceInsertStart + previewVoiceFinalText.length);
+            try { previewChatInput.setSelectionRange(caret, caret); } catch (_) {}
+          }
+        };
+        try { recognition.start(); } catch (_) { if (previewVoiceActive) setTimeout(runRecognition, 500); }
+      };
+      runRecognition();
     }
     if (previewMicBtn) previewMicBtn.addEventListener("click", startPreviewVoiceInput);
     if (previewSendBtn) previewSendBtn.addEventListener("click", handlePreviewSend);
@@ -4889,6 +4981,17 @@
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
     [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    const quickCardsControl = document.getElementById("appearanceShowQuickCards");
+      if (quickCardsControl) quickCardsControl.addEventListener("change", () => {
+        if (toggleChoiceCards) toggleChoiceCards.checked = quickCardsControl.checked;
+        refreshPublishDirtyState();
+      });
+      if (toggleChoiceCards && quickCardsControl) toggleChoiceCards.addEventListener("change", () => {
+        quickCardsControl.checked = toggleChoiceCards.checked;
+        syncAppearanceToEmbedPreview();
+      });
+      const quickCountControl = document.getElementById("appearanceQuickCardCount");
+      if (quickCountControl) quickCountControl.addEventListener("change", syncAppearanceToEmbedPreview);
     const microphoneControl = document.getElementById("appearanceShowMicrophone");
     if (microphoneControl) microphoneControl.addEventListener("change", () => {
       const micButton = document.getElementById("previewMicBtn");
@@ -4960,6 +5063,9 @@
       const appSubTitleIn = document.getElementById("appSubTitleInput");
       const appWelcomeIn = document.getElementById("appWelcomeInput");
       const appQuickCardIn = document.getElementById("appQuickCardInput");
+      const appQuickCardEnIn = document.getElementById("appQuickCardEnInput");
+      const appProductCardSiIn = document.getElementById("appProductCardSiInput");
+      const appProductCardEnIn = document.getElementById("appProductCardEnInput");
       const appFontSizeSel = document.getElementById("appFontSizeSelect");
       const appShapeSel = document.getElementById("appWidgetShapeSelect");
       const appHeaderBgIn = document.getElementById("appHeaderBgInput");
@@ -4991,18 +5097,28 @@
         const value = realBotInput.value.trim();
         if (!value) return;
         realBotInput.value = "";
-        sendDashboardPreviewMessage(value, "appearance");
+        sendDashboardPreviewMessage(value, "appearance", null, appearancePreviewLang);
       }
       if (realBotSendBtn) realBotSendBtn.addEventListener("click", sendAppearancePreviewMessage);
-      if (realBotQuickCard) {
-        realBotQuickCard.addEventListener("click", () => {
-          const question = appearancePreviewLang === "si" ? "සේවා ගැන විස්තර දැනගන්න" : "What services do you provide?";
-          sendDashboardPreviewMessage(question, "appearance");
-        });
-        realBotQuickCard.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); realBotQuickCard.click(); }
-        });
+      const realBotProductCard = document.getElementById("realBotProductCard");
+      const realBotExtraCard = document.getElementById("realBotExtraCard");
+      function runAppearanceQuickAction(kind) {
+        const cfg = collectCurrentAppearanceForm();
+        const isSi = appearancePreviewLang === "si";
+        const question = kind === "products"
+          ? (isSi ? (cfg.productCardSi || "අපේ Products ගැන දැනගන්න") : (cfg.productCardEn || "Explore Our Products"))
+          : kind === "custom"
+            ? (isSi ? (cfg.extraCardSi || "අපේ මිල ගණන් දැනගන්න") : (cfg.extraCardEn || "Ask About Our Pricing"))
+            : (isSi ? (cfg.quickCardSi || cfg.quickCard || "සේවා විස්තර දැනගන්න") : (cfg.quickCardEn || "Learn About Our Services"));
+        sendDashboardPreviewMessage(question, "appearance", kind === "custom" ? null : kind, appearancePreviewLang);
       }
+      [ [realBotQuickCard, "services"], [realBotProductCard, "products"], [realBotExtraCard, "custom"] ].forEach(([el, kind]) => {
+        if (!el) return;
+        el.addEventListener("click", () => runAppearanceQuickAction(kind));
+        el.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); el.click(); }
+        });
+      });
 
       if (realBotInput) realBotInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") { event.preventDefault(); sendAppearancePreviewMessage(); }
@@ -5021,6 +5137,7 @@
         const cfg = collectCurrentAppearanceForm();
         const welcome = document.getElementById("realBotWelcomeBubble");
         if (welcome) welcome.textContent = appearancePreviewLang === "si" ? (cfg.welcomeMsg || defaultAppearance.welcomeMsg) : "Hello! I'm your AI assistant. How can I help you today?";
+        applyLiveAppearanceToRealWidget(cfg);
       });
       if (previewThemeBtn) previewThemeBtn.addEventListener("click", () => {
         appearancePreviewDark = !appearancePreviewDark;
@@ -5064,7 +5181,15 @@
         botName: "Zenix Assistant",
         subTitle: "AI Assistant • Online",
         welcomeMsg: "ආයුබෝවන්! මම Zenix AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.",
-        quickCard: "සේවා ගැන විස්තර දැනගන්න",
+        quickCard: "සේවා විස්තර දැනගන්න",
+        quickCardSi: "සේවා විස්තර දැනගන්න",
+        quickCardEn: "Learn About Our Services",
+        productCardSi: "අපේ Products ගැන දැනගන්න",
+        productCardEn: "Explore Our Products",
+        extraCardSi: "අපේ මිල ගණන් දැනගන්න",
+        extraCardEn: "Ask About Our Pricing",
+        quickCardCount: 2,
+        showChoiceCards: true,
         fontSize: "13.5px",
         shape: "rounded",
         avatarSvgUrl: "",
@@ -5095,11 +5220,19 @@
         const bName = String(cfg.botName || defaultAppearance.botName).trim();
         const bSub = String(cfg.subTitle || defaultAppearance.subTitle).trim();
         const bWelcome = String(cfg.welcomeMsg || defaultAppearance.welcomeMsg).trim();
-        const bQuick = String(cfg.quickCard || defaultAppearance.quickCard).trim();
+        const previewIsSi = appearancePreviewLang === "si";
+        const bQuick = String(previewIsSi ? (cfg.quickCardSi || cfg.quickCard || defaultAppearance.quickCardSi) : (cfg.quickCardEn || defaultAppearance.quickCardEn)).trim();
+        const bProduct = String(previewIsSi ? (cfg.productCardSi || defaultAppearance.productCardSi) : (cfg.productCardEn || defaultAppearance.productCardEn)).trim();
+        const bExtra = String(previewIsSi ? (cfg.extraCardSi || defaultAppearance.extraCardSi) : (cfg.extraCardEn || defaultAppearance.extraCardEn)).trim();
+        const cardCount = Math.max(1, Math.min(3, Number(cfg.quickCardCount || 2)));
+        const cardsEnabled = cfg.showChoiceCards !== false;
         const fSize = cfg.fontSize || "13.5px";
         // Resolve elements each time: setRightPaneView can recreate these nodes.
         const welcomeBubble = realBotBody?.querySelector("#realBotWelcomeBubble") || realBotWelcomeBubble;
-        const quickCard = realBotBody?.querySelector(".real-bot-quick-card") || realBotQuickCard;
+        const quickCard = document.getElementById("realBotQuickCard") || realBotQuickCard;
+        const productCard = document.getElementById("realBotProductCard");
+        const extraCard = document.getElementById("realBotExtraCard");
+        const quickCardsWrap = document.getElementById("realBotQuickCards");
         const userBubbles = realBotBody?.querySelectorAll(".real-bot-preview-user") || [];
         const botBubbles = realBotBody?.querySelectorAll(".real-bot-preview-bot") || [];
         const canvas = cfg.canvasBg || "#0b1020";
@@ -5115,12 +5248,15 @@
           welcomeBubble.style.background = botBg;
           welcomeBubble.style.color = fontColor;
         }
-        if (quickCard) {
-          quickCard.textContent = bQuick;
-          quickCard.style.fontSize = fSize;
-          quickCard.style.borderColor = cfg.headerBg || "#2563eb";
-          quickCard.style.color = fontColor;
-        }
+        [ [quickCard, bQuick], [productCard, bProduct], [extraCard, bExtra] ].forEach(([el, label], index) => {
+          if (!el) return;
+          el.textContent = label;
+          el.style.fontSize = fSize;
+          el.style.borderColor = cfg.headerBg || "#2563eb";
+          el.style.color = fontColor;
+          el.style.display = cardsEnabled && index < cardCount ? "block" : "none";
+        });
+        if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled ? "flex" : "none";
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
 
@@ -5169,6 +5305,8 @@
         realBotShell.style.borderRadius = selectedShape.window;
         if (welcomeBubble) welcomeBubble.style.borderRadius = selectedShape.bubble;
         if (quickCard) quickCard.style.borderRadius = selectedShape.quick;
+        if (productCard) productCard.style.borderRadius = selectedShape.quick;
+        if (extraCard) extraCard.style.borderRadius = selectedShape.quick;
         userBubbles.forEach(el => { el.style.borderRadius = shape === "leaf" ? "18px 18px 4px 18px" : selectedShape.bubble; });
         botBubbles.forEach(el => { el.style.borderRadius = selectedShape.bubble; });
       }
@@ -5179,6 +5317,14 @@
           subTitle: appSubTitleIn ? appSubTitleIn.value.trim() : defaultAppearance.subTitle,
           welcomeMsg: appWelcomeIn ? appWelcomeIn.value.trim() : defaultAppearance.welcomeMsg,
           quickCard: appQuickCardIn ? appQuickCardIn.value.trim() : defaultAppearance.quickCard,
+          quickCardSi: appQuickCardIn ? appQuickCardIn.value.trim() : defaultAppearance.quickCardSi,
+          quickCardEn: appQuickCardEnIn ? appQuickCardEnIn.value.trim() : defaultAppearance.quickCardEn,
+          productCardSi: appProductCardSiIn ? appProductCardSiIn.value.trim() : defaultAppearance.productCardSi,
+          productCardEn: appProductCardEnIn ? appProductCardEnIn.value.trim() : defaultAppearance.productCardEn,
+          extraCardSi: document.getElementById("appExtraCardSiInput")?.value.trim() || defaultAppearance.extraCardSi,
+          extraCardEn: document.getElementById("appExtraCardEnInput")?.value.trim() || defaultAppearance.extraCardEn,
+          quickCardCount: Number(document.getElementById("appearanceQuickCardCount")?.value || defaultAppearance.quickCardCount),
+          showChoiceCards: Boolean(document.getElementById("appearanceShowQuickCards")?.checked),
           fontSize: appFontSizeSel ? appFontSizeSel.value : defaultAppearance.fontSize,
           shape: appShapeSel ? appShapeSel.value : defaultAppearance.shape,
           avatarSvgUrl: String((currentAvatarData !== null ? currentAvatarData : (getAppearanceState().avatarSvgUrl || ""))).trim(),
@@ -5322,11 +5468,16 @@
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showLanguageSwitcher")) initCfg.showLanguageSwitcher = initialWidgetOptions.show_language_switcher !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showThemeToggle")) initCfg.showThemeToggle = initialWidgetOptions.show_theme_toggle !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showRefreshButton")) initCfg.showRefreshButton = initialWidgetOptions.show_refresh_button !== false;
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showChoiceCards")) initCfg.showChoiceCards = initialWidgetOptions.show_choice_cards !== false;
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "quickCardCount")) initCfg.quickCardCount = Number(initialWidgetOptions.quick_card_count || 2);
       currentAvatarData = String(initCfg.avatarSvgUrl || "");
       if (document.getElementById("appearanceShowLanguage")) document.getElementById("appearanceShowLanguage").checked = initCfg.showLanguageSwitcher !== false;
       if (document.getElementById("appearanceShowTheme")) document.getElementById("appearanceShowTheme").checked = initCfg.showThemeToggle !== false;
       if (document.getElementById("appearanceShowRefresh")) document.getElementById("appearanceShowRefresh").checked = initCfg.showRefreshButton !== false;
       if (document.getElementById("appearanceShowMicrophone")) document.getElementById("appearanceShowMicrophone").checked = initCfg.showMicrophoneButton === true || initialWidgetOptions.show_microphone_button === true;
+      if (document.getElementById("appearanceShowQuickCards")) document.getElementById("appearanceShowQuickCards").checked = initCfg.showChoiceCards !== false;
+      if (document.getElementById("appearanceQuickCardCount")) document.getElementById("appearanceQuickCardCount").value = String(Math.max(1, Math.min(3, Number(initCfg.quickCardCount || 2))));
+      if (toggleChoiceCards) toggleChoiceCards.checked = initCfg.showChoiceCards !== false;
       function paintAvatarEditor(value) {
         if (!avatarEditorPreview) return;
         const imageUrl = String(value || "").trim();
@@ -5379,7 +5530,12 @@
       if (appNameIn) appNameIn.value = initCfg.botName;
       if (appSubTitleIn) appSubTitleIn.value = initCfg.subTitle;
       if (appWelcomeIn) appWelcomeIn.value = initCfg.welcomeMsg;
-      if (appQuickCardIn) appQuickCardIn.value = initCfg.quickCard;
+      if (appQuickCardIn) appQuickCardIn.value = initCfg.quickCardSi || initCfg.quickCard;
+      if (appQuickCardEnIn) appQuickCardEnIn.value = initCfg.quickCardEn || defaultAppearance.quickCardEn;
+      if (appProductCardSiIn) appProductCardSiIn.value = initCfg.productCardSi || defaultAppearance.productCardSi;
+      if (appProductCardEnIn) appProductCardEnIn.value = initCfg.productCardEn || defaultAppearance.productCardEn;
+      if (document.getElementById("appExtraCardSiInput")) document.getElementById("appExtraCardSiInput").value = initCfg.extraCardSi || defaultAppearance.extraCardSi;
+      if (document.getElementById("appExtraCardEnInput")) document.getElementById("appExtraCardEnInput").value = initCfg.extraCardEn || defaultAppearance.extraCardEn;
       if (appFontSizeSel) appFontSizeSel.value = initCfg.fontSize;
       if (appShapeSel) appShapeSel.value = initCfg.shape;
       if (appHeaderBgIn) appHeaderBgIn.value = initCfg.headerBg;
@@ -5395,7 +5551,12 @@
         appNameIn,
         appSubTitleIn,
         appWelcomeIn,
-        appQuickCardIn
+        appQuickCardIn,
+        appQuickCardEnIn,
+        appProductCardSiIn,
+        appProductCardEnIn,
+        document.getElementById("appExtraCardSiInput"),
+        document.getElementById("appExtraCardEnInput")
       ].forEach((el) => {
         if (el) el.addEventListener("input", handleLiveAppearanceChange);
       });
@@ -5424,7 +5585,9 @@
         document.getElementById("appearanceShowLanguage"),
         document.getElementById("appearanceShowTheme"),
         document.getElementById("appearanceShowRefresh"),
-        document.getElementById("appearanceShowMicrophone")
+        document.getElementById("appearanceShowMicrophone"),
+        document.getElementById("appearanceShowQuickCards"),
+        document.getElementById("appearanceQuickCardCount")
       ].forEach((el) => {
         if (el) {
           el.addEventListener("input", handleLiveAppearanceChange);
@@ -5671,7 +5834,7 @@
         if (!frame || !frame.contentWindow || activePreviewType !== "appearance") return;
         try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
       }
-      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone")].forEach(el => {
+      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appQuickCardEnIn, appProductCardSiIn, appProductCardEnIn, document.getElementById("appExtraCardSiInput"), document.getElementById("appExtraCardEnInput"), document.getElementById("appearanceQuickCardCount"), document.getElementById("appearanceShowQuickCards"), appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone")].forEach(el => {
         if (el) { el.addEventListener("input", syncAppearanceToEmbedPreview); el.addEventListener("change", syncAppearanceToEmbedPreview); }
       });
 

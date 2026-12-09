@@ -52,8 +52,10 @@
         attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
         resetTitle: "අලුත් චැට් එකක් (Reset)",
         welcome: `ආයුබෝවන්! මම ${clientName} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
-        choiceTitle: "සේවා ගැන විස්තර දැනගන්න",
-        choiceMsg: "ඔබේ සේවා ගැන විස්තර පැහැදිලි කරන්න.",
+        choiceTitle: "සේවා විස්තර දැනගන්න",
+        choiceMsg: "සේවා විස්තර දැනගන්න",
+        productChoiceTitle: "අපේ Products ගැන දැනගන්න",
+        productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
       },
       en: {
@@ -66,8 +68,10 @@
         attachTitle: "Attach file",
         resetTitle: "Reset chat",
         welcome: `Hello! I'm the ${clientName} AI assistant. Ask me anything about our services.`,
-        choiceTitle: "Learn About Services",
-        choiceMsg: "Tell me more about your services.",
+        choiceTitle: "Learn About Our Services",
+        choiceMsg: "Learn About Our Services",
+        productChoiceTitle: "Explore Our Products",
+        productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
       },
     };
@@ -404,17 +408,20 @@
         background: #ffffff;
       }
       .zx-powered-by {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         flex-shrink: 0;
-        padding: 0 10px 7px;
+        padding: 6px 10px 9px;
         text-align: center;
-        font-size: 10px;
+        font-size: 10.5px;
         line-height: 1.35;
         letter-spacing: .15px;
-        color: #94a3b8;
+        color: #e2e8f0;
         background: #0f172a;
       }
-      .light .zx-powered-by { background: #ffffff; color: #94a3b8; }
-      .zx-powered-by strong { color: #64748b; font-weight: 700; }
+      .light .zx-powered-by { background: #ffffff; color: #1e293b; }
+      .zx-powered-by strong { color: #3b82f6; font-size: 10px; font-weight: 700; margin-left: 3px; }
       .zx-attach-btn {
         width: 36px;
         height: 36px;
@@ -510,9 +517,15 @@
         <span data-zx-attach-name></span>
         <button type="button" class="zx-icon-btn" data-zx-attach-clear style="height:22px;min-width:22px;color:inherit;">✕</button>
       </div>
-      <div class="zx-choices" data-zx-choices>
+      <div class="zx-choices" data-zx-choices style="flex-direction:column;gap:8px;">
         <button type="button" class="zx-choice-card" data-zx-c1>
           <div class="zx-choice-title" data-zx-c1-t></div>
+        </button>
+        <button type="button" class="zx-choice-card" data-zx-c2>
+          <div class="zx-choice-title" data-zx-c2-t></div>
+        </button>
+        <button type="button" class="zx-choice-card" data-zx-c3 style="display:none;">
+          <div class="zx-choice-title" data-zx-c3-t></div>
         </button>
       </div>
       <form class="zx-footer" data-zx-form>
@@ -559,6 +572,10 @@
       choicesEl: panel.querySelector("[data-zx-choices]"),
       c1Btn: panel.querySelector("[data-zx-c1]"),
       c1Title: panel.querySelector("[data-zx-c1-t]"),
+      c2Btn: panel.querySelector("[data-zx-c2]"),
+      c2Title: panel.querySelector("[data-zx-c2-t]"),
+      c3Btn: panel.querySelector("[data-zx-c3]"),
+      c3Title: panel.querySelector("[data-zx-c3-t]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       sendBtn: panel.querySelector("[data-zx-send]"),
@@ -610,6 +627,19 @@
       appendBubble("bot", a.welcomeMsg);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
+    applyTexts();
+  }
+
+
+  function getQuickCardLabel(kind) {
+    const si = lang === "si";
+    if (kind === "products") {
+      return String((si ? appearance.productCardSi : appearance.productCardEn) || (si ? "අපේ Products ගැන දැනගන්න" : "Explore Our Products"));
+    }
+    if (kind === "custom") {
+      return String((si ? appearance.extraCardSi : appearance.extraCardEn) || (si ? "අපේ මිල ගණන් දැනගන්න" : "Ask About Our Pricing"));
+    }
+    return String((si ? (appearance.quickCardSi || appearance.quickCard) : appearance.quickCardEn) || (si ? "සේවා විස්තර දැනගන්න" : "Learn About Our Services"));
   }
 
   function applyTexts() {
@@ -627,7 +657,13 @@
     if (ui.micBtn) ui.micBtn.style.display = widgetOptions.show_microphone_button === true ? "inline-flex" : "none";
     if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
-    ui.c1Title.textContent = appearance.quickCard || t.choiceTitle;
+    ui.c1Title.textContent = getQuickCardLabel("services");
+    if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
+    if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
+    const cardCount = Math.max(1, Math.min(3, Number(appearance.quickCardCount || widgetOptions.quick_card_count || 2)));
+    if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
+    if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
+    if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     if (ui.langBtn) {
       ui.langBtn.style.display =
@@ -711,7 +747,7 @@
     renderAllMessages();
   }
 
-  async function sendMessage(text) {
+  async function sendMessage(text, quickAction) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
     const combined = rawText;
@@ -753,6 +789,8 @@
           session_id: sessionId,
           message: finalMessage,
           history: historySnapshot,
+          language: lang,
+          quick_action: quickAction || null,
         }),
       });
       const data = await res.json();
@@ -918,12 +956,24 @@
     });
 
     ui.c1Btn.addEventListener("click", () => {
-      const i18n = getI18N();
-      const t = i18n[lang] || i18n.si;
-      sendMessage(t.choiceMsg);
+      sendMessage(getQuickCardLabel("services"), "services");
+    });
+    if (ui.c2Btn) ui.c2Btn.addEventListener("click", () => {
+      sendMessage(getQuickCardLabel("products"), "products");
+    });
+    if (ui.c3Btn) ui.c3Btn.addEventListener("click", () => {
+      // Custom card text is sent as a normal customer question, not a forced service/product action.
+      sendMessage(getQuickCardLabel("custom"));
     });
 
     let speechRecognition = null;
+    let voiceInputActive = false;
+    let voiceSessionBase = "";
+    let voiceInsertStart = 0;
+    let voiceInsertEnd = 0;
+    let voiceFinalTranscript = "";
+    let voiceInterimTranscript = "";
+    let applyingVoiceText = false;
     if (ui.micBtn) {
       ui.micBtn.addEventListener("click", () => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -931,33 +981,68 @@
           appendBubble("bot", lang === "si" ? "මෙම browser එකේ voice input සහාය නැහැ. Chrome භාවිතා කරන්න හෝ message එක type කරන්න." : "Voice input is not supported in this browser. Please use Chrome or type your message.");
           return;
         }
-        if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} speechRecognition = null; ui.micBtn.style.color = ""; return; }
-        const recognition = new SpeechRecognition();
-        speechRecognition = recognition;
-        recognition.lang = lang === "en" ? "en-US" : "si-LK";
-        recognition.interimResults = true;
-        recognition.continuous = false;
-        let finalTranscript = "";
+        if (voiceInputActive) {
+          voiceInputActive = false;
+          if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} }
+          ui.micBtn.style.color = "";
+          ui.micBtn.title = "Voice input";
+          ui.input.focus();
+          return;
+        }
+        voiceInputActive = true;
+        voiceSessionBase = ui.input.value || "";
+        voiceInsertStart = Number.isInteger(ui.input.selectionStart) ? ui.input.selectionStart : voiceSessionBase.length;
+        voiceInsertEnd = Number.isInteger(ui.input.selectionEnd) ? ui.input.selectionEnd : voiceInsertStart;
+        voiceFinalTranscript = "";
+        voiceInterimTranscript = "";
         ui.micBtn.style.color = "#dc2626";
         ui.micBtn.title = lang === "si" ? "අහගෙන සිටී… නවත්වන්න නැවත ඔබන්න" : "Listening… tap to stop";
-        recognition.onresult = (event) => {
-          let interim = "";
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0] && event.results[i][0].transcript || "";
-            if (event.results[i].isFinal) finalTranscript += transcript + " "; else interim += transcript;
-          }
-          ui.input.value = (finalTranscript + interim).trim();
+        const renderVoiceDraft = () => {
+          const inserted = voiceFinalTranscript + voiceInterimTranscript;
+          const before = voiceSessionBase.slice(0, voiceInsertStart);
+          const after = voiceSessionBase.slice(voiceInsertEnd);
+          applyingVoiceText = true;
+          ui.input.value = before + inserted + after;
+          const caret = before.length + inserted.length;
+          try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
+          applyingVoiceText = false;
         };
-        recognition.onerror = () => {
-          appendBubble("bot", lang === "si" ? "Microphone permission හෝ voice recognition ගැටලුවක් ඇති වුණා. Browser microphone permission පරීක්ෂා කරන්න." : "Microphone permission or speech recognition failed. Check your browser microphone permission.");
+        const runRecognition = () => {
+          if (!voiceInputActive) return;
+          const recognition = new SpeechRecognition();
+          speechRecognition = recognition;
+          recognition.lang = lang === "en" ? "en-US" : "si-LK";
+          recognition.interimResults = true;
+          recognition.continuous = true;
+          recognition.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcript = event.results[i][0] && event.results[i][0].transcript || "";
+              if (event.results[i].isFinal) voiceFinalTranscript += transcript + " "; else interim += transcript;
+            }
+            voiceInterimTranscript = interim;
+            renderVoiceDraft();
+          };
+          recognition.onerror = (event) => {
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+              voiceInputActive = false;
+              appendBubble("bot", lang === "si" ? "Microphone permission ලබාදී නැහැ. Browser microphone permission පරීක්ෂා කරන්න." : "Microphone permission was denied. Check browser microphone permission.");
+            }
+          };
+          recognition.onend = () => {
+            if (speechRecognition === recognition) speechRecognition = null;
+            if (voiceInputActive) { setTimeout(runRecognition, 250); return; }
+            voiceInterimTranscript = "";
+            renderVoiceDraft();
+            ui.micBtn.style.color = "";
+            ui.micBtn.title = "Voice input";
+            ui.input.focus();
+            const caret = Math.min(ui.input.value.length, voiceInsertStart + voiceFinalTranscript.length);
+            try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
+          };
+          try { recognition.start(); } catch (_) { if (voiceInputActive) setTimeout(runRecognition, 500); }
         };
-        recognition.onend = () => {
-          speechRecognition = null;
-          ui.micBtn.style.color = "";
-          ui.micBtn.title = lang === "si" ? "Voice input" : "Voice input";
-          if (finalTranscript.trim()) ui.input.focus();
-        };
-        try { recognition.start(); } catch (_) { speechRecognition = null; ui.micBtn.style.color = ""; }
+        runRecognition();
       });
     }
 
@@ -976,9 +1061,16 @@
     if (typeof message.appearance.showMicrophoneButton === "boolean") {
       widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
     }
+    if (typeof message.appearance.showChoiceCards === "boolean") {
+      widgetOptions.show_choice_cards = message.appearance.showChoiceCards;
+    }
+    if (Number.isFinite(Number(message.appearance.quickCardCount))) {
+      widgetOptions.quick_card_count = Math.max(1, Math.min(3, Number(message.appearance.quickCardCount)));
+    }
     if (typeof message.appearance.hideBranding === "boolean") {
       widgetOptions.hide_branding = message.appearance.hideBranding;
     }
+    appearance = { ...appearance, ...message.appearance };
     applyTexts();
   });
 

@@ -37,10 +37,11 @@ ORDERS_FILE = DATA_DIR / "orders.json"
 CHATS_FILE = DATA_DIR / "customer_chats.json"
 SYSTEM_STATE_FILE = DATA_DIR / "system_state.json"
 
-DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
+DEFAULT_WIDGET_OPTIONS: Dict[str, Any] = {
     "show_language_switcher": True,
     "show_theme_toggle": True,
     "show_choice_cards": True,
+    "quick_card_count": 2,
     "strict_off_topic": True,
     "show_attachment_button": False,
     "show_microphone_button": False,
@@ -238,11 +239,18 @@ def _normalize_dashboard_lang(raw: Any) -> str:
     return val if val in ("en", "si") else "si"
 
 
-def _normalize_widget_options(raw: Any) -> Dict[str, bool]:
+def _normalize_widget_options(raw: Any) -> Dict[str, Any]:
     opts = dict(DEFAULT_WIDGET_OPTIONS)
     if isinstance(raw, dict):
         for k in DEFAULT_WIDGET_OPTIONS:
-            if k in raw:
+            if k not in raw:
+                continue
+            if k == "quick_card_count":
+                try:
+                    opts[k] = max(1, min(3, int(raw[k])))
+                except (TypeError, ValueError):
+                    opts[k] = 2
+            else:
                 opts[k] = bool(raw[k])
     return opts
 
@@ -1661,14 +1669,15 @@ def _extract_contact_and_kb_hints(kb_text: str, store_name: str, is_si: bool) ->
 
 
 def _try_instant_faq_reply(
-    message: str, entry: Dict[str, Any], cid: str
+    message: str, entry: Dict[str, Any], cid: str, response_language: str = ""
 ) -> Optional[str]:
     raw = (message or "").strip()
     if not raw or len(raw) > 160:
         return None
 
     low = raw.lower()
-    is_si = _is_sinhala_request(raw)
+    forced_lang = str(response_language or "").strip().lower()
+    is_si = (forced_lang != "en") if forced_lang in ("si", "en") else _is_sinhala_request(raw)
     store_name = str(entry.get("store_name") or cid).strip()
     kb_text = str(entry.get("knowledge_base") or "").strip()
 
@@ -2017,12 +2026,32 @@ def _select_relevant_ai_inventory(stock_map: Dict[str, Any], query_text: str) ->
     return items[:10]
 
 
+
+def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
+    """Return true only when the client's own KB/basic info contains relevant offering details."""
+    kb = str(entry.get("knowledge_base") or "").strip()
+    basic = str(entry.get("basic_info") or "").strip()
+    source = (kb + "\n" + basic).strip()
+    if not source:
+        return False
+    if action == "services":
+        markers = r"(?i)(service|services|සේවා|ලබාදෙන|අපි කරන|what we do|our offerings)"
+        return bool(re.search(markers, source)) and len(source) >= 35
+    if action == "products":
+        markers = r"(?i)(product|products|item|items|catalog|catalogue|නිෂ්පාදන|භාණ්ඩ|විකුණන|අපේ products)"
+        # Require at least one product-related marker and enough source text to contain details.
+        return bool(re.search(markers, source)) and len(source) >= 35
+    return False
+
+
 def _call_ai_with_credit_check(
     message: str,
     history: List[Dict[str, Any]],
     entry: Dict[str, Any],
     cid: str,
     system_prompt_override: Optional[str] = None,
+    response_language: str = "",
+    quick_action: str = "",
 ) -> tuple[str, bool, str, Dict[str, Any]]:
     quota = _get_client_quota(entry)
     remaining_usd = quota["ai_credits_usd"]
@@ -2052,7 +2081,7 @@ def _call_ai_with_credit_check(
 
     # Use the same authoritative inventory source for AI answers and order validation.
     stock_map = _get_stock_inventory(entry)
-    if stock_map:
+    if stock_map and not quick_action:
         inventory_lines = []
         # Include only products relevant to this turn and recent context. The full inventory
         # remains untouched for Python-side order validation and stock deduction.
@@ -2102,18 +2131,24 @@ def _call_ai_with_credit_check(
     }
 
     if remaining_usd <= 0:
-        fair_reply = _smart_kb_fallback(
-            message,
-            combined_kb_context,
-            store_name,
-            openai_key_env if use_openai else "",
-            openai_url_env if use_openai else "",
-            openai_model_env,
-        )
+        if quick_action:
+            fair_reply = ("දැනට AI credits නොමැති නිසා මේ විස්තර සකස් කර පෙන්වීමට නොහැකියි." if response_language != "en" else "AI credits are currently unavailable, so I cannot prepare these details right now.")
+        else:
+            fair_reply = _smart_kb_fallback(
+                message,
+                combined_kb_context,
+                store_name,
+                openai_key_env if use_openai else "",
+                openai_url_env if use_openai else "",
+                openai_model_env,
+            )
         return fair_reply, False, "no_ai_credits", empty_usage
 
     if not use_openai and not gem_key_env:
-        fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
+        if quick_action:
+            fair_reply = ("දැනට AI සේවාව ලබාගත නොහැකි නිසා මේ විස්තර සකස් කර පෙන්වීමට නොහැකියි." if response_language != "en" else "The AI service is currently unavailable, so I cannot prepare these details right now.")
+        else:
+            fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
         return fair_reply, False, "missing_ai_api_key", empty_usage
 
     system_prompt = system_prompt_override or (
@@ -2139,11 +2174,23 @@ def _call_ai_with_credit_check(
         f"{combined_kb_context}"
     )
 
-    user_prompt_payload = (
-        message
-        if normalized_msg == message
-        else f"{message} (Normalized intent hint: {normalized_msg})"
-    )
+    forced_language = str(response_language or "").strip().lower()
+    if forced_language == "si":
+        system_prompt += "\nLANGUAGE OVERRIDE: Reply only in natural Sinhala (Sinhala script), retaining common English product/technical terms. Do not reply in English."
+    elif forced_language == "en":
+        system_prompt += "\nLANGUAGE OVERRIDE: Reply only in clear, friendly English. Do not reply in Sinhala."
+    if quick_action == "services":
+        system_prompt += ("\nQUICK ACTION TASK: Present a concise, customer-friendly list of ONLY the services explicitly described in the client's Knowledge Base / Basic Info. Do not mention Zenix AI's own services unless they are in this client's Knowledge Base. Do not invent services, features, prices, guarantees, or benefits. If no service information is present, say that service details have not been added yet.")
+        user_prompt_payload = "Show me the services offered by this business. Summarize only the documented services from its Knowledge Base."
+    elif quick_action == "products":
+        system_prompt += ("\nQUICK ACTION TASK: Present ONLY products explicitly listed with meaningful product details in the client's Knowledge Base / Basic Info. Do not use Live Stock Inventory alone to invent or add products. Never invent product names, descriptions, prices, offers, or stock. If no product details are present, state briefly that product details are not currently available in the Knowledge Base. Keep the answer concise and organized.")
+        user_prompt_payload = "Show me the products documented in this business's Knowledge Base, using only the documented product information."
+    else:
+        user_prompt_payload = (
+            message
+            if normalized_msg == message
+            else f"{message} (Normalized intent hint: {normalized_msg})"
+        )
 
     if use_openai:
         target_url = openai_url_env or "https://api.openai.com/v1/chat/completions"
@@ -2419,6 +2466,8 @@ class ChatIn(BaseModel):
     message: Optional[str] = ""
     history: List[Dict[str, Any]] = Field(default_factory=list)
     order: Optional[Dict[str, Any]] = None
+    language: Optional[str] = ""
+    quick_action: Optional[str] = ""
 
 
 class ClientLookupIn(BaseModel):
@@ -3230,7 +3279,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -3238,8 +3287,13 @@ def save_client_appearance(
             continue
         value = str(value).strip()
         max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"):
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
             clean[key] = value.lower() in ("true", "1", "yes")
+        elif key == "quickCardCount":
+            try:
+                clean[key] = max(1, min(3, int(value)))
+            except (TypeError, ValueError):
+                clean[key] = 2
         else:
             clean[key] = value[:max_len]
     for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg"):
@@ -3260,6 +3314,10 @@ def save_client_appearance(
         widget_opts["show_refresh_button"] = bool(clean["showRefreshButton"])
     if "showMicrophoneButton" in clean:
         widget_opts["show_microphone_button"] = bool(clean["showMicrophoneButton"])
+    if "showChoiceCards" in clean:
+        widget_opts["show_choice_cards"] = bool(clean["showChoiceCards"])
+    if "quickCardCount" in clean:
+        widget_opts["quick_card_count"] = max(1, min(3, int(clean["quickCardCount"])))
     if "hideBranding" in clean:
         plan_active, _, _ = _is_client_active(rec)
         can_hide_branding = bool(plan_active and rec.get("is_premium") is True)
@@ -4064,6 +4122,12 @@ def chat_endpoint(payload: ChatIn, request: Request):
     cid = payload.client_id.strip().upper()
     msg_text = (payload.message or "").strip()
     session_id = (payload.session_id or "").strip()
+    response_language = str(payload.language or "").strip().lower()
+    if response_language not in ("si", "en"):
+        response_language = ""
+    quick_action = str(payload.quick_action or "").strip().lower()
+    if quick_action not in ("services", "products"):
+        quick_action = ""
     customer_ip = _extract_client_ip(request)
     has_order = _has_order_submission(payload.order)
 
@@ -4217,10 +4281,11 @@ def chat_endpoint(payload: ChatIn, request: Request):
         )
 
     instant_reply = (
-        _try_instant_faq_reply(msg_text, entry, resolved_cid)
-        if (msg_text and not has_order)
+        _try_instant_faq_reply(msg_text, entry, resolved_cid, response_language)
+        if (msg_text and not has_order and not quick_action)
         else None
     )
+    quick_action_has_info = _quick_action_has_knowledge(entry, quick_action) if quick_action else False
 
     if has_order and saved_order:
         q_now = _get_client_quota(entry)
@@ -4233,6 +4298,15 @@ def chat_endpoint(payload: ChatIn, request: Request):
         credit_used = False
         ai_err = ""
         usage_info = {"model":"order-workflow", "prompt_tokens":0, "completion_tokens":0, "total_tokens":0, "cost_usd":0.0, "remaining_credits_usd":q_now["ai_credits_usd"]}
+    elif quick_action and not quick_action_has_info:
+        q_now = _get_client_quota(entry)
+        if quick_action == "products":
+            reply_text = ("දැනට Knowledge Base එකේ Product විස්තර ඇතුළත් කරලා නැහැ." if response_language != "en" else "Product details have not been added to the Knowledge Base yet.")
+        else:
+            reply_text = ("දැනට Knowledge Base එකේ සේවා විස්තර ඇතුළත් කරලා නැහැ." if response_language != "en" else "Service details have not been added to the Knowledge Base yet.")
+        credit_used = False
+        ai_err = ""
+        usage_info = {"model": "quick-action-no-kb", "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "cost_usd": 0.0, "remaining_credits_usd": q_now["ai_credits_usd"]}
     elif instant_reply:
         q_now = _get_client_quota(entry)
         reply_text = _clean_sinhala_and_markdown(instant_reply)
@@ -4257,6 +4331,8 @@ def chat_endpoint(payload: ChatIn, request: Request):
             history=payload.history,
             entry=entry,
             cid=resolved_cid,
+            response_language=response_language,
+            quick_action=quick_action,
         )
 
     reply_text = _clean_sinhala_and_markdown(reply_text)
