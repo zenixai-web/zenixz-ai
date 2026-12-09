@@ -1,0 +1,376 @@
+"""Zenix AI private Admin API. Deploy as a separate Render Web Service.
+This service only manages the existing Firestore `clients` documents and
+admin OTP/session collections. It does not run or modify chatbot endpoints.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+import urllib.request
+from datetime import datetime, timezone
+from typing import Any
+
+import firebase_admin
+from firebase_admin import credentials, firestore
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+APP_NAME = "Zenix AI Admin API"
+ADMIN_EMAIL = os.getenv("ZENIX_ADMIN_EMAIL", "").strip().lower()
+ADMIN_SECRET = os.getenv("ZENIX_ADMIN_SECRET", "").strip()
+SESSION_TTL = 8 * 60 * 60
+OTP_TTL = 5 * 60
+OTP_RESEND_SECONDS = 60
+MAX_OTP_ATTEMPTS = 5
+
+
+def _utc_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _sha(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def _admin_email_doc(email: str) -> str:
+    return _sha(email.strip().lower())
+
+
+def _init_firebase():
+    if firebase_admin._apps:
+        return firestore.client()
+    raw = os.getenv("FIREBASE_SERVICE_ACCOUNT_JSON", "").strip()
+    path = os.getenv("FIREBASE_SERVICE_ACCOUNT_PATH", "").strip()
+    if raw:
+        data = json.loads(raw)
+        if data.get("private_key"):
+            data["private_key"] = data["private_key"].replace("\\n", "\n")
+        cred = credentials.Certificate(data)
+    elif path:
+        cred = credentials.Certificate(path)
+    else:
+        # Render must be configured with one of the service-account options.
+        raise RuntimeError("Firebase service account is not configured")
+    firebase_admin.initialize_app(cred)
+    return firestore.client()
+
+
+def _db():
+    try:
+        return _init_firebase()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Firebase unavailable: {exc}") from exc
+
+
+app = FastAPI(title=APP_NAME, version="1.0.0")
+
+origins = [x.strip().rstrip("/") for x in os.getenv("ADMIN_ALLOWED_ORIGINS", "").split(",") if x.strip()]
+if not origins:
+    # Deliberately fail closed for browser calls until the owner sets the exact origins.
+    origins = ["https://zenixai.online"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Admin-Secret", "X-Admin-Portal-Token"],
+    max_age=600,
+)
+
+
+class EmailRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+
+
+class OTPVerify(BaseModel):
+    email: str = Field(min_length=5, max_length=254)
+    otp: str = Field(min_length=6, max_length=6)
+
+
+class ClientUpdate(BaseModel):
+    data: dict[str, Any]
+
+
+def _send_otp(email: str, code: str) -> None:
+    api_key = os.getenv("BREVO_API_KEY", "").strip()
+    sender_email = os.getenv("SENDER_EMAIL", "").strip()
+    sender_name = os.getenv("SENDER_NAME", "Zenix AI").strip()
+    if not api_key or not sender_email:
+        raise HTTPException(status_code=503, detail="Admin OTP email is not configured in Render")
+    payload = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": email}],
+        "subject": "Zenix AI — Admin Portal Verification Code",
+        "htmlContent": (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            "<h3>Zenix AI Admin Portal</h3><p>Your verification code:</p>"
+            f"<p style='font-size:28px;font-weight:bold;letter-spacing:6px'>{code}</p>"
+            "<p>This code expires in 5 minutes. If you did not request it, ignore this email.</p></div>"
+        ),
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"accept": "application/json", "api-key": api_key, "content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            if response.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo returned HTTP {response.status}")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not send Admin OTP email") from exc
+
+
+def _require_admin(x_admin_secret: str | None, x_admin_portal_token: str | None):
+    if not ADMIN_SECRET or not x_admin_secret or not hmac.compare_digest(x_admin_secret, ADMIN_SECRET):
+        raise HTTPException(status_code=403, detail="Admin authorization failed")
+    if not x_admin_portal_token:
+        raise HTTPException(status_code=401, detail="Verify the email OTP first")
+    db = _db()
+    token_doc = db.collection("admin_portal_sessions").document(_sha(x_admin_portal_token)).get()
+    row = token_doc.to_dict() if token_doc.exists else None
+    if not row or float(row.get("expires_at", 0)) <= time.time():
+        raise HTTPException(status_code=401, detail="Admin session expired. Sign in again")
+    if not ADMIN_EMAIL or not hmac.compare_digest(str(row.get("email", "")).lower(), ADMIN_EMAIL):
+        raise HTTPException(status_code=403, detail="Admin session is not authorized")
+    return db
+
+
+@app.get("/")
+def root():
+    return {"ok": True, "service": APP_NAME}
+
+
+@app.get("/health")
+def health():
+    # Do not expose Firebase errors, credentials, or environment values publicly.
+    return {"ok": True, "service": APP_NAME, "timestamp": _utc_iso()}
+
+
+@app.post("/api/admin/portal/request-otp")
+def request_otp(payload: EmailRequest, request: Request):
+    email = payload.email.strip().lower()
+    if not ADMIN_EMAIL or not hmac.compare_digest(email, ADMIN_EMAIL):
+        raise HTTPException(status_code=403, detail="This email is not authorized")
+    db = _db()
+    ref = db.collection("admin_portal_otps").document(_admin_email_doc(email))
+    old_snap = ref.get()
+    old = old_snap.to_dict() if old_snap.exists else {}
+    if time.time() - float((old or {}).get("last_sent_at", 0)) < OTP_RESEND_SECONDS:
+        raise HTTPException(status_code=429, detail="Please wait 60 seconds before requesting another code")
+    code = f"{secrets.randbelow(900000) + 100000}"
+    ref.set({
+        "email": email,
+        "otp_hash": _sha(code),
+        "expires_at": time.time() + OTP_TTL,
+        "last_sent_at": time.time(),
+        "attempts": 0,
+        "created_at": _utc_iso(),
+        "request_ip": request.client.host if request.client else "unknown",
+    })
+    _send_otp(email, code)
+    return {"ok": True, "expires_in": OTP_TTL}
+
+
+@app.post("/api/admin/portal/verify-otp")
+def verify_otp(payload: OTPVerify):
+    email = payload.email.strip().lower()
+    if not payload.otp.isdigit():
+        raise HTTPException(status_code=400, detail="OTP must contain exactly 6 digits")
+    if not ADMIN_EMAIL or not hmac.compare_digest(email, ADMIN_EMAIL):
+        raise HTTPException(status_code=403, detail="Admin email is not authorized")
+    db = _db()
+    ref = db.collection("admin_portal_otps").document(_admin_email_doc(email))
+    snap = ref.get()
+    row = snap.to_dict() if snap.exists else None
+    if not row:
+        raise HTTPException(status_code=400, detail="Request a new OTP first")
+    attempts = int(row.get("attempts", 0))
+    if attempts >= MAX_OTP_ATTEMPTS or time.time() > float(row.get("expires_at", 0)):
+        ref.delete()
+        raise HTTPException(status_code=400, detail="OTP expired or too many attempts. Request a new code")
+    if not hmac.compare_digest(_sha(payload.otp), str(row.get("otp_hash", ""))):
+        ref.set({"attempts": attempts + 1}, merge=True)
+        raise HTTPException(status_code=400, detail="Incorrect OTP")
+    ref.delete()
+    token = secrets.token_urlsafe(48)
+    db.collection("admin_portal_sessions").document(_sha(token)).set({
+        "email": email,
+        "created_at": _utc_iso(),
+        "expires_at": time.time() + SESSION_TTL,
+    })
+    return {"ok": True, "session_token": token, "expires_in": SESSION_TTL}
+
+
+SAFE_CLIENT_FIELDS = (
+    "client_id", "email", "username", "generated_username", "store_name",
+    "business_reg_no", "br_number", "plan", "plan_active", "is_premium",
+    "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd",
+    "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
+    "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
+    "stock_csv_url", "widget_options", "suspended", "order_automation_access",
+    "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
+    "bank_details", "basic_info", "knowledge_base", "dashboard_lang", "otp_limit_mode",
+    "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
+)
+
+
+def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
+    result = {key: raw.get(key) for key in SAFE_CLIENT_FIELDS if key in raw}
+    result["client_id"] = str(raw.get("client_id") or cid).upper()
+    result["email"] = str(raw.get("email") or raw.get("owner_email") or "")
+    result["username"] = str(raw.get("username") or raw.get("generated_username") or "")
+    result["store_name"] = str(raw.get("store_name") or "")
+    result["plan"] = str(raw.get("plan") or "normal")
+    result["plan_active"] = bool(raw.get("plan_active", False))
+    result["suspended"] = bool(raw.get("suspended", False))
+    result["is_premium"] = bool(raw.get("is_premium", "premium" in result["plan"].lower()))
+    result["widget_options"] = raw.get("widget_options") if isinstance(raw.get("widget_options"), dict) else {}
+    result["feature_permissions"] = raw.get("feature_permissions") if isinstance(raw.get("feature_permissions"), dict) else {}
+    return result
+
+
+@app.get("/api/admin/portal/clients")
+def list_clients(x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    try:
+        docs = db.collection("clients").stream()
+        clients = [_safe_client(doc.id, doc.to_dict() or {}) for doc in docs]
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not read client records from Firestore") from exc
+    clients.sort(key=lambda c: (c.get("store_name", "").lower(), c["client_id"]))
+    return {"ok": True, "clients": clients, "storage": "firestore"}
+
+
+EDITABLE_TEXT = {
+    "email", "username", "store_name", "business_reg_no", "plan", "expires_at",
+    "dashboard_lang", "otp_limit_mode", "contact_phone", "business_area",
+    "delivery_info", "bank_details", "basic_info", "knowledge_base",
+    "stock_csv_url", "stock_webapp_url",
+}
+EDITABLE_NUMBERS = {
+    "conversations_limit", "conversations_used", "ai_credits_usd", "file_storage_mb",
+    "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb", "table_rows_used", "table_rows_limit",
+}
+EDITABLE_BOOLEANS = {
+    "plan_active", "suspended", "is_premium", "order_automation_access",
+    "order_workflow_enabled", "show_attachment_button", "show_language_switcher",
+    "show_theme_toggle", "show_refresh_button", "show_choice_cards",
+    "show_microphone_button", "hide_branding", "strict_off_topic",
+}
+FEATURE_KEYS = {
+    "basic_edition", "advanced_workflow_builder", "knowledge_base", "stock_csv_integration",
+    "stock_webapp_integration", "order_tracking", "order_automation", "payment_proof_upload",
+    "bank_transfer", "cash_on_delivery", "webhook_integration", "custom_branding",
+    "file_attachments", "voice_input", "language_switcher", "theme_switcher", "choice_cards",
+}
+
+
+@app.post("/api/admin/portal/client/update")
+def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    data = payload.data
+    cid = str(data.get("client_id", "")).strip().upper()
+    if not cid or len(cid) > 100:
+        raise HTTPException(status_code=400, detail="Valid client_id is required")
+    doc_ref = db.collection("clients").document(cid)
+    snap = doc_ref.get()
+    if not snap.exists:
+        # Existing installations may have a document ID different from client_id.
+        found = None
+        for doc in db.collection("clients").stream():
+            rec = doc.to_dict() or {}
+            if str(rec.get("client_id") or doc.id).strip().upper() == cid:
+                found = doc.reference
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Client not found")
+        doc_ref = found
+        snap = doc_ref.get()
+    current = snap.to_dict() or {}
+    patch: dict[str, Any] = {}
+    for key in EDITABLE_TEXT:
+        if key in data and data[key] is not None:
+            value = str(data[key]).strip()
+            if key in {"stock_csv_url", "stock_webapp_url"} and value and not value.startswith(("https://", "http://")):
+                raise HTTPException(status_code=400, detail=f"{key} must be an http(s) URL")
+            if key == "email":
+                value = value.lower()
+                if value and ("@" not in value or len(value) > 254):
+                    raise HTTPException(status_code=400, detail="Invalid email address")
+            if key == "dashboard_lang" and value not in {"en", "si"}:
+                raise HTTPException(status_code=400, detail="dashboard_lang must be en or si")
+            if key == "otp_limit_mode" and value not in {"three_hours", "no_limit", "remote"}:
+                raise HTTPException(status_code=400, detail="Invalid OTP limit mode")
+            if key == "plan":
+                value = value.lower()
+            patch[key] = value
+            if key == "username":
+                patch["generated_username"] = value
+            if key == "business_reg_no":
+                patch["br_number"] = value.upper()
+    for key in EDITABLE_NUMBERS:
+        if key in data and data[key] is not None:
+            try:
+                value = float(data[key]) if key == "ai_credits_usd" else int(data[key])
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail=f"Invalid number for {key}")
+            if value < 0:
+                raise HTTPException(status_code=400, detail=f"{key} cannot be negative")
+            patch[key] = value
+            if key == "ai_credits_usd":
+                patch["ai_credits"] = value
+    widget_boolean_keys = {
+        "show_attachment_button", "show_language_switcher", "show_theme_toggle",
+        "show_refresh_button", "show_choice_cards", "show_microphone_button",
+        "hide_branding", "strict_off_topic",
+    }
+    for key in EDITABLE_BOOLEANS:
+        if key in data and data[key] is not None:
+            if key in widget_boolean_keys:
+                # The main chatbot reads these values from clients/{id}.widget_options.
+                pass
+            else:
+                patch[key] = bool(data[key])
+    if patch.get("suspended") is True:
+        patch["plan_active"] = False
+    if "feature_permissions" in data:
+        perms = data["feature_permissions"]
+        if not isinstance(perms, dict):
+            raise HTTPException(status_code=400, detail="feature_permissions must be an object")
+        old = current.get("feature_permissions") if isinstance(current.get("feature_permissions"), dict) else {}
+        merged = dict(old)
+        for key, value in perms.items():
+            if key not in FEATURE_KEYS or value not in {"inherit", "allow", "deny"}:
+                raise HTTPException(status_code=400, detail=f"Invalid feature permission: {key}")
+            merged[key] = value
+        patch["feature_permissions"] = merged
+    old_widget_options = current.get("widget_options") if isinstance(current.get("widget_options"), dict) else {}
+    merged_widget_options = dict(old_widget_options)
+    for key in widget_boolean_keys:
+        if key in data and data[key] is not None:
+            merged_widget_options[key] = bool(data[key])
+    if "widget_options" in data and isinstance(data["widget_options"], dict):
+        for key in widget_boolean_keys:
+            if key in data["widget_options"]:
+                merged_widget_options[key] = bool(data["widget_options"][key])
+    if any(key in data for key in widget_boolean_keys) or "widget_options" in data:
+        patch["widget_options"] = merged_widget_options
+    if patch.get("order_automation_access") is False:
+        patch["order_workflow_enabled"] = False
+    if not patch:
+        raise HTTPException(status_code=400, detail="No editable fields supplied")
+    patch["admin_updated_at"] = _utc_iso()
+    patch["admin_updated_by"] = ADMIN_EMAIL
+    try:
+        doc_ref.set(patch, merge=True)
+        updated = doc_ref.get().to_dict() or {}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not update client record in Firestore") from exc
+    return {"ok": True, "client": _safe_client(cid, updated)}
