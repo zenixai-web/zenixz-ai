@@ -23,6 +23,8 @@
 
   let sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   let chatHistory = [];
+  let draftText = "";
+  let draftCaret = 0;
   let isOpen = false;
   let isDark = true;
   let lang = "si";
@@ -100,6 +102,8 @@
           isDark,
           clientName,
           isSuspendedAccount,
+          draftText: ui && ui.input ? ui.input.value : draftText,
+          draftCaret: ui && ui.input && Number.isInteger(ui.input.selectionStart) ? ui.input.selectionStart : draftCaret,
         })
       );
     } catch (_) {}
@@ -120,6 +124,8 @@
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
+      draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
+      draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
       return true;
     } catch (_) {
       return false;
@@ -524,6 +530,9 @@
         <button type="button" class="zx-choice-card" data-zx-c2>
           <div class="zx-choice-title" data-zx-c2-t></div>
         </button>
+        <button type="button" class="zx-choice-card" data-zx-c3 style="display:none;">
+          <div class="zx-choice-title" data-zx-c3-t></div>
+        </button>
       </div>
       <form class="zx-footer" data-zx-form>
         <input type="file" data-zx-file accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
@@ -571,6 +580,8 @@
       c1Title: panel.querySelector("[data-zx-c1-t]"),
       c2Btn: panel.querySelector("[data-zx-c2]"),
       c2Title: panel.querySelector("[data-zx-c2-t]"),
+      c3Btn: panel.querySelector("[data-zx-c3]"),
+      c3Title: panel.querySelector("[data-zx-c3-t]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       sendBtn: panel.querySelector("[data-zx-send]"),
@@ -622,6 +633,7 @@
       appendBubble("bot", a.welcomeMsg);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
+    applyTexts();
   }
 
 
@@ -629,6 +641,9 @@
     const si = lang === "si";
     if (kind === "products") {
       return String((si ? appearance.productCardSi : appearance.productCardEn) || (si ? "අපේ Products ගැන දැනගන්න" : "Explore Our Products"));
+    }
+    if (kind === "custom") {
+      return String((si ? appearance.extraCardSi : appearance.extraCardEn) || (si ? "අපේ මිල ගණන් දැනගන්න" : "Ask About Our Pricing"));
     }
     return String((si ? (appearance.quickCardSi || appearance.quickCard) : appearance.quickCardEn) || (si ? "සේවා විස්තර දැනගන්න" : "Learn About Our Services"));
   }
@@ -650,6 +665,11 @@
     ui.resetBtn.title = t.resetTitle;
     ui.c1Title.textContent = getQuickCardLabel("services");
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
+    if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
+    const cardCount = Math.max(1, Math.min(3, Number(appearance.quickCardCount || widgetOptions.quick_card_count || 2)));
+    if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
+    if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
+    if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
     ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
     if (ui.langBtn) {
       ui.langBtn.style.display =
@@ -726,6 +746,9 @@
   function resetConversation() {
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
+    draftText = "";
+    draftCaret = 0;
+    if (ui && ui.input) ui.input.value = "";
     clearAttachment();
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -743,6 +766,8 @@
     isSending = true;
     applyTexts();
     ui.input.value = "";
+    draftText = "";
+    draftCaret = 0;
     clearAttachment();
 
     appendBubble("user", combined);
@@ -883,6 +908,22 @@
   }
 
   function bindEvents() {
+    if (ui.input) {
+      if (draftText) {
+        ui.input.value = draftText;
+        const savedCaret = Math.max(0, Math.min(draftText.length, draftCaret));
+        try { ui.input.setSelectionRange(savedCaret, savedCaret); } catch (_) {}
+      }
+      const saveDraft = () => {
+        draftText = ui.input.value || "";
+        draftCaret = Number.isInteger(ui.input.selectionStart) ? ui.input.selectionStart : draftText.length;
+        saveLocalCache();
+      };
+      ui.input.addEventListener("input", saveDraft);
+      ui.input.addEventListener("keyup", saveDraft);
+      ui.input.addEventListener("click", saveDraft);
+      ui.input.addEventListener("select", saveDraft);
+    }
     ui.fab.addEventListener("click", () => {
       isOpen = !isOpen;
       applyTexts();
@@ -947,10 +988,19 @@
     if (ui.c2Btn) ui.c2Btn.addEventListener("click", () => {
       sendMessage(getQuickCardLabel("products"), "products");
     });
+    if (ui.c3Btn) ui.c3Btn.addEventListener("click", () => {
+      // Custom card text is sent as a normal customer question, not a forced service/product action.
+      sendMessage(getQuickCardLabel("custom"));
+    });
 
     let speechRecognition = null;
     let voiceInputActive = false;
+    let voiceSessionBase = "";
+    let voiceInsertStart = 0;
+    let voiceInsertEnd = 0;
     let voiceFinalTranscript = "";
+    let voiceInterimTranscript = "";
+    let applyingVoiceText = false;
     if (ui.micBtn) {
       ui.micBtn.addEventListener("click", () => {
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -962,13 +1012,31 @@
           voiceInputActive = false;
           if (speechRecognition) { try { speechRecognition.stop(); } catch (_) {} }
           ui.micBtn.style.color = "";
-          ui.micBtn.title = lang === "si" ? "Voice input" : "Voice input";
+          ui.micBtn.title = "Voice input";
+          ui.input.focus();
           return;
         }
         voiceInputActive = true;
+        voiceSessionBase = ui.input.value || "";
+        voiceInsertStart = Number.isInteger(ui.input.selectionStart) ? ui.input.selectionStart : voiceSessionBase.length;
+        voiceInsertEnd = Number.isInteger(ui.input.selectionEnd) ? ui.input.selectionEnd : voiceInsertStart;
         voiceFinalTranscript = "";
+        voiceInterimTranscript = "";
         ui.micBtn.style.color = "#dc2626";
         ui.micBtn.title = lang === "si" ? "අහගෙන සිටී… නවත්වන්න නැවත ඔබන්න" : "Listening… tap to stop";
+        const renderVoiceDraft = () => {
+          const inserted = voiceFinalTranscript + voiceInterimTranscript;
+          const before = voiceSessionBase.slice(0, voiceInsertStart);
+          const after = voiceSessionBase.slice(voiceInsertEnd);
+          applyingVoiceText = true;
+          ui.input.value = before + inserted + after;
+          const caret = before.length + inserted.length;
+          try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
+          applyingVoiceText = false;
+          draftText = ui.input.value || "";
+          draftCaret = caret;
+          saveLocalCache();
+        };
         const runRecognition = () => {
           if (!voiceInputActive) return;
           const recognition = new SpeechRecognition();
@@ -982,7 +1050,8 @@
               const transcript = event.results[i][0] && event.results[i][0].transcript || "";
               if (event.results[i].isFinal) voiceFinalTranscript += transcript + " "; else interim += transcript;
             }
-            ui.input.value = (voiceFinalTranscript + interim).trim();
+            voiceInterimTranscript = interim;
+            renderVoiceDraft();
           };
           recognition.onerror = (event) => {
             if (event.error === "not-allowed" || event.error === "service-not-allowed") {
@@ -993,9 +1062,16 @@
           recognition.onend = () => {
             if (speechRecognition === recognition) speechRecognition = null;
             if (voiceInputActive) { setTimeout(runRecognition, 250); return; }
+            voiceInterimTranscript = "";
+            renderVoiceDraft();
             ui.micBtn.style.color = "";
-            ui.micBtn.title = lang === "si" ? "Voice input" : "Voice input";
-            if (voiceFinalTranscript.trim()) ui.input.focus();
+            ui.micBtn.title = "Voice input";
+            ui.input.focus();
+            const caret = Math.min(ui.input.value.length, voiceInsertStart + voiceFinalTranscript.length);
+            try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
+            draftText = ui.input.value || "";
+            draftCaret = caret;
+            saveLocalCache();
           };
           try { recognition.start(); } catch (_) { if (voiceInputActive) setTimeout(runRecognition, 500); }
         };
@@ -1018,6 +1094,12 @@
     if (typeof message.appearance.showMicrophoneButton === "boolean") {
       widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
     }
+    if (typeof message.appearance.showChoiceCards === "boolean") {
+      widgetOptions.show_choice_cards = message.appearance.showChoiceCards;
+    }
+    if (Number.isFinite(Number(message.appearance.quickCardCount))) {
+      widgetOptions.quick_card_count = Math.max(1, Math.min(3, Number(message.appearance.quickCardCount)));
+    }
     if (typeof message.appearance.hideBranding === "boolean") {
       widgetOptions.hide_branding = message.appearance.hideBranding;
     }
@@ -1030,6 +1112,8 @@
     buildUI();
     renderAllMessages();
     checkWidgetStatus().then(() => restore15MinIpHistory());
+    // Keep customer-facing appearance and service status fresh after dashboard publishes changes.
+    window.setInterval(() => { checkWidgetStatus(); }, 20000);
   }
 
   if (document.readyState === "loading") {

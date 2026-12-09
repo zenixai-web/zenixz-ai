@@ -37,10 +37,11 @@ ORDERS_FILE = DATA_DIR / "orders.json"
 CHATS_FILE = DATA_DIR / "customer_chats.json"
 SYSTEM_STATE_FILE = DATA_DIR / "system_state.json"
 
-DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
+DEFAULT_WIDGET_OPTIONS: Dict[str, Any] = {
     "show_language_switcher": True,
     "show_theme_toggle": True,
     "show_choice_cards": True,
+    "quick_card_count": 2,
     "strict_off_topic": True,
     "show_attachment_button": False,
     "show_microphone_button": False,
@@ -238,11 +239,18 @@ def _normalize_dashboard_lang(raw: Any) -> str:
     return val if val in ("en", "si") else "si"
 
 
-def _normalize_widget_options(raw: Any) -> Dict[str, bool]:
+def _normalize_widget_options(raw: Any) -> Dict[str, Any]:
     opts = dict(DEFAULT_WIDGET_OPTIONS)
     if isinstance(raw, dict):
         for k in DEFAULT_WIDGET_OPTIONS:
-            if k in raw:
+            if k not in raw:
+                continue
+            if k == "quick_card_count":
+                try:
+                    opts[k] = max(1, min(3, int(raw[k])))
+                except (TypeError, ValueError):
+                    opts[k] = 2
+            else:
                 opts[k] = bool(raw[k])
     return opts
 
@@ -674,7 +682,8 @@ def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> 
     return bool(granted and entry.get("order_workflow_enabled", False))
 
 def _save_client_record(
-    cid: str, entry: Dict[str, Any], password_hash: Optional[str] = None
+    cid: str, entry: Dict[str, Any], password_hash: Optional[str] = None,
+    db_override=None, require_firestore: bool = False,
 ) -> Dict[str, Any]:
     global _FIRESTORE_LAST_ERROR
     clean_cid = cid.upper()
@@ -767,13 +776,22 @@ def _save_client_record(
         local_map[clean_cid] = merged_local
         _save_json(CLIENTS_FILE, local_map)
 
-    db = _get_db()
-    if db:
-        try:
-            db.collection("clients").document(clean_cid).set(payload, merge=True)
-            _FIRESTORE_LAST_ERROR = ""
-        except Exception as exc:
-            _FIRESTORE_LAST_ERROR = str(exc)
+    db = db_override if db_override is not None else _get_db()
+    if not db:
+        if require_firestore:
+            raise HTTPException(status_code=503, detail="Firebase / Firestore is unavailable; changes were not saved.")
+        return merged_local
+    try:
+        db.collection("clients").document(clean_cid).set(payload, merge=True)
+        _FIRESTORE_LAST_ERROR = ""
+        if require_firestore:
+            check = db.collection("clients").document(clean_cid).get()
+            if not getattr(check, "exists", False):
+                raise RuntimeError("Firestore write completed but the client document could not be read back.")
+    except Exception as exc:
+        _FIRESTORE_LAST_ERROR = str(exc)
+        if require_firestore:
+            raise HTTPException(status_code=503, detail=f"Firebase save/read-back failed: {exc}")
 
     return merged_local
 
@@ -1503,6 +1521,12 @@ def _is_off_topic_message(message: str) -> bool:
         return False
 
     off_topic_tokens = (
+        "how are you doing", "what is your favourite", "what is your favorite",
+        "tell me a joke", "who won", "latest news", "movie review", "song lyrics",
+        "capital of", "solve this math", "homework", "weather today",
+        "what do you like", "what do you prefer", "tell me about yourself",
+        "ඔයා කෑවද", "ඔයා කෑම", "ඔයාට කන්න", "ඔයා කැමති", "ඔයාගේ ප්‍රියතම",
+        "ඔයාගේ වයස", "ඔයා කවුද", "ඔයාට girlfriend", "ඔයාට boyfriend",
         "කෑවද",
         "කෑවේ",
         "බිව්වද",
@@ -1751,12 +1775,10 @@ def _try_instant_faq_reply(
     ):
         if is_si:
             return (
-                f"හෙලෝ! 😊 මම {store_name} AI assistant. "
-                f"අපේ services, products හෝ orders ගැන ඔයාට දැනගන්න ඕනේ මොනවාද?"
+                "හෙලෝ! 😊 මම Zenix AI Assistant. Zenix AI සේවාවන්, chatbot features, setup, pricing හෝ support ගැන දැනගන්න ඕනේ දෙයක් තියෙනවා නම් අහන්න."
             )
         return (
-            f"Hello! I'm the {store_name} AI assistant. "
-            f"Ask me anything about our services, products, or orders."
+            "Hello! I'm Zenix AI Assistant. You can ask me about Zenix AI services, chatbot features, setup, pricing, or support."
         )
 
     thanks_tokens = {
@@ -2019,6 +2041,30 @@ def _select_relevant_ai_inventory(stock_map: Dict[str, Any], query_text: str) ->
 
 
 
+def _build_quick_action_reply(entry: Dict[str, Any], action: str, language: str = "") -> str:
+    """Return a short, zero-token excerpt grounded only in this client's saved KB."""
+    source = "\n".join([
+        str(entry.get("knowledge_base") or ""),
+        str(entry.get("basic_info") or ""),
+    ])
+    lines = [re.sub(r"^\s*[-*•]+\s*", "", line).strip()
+             for line in source.splitlines() if line.strip()]
+    terms = (("service", "සේවා", "ලබාදෙන", "අපි කරන") if action == "services"
+             else ("product", "products", "item", "නිෂ්පාදන", "භාණ්ඩ", "price", "මිල", "ගාන"))
+    selected = [line for line in lines if any(term in line.lower() for term in terms)]
+    if not selected:
+        selected = lines[:5]
+    selected = selected[:7]
+    is_en = str(language or "").lower() == "en"
+    if not selected:
+        return ("Service details have not been added to the Knowledge Base yet." if action == "services"
+                else "Product details have not been added to the Knowledge Base yet.") if is_en else (
+                "දැනට Knowledge Base එකේ මේ විස්තර ඇතුළත් කරලා නැහැ.")
+    heading = ("Our services:" if action == "services" else "Our products:") if is_en else (
+        "අපගේ සේවා විස්තර:" if action == "services" else "අපගේ Products විස්තර:")
+    return heading + "\n" + "\n".join("• " + line[:260] for line in selected)
+
+
 def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
     """Return true only when the client's own KB/basic info contains relevant offering details."""
     kb = str(entry.get("knowledge_base") or "").strip()
@@ -2144,7 +2190,8 @@ def _call_ai_with_credit_check(
         return fair_reply, False, "missing_ai_api_key", empty_usage
 
     system_prompt = system_prompt_override or (
-        f"You are a warm, friendly, helpful customer assistant for '{store_name}'.\n"
+        f"You are a warm, friendly, helpful customer assistant for '{store_name}'.\\n"
+        f"0. Understand Sinhala, Singlish, English, mixed-language messages, spelling mistakes, typos, missing punctuation and informal wording. Infer the likely intent when clear; if more than one meaning is possible, ask one short clarification question instead of guessing. Never criticize the customer's spelling.\\n"
         f"1. Understand the core concepts, products, prices, delivery rules, and bank account details in the client's Knowledge Base below "
         f"and use them accurately to answer questions or predict/suggest relevant products and payment steps.\n"
         f"2. Follow all rules and instructions in the client's Knowledge Base strictly.\n"
@@ -3171,7 +3218,7 @@ def update_client_settings(
             )
         entry["dashboard_lang"] = lang_val
 
-    saved = _save_client_record(resolved_cid, entry)
+    saved = _save_client_record(resolved_cid, entry, require_firestore=True)
 
     return {
         "ok": True,
@@ -3234,6 +3281,15 @@ def password_login(payload: PasswordLoginIn, request: Request):
     resolved_cid, rec = _resolve_client(db, client_id=cid_in, email=email_in, username=identifier)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Account not found")
+    # Login must be backed by the authoritative Firebase Firestore record;
+    # never authenticate against a stale local JSON fallback.
+    try:
+        firebase_snap = db.collection("clients").document(str(resolved_cid).upper()).get()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Could not read account from Firebase: {exc}")
+    if not getattr(firebase_snap, "exists", False):
+        raise HTTPException(status_code=404, detail="Account not found in Firebase Firestore")
+    rec = firebase_snap.to_dict() or {}
     stored_hash = str(rec.get("password_hash") or "")
     if not stored_hash or not _verify_password(payload.password, stored_hash):
         raise HTTPException(status_code=401, detail="Incorrect username / Client ID / email or password")
@@ -3271,7 +3327,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -3279,8 +3335,13 @@ def save_client_appearance(
             continue
         value = str(value).strip()
         max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"):
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
             clean[key] = value.lower() in ("true", "1", "yes")
+        elif key == "quickCardCount":
+            try:
+                clean[key] = max(1, min(3, int(value)))
+            except (TypeError, ValueError):
+                clean[key] = 2
         else:
             clean[key] = value[:max_len]
     for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg"):
@@ -3290,7 +3351,9 @@ def save_client_appearance(
         raise HTTPException(status_code=400, detail="Avatar must be a supported image URL or compressed image")
     if clean.get("avatarSvgUrl", "").startswith("data:image/") and len(clean["avatarSvgUrl"]) > 300000:
         raise HTTPException(status_code=400, detail="Avatar image is too large")
-    rec["appearance"] = clean
+    existing_appearance = rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {}
+    merged_appearance = {**existing_appearance, **clean}
+    rec["appearance"] = merged_appearance
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
     widget_opts["show_attachment_button"] = bool(clean.get("showAttachmentButton", False))
     if "showLanguageSwitcher" in clean:
@@ -3301,13 +3364,17 @@ def save_client_appearance(
         widget_opts["show_refresh_button"] = bool(clean["showRefreshButton"])
     if "showMicrophoneButton" in clean:
         widget_opts["show_microphone_button"] = bool(clean["showMicrophoneButton"])
+    if "showChoiceCards" in clean:
+        widget_opts["show_choice_cards"] = bool(clean["showChoiceCards"])
+    if "quickCardCount" in clean:
+        widget_opts["quick_card_count"] = max(1, min(3, int(clean["quickCardCount"])))
     if "hideBranding" in clean:
         plan_active, _, _ = _is_client_active(rec)
         can_hide_branding = bool(plan_active and rec.get("is_premium") is True)
         widget_opts["hide_branding"] = bool(clean["hideBranding"] and can_hide_branding)
     rec["widget_options"] = widget_opts
-    _save_client_record(resolved_cid, rec)
-    return {"ok": True, "client_id": resolved_cid, "appearance": clean, "widget_options": widget_opts}
+    _save_client_record(resolved_cid, rec, require_firestore=True)
+    return {"ok": True, "client_id": resolved_cid, "appearance": merged_appearance, "widget_options": widget_opts}
 
 
 @app.post("/api/otp/send")
@@ -3347,14 +3414,22 @@ def send_otp(payload: OtpSendIn, request: Request):
             usr_in = raw_ident
 
     db = _get_db()
-    if payload.is_new_account and db is None:
+    if db is None:
         raise HTTPException(
             status_code=503,
-            detail="Client database is unavailable. Please try account creation again later.",
+            detail="Firebase / Firestore is unavailable. OTP cannot complete login until the client database is reachable.",
         )
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
     )
+    if not payload.is_new_account and resolved_cid:
+        try:
+            firebase_snap = db.collection("clients").document(str(resolved_cid).upper()).get()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Could not read account from Firebase after OTP: {exc}")
+        if not getattr(firebase_snap, "exists", False):
+            raise HTTPException(status_code=404, detail="Account record was not found in Firebase after OTP verification")
+        existing = firebase_snap.to_dict() or {}
 
     if payload.is_new_account:
         duplicate = _find_duplicate_client(
@@ -3471,10 +3546,10 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
             usr_in = raw_ident
 
     db = _get_db()
-    if payload.is_new_account and db is None:
+    if db is None:
         raise HTTPException(
             status_code=503,
-            detail="Client database is unavailable. Please try account creation again later.",
+            detail="Firebase / Firestore is unavailable. OTP verification cannot safely finish.",
         )
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
@@ -3593,7 +3668,66 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     else:
         raw_pw = payload.new_password or payload.password or stored_pw or ""
         pw_hash = _hash_password(raw_pw) if raw_pw else None
-    saved_entry = _save_client_record(final_cid, entry, password_hash=pw_hash)
+    # Existing-account login must not rewrite the full client document: doing so can
+    # reset plan, tier, credits, appearance or other fields if a stale/local record
+    # was resolved. Update only login metadata and preserve every other Firestore field.
+    if db is None:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is unavailable. OTP was verified, but login cannot continue safely.")
+
+    client_ref = db.collection("clients").document(final_cid)
+    try:
+        readback_snap = client_ref.get()
+        if not getattr(readback_snap, "exists", False) and not (payload.is_new_account or stored_new_acc):
+            # Legacy records may have a different Firestore document key. Resolve by
+            # verified email, copy the authoritative record to the canonical Client ID,
+            # then continue using the canonical ID used by the dashboard API.
+            legacy_snap = None
+            for email_field in ("email", "owner_email", "client_email"):
+                matches = db.collection("clients").where(email_field, "==", target_email).limit(5).stream()
+                for candidate in matches:
+                    candidate_data = candidate.to_dict() or {}
+                    candidate_cid = str(candidate_data.get("client_id") or candidate.id).strip().upper()
+                    candidate_email = str(candidate_data.get("email") or candidate_data.get("owner_email") or candidate_data.get("client_email") or "").strip().lower()
+                    if candidate_cid == final_cid and candidate_email == target_email:
+                        legacy_snap = candidate
+                        break
+                if legacy_snap:
+                    break
+            if legacy_snap:
+                client_ref.set(legacy_snap.to_dict() or {}, merge=True)
+                readback_snap = client_ref.get()
+
+        if payload.is_new_account or stored_new_acc:
+            _save_client_record(final_cid, entry, password_hash=pw_hash, db_override=db, require_firestore=True)
+            readback_snap = client_ref.get()
+        else:
+            if not getattr(readback_snap, "exists", False):
+                raise HTTPException(status_code=404, detail="The verified email has no matching Client ID record in Firebase.")
+            current_record = readback_snap.to_dict() or {}
+            current_email = str(current_record.get("email") or current_record.get("owner_email") or current_record.get("client_email") or "").strip().lower()
+            if current_email != target_email:
+                raise HTTPException(status_code=403, detail="Firebase account email does not match the verified email.")
+            login_update = {
+                "last_login_ip": login_ip,
+                "previous_login_ip": prev_ip,
+                "last_login_at": entry["last_login_at"],
+                "updated_at": _utc_now_iso(),
+            }
+            if pw_hash:
+                login_update["password_hash"] = pw_hash
+            client_ref.set(login_update, merge=True)
+            readback_snap = client_ref.get()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Firebase read/write failed after OTP verification: {exc}")
+
+    if not getattr(readback_snap, "exists", False):
+        raise HTTPException(status_code=503, detail="OTP was verified, but Firebase could not confirm the Client ID record. Please retry.")
+    saved_entry = readback_snap.to_dict() or {}
+    saved_email = str(saved_entry.get("email") or saved_entry.get("owner_email") or saved_entry.get("client_email") or "").strip().lower()
+    if saved_email != target_email:
+        raise HTTPException(status_code=403, detail="Firebase account email does not match the verified email.")
 
     token = _issue_client_token(final_cid, target_email)
     final_br = (saved_entry.get("business_reg_no") or saved_entry.get("br_number") or "").strip().upper()
@@ -3711,7 +3845,7 @@ def save_knowledge(
         elif admin_granted:
             # Non-Premium access is controlled only by Admin, never by client request.
             entry["order_workflow_enabled"] = True
-    saved = _save_client_record(resolved_cid, entry)
+    saved = _save_client_record(resolved_cid, entry, require_firestore=True)
 
     return {
         "ok": True,
@@ -4175,9 +4309,10 @@ def chat_endpoint(payload: ChatIn, request: Request):
     ):
         store_name = entry.get("store_name") or resolved_cid
         q_now = _get_client_quota(entry)
-        blocked_reply = _clean_sinhala_and_markdown(
-            f"සමාවෙන්න, මට {store_name} ගැන details සහ orders ගැන "
-            f"ප්‍රශ්නවලට විතරයි reply කරන්න පුළුවන්."
+        blocked_reply = (
+            "සමාවෙන්න, මේ ප්‍රශ්නයට මට විශ්වාසදායක පිළිතුරක් නැහැ. Zenix AI සේවාවන්, chatbot features, setup, pricing හෝ support ගැන ප්‍රශ්නයක් තියෙනවා නම් අහන්න. 😊"
+            if response_language != "en"
+            else "Sorry, I don't have a reliable answer to that question. If you have a question about Zenix AI services, chatbot features, setup, pricing, or support, feel free to ask. 😊"
         )
         empty_u = {
             "model": "",
@@ -4281,6 +4416,12 @@ def chat_endpoint(payload: ChatIn, request: Request):
         credit_used = False
         ai_err = ""
         usage_info = {"model":"order-workflow", "prompt_tokens":0, "completion_tokens":0, "total_tokens":0, "cost_usd":0.0, "remaining_credits_usd":q_now["ai_credits_usd"]}
+    elif quick_action and quick_action_has_info:
+        q_now = _get_client_quota(entry)
+        reply_text = _clean_sinhala_and_markdown(_build_quick_action_reply(entry, quick_action, response_language))
+        credit_used = False
+        ai_err = ""
+        usage_info = {"model": "quick-action-kb-excerpt", "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "cost_usd": 0.0, "remaining_credits_usd": q_now["ai_credits_usd"]}
     elif quick_action and not quick_action_has_info:
         q_now = _get_client_quota(entry)
         if quick_action == "products":
@@ -4387,9 +4528,16 @@ def my_dashboard(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     db = _get_db()
-    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
-    if not resolved_cid or not rec:
-        raise HTTPException(status_code=404, detail="Client not found")
+    if db is None:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is unavailable; dashboard data cannot be loaded")
+    try:
+        dashboard_snap = db.collection("clients").document(target_cid).get()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Could not read dashboard data from Firebase: {exc}")
+    if not getattr(dashboard_snap, "exists", False):
+        raise HTTPException(status_code=404, detail="Client record not found in Firebase Firestore")
+    resolved_cid = target_cid
+    rec = dashboard_snap.to_dict() or {}
 
     req_ip = _extract_client_ip(request)
     if not rec.get("last_login_ip") and req_ip and req_ip != "Unknown":
