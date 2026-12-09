@@ -37,10 +37,11 @@ ORDERS_FILE = DATA_DIR / "orders.json"
 CHATS_FILE = DATA_DIR / "customer_chats.json"
 SYSTEM_STATE_FILE = DATA_DIR / "system_state.json"
 
-DEFAULT_WIDGET_OPTIONS: Dict[str, bool] = {
+DEFAULT_WIDGET_OPTIONS: Dict[str, Any] = {
     "show_language_switcher": True,
     "show_theme_toggle": True,
     "show_choice_cards": True,
+    "quick_card_count": 2,
     "strict_off_topic": True,
     "show_attachment_button": False,
     "show_microphone_button": False,
@@ -238,11 +239,18 @@ def _normalize_dashboard_lang(raw: Any) -> str:
     return val if val in ("en", "si") else "si"
 
 
-def _normalize_widget_options(raw: Any) -> Dict[str, bool]:
+def _normalize_widget_options(raw: Any) -> Dict[str, Any]:
     opts = dict(DEFAULT_WIDGET_OPTIONS)
     if isinstance(raw, dict):
         for k in DEFAULT_WIDGET_OPTIONS:
-            if k in raw:
+            if k not in raw:
+                continue
+            if k == "quick_card_count":
+                try:
+                    opts[k] = max(1, min(3, int(raw[k])))
+                except (TypeError, ValueError):
+                    opts[k] = 2
+            else:
                 opts[k] = bool(raw[k])
     return opts
 
@@ -3280,7 +3288,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
+    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -3288,8 +3296,13 @@ def save_client_appearance(
             continue
         value = str(value).strip()
         max_len = 1200 if key == "welcomeMsg" else (300000 if key == "avatarSvgUrl" else 160)
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding"):
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
             clean[key] = value.lower() in ("true", "1", "yes")
+        elif key == "quickCardCount":
+            try:
+                clean[key] = max(1, min(3, int(value)))
+            except (TypeError, ValueError):
+                clean[key] = 2
         else:
             clean[key] = value[:max_len]
     for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg"):
@@ -3310,6 +3323,10 @@ def save_client_appearance(
         widget_opts["show_refresh_button"] = bool(clean["showRefreshButton"])
     if "showMicrophoneButton" in clean:
         widget_opts["show_microphone_button"] = bool(clean["showMicrophoneButton"])
+    if "showChoiceCards" in clean:
+        widget_opts["show_choice_cards"] = bool(clean["showChoiceCards"])
+    if "quickCardCount" in clean:
+        widget_opts["quick_card_count"] = max(1, min(3, int(clean["quickCardCount"])))
     if "hideBranding" in clean:
         plan_active, _, _ = _is_client_active(rec)
         can_hide_branding = bool(plan_active and rec.get("is_premium") is True)
