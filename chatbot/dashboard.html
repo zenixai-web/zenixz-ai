@@ -2719,6 +2719,17 @@
   </div>
 
   <script>
+    // Dashboard-level bridge: keep this helper in the page's outer script scope so
+    // Appearance controls can call it even when their handlers are nested in blocks.
+    window.syncAppearanceToEmbedPreview = function syncAppearanceToEmbedPreview() {
+      // The implementation is registered later in the Appearance module's own scope.
+      try {
+        if (typeof window.__zenixSyncAppearanceToEmbedPreviewImpl === "function") {
+          window.__zenixSyncAppearanceToEmbedPreviewImpl();
+        }
+      } catch (_) {}
+    };
+
     const LANG_KEY = "zenix_dashboard_lang";
     const THEME_KEY = "zenix_dashboard_theme";
     const MODE_KEY = "zenix_dashboard_mode";
@@ -5045,10 +5056,10 @@ if (optimizeKbBtn && kbInput) {
       });
       if (toggleChoiceCards && quickCardsControl) toggleChoiceCards.addEventListener("change", () => {
         quickCardsControl.checked = toggleChoiceCards.checked;
-        syncAppearanceToEmbedPreview();
+        window.syncAppearanceToEmbedPreview();
       });
       const quickCountControl = document.getElementById("appearanceQuickCardCount");
-      if (quickCountControl) quickCountControl.addEventListener("change", syncAppearanceToEmbedPreview);
+      if (quickCountControl) quickCountControl.addEventListener("change", window.syncAppearanceToEmbedPreview);
     const microphoneControl = document.getElementById("appearanceShowMicrophone");
     if (microphoneControl) microphoneControl.addEventListener("change", () => {
       const micButton = document.getElementById("previewMicBtn");
@@ -5512,7 +5523,7 @@ if (optimizeKbBtn && kbInput) {
           localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
         } catch (_) {}
         applyLiveAppearanceToRealWidget(cfg);
-        syncAppearanceToEmbedPreview();
+        window.syncAppearanceToEmbedPreview();
         encryptAndSyncStateToDb(false);
         if (typeof refreshPublishDirtyState === "function") refreshPublishDirtyState();
       }
@@ -5772,7 +5783,7 @@ if (optimizeKbBtn && kbInput) {
           }
           localStorage.setItem(BRANDING_PREF_KEY, toggleHidePoweredBy.checked ? "true" : "false");
           syncPoweredByBrandingUI();
-          syncAppearanceToEmbedPreview();
+          window.syncAppearanceToEmbedPreview();
           const cfg = collectCurrentAppearanceForm();
           savePublicAppearanceToServer(cfg).then(() => {
             const statusEl = document.getElementById("botAppearanceStatus");
@@ -5783,7 +5794,7 @@ if (optimizeKbBtn && kbInput) {
             localStorage.setItem(BRANDING_PREF_KEY, "false");
             toggleHidePoweredBy.checked = false;
             syncPoweredByBrandingUI();
-            syncAppearanceToEmbedPreview();
+            window.syncAppearanceToEmbedPreview();
             const statusEl = document.getElementById("botAppearanceStatus");
             if (statusEl) statusEl.textContent = err.message || "Could not save branding setting.";
           });
@@ -5801,7 +5812,7 @@ if (optimizeKbBtn && kbInput) {
           const canHide = isPaidPlanActivated() && status.plan_active !== false;
           localStorage.setItem(BRANDING_PREF_KEY, canHide && status.widget_options.hide_branding ? "true" : "false");
           syncPoweredByBrandingUI();
-          syncAppearanceToEmbedPreview();
+          window.syncAppearanceToEmbedPreview();
         } catch (_) {}
       })();
       setInterval(syncPoweredByBrandingUI, 1500);
@@ -5886,13 +5897,13 @@ if (optimizeKbBtn && kbInput) {
         realEmbedPreviewLoaded = true;
       }
 
-      function syncAppearanceToEmbedPreview() {
+      window.__zenixSyncAppearanceToEmbedPreviewImpl = function () {
         const frame = document.getElementById("realBotEmbedPreviewFrame");
         if (!frame || !frame.contentWindow || activePreviewType !== "appearance") return;
         try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
-      }
+      };
       [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appQuickCardEnIn, appProductCardSiIn, appProductCardEnIn, document.getElementById("appExtraCardSiInput"), document.getElementById("appExtraCardEnInput"), document.getElementById("appearanceQuickCardCount"), document.getElementById("appearanceShowQuickCards"), appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone")].forEach(el => {
-        if (el) { el.addEventListener("input", syncAppearanceToEmbedPreview); el.addEventListener("change", syncAppearanceToEmbedPreview); }
+        if (el) { el.addEventListener("input", window.syncAppearanceToEmbedPreview); el.addEventListener("change", window.syncAppearanceToEmbedPreview); }
       });
 
       // Switch exclusively between Flow Emulator and the customer-facing embed.
@@ -5916,7 +5927,7 @@ if (optimizeKbBtn && kbInput) {
             realBotShell.style.display = "flex";
             realBotShell.setAttribute("aria-hidden", "false");
           }
-          requestAnimationFrame(() => syncAppearanceToEmbedPreview());
+          requestAnimationFrame(() => window.syncAppearanceToEmbedPreview());
         } else {
           if (fabDock) fabDock.style.display = "none";
           if (realBotShell) {
