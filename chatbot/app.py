@@ -5,7 +5,6 @@ import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
-import html
 import hmac
 import json
 import mimetypes
@@ -71,7 +70,6 @@ OUTPUT_USD_PER_1K_TOKENS = float(os.environ.get("OUTPUT_USD_PER_1K_TOKENS", "0.0
 BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
 SENDER_EMAIL = os.environ.get("SENDER_EMAIL", "").strip()
 SENDER_NAME = os.environ.get("SENDER_NAME", "Zenix AI").strip()
-SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "support@zenixai.online").strip() or "support@zenixai.online"
 SESSION_TOKEN_SECRET = (
     os.environ.get("SESSION_TOKEN_SECRET", "").strip() or secrets.token_hex(32)
 )
@@ -161,26 +159,6 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
     "ok": "හරි",
     "okay": "හරි",
     "hari": "හරි",
-    "oya": "ඔයා", "oyala": "ඔයාලා", "mama": "මම", "api": "අපි",
-    "mata": "මට", "mage": "මගේ", "oyaage": "ඔයාගේ", "eken": "එකෙන්",
-    "mokakda": "මොකක්ද", "mokak": "මොකක්", "kohomada": "කොහොමද",
-    "karanne": "කරන්නේ", "karanna": "කරන්න", "puluwanda": "පුළුවන්ද",
-    "puluwan": "පුළුවන්", "thiyenawada": "තියෙනවද", "thiyenawa": "තියෙනවා",
-    "nadda": "නැද්ද", "ona": "ඕන", "one": "ඕන", "epada": "එපාද",
-    "ganna": "ගන්න", "gannada": "ගන්නද", "denna": "දෙන්න", "danna": "දාන්න",
-    "hadanna": "හදන්න", "hadala": "හදලා", "wada": "වැඩ", "weda": "වැඩ",
-    "business": "business", "businesses": "businesses", "product": "product",
-    "products": "products", "stock": "stock", "available": "available",
-    "availability": "availability", "delivery": "delivery", "deliver": "deliver",
-    "cash": "cash", "cod": "COD", "refund": "refund", "return": "return",
-    "warranty": "warranty", "size": "size", "colour": "colour", "color": "colour",
-    "small": "small", "medium": "medium", "large": "large", "s": "S", "m": "M", "l": "L",
-    "ada": "අද", "heta": "හෙට", "dawas": "දවස්", "kiyadha": "කීයද",
-    "ganan": "ගණන්", "adu": "අඩු", "wadi": "වැඩි", "free": "free",
-    "open": "open", "close": "close", "closed": "closed", "time": "time",
-    "address": "address", "place": "place", "location": "location",
-    "email": "email", "phone": "phone", "call": "call", "whatsapp": "WhatsApp",
-    "thanks": "ස්තූතියි", "thankyou": "ස්තූතියි", "plz": "කරුණාකර", "please": "කරුණාකර",
 }
 
 BAD_SINHALA_PHRASE_FIXES: List[Tuple[str, str]] = [
@@ -738,6 +716,7 @@ def _save_client_record(
         "basic_info": (entry.get("basic_info") or "").strip(),
         "plan": (entry.get("plan") or "normal").strip().lower(),
         "plan_active": bool(entry.get("plan_active", False)) and not is_susp,
+        "otp_limit_mode": str(entry.get("otp_limit_mode") or "no_limit").strip().lower(),
         "expires_at": entry.get("expires_at"),
         "last_login_ip": str(entry.get("last_login_ip") or "").strip(),
         "previous_login_ip": str(entry.get("previous_login_ip") or "").strip(),
@@ -1679,39 +1658,6 @@ def _extract_contact_and_kb_hints(kb_text: str, store_name: str, is_si: bool) ->
     )
 
 
-def _match_client_faq(message: str, kb_text: str, is_si: bool) -> Optional[str]:
-    """Match explicit FAQ pairs stored in the tenant knowledge base without an AI call."""
-    if not message or not kb_text:
-        return None
-    q = re.sub(r"[^\w\u0D80-\u0DFF ]+", " ", (message + " " + _normalize_singlish_query(message)).lower())
-    q_tokens = {t for t in q.split() if len(t) > 1 and t not in {"what", "how", "the", "is", "are", "and", "for", "මොකක්ද", "කොහොමද", "ද", "එක"}}
-    if not q_tokens:
-        return None
-    blocks = re.split(r"\n(?=\s*(?:Q(?:uestion)?|ප්‍රශ්නය)\s*[:：-])", kb_text, flags=re.I)
-    for block in blocks:
-        qmatch = re.search(r"(?:Q(?:uestion)?|ප්‍රශ්නය)\s*[:：-]\s*(.+)", block, flags=re.I)
-        amatch = re.search(r"(?:A(?:nswer)?|පිළිතුර)\s*[:：-]\s*(.+?)(?=\n\s*(?:Q(?:uestion)?|ප්‍රශ්නය)\s*[:：-]|$)", block, flags=re.I|re.S)
-        if not qmatch or not amatch:
-            # Inline form: question | answer or question => answer
-            inline = re.search(r"^\s*(.{4,100}?)\s*(?:\||=>|::)\s*(.{4,500})\s*$", block, flags=re.M)
-            if inline:
-                question, answer = inline.group(1), inline.group(2)
-            else:
-                continue
-        else:
-            question, answer = qmatch.group(1), amatch.group(1)
-        q_norm = re.sub(r"[^\w\u0D80-\u0DFF ]+", " ", question.lower())
-        qset = {t for t in q_norm.split() if len(t) > 1}
-        if not qset:
-            continue
-        overlap = len(q_tokens & qset) / max(1, min(len(qset), 5))
-        if overlap >= 0.5 or (len(qset) <= 2 and qset.issubset(q_tokens)):
-            clean = re.sub(r"^\s*(?:A(?:nswer)?|පිළිතුර)\s*[:：-]\s*", "", answer, flags=re.I).strip()
-            if clean:
-                return _clean_sinhala_and_markdown(clean[:1200])
-    return None
-
-
 def _try_instant_faq_reply(
     message: str, entry: Dict[str, Any], cid: str
 ) -> Optional[str]:
@@ -1723,45 +1669,6 @@ def _try_instant_faq_reply(
     is_si = _is_sinhala_request(raw)
     store_name = str(entry.get("store_name") or cid).strip()
     kb_text = str(entry.get("knowledge_base") or "").strip()
-
-    matched_faq = _match_client_faq(raw, kb_text, is_si)
-    if matched_faq:
-        return matched_faq
-
-    product_intent_markers = (
-        "price", "cost", "kiyada", "keeyada", "gana", "මිල", "ගාණ", "කීයද",
-        "stock", "available", "availability", "තිබේද", "තියෙනවද", "ඉතුරු", "ප්‍රමාණය",
-    )
-    if any(marker in low for marker in product_intent_markers):
-        try:
-            inventory = _get_stock_inventory(entry)
-            for product_name, product_info in inventory.items():
-                pname = str(product_name).strip().lower()
-                pname_tokens = [t for t in re.split(r"[^\w\u0D80-\u0DFF]+", pname) if len(t) > 1]
-                if not pname_tokens:
-                    continue
-                matched = pname in low or sum(1 for t in pname_tokens if t in low) >= max(1, min(2, len(pname_tokens)))
-                if not matched:
-                    continue
-                info = product_info if isinstance(product_info, dict) else {"quantity": product_info}
-                qty = info.get("quantity", info.get("qty", "unknown"))
-                price = info.get("price", info.get("unit_price", ""))
-                desc = str(info.get("description") or "").strip()
-                if is_si:
-                    bits = [f"{product_name} ගැන විස්තර මෙන්න:", f"Stock: {qty}"]
-                    if price not in (None, ""):
-                        bits.append(f"Price: LKR {price}")
-                    if desc:
-                        bits.append(desc)
-                    return _clean_sinhala_and_markdown("\n".join(bits))
-                bits = [f"Here are the details for {product_name}:", f"Available stock: {qty}"]
-                if price not in (None, ""):
-                    bits.append(f"Price: LKR {price}")
-                if desc:
-                    bits.append(desc)
-                return _clean_sinhala_and_markdown("\n".join(bits))
-        except Exception:
-            pass
 
     scenario_markers = (
         "උදාහරණ",
@@ -1789,18 +1696,9 @@ def _try_instant_faq_reply(
         "what services",
         "services",
         "what do you do",
-        "monawada sewa",
-        "sewa monawada",
-        "services monawada",
         "features",
     )
     if any(m in low for m in services_markers):
-        if kb_text:
-            useful = [ln.strip().lstrip("-*• ") for ln in kb_text.splitlines() if ln.strip()]
-            selected = useful[:5]
-            if selected:
-                intro = (f"{store_name} හි සේවා / products ගැන විස්තර මෙන්න:\n" if is_si else f"Here are the services and products from {store_name}:\n")
-                return _clean_sinhala_and_markdown(intro + "\n".join(f"• {x}" for x in selected))
         return COMMON_SINHALA_SERVICES_REPLY if is_si else COMMON_ENGLISH_SERVICES_REPLY
 
     contact_markers = (
@@ -2369,6 +2267,7 @@ class ClientLimitUpdate(BaseModel):
     show_refresh_button: Optional[bool] = None
     show_choice_cards: Optional[bool] = None
     strict_off_topic: Optional[bool] = None
+    otp_limit_mode: Optional[str] = None
 
 
 class ClientQuotasUpdate(BaseModel):
@@ -2570,6 +2469,68 @@ def admin_set_maintenance(
     return {"ok": True, **st}
 
 
+@app.get("/api/admin/otp/clients")
+def admin_list_otp_clients(x_admin_secret: Optional[str] = Header(default=None)):
+    _require_admin(x_admin_secret)
+    db = _get_db()
+    rows = []
+    if db:
+        try:
+            for doc in db.collection("clients").stream():
+                rec = doc.to_dict() or {}
+                cid = str(rec.get("client_id") or doc.id or "").strip().upper()
+                if not cid:
+                    continue
+                rows.append({
+                    "client_id": cid,
+                    "email": str(rec.get("email") or rec.get("owner_email") or ""),
+                    "store_name": str(rec.get("store_name") or ""),
+                    "otp_limit_mode": str(rec.get("otp_limit_mode") or "no_limit").lower(),
+                })
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Could not read clients from Firestore: {exc}")
+    else:
+        local_map = _load_json(CLIENTS_FILE, {})
+        if isinstance(local_map, dict):
+            for key, rec in local_map.items():
+                if not isinstance(rec, dict):
+                    continue
+                cid = str(rec.get("client_id") or key).strip().upper()
+                rows.append({
+                    "client_id": cid,
+                    "email": str(rec.get("email") or rec.get("owner_email") or ""),
+                    "store_name": str(rec.get("store_name") or ""),
+                    "otp_limit_mode": str(rec.get("otp_limit_mode") or "no_limit").lower(),
+                })
+    rows.sort(key=lambda row: (row.get("store_name", "").lower(), row["client_id"]))
+    return {"ok": True, "clients": rows, "storage": "firestore" if db else "local-fallback"}
+
+
+class OtpLimitUpdate(BaseModel):
+    client_id: str = Field(..., min_length=1)
+    otp_limit_mode: str = Field(..., min_length=1)
+
+
+@app.post("/api/admin/otp/limit")
+def admin_update_otp_limit(payload: OtpLimitUpdate, x_admin_secret: Optional[str] = Header(default=None)):
+    _require_admin(x_admin_secret)
+    mode = payload.otp_limit_mode.strip().lower()
+    if mode not in ("three_hours", "no_limit", "remote"):
+        raise HTTPException(status_code=400, detail="OTP limit mode must be three_hours, no_limit, or remote")
+    db = _get_db()
+    cid, rec = _resolve_client(db, client_id=payload.client_id)
+    if not cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+    rec["otp_limit_mode"] = mode
+    saved = _save_client_record(cid, rec)
+    if db:
+        try:
+            db.collection("clients").document(cid).set({"otp_limit_mode": mode, "otp_limit_updated_at": _utc_now_iso()}, merge=True)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Could not save OTP limit to Firestore: {exc}")
+    return {"ok": True, "client_id": cid, "otp_limit_mode": mode, "email": saved.get("email", ""), "storage": "firestore" if db else "local-fallback"}
+
+
 @app.post("/api/admin/client/update")
 def admin_update_client(
     payload: ClientLimitUpdate, x_admin_secret: Optional[str] = Header(default=None)
@@ -2592,6 +2553,11 @@ def admin_update_client(
         entry["br_number"] = clean_br
     if payload.plan_active is not None:
         entry["plan_active"] = bool(payload.plan_active) and not bool(entry.get("suspended"))
+    if payload.otp_limit_mode is not None:
+        otp_mode = payload.otp_limit_mode.strip().lower()
+        if otp_mode not in ("three_hours", "no_limit", "remote"):
+            raise HTTPException(status_code=400, detail="Invalid OTP limit mode")
+        entry["otp_limit_mode"] = otp_mode
     if payload.plan is not None:
         entry["plan"] = payload.plan.strip().lower()
     if payload.expires_at is not None:
@@ -3089,40 +3055,43 @@ def send_otp(payload: OtpSendIn, request: Request):
         target_cid = "NEW-CLIENT"
 
     now = time.time()
-    request_ip = _extract_client_ip(request)
-    if request_ip == "Unknown":
-        request_ip = "unknown-client"
-    # Store a one-way IP hash rather than the raw address. Firestore is preferred
-    # so the limit survives application restarts and multiple Render instances.
-    ip_rate_key = hashlib.sha256(request_ip.encode("utf-8")).hexdigest()
-    rate_ref = None
-    rate_recent = []
-    rate_db = _get_db()
-    if rate_db:
-        try:
-            rate_ref = rate_db.collection("otp_ip_rate_limits").document(ip_rate_key)
-            rate_doc = rate_ref.get()
-            rate_row = rate_doc.to_dict() if rate_doc.exists else {}
-            rate_recent = [float(t) for t in (rate_row.get("timestamps") or []) if now - float(t) < OTP_RATE_WINDOW_SECONDS]
-        except Exception:
-            rate_ref = None
-    with OTP_RATE_LOCK:
-        if rate_ref is None:
-            rate_data = _load_json(OTP_RATE_FILE, {})
-            if not isinstance(rate_data, dict): rate_data = {}
-            rate_recent = [float(t) for t in rate_data.get(ip_rate_key, []) if now - float(t) < OTP_RATE_WINDOW_SECONDS]
-        if len(rate_recent) >= OTP_RATE_MAX:
-            wait = max(1, int(OTP_RATE_WINDOW_SECONDS - (now - rate_recent[0])))
-            raise HTTPException(status_code=429, detail=f"මෙම IP එකෙන් OTP requests 5ක් දැනටමත් යවා ඇත. නැවත උත්සාහ කිරීමට පැය {max(1, (wait + 3599) // 3600)}ක් පමණ රැඳී සිටින්න.")
-        rate_recent.append(now)
-        try:
-            if rate_ref is not None:
-                rate_ref.set({"timestamps": rate_recent, "updated_at": _utc_now_iso()}, merge=True)
-            else:
-                rate_data[ip_rate_key] = rate_recent
-                _save_json(OTP_RATE_FILE, rate_data)
-        except Exception:
-            raise HTTPException(status_code=503, detail="OTP security limit service is temporarily unavailable. Please retry later.")
+    # Per-client OTP policy is controlled by Admin and persisted in Firestore.
+    # Existing clients default to no_limit to preserve the previously deployed behavior.
+    otp_mode = str((existing or {}).get("otp_limit_mode") or "no_limit").strip().lower()
+    if otp_mode == "three_hours":
+        if not target_cid or target_cid == "NEW-CLIENT":
+            raise HTTPException(status_code=400, detail="A valid client account is required for the OTP limit policy.")
+        rate_key = hashlib.sha256(target_cid.encode("utf-8")).hexdigest()
+        rate_db = _get_db()
+        recent = []
+        rate_ref = None
+        if rate_db:
+            try:
+                rate_ref = rate_db.collection("otp_client_rate_limits").document(rate_key)
+                rate_doc = rate_ref.get()
+                rate_data = rate_doc.to_dict() if rate_doc.exists else {}
+                recent = [float(t) for t in (rate_data.get("timestamps") or []) if now - float(t) < OTP_RATE_WINDOW_SECONDS]
+            except Exception as exc:
+                raise HTTPException(status_code=503, detail="OTP limit service is temporarily unavailable.")
+        else:
+            local_rates = _load_json(OTP_RATE_FILE, {})
+            if not isinstance(local_rates, dict):
+                local_rates = {}
+            recent = [float(t) for t in local_rates.get(rate_key, []) if now - float(t) < OTP_RATE_WINDOW_SECONDS]
+        with OTP_RATE_LOCK:
+            if len(recent) >= OTP_RATE_MAX:
+                wait = max(1, int(OTP_RATE_WINDOW_SECONDS - (now - recent[0])))
+                raise HTTPException(status_code=429, detail=f"මෙම account එකෙන් පැය 3ක් ඇතුළත OTP requests 5ක් යවා ඇත. නැවත උත්සාහ කිරීමට තවත් විනාඩි {max(1, (wait + 59) // 60)}ක් රැඳී සිටින්න.")
+            recent.append(now)
+            try:
+                if rate_ref is not None:
+                    rate_ref.set({"client_id": target_cid, "timestamps": recent, "updated_at": _utc_now_iso()}, merge=True)
+                else:
+                    local_rates[rate_key] = recent
+                    _save_json(OTP_RATE_FILE, local_rates)
+            except Exception:
+                raise HTTPException(status_code=503, detail="OTP limit service is temporarily unavailable. Please retry later.")
+    # no_limit and remote modes intentionally bypass the per-client OTP request cap.
 
     otp_code = f"{random.randint(100000, 999999)}"
     _store_otp_record(target_email, {
@@ -3523,128 +3492,6 @@ async def upload_client_stock_csv(
     return {"ok": True, "client_id": resolved_cid, "product_count": rows, "stock_json": products, "message": "Stock CSV imported successfully"}
 
 
-@app.post("/api/my/credit-topup-request")
-async def create_credit_topup_request(
-    request: Request,
-    client_id: str = Form(...),
-    package_code: str = Form(...),
-    file: UploadFile = File(...),
-    authorization: Optional[str] = Header(default=None),
-    x_client_token: Optional[str] = Header(default=None),
-):
-    """Create a manual LKR credit top-up request and email the payment slip to support."""
-    authed_cid = _get_authed_client_id(authorization, x_client_token)
-    requested_cid = (client_id or "").strip().upper()
-    if not authed_cid or authed_cid != requested_cid:
-        raise HTTPException(status_code=403, detail="Unauthorized client access")
-    packages = {"starter_500": 500, "basic_1000": 1000, "standard_2500": 2500, "pro_5000": 5000}
-    amount_lkr = packages.get((package_code or "").strip())
-    if not amount_lkr:
-        raise HTTPException(status_code=400, detail="Select a valid LKR credit package")
-    content_type = (file.content_type or "").lower().strip()
-    if content_type not in UPLOAD_ALLOWED_TYPES:
-        raise HTTPException(status_code=415, detail="Only PDF, JPG and PNG payment slips are accepted")
-    raw = await file.read(UPLOAD_MAX_BYTES + 1)
-    if not raw or len(raw) > UPLOAD_MAX_BYTES:
-        raise HTTPException(status_code=413, detail="Payment slip must be 5 MB or smaller")
-    valid = (content_type == "application/pdf" and raw.startswith(b"%PDF-")) or (content_type == "image/jpeg" and raw.startswith(b"\xff\xd8\xff")) or (content_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n"))
-    if not valid:
-        raise HTTPException(status_code=415, detail="Payment slip content does not match its file type")
-    db = _get_db()
-    if not db:
-        raise HTTPException(status_code=503, detail="Database is temporarily unavailable. Please try again later.")
-    resolved_cid, rec = _resolve_client(db, client_id=requested_cid)
-    if not resolved_cid or not rec:
-        raise HTTPException(status_code=404, detail="Client account not found")
-    req_id = "CR-" + secrets.token_hex(6).upper()
-    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(file.filename or "payment-slip").name)[:100]
-    storage_path = ""
-    download_url = ""
-    try:
-        bucket = firebase_storage.bucket()
-        if not bucket.name:
-            raise RuntimeError("Firebase Storage bucket is not configured")
-        storage_path = f"credit_topups/{resolved_cid}/{req_id}_{safe_name}"
-        blob = bucket.blob(storage_path)
-        blob.upload_from_string(raw, content_type=content_type)
-        download_url = _signed_upload_url(blob, 72)
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Could not securely store the payment slip: {exc}")
-    request_record = {
-        "request_id": req_id, "client_id": resolved_cid,
-        "client_email": str(rec.get("email") or "").strip().lower(),
-        "store_name": str(rec.get("store_name") or resolved_cid),
-        "package_code": package_code, "amount_lkr": amount_lkr,
-        "status": "pending_review", "file_name": safe_name,
-        "content_type": content_type, "size_bytes": len(raw),
-        "storage_path": storage_path, "download_url": download_url,
-        "created_at": _utc_now_iso(), "email_status": "pending",
-    }
-    db.collection("credit_topup_requests").document(req_id).set(request_record)
-    if not BREVO_API_KEY or not SENDER_EMAIL:
-        request_record["email_status"] = "not_configured"
-        db.collection("credit_topup_requests").document(req_id).set(request_record, merge=True)
-        raise HTTPException(status_code=503, detail=f"Request {req_id} saved, but support email is not configured on the server. Please contact support.")
-    subject = "Add to Credits"
-    safe_cid = html.escape(resolved_cid)
-    safe_store = html.escape(request_record["store_name"])
-    safe_email = html.escape(request_record["client_email"] or "Not provided")
-    safe_url = html.escape(download_url)
-    mail_payload = {
-        "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
-        "to": [{"email": SUPPORT_EMAIL}],
-        "replyTo": ({"email": request_record["client_email"]} if request_record["client_email"] else {"email": SENDER_EMAIL}),
-        "subject": subject,
-        "htmlContent": (
-            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
-            "<h2>New AI Credit Top-up Request</h2>"
-            f"<p><b>Request ID:</b> {req_id}</p><p><b>Client ID:</b> {safe_cid}</p>"
-            f"<p><b>Business:</b> {safe_store}</p><p><b>Client Email:</b> {safe_email}</p>"
-            f"<p><b>Package:</b> LKR {amount_lkr:,}</p>"
-            f"<p><b>Payment slip:</b> <a href='{safe_url}'>View uploaded slip</a></p>"
-            "<p>Review the payment and add the appropriate AI credits manually to this Client ID.</p></div>"
-        ),
-        "attachment": [{"name": safe_name, "content": base64.b64encode(raw).decode("ascii")}],
-    }
-    req = urllib.request.Request(
-        "https://api.brevo.com/v3/smtp/email",
-        data=json.dumps(mail_payload).encode("utf-8"),
-        headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            if resp.status not in (200, 201, 202):
-                raise RuntimeError(f"Brevo HTTP {resp.status}")
-        request_record["email_status"] = "sent"
-        request_record["emailed_to"] = SUPPORT_EMAIL
-        db.collection("credit_topup_requests").document(req_id).set(request_record, merge=True)
-    except Exception as exc:
-        request_record["email_status"] = "failed"
-        request_record["email_error"] = str(exc)[:300]
-        db.collection("credit_topup_requests").document(req_id).set(request_record, merge=True)
-        raise HTTPException(status_code=502, detail=f"Request {req_id} saved, but email delivery failed. Please contact support and quote this Request ID.")
-    return {"ok": True, "request_id": req_id, "amount_lkr": amount_lkr, "status": "pending_review", "message": "Credit request sent to support. Credits will be added after payment verification."}
-
-
-@app.get("/api/admin/credit-topup-requests")
-def list_credit_topup_requests(
-    x_admin_secret: Optional[str] = Header(default=None),
-    limit: int = Query(default=100, ge=1, le=300),
-):
-    _require_admin(x_admin_secret)
-    db = _get_db()
-    if not db:
-        raise HTTPException(status_code=503, detail="Database unavailable")
-    docs = db.collection("credit_topup_requests").order_by("created_at", direction="DESCENDING").limit(limit).stream()
-    rows = []
-    for doc in docs:
-        row = doc.to_dict() or {}
-        row.pop("storage_path", None)
-        rows.append(row)
-    return {"ok": True, "requests": rows}
-
-
 @app.post("/api/customer/upload")
 async def customer_upload(
     client_id: str = Form(...),
@@ -3948,13 +3795,8 @@ def chat_endpoint(payload: ChatIn, request: Request):
         return {"ok": False, "blocked": True, "reason": reason, "reply": f"Service {reason}."}
 
     entry = dict(rec)
-    instant_reply = (
-        _try_instant_faq_reply(msg_text, entry, resolved_cid)
-        if (msg_text and not has_order)
-        else None
-    )
     quota = _get_client_quota(entry)
-    if quota["ai_credits_usd"] <= 0 and not has_order and not instant_reply:
+    if quota["ai_credits_usd"] <= 0 and not has_order:
         return {
             "ok": False, "blocked": True, "reason": "no_ai_credits",
             "reply": "ඔබගේ AI credit balance එක අවසන් වී ඇත. සේවාව නැවත සක්‍රිය කරගැනීමට account owner අමතන්න.",
@@ -4077,6 +3919,12 @@ def chat_endpoint(payload: ChatIn, request: Request):
             order_obj=order_for_process,
             customer_ip=customer_ip,
         )
+
+    instant_reply = (
+        _try_instant_faq_reply(msg_text, entry, resolved_cid)
+        if (msg_text and not has_order)
+        else None
+    )
 
     if has_order and saved_order:
         q_now = _get_client_quota(entry)

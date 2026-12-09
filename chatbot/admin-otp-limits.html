@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zenix AI — OTP Limit Manager</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,Arial,sans-serif;background:#080d1b;color:#edf2ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;padding:28px 16px;background:radial-gradient(ellipse at top,#17264b 0,#080d1b 58%)}.wrap{width:min(760px,100%);margin:0 auto}.card{background:#111a30;border:1px solid #293958;border-radius:20px;padding:clamp(20px,4vw,32px);box-shadow:0 24px 70px #0007}.eyebrow{font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:#8da8e8;font-weight:800}.title{font-size:clamp(23px,4vw,30px);margin:8px 0}.muted{color:#a5b2ce;font-size:13px;line-height:1.65}.field{margin-top:19px}label{display:block;font-size:13px;font-weight:700;margin:0 0 8px}input,select{width:100%;padding:13px 14px;border:1px solid #354766;border-radius:11px;background:#0a1326;color:#fff;font:inherit;outline:none}input:focus,select:focus{border-color:#6c91ff;box-shadow:0 0 0 3px #4777ff24}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.statusbox{margin-top:18px;border:1px solid #293958;background:#0b1428;border-radius:12px;padding:14px;font-size:13px;line-height:1.6;white-space:pre-wrap;min-height:52px}.current{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:13px 14px;background:#0b1428;border:1px solid #293958;border-radius:12px}.pill{font-size:11px;font-weight:800;border-radius:99px;padding:6px 10px;background:#1d3156;color:#c6d7ff}.actions{display:flex;gap:10px;margin-top:18px}button{border:0;border-radius:11px;padding:13px 17px;font-weight:800;cursor:pointer;font-size:13px}.primary{background:#4778f5;color:white;flex:1}.secondary{background:#24334f;color:#e6edff}.primary:disabled,button:disabled{opacity:.55;cursor:wait}.help{margin-top:20px;padding-top:16px;border-top:1px solid #293958}.help strong{color:#e6edff}.warning{color:#f6cc7a}.hidden{display:none}@media(max-width:560px){.row{grid-template-columns:1fr}.actions{flex-direction:column}}
+</style></head>
+<body><main class="wrap"><section class="card">
+<div class="eyebrow">ZENIX AI · ADMIN CONTROL</div><h1 class="title">OTP Limit Manager</h1>
+<p class="muted">Select a client to view and change their OTP request policy. Changes are saved to that client’s Firestore record and are enforced by the backend during OTP sending.</p>
+<div class="row">
+ <div class="field"><label for="api">Backend API URL</label><input id="api" value="https://zenixz-ai-1.onrender.com" placeholder="https://your-backend.onrender.com"></div>
+ <div class="field"><label for="secret">Admin Secret</label><input id="secret" type="password" autocomplete="off" placeholder="ZENIX_ADMIN_SECRET"></div>
+</div>
+<div class="actions"><button class="secondary" id="load">Load Clients</button></div>
+<div class="field"><label for="client">Client ID / Email</label><select id="client"><option value="">Load clients first</option></select></div>
+<div class="current"><div><div class="muted">CURRENT OTP POLICY</div><strong id="current">Not loaded</strong><div class="muted" id="clientMeta"></div></div><span class="pill" id="storage">FIRESTORE</span></div>
+<div class="field"><label for="mode">Set OTP Limit</label><select id="mode">
+<option value="no_limit">No Limit — unlimited OTP requests</option>
+<option value="three_hours">3 Hours — maximum 5 OTP requests per 3 hours</option>
+<option value="remote">Remote — unlimited OTP requests (bypass limit)</option>
+</select></div>
+<div class="actions"><button class="primary" id="save">Save OTP Setting to Firebase</button></div>
+<div class="statusbox" id="status" role="status">Enter your Admin Secret, then load the client list.</div>
+<div class="help muted"><strong>How these modes work</strong><br>• <strong>No Limit:</strong> no per-client OTP request cap.<br>• <strong>3 Hours:</strong> maximum 5 OTP requests during a rolling 3-hour window.<br>• <strong>Remote:</strong> same unlimited sending behavior as No Limit, saved as a separate admin-selected mode.<br><br><span class="warning">Security:</span> Keep this page private. The Admin Secret is sent in a request header and is not stored by this page. OTP email verification and the 5-minute OTP expiry remain enabled.</div>
+</section></main>
+<script>
+const $=id=>document.getElementById(id);let clients=[];
+function apiBase(){return $('api').value.trim().replace(/\/+$/,'');}
+function headers(){return {'X-Admin-Secret':$('secret').value.trim()};}
+function labelMode(m){return ({no_limit:'No Limit',three_hours:'3 Hours · 5 OTP / 3 hours',remote:'Remote · Unlimited'})[m]||'No Limit';}
+function selected(){return clients.find(c=>c.client_id===$('client').value)||null;}
+function showSelected(){const c=selected();if(!c){$('current').textContent='Not loaded';$('clientMeta').textContent='';return;}$('current').textContent=labelMode(c.otp_limit_mode);$('mode').value=c.otp_limit_mode||'no_limit';$('clientMeta').textContent=[c.store_name,c.email,c.client_id].filter(Boolean).join(' · ');}
+$('load').addEventListener('click',async()=>{const b=$('load');if(!apiBase()||!$('secret').value.trim()){$('status').textContent='Backend URL and Admin Secret are required.';return;}b.disabled=true;$('status').textContent='Loading clients from Firestore...';try{const r=await fetch(apiBase()+'/api/admin/otp/clients',{headers:headers(),cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.detail||'Could not load clients');clients=Array.isArray(d.clients)?d.clients:[];$('client').innerHTML='';if(!clients.length){$('client').add(new Option('No clients found',''));}else{clients.forEach(c=>{const title=[c.client_id,c.email,c.store_name].filter(Boolean).join(' — ');$('client').add(new Option(title,c.client_id));});}$('storage').textContent=(d.storage||'firestore').toUpperCase();showSelected();$('status').textContent=`Loaded ${clients.length} client(s). Select a client to inspect its current OTP setting.`;}catch(e){$('status').textContent='Error: '+(e.message||'Request failed');}finally{b.disabled=false;}});
+$('client').addEventListener('change',showSelected);
+$('save').addEventListener('click',async()=>{const c=selected(),mode=$('mode').value;if(!c){$('status').textContent='Please load and select a client first.';return;}const b=$('save');b.disabled=true;$('status').textContent='Saving OTP policy...';try{const r=await fetch(apiBase()+'/api/admin/otp/limit',{method:'POST',headers:{...headers(),'Content-Type':'application/json'},body:JSON.stringify({client_id:c.client_id,otp_limit_mode:mode})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.detail||'Could not save OTP setting');c.otp_limit_mode=d.otp_limit_mode;$('current').textContent=labelMode(d.otp_limit_mode);$('clientMeta').textContent=[c.store_name,c.email,c.client_id].filter(Boolean).join(' · ');$('status').textContent=`Saved successfully.\nClient ID: ${d.client_id}\nOTP policy: ${labelMode(d.otp_limit_mode)}\nStorage: ${(d.storage||'firestore').toUpperCase()}`;}catch(e){$('status').textContent='Error: '+(e.message||'Request failed');}finally{b.disabled=false;}});
+</script></body></html>
