@@ -577,8 +577,8 @@
 
       <form id="loginForm" novalidate>
         <div class="field">
-          <label for="loginEmailOrUser">Username, Client ID or Email</label>
-          <input id="loginEmailOrUser" type="text" placeholder="Username (e.g. USR-7385), Client ID or Email" required />
+          <label for="loginEmailOrUser">Email Address</label>
+          <input id="loginEmailOrUser" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" required />
         </div>
 
         <div class="field">
@@ -588,7 +588,7 @@
             <button type="button" class="toggle-pw" id="toggleLoginPw">Show</button>
           </div>
           <div class="link-row">
-            <button type="button" class="text-link-btn" id="openSendIdBtn">Send Client ID to Email</button>
+            <button type="button" class="text-link-btn" id="openSendIdBtn" style="display:none" aria-hidden="true" tabindex="-1">Send Client ID to Email</button>
             <button type="button" class="text-link-btn" id="openResetBtn">Reset Password</button>
           </div>
         </div>
@@ -1017,7 +1017,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       const savedId = sessionStorage.getItem(LAST_ID_KEY) || "";
       const savedEmail = sessionStorage.getItem(LAST_EMAIL_KEY) || "";
       if (!loginEmailOrUser.value) {
-        loginEmailOrUser.value = savedId || savedEmail || "";
+        loginEmailOrUser.value = savedEmail || "";
       }
 
       tabSignIn.classList.add("active");
@@ -1027,7 +1027,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       showOnlySubView(loginForm);
 
       if (isBackNavigation) {
-        showErrorPopup("Session cleared due to back navigation. Sign in again with Username / Client ID / Email, Password & Email OTP.");
+        showErrorPopup("Session cleared due to back navigation. Sign in again with Email Address, Password & Email OTP.");
       }
     }
 
@@ -1348,9 +1348,9 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const identifier = loginEmailOrUser.value.trim();
+      const identifier = normalizeEmail(loginEmailOrUser.value);
       const password = String(loginPassword.value || "");
-      if (!identifier || !password) { showErrorPopup("Username / Client ID / Email සහ Password ඇතුළත් කරන්න."); return; }
+      if (!isValidEmailAddress(identifier) || !password) { showErrorPopup("වලංගු Email Address එකක් සහ Password එකක් ඇතුළත් කරන්න."); return; }
       if (!OTP_CONFIG.API_BASE_URL) { showErrorPopup("OTP verification server එක සකසා නැත. පසුව නැවත උත්සාහ කරන්න."); return; }
       const btn = document.getElementById("continueBtn");
       setButtonBusy(btn, true, "Checking credentials...", "Continue");
@@ -1625,7 +1625,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
           sessionStorage.setItem(LAST_ID_KEY, resolvedUsername);
           sessionStorage.setItem(LAST_EMAIL_KEY, boundEmail);
 
-          loginEmailOrUser.value = resolvedUsername;
+          loginEmailOrUser.value = boundEmail;
           loginPassword.value = "";
           newPassInput.value = "";
           document.getElementById("resetOk").textContent = "";
@@ -1684,10 +1684,9 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       registerSection.classList.add("hidden");
       signInSection.classList.remove("hidden");
       showOnlySubView(loginForm);
-      if (rec?.username || rec?.generated_username || rec?.client_id) {
-        const u = rec.username || rec.generated_username || rec.client_id;
-        loginEmailOrUser.value = u;
-        sessionStorage.setItem(LAST_ID_KEY, u);
+      if (rec?.owner_email || rec?.email) {
+        loginEmailOrUser.value = normalizeEmail(rec.owner_email || rec.email);
+        sessionStorage.setItem(LAST_EMAIL_KEY, loginEmailOrUser.value);
       }
       loginPassword.value = "";
       loginPassword.focus();

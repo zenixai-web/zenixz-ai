@@ -1,0 +1,35 @@
+Zenix AI — Requested Dashboard and Staff Access Updates
+
+Dashboard (dashboard.html)
+- Overall usage ring is now visible on desktop and mobile.
+- Same overall usage percentage is shown as a small badge beside the persistent lower-rail support/history shortcut.
+- The Flow & Node Sequence builder panel is removed from the visible UI; its underlying saved workflow data and supporting JavaScript are retained to avoid breaking other features.
+- Staff Order Desk has a clearer staff-name input and four separate permissions: view order details, open Full Order Tracking, confirm orders, and verify payment proofs.
+- Staff links list displays the granted permissions, last access IP, device/user-agent, and access count.
+- Added responsive adjustments for laptop, tablet, and mobile layouts.
+
+Backend (app.py)
+- Persists and returns each staff link's order-view and full-tracking permissions.
+- Captures last access IP, user-agent/device string, and usage count.
+- Full tracking API requests are rejected unless the individual link has full-tracking permission.
+- Sensitive tracking fields are omitted from basic staff order access unless full tracking is granted.
+
+Staff pages
+- staff-order-access.html displays the staff member's basic order view and exposes the Full Order Tracking link only when granted.
+- staff-order-tracking.html is the separate full tracking page and requires the same secret link plus backend permission validation.
+
+Admin Portal
+- Existing per-client Staff Order Access enable/disable and active-link limit settings (default 5, maximum 100) are preserved.
+
+Preserved
+- app.js is unchanged (SHA-256: 61d5952a269c1039faa65179b48f47386505e5cd5a625438a9f87d86002098bf).
+- Login/OTP code and Firebase collection structure are unchanged.
+- Existing secret-code hashing, 24-hour expiry, and revoke support are preserved.
+
+Validation
+- Python syntax compilation passed for app.py and admin_backend.py.
+- Inline JavaScript syntax checks passed for dashboard, staff pages, Admin Portal, login, and order-tracking pages.
+- ZIP integrity checked.
+
+Not live-tested
+- Render/Firebase live reads and writes, actual mobile devices, and full browser end-to-end permission behavior were not tested against the production service.

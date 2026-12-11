@@ -76,6 +76,9 @@ if not origins:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    # Permit local VS Code Live Server previews; protected admin routes still
+    # require the verified OTP session and Admin Secret.
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "X-Admin-Secret", "X-Admin-Portal-Token"],
@@ -216,7 +219,7 @@ SAFE_CLIENT_FIELDS = (
     "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
-    "bank_details", "basic_info", "knowledge_base", "dashboard_lang", "otp_limit_mode",
+    "bank_details", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
     "appearance", "public_preview_enabled",
 )
@@ -229,6 +232,13 @@ def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
     result["username"] = str(raw.get("username") or raw.get("generated_username") or "")
     result["store_name"] = str(raw.get("store_name") or "")
     result["plan"] = str(raw.get("plan") or "normal")
+    # Older client documents may store the balance only as `ai_credits`.
+    # Always expose a populated value so the Admin form can save it unchanged.
+    result["ai_credits_usd"] = raw.get("ai_credits_usd", raw.get("ai_credits", 0.0))
+    result["ai_fallback_message"] = str(raw.get("ai_fallback_message") or "")
+    result["ai_fallback_contact"] = str(raw.get("ai_fallback_contact") or raw.get("contact_phone") or raw.get("whatsapp_number") or "")
+    result["staff_link_limit"] = max(1, min(int(raw.get("staff_link_limit", 5) or 5), 100))
+    result["staff_order_access_enabled"] = bool(raw.get("staff_order_access_enabled", False))
     result["plan_active"] = bool(raw.get("plan_active", False))
     result["suspended"] = bool(raw.get("suspended", False))
     result["is_premium"] = bool(raw.get("is_premium", "premium" in result["plan"].lower()))
@@ -258,16 +268,16 @@ def list_clients(x_admin_secret: str | None = Header(default=None), x_admin_port
 EDITABLE_TEXT = {
     "email", "username", "store_name", "business_reg_no", "plan", "expires_at",
     "dashboard_lang", "otp_limit_mode", "contact_phone", "business_area",
-    "delivery_info", "bank_details", "basic_info", "knowledge_base",
+    "delivery_info", "bank_details", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact",
     "stock_csv_url", "stock_webapp_url", "chat_icon_scheme", "user_guide", "usage_rules",
 }
 EDITABLE_NUMBERS = {
     "conversations_limit", "conversations_used", "ai_credits_usd", "file_storage_mb",
-    "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb", "table_rows_used", "table_rows_limit",
+    "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb", "table_rows_used", "table_rows_limit", "staff_link_limit",
 }
 EDITABLE_BOOLEANS = {
     "plan_active", "suspended", "is_premium", "order_automation_access",
-    "order_workflow_enabled", "public_preview_enabled", "show_attachment_button", "show_language_switcher",
+    "order_workflow_enabled", "public_preview_enabled", "staff_order_access_enabled", "show_attachment_button", "show_language_switcher",
     "show_theme_toggle", "show_refresh_button", "show_choice_cards",
     "show_microphone_button", "hide_branding", "strict_off_topic",
 }
@@ -317,6 +327,10 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 raise HTTPException(status_code=400, detail="Invalid OTP limit mode")
             if key == "plan":
                 value = value.lower()
+            if key in {"ai_fallback_message", "ai_fallback_contact"}:
+                max_len = 2000 if key == "ai_fallback_message" else 100
+                if len(value) > max_len:
+                    raise HTTPException(status_code=400, detail=f"{key} must be {max_len} characters or fewer")
             if key in {"chat_icon_scheme", "user_guide", "usage_rules"}:
                 if key == "chat_icon_scheme" and value not in {"gradient", "bubble", "outline", "minimal"}:
                     raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
@@ -341,6 +355,8 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 raise HTTPException(status_code=400, detail=f"Invalid number for {key}")
             if value < 0:
                 raise HTTPException(status_code=400, detail=f"{key} cannot be negative")
+            if key == "staff_link_limit" and not (1 <= value <= 100):
+                raise HTTPException(status_code=400, detail="staff_link_limit must be between 1 and 100")
             patch[key] = value
             if key == "ai_credits_usd":
                 patch["ai_credits"] = value

@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel, Field
 
 import firebase_admin
@@ -51,12 +51,15 @@ DEFAULT_WIDGET_OPTIONS: Dict[str, Any] = {
 
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_API_URL = os.environ.get("AI_API_URL", "").strip()
-AI_MODEL = os.environ.get("AI_MODEL", "gpt-4o-mini").strip()
+AI_MODEL = os.environ.get("AI_MODEL", "gpt-6-luna").strip()
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "auto").strip().lower()
+AI_MAX_REQUESTS_PER_MINUTE_PER_CLIENT = max(1, int(os.environ.get("AI_MAX_REQUESTS_PER_MINUTE_PER_CLIENT", "20")))
 
 gemini_api_key = os.environ.get("gemini_api_key", "").strip()
 gemini_model = os.environ.get("gemini_model", "gemini-2.5-flash").strip()
 
 MODEL_RATES_PER_1K_USD: Dict[str, tuple[float, float]] = {
+    "gpt-6-luna": (0.00010, 0.00050),
     "gpt-4o-mini": (0.00015, 0.00060),
     "gpt-4o": (0.00250, 0.01000),
     "gpt-4.1-mini": (0.00040, 0.00160),
@@ -588,6 +591,79 @@ def _fs_find_by_username(db, username_val: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _build_ai_credit_exhausted_reply(entry: Dict[str, Any], store_name: str, response_language: str = "") -> str:
+    phone = str(entry.get("ai_fallback_contact") or entry.get("contact_phone") or entry.get("whatsapp_number") or "").strip()
+    custom = str(entry.get("ai_fallback_message") or "").strip()
+    is_en = str(response_language or "").lower() == "en"
+    if custom:
+        message = custom
+    elif is_en:
+        message = "Our automated AI assistant is temporarily unavailable. Please contact our team using the number below. We are working to restore the service shortly."
+    else:
+        message = "මේ මොහොතේ අපගේ chatbot එකේ AI සේවාව තාවකාලිකව නවතා ඇත. ඔබගේ අවශ්‍යතාවය පහත දුරකථන අංකයට යොමු කරන්න. සේවාව ඉක්මනින් යථා තත්ත්වයට පත් කිරීමට අපි කටයුතු කරමින් සිටිමු."
+    message = message.replace("{business_name}", str(store_name or "")).replace("{phone}", phone or "—")
+    if phone and "{phone}" not in custom:
+        message += ("\n\nContact: " if is_en else "\n\nදුරකථන අංකය: ") + phone
+    return _clean_sinhala_and_markdown(message)
+
+
+def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
+    """Send one owner email when a configured quota first reaches 80%."""
+    if not BREVO_API_KEY or not SENDER_EMAIL:
+        return
+    email = str(entry.get("email") or entry.get("owner_email") or "").strip().lower()
+    if not email or "@" not in email:
+        return
+    q = _get_client_quota(entry)
+    checks = [
+        ("AI credits", q["ai_credits_used_usd"], q["ai_credits_used_usd"] + q["ai_credits_usd"], "USD"),
+        ("Conversations", q["conversations_used"], q["conversations_limit"], ""),
+        ("File storage", q["file_storage_mb"], q["file_storage_limit_mb"], " MB"),
+        ("Vector DB", q["vector_db_mb"], q["vector_db_limit_mb"], " MB"),
+        ("Table rows", q["table_rows_used"], q["table_rows_limit"], ""),
+    ]
+    sent = dict(entry.get("quota_alerts_sent") or {})
+    changed = False
+    for label, used, limit, unit in checks:
+        try:
+            used_n, limit_n = float(used or 0), float(limit or 0)
+        except (TypeError, ValueError):
+            continue
+        if limit_n <= 0:
+            continue
+        pct = min(100.0, (used_n / limit_n) * 100.0)
+        marker = f"{int(limit_n * 1000000)}:{int(pct >= 80)}"
+        key = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+        if pct < 80:
+            if key in sent:
+                sent.pop(key, None)
+                changed = True
+            continue
+        if sent.get(key) == marker:
+            continue
+        payload = {
+            "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+            "to": [{"email": email}],
+            "subject": f"Zenix AI — {label} usage reached {pct:.0f}%",
+            "htmlContent": (f"<div style='font-family:Arial,sans-serif;line-height:1.6'><h3>Zenix AI Usage Warning</h3>"
+                            f"<p>Client: <b>{cid}</b></p><p>{label} usage has reached <b>{pct:.1f}%</b>.</p>"
+                            f"<p>Used: {used_n:g}{unit} / {limit_n:g}{unit}</p><p>Please review usage or add capacity before the limit is reached.</p></div>"),
+        }
+        try:
+            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode("utf-8"),
+                headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                if resp.status not in (200, 201, 202):
+                    continue
+            sent[key] = marker
+            changed = True
+        except Exception:
+            continue
+    if changed:
+        entry["quota_alerts_sent"] = sent
+        _save_client_record(cid, entry)
+
+
 def _get_client_quota(entry: Dict[str, Any]) -> Dict[str, Any]:
     def _safe_int(val: Any, default: int = 0) -> int:
         try:
@@ -724,6 +800,8 @@ def _save_client_record(
         "bank_details": (entry.get("bank_details") or "").strip(),
         "bank_accounts": entry.get("bank_accounts") if isinstance(entry.get("bank_accounts"), list) else [],
         "basic_info": (entry.get("basic_info") or "").strip(),
+        "ai_fallback_message": str(entry.get("ai_fallback_message") or "").strip()[:2000],
+        "ai_fallback_contact": str(entry.get("ai_fallback_contact") or "").strip()[:100],
         "plan": (entry.get("plan") or "normal").strip().lower(),
         "plan_active": bool(entry.get("plan_active", False)) and not is_susp,
         "otp_limit_mode": str(entry.get("otp_limit_mode") or "no_limit").strip().lower(),
@@ -751,6 +829,9 @@ def _save_client_record(
         "ai_credits_usd": quota["ai_credits_usd"],
         "ai_credits_used": quota["ai_credits_used_usd"],
         "ai_credits_used_usd": quota["ai_credits_used_usd"],
+        "ai_fallback_message": str(entry.get("ai_fallback_message") or ""),
+        "ai_fallback_contact": str(entry.get("ai_fallback_contact") or entry.get("contact_phone") or ""),
+        "quota_alerts_sent": entry.get("quota_alerts_sent") if isinstance(entry.get("quota_alerts_sent"), dict) else {},
         "total_tokens_used": quota["total_tokens_used"],
         "file_storage_mb": quota["file_storage_mb"],
         "file_storage_limit_mb": quota["file_storage_limit_mb"],
@@ -1233,6 +1314,29 @@ def _cleanup_expired_orders(cid_filter: Optional[str] = None) -> List[Dict[str, 
     return kept
 
 
+def _load_client_orders_from_store(client_id: str) -> List[Dict[str, Any]]:
+    """Merge the local cache with Firestore orders for one client."""
+    cid = (client_id or "").strip().upper()
+    merged: Dict[str, Dict[str, Any]] = {}
+    for row in _cleanup_expired_orders(cid_filter=cid):
+        oid = str(row.get("order_id") or "").strip()
+        if oid:
+            merged[oid] = dict(row)
+    db = _get_db()
+    if db and cid:
+        try:
+            for doc in db.collection("orders").where("client_id", "==", cid).stream():
+                row = doc.to_dict() or {}
+                oid = str(row.get("order_id") or doc.id or "").strip()
+                if oid:
+                    merged[oid] = {**merged.get(oid, {}), **row, "order_id": oid, "client_id": cid}
+        except Exception:
+            pass
+    rows = list(merged.values())
+    rows.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return rows
+
+
 def _filter_orders_24h_or_30d_search(
     orders: List[Dict[str, Any]], search_query: Optional[str] = None
 ) -> List[Dict[str, Any]]:
@@ -1351,6 +1455,24 @@ def _update_order_status(
             updated_order = dict(o)
             break
 
+    if not updated_order:
+        db = _get_db()
+        if db:
+            try:
+                snap = db.collection("orders").document(clean_oid).get()
+                stored = snap.to_dict() if snap.exists else None
+                if stored and str(stored.get("client_id") or "").strip().upper() == clean_cid:
+                    old_status = str(stored.get("status") or "Pending")
+                    stored["status"] = new_status
+                    stored["updated_at"] = _utc_now_iso()
+                    if new_status == "Confirmed" and old_status != "Confirmed" and not stored.get("stock_deducted"):
+                        _, client_rec = _resolve_client(db, client_id=clean_cid)
+                        if client_rec:
+                            stored["stock_deducted"] = _deduct_stock_for_order(client_rec, clean_cid, str(stored.get("item") or ""), int(stored.get("quantity") or 1))
+                    updated_order = dict(stored)
+                    orders.append(updated_order)
+            except Exception:
+                updated_order = None
     if not updated_order:
         return None
 
@@ -1915,6 +2037,7 @@ def _apply_real_token_cost_deduction(
     entry["ai_credits_used_usd"] = new_used_usd
     entry["total_tokens_used"] = quota["total_tokens_used"] + t_tok
     _save_client_record(cid, entry)
+    _maybe_send_quota_alerts(cid, entry)
 
     return {
         "model": model_id,
@@ -2086,6 +2209,37 @@ def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
 
 
 
+def _consume_client_ai_rate_slot(cid: str) -> Tuple[bool, int]:
+    """Firestore-transaction-backed equal per-client AI request cap (not process-local)."""
+    db = _get_db()
+    if not db:
+        return True, 0
+    try:
+        ref = db.collection("ai_rate_limits").document(str(cid).upper())
+        transaction = db.transaction()
+        now = int(time.time())
+        max_requests = AI_MAX_REQUESTS_PER_MINUTE_PER_CLIENT
+
+        @firestore.transactional
+        def _apply(txn):
+            snap = ref.get(transaction=txn)
+            row = snap.to_dict() if snap.exists else {}
+            start = int(row.get("window_start") or now)
+            count = int(row.get("request_count") or 0)
+            if now - start >= 60 or now < start:
+                start, count = now, 0
+            if count >= max_requests:
+                return False, max(1, 60 - (now - start))
+            txn.set(ref, {"client_id": str(cid).upper(), "window_start": start,
+                          "request_count": count + 1, "updated_at": _utc_now_iso()}, merge=True)
+            return True, 0
+
+        return _apply(transaction)
+    except Exception:
+        # Do not turn a transient rate-counter outage into a full chatbot outage.
+        return True, 0
+
+
 def _call_ai_with_credit_check(
     message: str,
     history: List[Dict[str, Any]],
@@ -2148,7 +2302,7 @@ def _call_ai_with_credit_check(
 
     openai_key_env = os.environ.get("AI_API_KEY", AI_API_KEY).strip()
     openai_url_env = os.environ.get("AI_API_URL", AI_API_URL).strip()
-    openai_model_env = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-4o-mini"
+    openai_model_env = os.environ.get("AI_MODEL", AI_MODEL).strip() or "gpt-6-luna"
 
     gem_key_env = (
         os.environ.get("gemini_api_key") or gemini_api_key or ""
@@ -2157,10 +2311,18 @@ def _call_ai_with_credit_check(
         os.environ.get("gemini_model") or gemini_model or "gemini-2.5-flash"
     ).strip()
 
-    use_openai = bool(
-        openai_key_env.startswith("sk-")
-        or (openai_url_env and "generativelanguage.googleapis.com" not in openai_url_env)
-    )
+    selected_provider = (os.environ.get("AI_PROVIDER", AI_PROVIDER) or "auto").strip().lower()
+    if selected_provider not in {"auto", "openai", "gemini"}:
+        selected_provider = "auto"
+    if selected_provider == "openai":
+        use_openai = True
+    elif selected_provider == "gemini":
+        use_openai = False
+    else:
+        use_openai = bool(
+            openai_key_env.startswith("sk-")
+            or (openai_url_env and "generativelanguage.googleapis.com" not in openai_url_env)
+        )
     active_model = openai_model_env if use_openai else gem_model_env
 
     empty_usage = {
@@ -2173,18 +2335,12 @@ def _call_ai_with_credit_check(
     }
 
     if remaining_usd <= 0:
-        if quick_action:
-            fair_reply = ("දැනට AI credits නොමැති නිසා මේ විස්තර සකස් කර පෙන්වීමට නොහැකියි." if response_language != "en" else "AI credits are currently unavailable, so I cannot prepare these details right now.")
-        else:
-            fair_reply = _smart_kb_fallback(
-                message,
-                combined_kb_context,
-                store_name,
-                openai_key_env if use_openai else "",
-                openai_url_env if use_openai else "",
-                openai_model_env,
-            )
+        fair_reply = _build_ai_credit_exhausted_reply(entry, store_name, response_language)
         return fair_reply, False, "no_ai_credits", empty_usage
+
+    if use_openai and not openai_key_env:
+        fair_reply = _build_ai_credit_exhausted_reply(entry, store_name, response_language)
+        return fair_reply, False, "missing_openai_api_key", empty_usage
 
     if not use_openai and not gem_key_env:
         if quick_action:
@@ -2192,6 +2348,12 @@ def _call_ai_with_credit_check(
         else:
             fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
         return fair_reply, False, "missing_ai_api_key", empty_usage
+
+    rate_allowed, retry_after = _consume_client_ai_rate_slot(cid)
+    if not rate_allowed:
+        rate_reply = (f"ඔබගේ chatbot එකට දැනට වැඩි requests ලැබෙනවා. කරුණාකර තත්පර {retry_after}කින් නැවත උත්සාහ කරන්න."
+                      if response_language != "en" else f"This chatbot is receiving many requests. Please try again in {retry_after} seconds.")
+        return rate_reply, False, "client_rate_limited", empty_usage
 
     system_prompt = system_prompt_override or (
         f"You are a warm, friendly, helpful customer assistant for '{store_name}'.\n"
@@ -2248,7 +2410,7 @@ def _call_ai_with_credit_check(
 
         req = urllib.request.Request(
             target_url,
-            data=json.dumps({"model": model_id, "messages": msgs}).encode("utf-8"),
+            data=json.dumps({"model": model_id, "messages": msgs, "max_completion_tokens": 320}).encode("utf-8"),
             headers={
                 "Authorization": f"Bearer {openai_key_env}",
                 "Content-Type": "application/json",
@@ -2285,9 +2447,7 @@ def _call_ai_with_credit_check(
                             "",
                             usage_info,
                         )
-                fair_reply = _smart_kb_fallback(
-                    message, combined_kb_context, store_name, openai_key_env, target_url, model_id
-                )
+                fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
                 return fair_reply, False, "empty_choices", empty_usage
         except urllib.error.HTTPError as exc:
             body_txt = ""
@@ -2295,9 +2455,7 @@ def _call_ai_with_credit_check(
                 body_txt = exc.read().decode("utf-8", errors="replace")[:300]
             except Exception:
                 pass
-            fair_reply = _smart_kb_fallback(
-                message, combined_kb_context, store_name, openai_key_env, target_url, model_id
-            )
+            fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
             return (
                 fair_reply,
                 False,
@@ -2305,9 +2463,7 @@ def _call_ai_with_credit_check(
                 empty_usage,
             )
         except Exception as exc:
-            fair_reply = _smart_kb_fallback(
-                message, combined_kb_context, store_name, openai_key_env, target_url, model_id
-            )
+            fair_reply = _smart_kb_fallback(message, combined_kb_context, store_name)
             return fair_reply, False, f"AI error: {exc}", empty_usage
 
     model_id = gem_model_env
@@ -2327,6 +2483,7 @@ def _call_ai_with_credit_check(
     gem_payload = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
+        "generationConfig": {"maxOutputTokens": 320},
     }
     req = urllib.request.Request(
         gem_url,
@@ -2495,6 +2652,24 @@ class OrderStatusUpdateIn(BaseModel):
     status: str = Field(..., min_length=1)
 
 
+class StaffLinkCreateIn(BaseModel):
+    label: str = Field(..., min_length=1, max_length=80)
+    can_view_orders: bool = True
+    can_access_full_tracking: bool = False
+    can_confirm_orders: bool = False
+    can_verify_payments: bool = False
+
+
+class StaffLinkRevokeIn(BaseModel):
+    link_id: str = Field(..., min_length=8, max_length=80)
+
+
+class StaffOrderStatusIn(BaseModel):
+    code: str = Field(..., min_length=20, max_length=200)
+    order_id: str = Field(..., min_length=4, max_length=120)
+    status: str = Field(..., min_length=3, max_length=40)
+
+
 class CustomerChatSaveIn(BaseModel):
     client_id: str = Field(..., min_length=1)
     session_id: Optional[str] = ""
@@ -2559,6 +2734,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Serve the private Admin Portal API from this same FastAPI service.
+# The Admin Portal calls /admin-api/api/admin/portal/*; admin_backend.py
+# retains its own OTP + Admin Secret checks for every protected operation.
+from admin_backend import app as admin_backend_app
+app.mount("/admin-api", admin_backend_app)
+
 
 def _resolve_chatbot_asset(rel_path: str) -> Optional[Path]:
     clean_rel = rel_path.lstrip("/").replace("\\", "/")
@@ -2583,6 +2764,9 @@ def serve_chatbot_js():
 
 @app.get("/chatbot/{file_path:path}")
 def serve_chatbot_files(file_path: str):
+    clean_parts = [part for part in (file_path or "").replace("\\", "/").split("/") if part]
+    if any(part.startswith(".") or part.lower() in {"data", "__pycache__", ".git", ".venv"} for part in clean_parts):
+        raise HTTPException(status_code=404, detail="Asset not found")
     asset_path = _resolve_chatbot_asset(file_path)
     if not asset_path:
         raise HTTPException(status_code=404, detail="Asset not found")
@@ -2592,8 +2776,66 @@ def serve_chatbot_files(file_path: str):
     )
 
 
+@app.get("/login.html")
+def serve_login_page():
+    path = _resolve_chatbot_asset("login.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="login.html not found")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/dashboard.html")
+def serve_dashboard_page():
+    path = _resolve_chatbot_asset("dashboard.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="dashboard.html not found")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/admin-portal.html")
+def serve_admin_portal_page():
+    path = _resolve_chatbot_asset("admin-portal.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="admin-portal.html not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/order-tracking.html")
+def serve_order_tracking_page():
+    path = _resolve_chatbot_asset("order-tracking.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="order-tracking.html not found")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/index.html")
+def serve_index_page():
+    path = _resolve_chatbot_asset("index.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="index.html not found")
+    return FileResponse(path, media_type="text/html")
+
+
+@app.get("/favicon.ico")
+def favicon_fallback():
+    path = _resolve_chatbot_asset("favicon.ico")
+    if path:
+        return FileResponse(path, media_type="image/x-icon")
+    # Avoid noisy 404s when this project has no dedicated favicon file.
+    return Response(status_code=204)
+
+
 @app.get("/")
 def root():
+    # The client website must always begin at the Login page.
+    # Password + mandatory email OTP verification is handled by login.html.
+    path = _resolve_chatbot_asset("login.html")
+    if path:
+        return FileResponse(
+            path,
+            media_type="text/html",
+            headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+        )
     return {"ok": True, "service": "Zenix AI Client Server", "status": "live"}
 
 
@@ -3140,6 +3382,7 @@ def update_client_quotas(
         entry["table_rows_used"] = max(0, int(payload.table_rows_used))
 
     _save_client_record(resolved_cid, entry)
+    _maybe_send_quota_alerts(resolved_cid, entry)
     q = _get_client_quota(entry)
     return {"ok": True, "client_id": resolved_cid, **q}
 
@@ -4106,15 +4349,8 @@ def widget_status(client_id: str = Query(...)):
     can_hide_branding = bool(active and rec.get("is_premium") is True)
     widget_opts["hide_branding"] = bool(widget_opts.get("hide_branding") and can_hide_branding)
 
-    if active and quota["ai_credits_usd"] <= 0:
-        return {
-            "allowed": False, "suspended": False, "maintenance_mode": False,
-            "reason": "no_ai_credits", "client_id": resolved_cid,
-            "store_name": rec.get("store_name") or resolved_cid,
-            "widget_options": widget_opts, "appearance": rec.get("appearance") or {},
-            "ai_credits": 0, "ai_credits_usd": 0,
-            "message": "මෙම chatbot එකේ AI credits අවසන් වී ඇත. කරුණාකර සේවා සපයන්නා අමතන්න.",
-        }
+    _maybe_send_quota_alerts(resolved_cid, rec)
+    ai_chat_paused = bool(active and quota["ai_credits_usd"] <= 0)
 
     if is_susp:
         return {
@@ -4154,6 +4390,9 @@ def widget_status(client_id: str = Query(...)):
         "store_name": rec.get("store_name") or resolved_cid,
         "plan": (rec.get("plan") or "normal").strip().lower(),
         "plan_active": bool(active),
+        "ai_chat_paused": ai_chat_paused,
+        "ai_fallback_message": str(rec.get("ai_fallback_message") or ""),
+        "ai_fallback_contact": str(rec.get("ai_fallback_contact") or rec.get("contact_phone") or rec.get("whatsapp_number") or ""),
         "widget_options": widget_opts,
         "appearance": rec.get("appearance") or {},
         "stock_csv_url": (rec.get("stock_csv_url") or "").strip(),
@@ -4295,13 +4534,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
 
     entry = dict(rec)
     quota = _get_client_quota(entry)
-    if quota["ai_credits_usd"] <= 0 and not has_order:
-        return {
-            "ok": False, "blocked": True, "reason": "no_ai_credits",
-            "reply": "ඔබගේ AI credit balance එක අවසන් වී ඇත. සේවාව නැවත සක්‍රිය කරගැනීමට account owner අමතන්න.",
-            "client_id": resolved_cid, "ai_credits": 0, "ai_credits_usd": 0,
-            "plan_active": bool(entry.get("plan_active", False)),
-        }
+    _maybe_send_quota_alerts(resolved_cid, entry)
     limit = quota["conversations_limit"]
     used = quota["conversations_used"]
 
@@ -4495,6 +4728,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
     )
 
     updated_quota = _get_client_quota(entry)
+    _maybe_send_quota_alerts(resolved_cid, entry)
     return {
         "ok": True,
         "blocked": False,
@@ -4563,6 +4797,7 @@ def my_dashboard(
         _save_client_record(resolved_cid, rec)
 
     quota = _get_client_quota(rec)
+    _maybe_send_quota_alerts(resolved_cid, rec)
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
     dash_lang = _normalize_dashboard_lang(rec.get("dashboard_lang"))
     store_name = rec.get("store_name") or resolved_cid
@@ -4619,6 +4854,9 @@ def my_dashboard(
         "ai_credits_usd": quota["ai_credits_usd"],
         "ai_credits_used": quota["ai_credits_used_usd"],
         "ai_credits_used_usd": quota["ai_credits_used_usd"],
+        "ai_chat_paused": bool(quota["ai_credits_usd"] <= 0),
+        "ai_fallback_message": str(rec.get("ai_fallback_message") or ""),
+        "ai_fallback_contact": str(rec.get("ai_fallback_contact") or rec.get("contact_phone") or rec.get("whatsapp_number") or ""),
         "total_tokens_used": quota["total_tokens_used"],
         "file_storage_mb": quota["file_storage_mb"],
         "file_storage_limit_mb": quota["file_storage_limit_mb"],
@@ -4719,6 +4957,213 @@ def my_order_status(
         raise HTTPException(status_code=404, detail="Order not found")
 
     return {"ok": True, "client_id": target_cid, "order": updated}
+
+
+def _staff_link_doc(db, code: str):
+    token = (code or "").strip()
+    if len(token) < 20 or len(token) > 200:
+        return None, None
+    digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    ref = db.collection("staff_access_links").document(digest)
+    snap = ref.get()
+    row = snap.to_dict() if snap.exists else None
+    if not row or row.get("revoked") is True or float(row.get("expires_at_ts") or 0) <= time.time():
+        return None, None
+    return ref, row
+
+
+@app.get("/api/my/staff-links")
+def list_staff_links(client_id: Optional[str] = Query(default=None), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target = (client_id or authed_cid or "").strip().upper()
+    if not authed_cid or authed_cid != target:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access service unavailable")
+    client_record = _resolve_client(db, client_id=target)[1] or {}
+    enabled = client_record.get("staff_order_access_enabled") is True
+    rows = []
+    for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
+        row = doc.to_dict() or {}
+        rows.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_verify_payments": bool(row.get("can_verify_payments")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_count": int(row.get("last_access_count") or 0)})
+    rows.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return {"ok": True, "enabled": enabled, "links": rows, "limit": max(1, min(int(client_record.get("staff_link_limit", 5) or 5), 100))}
+
+
+@app.post("/api/my/staff-links")
+def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: str = Query(...), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target = client_id.strip().upper()
+    if not authed_cid or authed_cid != target:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access service unavailable")
+    _, rec = _resolve_client(db, client_id=target)
+    rec = rec or {}
+    if rec.get("staff_order_access_enabled") is not True:
+        raise HTTPException(status_code=403, detail="Staff Order Access is disabled for this account by Admin")
+    limit = max(1, min(int(rec.get("staff_link_limit", 5) or 5), 100))
+    active = []
+    for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
+        row = doc.to_dict() or {}
+        if not row.get("revoked") and float(row.get("expires_at_ts") or 0) > time.time():
+            active.append(row)
+    if len(active) >= limit:
+        raise HTTPException(status_code=409, detail=f"You have reached your {limit} active staff-link limit")
+    if payload.can_confirm_orders and any(bool(item.get("can_confirm_orders")) for item in active):
+        raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke the current confirmer link before assigning another staff member.")
+    code = secrets.token_urlsafe(36)
+    digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
+    link_id = "STF-" + secrets.token_hex(6).upper()
+    now = _utc_now()
+    row = {"link_id": link_id, "client_id": target, "label": payload.label.strip(), "code_hash": digest,
+           "can_view_orders": bool(payload.can_view_orders), "can_access_full_tracking": bool(payload.can_access_full_tracking),
+           "can_verify_payments": bool(payload.can_verify_payments), "can_confirm_orders": bool(payload.can_confirm_orders),
+           "created_at": now.isoformat(), "expires_at": (now + timedelta(hours=24)).isoformat(),
+           "expires_at_ts": time.time() + 86400, "revoked": False, "created_ip": _extract_client_ip(request)}
+    db.collection("staff_access_links").document(digest).set(row)
+    db.collection("staff_access_logs").add({"link_id": link_id, "client_id": target, "ip": row["created_ip"], "accessed_at": _utc_now_iso(), "action": "create_link", "can_confirm_orders": row["can_confirm_orders"], "can_verify_payments": row["can_verify_payments"]})
+    public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
+    url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(code)}"
+    return {"ok": True, "link_id": link_id, "code": code, "url": url, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_confirm_orders": row["can_confirm_orders"], "warning": "Copy this secret link now. The full secret code is shown only once."}
+
+
+@app.post("/api/my/staff-links/revoke")
+def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target = client_id.strip().upper()
+    if not authed_cid or authed_cid != target:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access service unavailable")
+    found = False
+    for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
+        row = doc.to_dict() or {}
+        if row.get("link_id") == payload.link_id:
+            doc.reference.set({"revoked": True, "revoked_at": _utc_now_iso()}, merge=True)
+            found = True
+            break
+    if not found:
+        raise HTTPException(status_code=404, detail="Staff link not found")
+    return {"ok": True, "revoked": True, "link_id": payload.link_id}
+
+
+@app.get("/api/staff/orders")
+def staff_get_orders(request: Request, code: str = Query(...), full_tracking: bool = Query(default=False)):
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access unavailable")
+    ref, row = _staff_link_doc(db, code)
+    if not row:
+        raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
+    cid = str(row.get("client_id") or "").upper()
+    _, client_record = _resolve_client(db, client_id=cid)
+    if not client_record or client_record.get("staff_order_access_enabled") is not True:
+        raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
+    orders = _filter_orders_24h_or_30d_search(_load_client_orders_from_store(cid))
+    orders.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    if not bool(row.get("can_view_orders", True)):
+        raise HTTPException(status_code=403, detail="Order details access is not enabled for this staff link")
+    can_full_tracking = bool(row.get("can_access_full_tracking"))
+    if full_tracking and not can_full_tracking:
+        raise HTTPException(status_code=403, detail="Full Order Tracking access is not enabled for this staff link")
+    can_pay = bool(row.get("can_verify_payments"))
+    if can_pay:
+        orders = _refresh_order_payment_proofs(orders, cid)
+    safe = []
+    for order in orders[:200]:
+        item = dict(order)
+        if not can_pay:
+            for key in ("payment_proof", "payment_proof_upload_id", "payment_method", "bank_details", "payment_reference"):
+                item.pop(key, None)
+        if not can_full_tracking:
+            for key in ("delivery_address", "shipping_address", "customer_address", "tracking_number", "tracking_url", "tracking_history", "delivery_notes", "internal_notes", "order_notes"):
+                item.pop(key, None)
+        safe.append(item)
+    ip = _extract_client_ip(request)
+    user_agent = str(request.headers.get("user-agent") or "")[:300]
+    ref.set({"last_access_at": _utc_now_iso(), "last_access_ip": ip, "last_access_user_agent": user_agent, "last_access_count": int(row.get("last_access_count") or 0) + 1}, merge=True)
+    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": ip, "accessed_at": _utc_now_iso(), "action": "view_orders"})
+    return {"ok": True, "client_id": cid, "orders": safe, "can_verify_payments": can_pay, "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "label": row.get("label"), "expires_at": row.get("expires_at")}
+
+
+@app.post("/api/staff/orders/status")
+def staff_update_order_status(payload: StaffOrderStatusIn, request: Request):
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access unavailable")
+    ref, row = _staff_link_doc(db, payload.code)
+    if not row:
+        raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
+    cid = str(row.get("client_id") or "").upper()
+    _, client_record = _resolve_client(db, client_id=cid)
+    if not client_record or client_record.get("staff_order_access_enabled") is not True:
+        raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
+    if not row.get("can_confirm_orders"):
+        raise HTTPException(status_code=403, detail="This staff link is view-only. Order confirmation permission was not granted.")
+    if payload.status.strip() != "Confirmed":
+        raise HTTPException(status_code=400, detail="Staff can only confirm orders")
+    updated = _update_order_status(cid, payload.order_id, "Confirmed")
+    if not updated:
+        raise HTTPException(status_code=404, detail="Order not found")
+    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": "confirm_order", "order_id": payload.order_id})
+    return {"ok": True, "order": updated}
+
+
+@app.post("/api/staff/orders/payment-verification")
+def staff_verify_payment(payload: StaffOrderStatusIn, request: Request):
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access unavailable")
+    ref, row = _staff_link_doc(db, payload.code)
+    if not row:
+        raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
+    cid = str(row.get("client_id") or "").upper()
+    _, client_record = _resolve_client(db, client_id=cid)
+    if not client_record or client_record.get("staff_order_access_enabled") is not True:
+        raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
+    if not row.get("can_verify_payments"):
+        raise HTTPException(status_code=403, detail="Payment verification permission is not enabled")
+    if payload.status not in {"Payment Verified", "Payment Rejected"}:
+        raise HTTPException(status_code=400, detail="Invalid payment verification action")
+    all_orders = _cleanup_expired_orders()
+    target = next((o for o in all_orders if str(o.get("client_id") or "").upper() == cid and str(o.get("order_id")) == payload.order_id), None)
+    if not target:
+        target = next((o for o in _load_client_orders_from_store(cid) if str(o.get("order_id")) == payload.order_id), None)
+        if target:
+            all_orders.append(target)
+    if not target:
+        raise HTTPException(status_code=404, detail="Order not found")
+    target["payment_verification_status"] = "Verified" if payload.status == "Payment Verified" else "Rejected"
+    target["payment_verified_at"] = _utc_now_iso()
+    target["payment_verified_by_staff_link"] = row.get("link_id")
+    _save_json(ORDERS_FILE, all_orders[:5000])
+    db.collection("orders").document(payload.order_id).set(target, merge=True)
+    db.collection("customer_orders").document(payload.order_id).set(target, merge=True)
+    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": "payment_verification", "order_id": payload.order_id, "status": payload.status})
+    return {"ok": True, "order": target}
+
+
+@app.get("/{file_path:path}")
+def serve_root_static_assets(file_path: str):
+    clean = (file_path or "").strip().lstrip("/")
+    parts = [part for part in clean.replace("\\", "/").split("/") if part]
+    allowed_suffixes = {".css", ".js", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".csv"}
+    if (
+        not clean
+        or clean.startswith(("api/", "chatbot/", "preview/"))
+        or any(part.startswith(".") or part.lower() in {"data", "__pycache__", ".git", ".venv"} for part in parts)
+        or Path(clean).suffix.lower() not in allowed_suffixes
+    ):
+        raise HTTPException(status_code=404, detail="Asset not found")
+    asset = _resolve_chatbot_asset(clean)
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    guessed_type, _ = mimetypes.guess_type(str(asset))
+    return FileResponse(asset, media_type=guessed_type or "application/octet-stream")
 
 
 if __name__ == "__main__":

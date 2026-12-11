@@ -1,0 +1,23 @@
+ZENIX AI — SIDEBAR SUPPORT / USAGE / STAFF ICON FIX
+
+Source package: Zenix_AI_Support_Rail_Integration_Fix.zip
+
+Dashboard.html changes only:
+- Kept Support Ticket inside the regular sidebar navigation list and preserved its existing shared rail button behavior; no separate Support Ticket container/column was introduced.
+- Kept the circular usage percentage indicator separate from the Support Ticket action.
+- On mobile (<=760px), moved the circular Usage indicator into the same horizontal bottom navigation row after the regular menu items, instead of displaying it in a separate boxed side column.
+- On desktop, retained the compact circular percentage indicator in the lower rail. The Usage label follows the same expand-on-hover behavior as other sidebar labels; it remains hidden while the rail is collapsed.
+- On short-height desktop layouts, retained the compact indicator in the top controls row and kept it compact there.
+- Replaced the Staff Order Desk text glyph with a clean inline SVG briefcase/team icon, matching the existing sidebar icon treatment.
+
+Preserved:
+- Existing top toolbar and 720p wrapping behavior.
+- Existing Staff Order Desk form, permissions, secret-link generation, Staff Audit table, and backend behavior.
+- app.js, app.py, login/OTP, Firebase structure, staff pages, admin pages, and all other project files unchanged.
+
+Validation:
+- Extracted dashboard inline JavaScript passed Node.js syntax check.
+- ZIP integrity check passed.
+- app.js SHA-256 unchanged: 61d5952a269c1039faa65179b48f47386505e5cd5a625438a9f87d86002098bf
+- app.py SHA-256 unchanged: d90eaeca1082dd2d8eaa57854252c31bbea4f17070e3fb91b8e7d8ccf3c795a0
+- No live browser, actual mobile-device, Render, or Firebase end-to-end test was performed.

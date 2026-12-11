@@ -369,8 +369,19 @@
     }
 
     .progress-fill.warn {
-      background: var(--warn);
+      background: var(--danger);
     }
+
+    .usage-overview { display:flex; align-items:center; gap:14px; margin:0 0 14px; padding:12px 16px; border:1px solid var(--border); border-radius:14px; background:var(--panel); }
+    .usage-overview-ring { --usage-pct:0; width:58px; height:58px; flex:0 0 58px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--accent-2) calc(var(--usage-pct) * 1%), var(--panel-2) 0); position:relative; }
+    .usage-overview-ring::before { content:""; position:absolute; inset:6px; border-radius:50%; background:var(--panel); }
+    .usage-overview-ring strong { position:relative; font-size:13px; }
+    .usage-overview-copy { min-width:0; }
+    .usage-overview-copy strong { display:block; font-size:13px; }
+    .usage-overview-copy span { color:var(--muted); font-size:11px; }
+    .progress-fill.warn { background:var(--danger); }
+    @media (max-width:760px) { .usage-overview { display:flex; padding:10px 12px; gap:11px; margin-bottom:12px; } .usage-overview-ring { width:48px; height:48px; flex-basis:48px; } .usage-overview-copy span { display:block; line-height:1.35; } }
+    .rail-usage-chip { margin:7px auto 0; min-width:34px; width:max-content; padding:3px 6px; border-radius:999px; border:1px solid var(--border); background:var(--panel-2); color:var(--accent-2); font-size:10px; line-height:1.2; font-weight:800; text-align:center; }
 
     .embed-section {
       display: none;
@@ -943,29 +954,6 @@
       flex-shrink: 0;
     }
 
-    .rail-support-btn {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      padding: 9px 10px;
-      border-radius: 9px;
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      background: rgba(34, 197, 94, 0.12);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-      white-space: nowrap;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .rail-support-btn:hover {
-      background: rgba(34, 197, 94, 0.22);
-      border-color: var(--accent-2);
-    }
-
     .topbar {
       padding: 10px 18px;
       min-height: var(--topbar-h);
@@ -1044,16 +1032,15 @@
         display: block !important; opacity: 1 !important; transform: none !important;
         max-width: 64px; overflow: hidden; text-overflow: ellipsis;
       }
-      .rail-bottom-group {
-        display: flex !important; align-items: center; padding: 7px 8px !important;
-        border-top: 0 !important; border-left: 1px solid var(--border); width: 76px;
+      .rail-bottom-group { display:none !important; }
+      .rail-usage-indicator {
+        flex:0 0 66px; width:66px; min-width:66px; min-height:52px; height:52px;
+        padding:5px 3px; margin:0; border:1px solid transparent; border-radius:10px;
+        flex-direction:column; justify-content:center; gap:3px; text-align:center;
       }
-      .rail-support-btn {
-        width: 60px !important; min-height: 52px; padding: 5px 3px !important;
-        flex-direction: column !important; justify-content: center; gap: 3px !important;
-        text-align: center !important; white-space: normal !important; font-size: 9px !important;
-      }
-      .rail-support-btn .rail-text { display: block !important; }
+      .rail-usage-value { width:22px; height:22px; flex-basis:22px; font-size:8px; box-shadow:inset 0 0 0 2px var(--panel); }
+      .rail-usage-label, .studio-left-rail:hover .rail-usage-label { display:block !important; opacity:1 !important; transform:none !important; max-width:64px; font-size:9px; line-height:1.15; }
+
       .topbar { position: sticky; top: 0; transform: none !important; }
       .studio-shell { min-height: calc(100dvh - var(--topbar-h)); }
       .studio-center-scroll { padding: 12px 10px 28px !important; min-width: 0; }
@@ -1832,6 +1819,66 @@
         text-align: right;
       }
     }
+
+    /* Mobile/tablet stability: prevent preview and dashboard overflow on narrow devices. */
+    @media (max-width: 760px) {
+      html, body { max-width: 100%; overflow-x: hidden; }
+      .studio-shell { width: 100%; min-width: 0; }
+      .studio-center-scroll { width: 100%; min-width: 0; overflow-x: clip; }
+      .studio-center-scroll .container,
+      .studio-center-scroll .card,
+      .studio-center-scroll .panel,
+      .studio-center-scroll .section-card { min-width: 0; max-width: 100%; }
+      .studio-right-emulator,
+      .studio-right-emulator.appearance-active {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+      }
+      .studio-right-emulator.appearance-active > #realBotAppearanceShell,
+      .real-bot-widget-shell.has-embedded-preview,
+      #realBotEmbedPreviewFrame {
+        box-sizing: border-box !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+      }
+      .topbar, .store-group, .controls-group { min-width: 0; max-width: 100%; }
+      .controls-group { flex-wrap: wrap !important; }
+      input, select, textarea, button { max-width: 100%; }
+    }
+    @media (max-width: 420px) {
+      .studio-center-scroll { padding-left: 8px !important; padding-right: 8px !important; }
+      .studio-right-emulator,
+      .studio-right-emulator.appearance-active { padding: 6px !important; }
+      body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+    }
+
+
+    @media (max-width: 1100px) {
+      .topbar { gap:8px; padding:9px 12px; }
+      .topbar .controls-group { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+      .topbar button, .topbar select { max-width:100%; white-space:nowrap; }
+      .studio-right-emulator { width:min(38vw, 420px); }
+    }
+    @media (max-width: 760px) {
+      .topbar { align-items:flex-start; }
+      .topbar .controls-group { width:100%; overflow-x:auto; flex-wrap:nowrap !important; padding-bottom:3px; }
+      .topbar .controls-group > * { flex:0 0 auto; }
+      .usage-overview { display:flex; }
+      .staff-link-form { grid-template-columns:minmax(0,1fr) !important; }
+      #staffLinksList { overflow-x:auto; }
+      .zenix-staff-table { min-width:760px; }
+      .studio-center-scroll .grid-3, .studio-center-scroll .grid-2 { grid-template-columns:minmax(0,1fr) !important; }
+    }
+    @media (max-width: 420px) {
+      .usage-overview-ring { width:44px; height:44px; flex-basis:44px; }
+      .usage-overview-ring::before { inset:5px; }
+      .usage-overview-copy strong { font-size:12px; }
+      .usage-overview-copy span { font-size:10px; }
+    }
   </style>
 </head>
 <body>
@@ -1881,6 +1928,11 @@
         </span>
         <span class="rail-text">Order Tracking</span>
       </button>
+      <button type="button" class="rail-btn" id="staffAccessNavBtn" data-jump="staffAccessCard" title="Staff Order Desk">
+        <span class="rail-ico" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/><circle cx="7.5" cy="4.5" r="1.2"/><circle cx="16.5" cy="4.5" r="1.2"/></svg>
+        </span><span class="rail-text">Staff Order Desk</span>
+      </button>
       <button type="button" class="rail-btn" data-jump="pricingPlansSection" title="Pricing Plans">
         <span class="rail-ico">＄</span><span class="rail-text">Pricing Plans</span>
       </button>
@@ -1893,15 +1945,19 @@
         </span>
         <span class="rail-text">Direct Contact Details</span>
       </button>
-    </div>
-
-    <div class="rail-bottom-group">
-      <button type="button" class="rail-support-btn" id="railSupportJumpBtn" title="Support Ticket">
+      <button type="button" class="rail-btn" id="railSupportJumpBtn" title="Support Ticket" aria-label="Support Ticket">
         <span class="rail-ico">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         </span>
         <span class="rail-text">Support Ticket</span>
       </button>
+    </div>
+
+    <div class="rail-bottom-group">
+      <div class="rail-usage-indicator" id="railUsageIndicator" title="Usage" aria-label="Overall limit usage 0 percent" role="status">
+        <span class="rail-usage-value" id="railUsagePercent">0%</span>
+        <span class="rail-usage-label rail-text">Usage</span>
+      </div>
     </div>
   </nav>
 
@@ -1999,6 +2055,9 @@
       <span id="lastSyncedLabel">Last Synced: -</span>
     </div>
 
+    <div id="staffAccessStatusBanner" class="card" style="margin:10px 0 12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap" aria-live="polite"><span><strong>Staff Order Access:</strong> <span id="staffAccessStatusText">Checking Admin setting…</span></span><span id="staffAccessKeyCount" class="badge">Secret keys: —</span></div>
+
+    <div class="usage-overview" id="usageOverview" aria-live="polite"><div class="usage-overview-ring" id="usageAverageRing"><strong id="usageAverageValue">0%</strong></div><div class="usage-overview-copy"><strong id="usageAverageTitle">Overall limit usage</strong><span id="usageAverageDetail">Average across configured limits</span></div></div>
     <section class="grid-5" id="metricsGrid">
       <div class="card" style="margin-bottom: 0;">
         <div class="card-label" id="cardConvLabel">Conversations / Customers</div>
@@ -2214,6 +2273,33 @@
     .zx-dashboard-voice-wave i:nth-child(2n){animation-delay:.12s}.zx-dashboard-voice-wave i:nth-child(3n){animation-delay:.24s}
     .zx-dashboard-voice-wave span{font-size:11px;margin-left:7px;white-space:nowrap}
     @keyframes zxDashWave{from{height:5px;opacity:.55}to{height:24px;opacity:1}}
+
+    /* Usage stays a compact circular rail item; its label appears only while the desktop rail expands. */
+    .rail-bottom-group { display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:8px 7px 12px; border-top:0; background:transparent; }
+    .rail-usage-indicator {
+      --rail-usage-pct:0; display:flex; align-items:center; justify-content:flex-start; gap:12px;
+      width:100%; min-height:38px; padding:2px 8px; box-sizing:border-box; border:1px solid transparent;
+      border-radius:9px; color:var(--muted); background:transparent; font-size:12px; font-weight:700;
+      line-height:1; user-select:none; transition:background-color .15s ease,color .15s ease,border-color .15s ease;
+    }
+    .rail-usage-indicator:hover { background:rgba(79,124,255,.15); color:var(--text); border-color:rgba(79,124,255,.32); }
+    .rail-usage-value { width:32px; height:32px; flex:0 0 32px; display:grid; place-items:center; border-radius:50%;
+      border:2px solid rgba(79,124,255,.24); background:conic-gradient(var(--accent-2) calc(var(--rail-usage-pct) * 1%), var(--panel-2) 0);
+      color:var(--text); box-shadow:inset 0 0 0 3px var(--panel); font-size:9px; font-weight:800; letter-spacing:-.2px; }
+    .rail-usage-label { font-size:12px; font-weight:700; white-space:nowrap; }
+    .topbar .rail-usage-indicator { width:34px; min-width:34px; min-height:34px; height:34px; flex:0 0 34px; padding:0; justify-content:center; gap:0; border-radius:50%; }
+    .topbar .rail-usage-value { width:30px; height:30px; flex-basis:30px; }
+    .topbar .rail-usage-label { display:none !important; }
+    /* 720p / short-height desktop: keep the identity row, then let the complete menu wrap below it. */
+    @media (min-width:761px) and (max-width:1450px) and (max-height:850px) {
+      .topbar { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:flex-start !important; flex-wrap:nowrap !important; height:auto !important; min-height:0 !important; padding:7px 10px !important; gap:7px !important; }
+      .topbar > .store-group { width:100% !important; max-width:100% !important; flex:0 0 auto !important; flex-wrap:wrap !important; gap:5px !important; }
+      .topbar > .controls-group { width:100% !important; max-width:100% !important; flex:0 0 auto !important; margin:0 !important; display:flex !important; flex-direction:row !important; flex-wrap:wrap !important; justify-content:flex-start !important; align-items:center !important; gap:6px !important; text-align:left !important; }
+      .topbar > .controls-group > * { flex:0 0 auto !important; max-width:100% !important; }
+      .topbar .controls-group #agentSelect { min-width:110px !important; max-width:170px !important; }
+      .topbar .controls-group .mode-switch, .topbar .controls-group .lang-switch { flex:0 0 auto !important; }
+      .topbar .controls-group button, .topbar .controls-group a.btn-link { min-height:31px !important; padding:5px 8px !important; font-size:11.5px !important; }
+    }
 </style>
     <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
       <h3 style="margin-bottom: 6px; font-size: 16px;" id="kbSectionTitle">Private Knowledge Base, Widget Toggles, Stock Sync & Webhook</h3>
@@ -2313,7 +2399,7 @@
           </div>
         </div>
 
-        <div class="workflow-builder-card" id="workflowBuilderCard">
+        <div class="workflow-builder-card" id="workflowBuilderCard" style="display:none!important" hidden aria-hidden="true">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div>
               <div style="font-size: 13.5px; font-weight: 700;" id="flowBuilderTitle">Flow & Node Sequence</div>
@@ -2578,6 +2664,7 @@
           <tbody id="trackingOrdersBody"></tbody>
         </table>
       </div>
+      <div style="display:flex;justify-content:center;margin:14px 0 4px"><a class="btn-link btn-ghost" id="bottomFullTrackingLink" href="./order-tracking.html">View Full Orders Tracking</a></div>
 
       <div class="card" style="margin-top:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
@@ -2594,6 +2681,26 @@
         </div>
         <div class="order-detail-grid" id="orderDetailGrid"></div>
         <div id="orderProofContainer" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <section class="tracking-panel" id="staffOrderDeskPanel" style="margin-top:18px;display:block">
+      <div class="tracking-head"><div><h3 style="font-size:16px;margin:0">Staff Order Desk</h3><div class="muted" style="font-size:12px">Create and manage secure, time-limited staff order links.</div></div></div>
+      <div class="card zenix-support-card" id="staffAccessCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h4 style="margin:0">Staff Order Access — Secret Links</h4><span class="badge" id="staffLinkLimitBadge">Default limit: 5</span></div>
+        <p class="muted" style="font-size:12px">Create private, 24-hour links for staff. Staff can view only this business’s orders. Order confirmation is available only when explicitly granted to that staff link. Payment details and proof verification remain separately permission-controlled.</p>
+        <div class="staff-link-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:end;margin-top:14px">
+          <div class="field" style="margin:0"><label for="staffLinkLabel">Staff member name</label><input id="staffLinkLabel" placeholder="e.g. Kasun Perera" maxlength="80" autocomplete="off" style="width:100%;max-width:none" required><small class="muted">Enter the employee's name for easy identification.</small></div>
+          <div class="staff-permission-list" style="display:grid;gap:9px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2)">
+            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffViewOrdersPermission" type="checkbox" checked> Allow this staff member to view order details</label>
+            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffFullTrackingPermission" type="checkbox"> Allow Full Order Tracking page</label>
+            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffConfirmPermission" type="checkbox"> Allow this staff member to confirm orders</label>
+            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffPaymentPermission" type="checkbox"> Allow payment proof verification</label>
+          </div>
+          <button class="btn" id="createStaffLinkBtn" type="button">Generate Secure 24-hour Link</button>
+        </div>
+        <div id="newStaffLinkResult" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;word-break:break-all"></div>
+        <div id="staffLinksList" style="margin-top:12px;color:var(--muted);font-size:12px">Loading staff links…</div>
       </div>
     </section>
 
@@ -3158,18 +3265,8 @@
     const ACTIVE_CLIENT_ID = String(authPass.client_id || "").trim().toUpperCase();
 
     function resolveApiBase() {
-      const urlParam = new URLSearchParams(window.location.search).get("api");
-      if (urlParam && urlParam.trim()) return urlParam.trim().replace(/\/+$/, "");
-      if (window.ZENIX_API_BASE && String(window.ZENIX_API_BASE).trim()) {
-        return String(window.ZENIX_API_BASE).trim().replace(/\/+$/, "");
-      }
-      if (authPass.api_base && String(authPass.api_base).trim()) {
-        return String(authPass.api_base).trim().replace(/\/+$/, "");
-      }
-      const host = window.location.hostname;
-      if (host === "127.0.0.1" || host === "localhost") {
-        return "http://127.0.0.1:8000";
-      }
+      // Use the existing deployed Render backend in both local preview and production.
+      // Ignore stale localhost URLs saved in an older browser session.
       return "https://zenixz-ai-1.onrender.com";
     }
 
@@ -3182,8 +3279,10 @@
       );
       const topLink = document.getElementById("fullOrderTrackingLink");
       const panelLink = document.getElementById("panelFullTrackingLink");
+      const bottomLink = document.getElementById("bottomFullTrackingLink");
       if (topLink) topLink.setAttribute("href", targetUrl);
       if (panelLink) panelLink.setAttribute("href", targetUrl);
+      if (bottomLink) bottomLink.setAttribute("href", targetUrl);
 
       try {
         const currentUrl = new URL(window.location.href);
@@ -3618,6 +3717,8 @@ if (optimizeKbBtn && kbInput) {
       orderTrackingBtn.disabled = !active;
       fullOrderTrackingLink.classList.toggle("disabled-link", !active);
       panelFullTrackingLink.classList.toggle("disabled-link", !active);
+      const bottomTrackingLink = document.getElementById("bottomFullTrackingLink");
+      if (bottomTrackingLink) bottomTrackingLink.classList.toggle("disabled-link", !active);
 
       const isSusp = Boolean(currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && currentDataset.clients[ACTIVE_CLIENT_ID].suspended);
       if (isSusp) {
@@ -3718,29 +3819,51 @@ if (optimizeKbBtn && kbInput) {
         tr("viewPrefix") + label + " (" + ACTIVE_CLIENT_ID + ")";
       document.getElementById("convVal").textContent = convUsed + " / " + convLimit;
       document.getElementById("convRem").textContent =
-        tr("remainingSuffix") + Math.max(0, convLimit - convUsed) + tr("autoTrackedTag");
+        tr("remainingSuffix") + Math.max(0, convLimit - convUsed) + tr("autoTrackedTag") + (convLimit > 0 ? ` · ${Math.round(Math.min(100, convUsed / convLimit * 100))}% full` : "");
       setBar(document.getElementById("convBar"), convUsed, convLimit);
 
       document.getElementById("creditVal").textContent = formatUsd(aiCreditsUsd);
-      document.getElementById("creditUsedSub").textContent =
-        tr("creditUsedPrefix") + formatUsd(aiUsedUsd) + tr("tokensPrefix") + totalTokens;
       const creditTotal = Math.max(0.0001, aiCreditsUsd + aiUsedUsd);
+      document.getElementById("creditUsedSub").textContent =
+        tr("creditUsedPrefix") + formatUsd(aiUsedUsd) + tr("tokensPrefix") + totalTokens + ` · ${Math.round(Math.min(100, aiUsedUsd / creditTotal * 100))}% used`;
       setBar(document.getElementById("creditBar"), aiUsedUsd, creditTotal);
 
       document.getElementById("fileVal").textContent = fileUsed + " / " + fileLimit + " MB";
       document.getElementById("fileRem").textContent =
-        tr("remainingSuffix") + Math.max(0, fileLimit - fileUsed) + " MB" + tr("adminLockedTag");
+        tr("remainingSuffix") + Math.max(0, fileLimit - fileUsed) + " MB" + tr("adminLockedTag") + (fileLimit > 0 ? ` · ${Math.round(Math.min(100, fileUsed / fileLimit * 100))}% full` : "");
       setBar(document.getElementById("fileBar"), fileUsed, fileLimit);
 
       document.getElementById("vecVal").textContent = vecUsed + " / " + vecLimit + " MB";
       document.getElementById("vecRem").textContent =
-        tr("remainingSuffix") + Math.max(0, vecLimit - vecUsed) + " MB" + tr("adminLockedTag");
+        tr("remainingSuffix") + Math.max(0, vecLimit - vecUsed) + " MB" + tr("adminLockedTag") + (vecLimit > 0 ? ` · ${Math.round(Math.min(100, vecUsed / vecLimit * 100))}% full` : "");
       setBar(document.getElementById("vecBar"), vecUsed, vecLimit);
 
       document.getElementById("rowVal").textContent = rowUsed + " / " + rowLimit;
       document.getElementById("rowRem").textContent =
-        tr("remainingSuffix") + Math.max(0, rowLimit - rowUsed) + tr("adminLockedTag");
+        tr("remainingSuffix") + Math.max(0, rowLimit - rowUsed) + tr("adminLockedTag") + (rowLimit > 0 ? ` · ${Math.round(Math.min(100, rowUsed / rowLimit * 100))}% full` : "");
       setBar(document.getElementById("rowBar"), rowUsed, rowLimit);
+
+      const ratios = [];
+      if (convLimit > 0) ratios.push(Math.min(100, convUsed / convLimit * 100));
+      if (creditTotal > 0.0001) ratios.push(Math.min(100, aiUsedUsd / creditTotal * 100));
+      if (fileLimit > 0) ratios.push(Math.min(100, fileUsed / fileLimit * 100));
+      if (vecLimit > 0) ratios.push(Math.min(100, vecUsed / vecLimit * 100));
+      if (rowLimit > 0) ratios.push(Math.min(100, rowUsed / rowLimit * 100));
+      const average = ratios.length ? Math.round(ratios.reduce((a,b) => a+b, 0) / ratios.length) : 0;
+      const ring = document.getElementById("usageAverageRing");
+      if (ring) { ring.style.setProperty("--usage-pct", String(average)); ring.style.background = `conic-gradient(${average >= 80 ? "var(--danger)" : "var(--accent-2)"} ${average}%, var(--panel-2) 0)`; }
+      const averageValue = document.getElementById("usageAverageValue");
+      if (averageValue) averageValue.textContent = average + "%";
+      const railUsage = document.getElementById("railUsagePercent");
+      const railUsageIndicator = document.getElementById("railUsageIndicator");
+      if (railUsage) { railUsage.textContent = average + "%"; railUsage.title = "Overall limit usage: " + average + "%"; }
+      if (railUsageIndicator) {
+        railUsageIndicator.style.setProperty("--rail-usage-pct", String(average));
+        railUsageIndicator.setAttribute("aria-label", "Overall limit usage " + average + " percent");
+        railUsageIndicator.title = "Overall limit usage: " + average + "%";
+      }
+      const averageDetail = document.getElementById("usageAverageDetail");
+      if (averageDetail) averageDetail.textContent = ratios.length ? `${ratios.length} configured limits · ${average >= 80 ? "Approaching capacity" : "Within normal usage"}` : "No usage limits configured";
     }
 
     function escapeHtml(val) {
@@ -5862,7 +5985,7 @@ if (optimizeKbBtn && kbInput) {
         if (!safeApi || !safeClient) return;
         shell.classList.add("has-embedded-preview");
         const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
-<script>
+<scr${"ipt"}>
 (function () {
   // Dashboard-only bridge: apply unsaved avatar changes to the real customer widget preview.
   // This does not publish or change the live website widget.
@@ -5892,8 +6015,8 @@ if (optimizeKbBtn && kbInput) {
   const observer = new MutationObserver(applyPreviewAvatar);
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
-<\/script>
-<script src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"><\/script></body></html>`;
+</scr${"ipt"}>
+<scr${"ipt"} src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"></scr${"ipt"}></body></html>`;
         frame.addEventListener("load", () => {
           setTimeout(() => {
             try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
@@ -6059,7 +6182,273 @@ if (optimizeKbBtn && kbInput) {
       });
     })();
 
+    const staffAuthToken = String(authPass.token || '').trim();
+
+    async function loadStaffLinks() {
+      const box = document.getElementById('staffLinksList');
+      if (!box || !API_BASE || !staffAuthToken) return;
+
+      try {
+        const response = await fetch(
+          API_BASE + '/api/my/staff-links?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID),
+          {
+            headers: { Authorization: 'Bearer ' + staffAuthToken },
+            cache: 'no-store'
+          }
+        );
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Could not load staff links');
+
+        const limit = Number(data.limit || 5);
+        const links = Array.isArray(data.links) ? data.links : [];
+        const enabled = data.enabled === true;
+        const active = links.filter((link) => {
+          const expiresAt = Date.parse(link.expires_at || '');
+          return link.revoked !== true && Number.isFinite(expiresAt) && expiresAt > Date.now();
+        }).length;
+
+        const state = document.getElementById('staffAccessStatusText');
+        if (state) state.textContent = enabled ? 'Enabled by Admin' : 'Disabled by Admin';
+
+        const count = document.getElementById('staffAccessKeyCount');
+        if (count) count.textContent = 'Secret keys: ' + active + '/' + limit + ' active';
+
+        const card = document.getElementById('staffAccessCard');
+        if (card) card.style.display = enabled ? 'block' : 'none';
+
+        const panel = document.getElementById('staffOrderDeskPanel');
+        if (panel) panel.style.display = enabled ? 'block' : 'none';
+
+        const nav = document.getElementById('staffAccessNavBtn');
+        if (nav) nav.style.display = enabled ? '' : 'none';
+
+        const badge = document.getElementById('staffLinkLimitBadge');
+        if (badge) badge.textContent = active + '/' + limit + ' active links';
+
+        if (!links.length) {
+          box.textContent = 'No staff links created yet.';
+          return;
+        }
+
+        // Build the staff table with DOM methods. This avoids nested template
+        // literals/partially pasted markup and safely treats API values as text.
+        const table = document.createElement('table');
+        table.className = 'zenix-staff-table';
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        ['Staff member', 'Expires', 'Order details', 'Full tracking', 'Order confirmation', 'Payment permission', 'Last access IP / Device', 'Uses', 'Action'].forEach((label) => {
+          const th = document.createElement('th');
+          th.textContent = label;
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        links.forEach((link) => {
+          const row = document.createElement('tr');
+          const staffCell = document.createElement('td');
+          staffCell.appendChild(document.createTextNode(String(link.label || 'Staff')));
+          staffCell.appendChild(document.createElement('br'));
+          const small = document.createElement('small');
+          small.textContent = String(link.link_id || '');
+          staffCell.appendChild(small);
+          row.appendChild(staffCell);
+
+          const expiresCell = document.createElement('td');
+          expiresCell.textContent = String(link.expires_at || '');
+          row.appendChild(expiresCell);
+
+          const viewCell = document.createElement('td');
+          viewCell.textContent = link.can_view_orders !== false ? 'Allowed' : 'Not allowed';
+          row.appendChild(viewCell);
+
+          const trackingCell = document.createElement('td');
+          trackingCell.textContent = link.can_access_full_tracking ? 'Allowed' : 'Not allowed';
+          row.appendChild(trackingCell);
+
+          const confirmCell = document.createElement('td');
+          confirmCell.textContent = link.can_confirm_orders ? 'Allowed' : 'View only';
+          row.appendChild(confirmCell);
+
+          const paymentCell = document.createElement('td');
+          paymentCell.textContent = link.can_verify_payments ? 'Allowed' : 'Not allowed';
+          row.appendChild(paymentCell);
+
+          const ipCell = document.createElement('td');
+          ipCell.textContent = String(link.last_access_ip || '—') + (link.last_access_user_agent ? ' · ' + String(link.last_access_user_agent).slice(0, 90) : '');
+          row.appendChild(ipCell);
+
+          const usesCell = document.createElement('td');
+          usesCell.textContent = String(Number(link.last_access_count || 0));
+          row.appendChild(usesCell);
+
+          const actionCell = document.createElement('td');
+          if (link.revoked) {
+            actionCell.textContent = 'Revoked';
+          } else {
+            const revokeButton = document.createElement('button');
+            revokeButton.type = 'button';
+            revokeButton.className = 'btn-ghost';
+            revokeButton.textContent = 'Revoke';
+            revokeButton.dataset.revokeStaff = String(link.link_id || '');
+            revokeButton.addEventListener('click', async () => {
+              if (!confirm('Revoke this staff link immediately?')) return;
+              revokeButton.disabled = true;
+              try {
+                const revokeResponse = await fetch(
+                  API_BASE + '/api/my/staff-links/revoke?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID),
+                  {
+                    method: 'POST',
+                    headers: {
+                      Authorization: 'Bearer ' + staffAuthToken,
+                      'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ link_id: revokeButton.dataset.revokeStaff })
+                  }
+                );
+                const revokeData = await revokeResponse.json();
+                if (!revokeResponse.ok) throw new Error(revokeData.detail || 'Could not revoke link');
+                await loadStaffLinks();
+              } catch (error) {
+                alert(error.message || 'Could not revoke link');
+                revokeButton.disabled = false;
+              }
+            });
+            actionCell.appendChild(revokeButton);
+          }
+          row.appendChild(actionCell);
+          tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        box.replaceChildren(table);
+      } catch (error) {
+        const state = document.getElementById('staffAccessStatusText');
+        if (state) state.textContent = 'Status unavailable';
+        box.textContent = error.message || 'Staff links unavailable';
+      }
+    }
+
+    const createStaffBtn = document.getElementById('createStaffLinkBtn');
+    if (createStaffBtn) {
+      createStaffBtn.addEventListener('click', async () => {
+        const labelInput = document.getElementById('staffLinkLabel');
+        const confirmInput = document.getElementById('staffConfirmPermission');
+        const paymentInput = document.getElementById('staffPaymentPermission');
+        const result = document.getElementById('newStaffLinkResult');
+        if (!labelInput || !confirmInput || !paymentInput || !result) {
+          alert('Staff link form is incomplete. Please refresh the dashboard.');
+          return;
+        }
+
+        if (!labelInput.value.trim()) { labelInput.focus(); alert('Please enter the staff member name.'); return; }
+        if (!labelInput.value.trim()) { labelInput.focus(); alert('Please enter the staff member name.'); return; }
+        createStaffBtn.disabled = true;
+        try {
+          const response = await fetch(
+            API_BASE + '/api/my/staff-links?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID),
+            {
+              method: 'POST',
+              headers: {
+                Authorization: 'Bearer ' + staffAuthToken,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                label: labelInput.value.trim(),
+                can_view_orders: !!document.getElementById('staffViewOrdersPermission')?.checked,
+                can_access_full_tracking: !!document.getElementById('staffViewOrdersPermission')?.checked && !!document.getElementById('staffFullTrackingPermission')?.checked,
+                can_confirm_orders: !!document.getElementById('staffViewOrdersPermission')?.checked && confirmInput.checked,
+                can_verify_payments: !!document.getElementById('staffViewOrdersPermission')?.checked && paymentInput.checked
+              })
+            }
+          );
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.detail || 'Could not create link');
+          if (!data.url) throw new Error('The server did not return a staff link.');
+
+          result.replaceChildren();
+          const message = document.createElement('b');
+          message.textContent = 'Secret link generated — expires in 24 hours. Copy it now; the secret is shown once.';
+          result.appendChild(message);
+
+          const urlText = document.createElement('p');
+          urlText.style.margin = '6px 0';
+          urlText.style.wordBreak = 'break-all';
+          urlText.textContent = String(data.url);
+          result.appendChild(urlText);
+
+          const copyButton = document.createElement('button');
+          copyButton.type = 'button';
+          copyButton.className = 'btn';
+          copyButton.textContent = 'Copy secret link';
+          copyButton.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(String(data.url));
+              alert('Secret link copied.');
+            } catch (_) {
+              window.prompt('Copy this secret staff link:', String(data.url));
+            }
+          });
+          result.appendChild(copyButton);
+          result.style.display = 'block';
+          await loadStaffLinks();
+        } catch (error) {
+          alert(error.message || 'Could not create link');
+        } finally {
+          createStaffBtn.disabled = false;
+        }
+      });
+    }
+
+    loadStaffLinks();
     loadFirestoreClientData();
+
+    // Keep Usage in the navigation rail: inline with menu items on phones, in the lower rail on desktop.
+    // Short-height desktop layouts may use the toolbar row to avoid squeezing the rail.
+    (function placeUsageIndicatorByViewport() {
+      const indicator = document.getElementById("railUsageIndicator");
+      const controls = document.querySelector(".topbar > .controls-group");
+      const railBottom = document.querySelector(".rail-bottom-group");
+      const railTop = document.querySelector(".rail-top-group");
+      if (!indicator || !controls || !railBottom || !railTop) return;
+      const mobile = window.matchMedia("(max-width: 760px)");
+      const compactDesktop = window.matchMedia("(min-width: 761px) and (max-height: 800px)");
+      const place = () => {
+        if (mobile.matches) {
+          railTop.appendChild(indicator);
+        } else if (compactDesktop.matches) {
+          controls.insertBefore(indicator, controls.firstElementChild);
+        } else {
+          railBottom.appendChild(indicator);
+        }
+      };
+      place();
+      [mobile, compactDesktop].forEach((query) => {
+        if (query.addEventListener) query.addEventListener("change", place);
+        else if (query.addListener) query.addListener(place);
+      });
+      window.addEventListener("resize", place, { passive:true });
+    })();
+
+    // Keep the preview panel's top offset matched to the wrapped 720p toolbar.
+    (function syncCompactToolbarHeight() {
+      const topbar = document.querySelector(".topbar");
+      if (!topbar) return;
+      const compact = window.matchMedia("(min-width: 761px) and (max-width: 1450px) and (max-height: 850px)");
+      let observer = null;
+      const update = () => {
+        if (compact.matches) {
+          document.documentElement.style.setProperty("--topbar-h", Math.ceil(topbar.getBoundingClientRect().height) + "px");
+        } else {
+          document.documentElement.style.removeProperty("--topbar-h");
+        }
+      };
+      update();
+      if (typeof ResizeObserver !== "undefined") { observer = new ResizeObserver(update); observer.observe(topbar); }
+      window.addEventListener("resize", update, { passive:true });
+      if (compact.addEventListener) compact.addEventListener("change", update);
+      else if (compact.addListener) compact.addListener(update);
+    })();
   </script>
 </body>
 </html>

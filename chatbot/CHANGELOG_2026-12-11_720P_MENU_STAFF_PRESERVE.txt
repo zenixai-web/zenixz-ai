@@ -1,0 +1,21 @@
+ZENIX AI — 720p MENU + STAFF ORDER DESK PRESERVATION
+
+Base package: Zenix_AI_Requested_Changes_v2.zip (the more recent Staff Order Desk backend/page set), not the older chatbot.zip Staff Order Desk implementation.
+
+Dashboard changes:
+- Moved the usage percentage out of the Support Ticket button into its own circular indicator. It sits above Support Ticket on wider screens and moves into the top controls row on phone/compact-height views.
+- Kept the existing usage-average calculation and connected it to the circular ring and percentage label.
+- At 720p/short-height desktop sizes only (761–1450px wide and <=850px high), the top toolbar now uses a dedicated identity row and a second wrapping controls row. Basic/Advanced, language, agent, tracking, preview, publish, theme, sync and logout controls can flow onto additional lines instead of being compressed into one row.
+- Added a ResizeObserver to update the preview panel offset to the actual wrapped toolbar height.
+- 1080p/4K desktop layout is not targeted by the new media query.
+- Flow & Node Sequence remains hidden in the dashboard as in the base package; no workflow data/API handlers were removed.
+
+Staff Order Desk preservation:
+- Kept app.py, staff-order-access.html, admin-order-access.html, admin-portal.html and the dashboard Staff Order Access section from Zenix_AI_Requested_Changes_v2.zip.
+- Kept the existing named secret-link generation, one-time secret display/copy, 24-hour expiry, separate order-details / Full Tracking / order-confirmation / payment-verification permissions, and Staff Access status/key-count banner.
+- Kept the Staff Audit table: staff member/link ID, expiry, each permission, last access IP and device/user-agent, use count, and revoke action.
+- Did not replace the Staff Order Desk with the older basic version from chatbot.zip.
+
+Protected files: app.js unchanged; login.html and OTP flow unchanged.
+
+Checks: Python syntax compile and inline JavaScript syntax checks performed; ZIP integrity checked. No live browser 720p visual test or live Render/Firebase test was performed.
