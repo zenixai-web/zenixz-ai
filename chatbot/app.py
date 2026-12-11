@@ -5024,9 +5024,12 @@ def my_order_status(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     st = payload.status.strip()
-    if st not in ("Pending", "Confirmed", "Cancelled", "Close"):
+    # Keep compatibility with older dashboard clients while using the three
+    # exact labels shown in the Order Tracking interface.
+    st = {"Confirmed": "Confirm", "Cancelled": "Cancel"}.get(st, st)
+    if st not in ("Confirm", "Pending", "Cancel"):
         raise HTTPException(
-            status_code=400, detail="Status must be Pending, Confirmed, or Cancelled"
+            status_code=400, detail="Status must be Confirm, Pending, or Cancel"
         )
 
     updated = _update_order_status(target_cid, payload.order_id, st)
