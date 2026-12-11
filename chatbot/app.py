@@ -4100,6 +4100,11 @@ def save_knowledge(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     db = _get_db()
+    if db is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Knowledge Base storage is unavailable. Your changes were not saved. Please retry.",
+        )
     resolved_cid, rec = _resolve_client(db, client_id=target_cid)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Client not found")
@@ -4185,6 +4190,17 @@ def save_knowledge(
             # Non-Premium access is controlled only by Admin, never by client request.
             entry["order_workflow_enabled"] = True
     saved = _save_client_record(resolved_cid, entry)
+
+    # A successful local JSON write is not proof of durable cloud persistence.
+    # Read the same client document back from Firestore before reporting success.
+    persisted = _fs_get_client(db, resolved_cid)
+    expected_kb = str(saved.get("knowledge_base") or "")
+    actual_kb = str((persisted or {}).get("knowledge_base") or "")
+    if persisted is None or actual_kb != expected_kb:
+        raise HTTPException(
+            status_code=503,
+            detail="Knowledge Base could not be confirmed in cloud storage. Your changes may not have been saved; please retry.",
+        )
 
     return {
         "ok": True,
