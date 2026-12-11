@@ -2649,7 +2649,12 @@ class PlanActivateIn(BaseModel):
 
 
 class PasswordLoginIn(BaseModel):
+    # Keep `identifier` for existing clients; accept explicit legacy identifier
+    # fields as well so Email, Client ID, and Username all resolve consistently.
     identifier: str = Field(..., min_length=1, max_length=254)
+    client_id: Optional[str] = Field(default="", max_length=80)
+    email: Optional[str] = Field(default="", max_length=254)
+    username: Optional[str] = Field(default="", max_length=80)
     password: str = Field(..., min_length=1, max_length=256)
 
 
@@ -3641,9 +3646,22 @@ def password_login(payload: PasswordLoginIn, request: Request):
     db = _get_db()
     if db is None:
         raise HTTPException(status_code=503, detail="Client database is unavailable")
-    cid_in = identifier.upper() if identifier.upper().startswith("CLT-") else ""
-    email_in = identifier.lower() if "@" in identifier else ""
-    resolved_cid, rec = _resolve_client(db, client_id=cid_in, email=email_in, username=identifier)
+
+    # Prefer explicit fields when supplied, but remain backward compatible with
+    # older clients that send only {identifier, password}.
+    cid_in = str(payload.client_id or "").strip().upper()
+    email_in = str(payload.email or "").strip().lower()
+    username_in = str(payload.username or "").strip()
+    if not (cid_in or email_in or username_in):
+        if identifier.upper().startswith("CLT-"):
+            cid_in = identifier.upper()
+        elif "@" in identifier:
+            email_in = identifier.lower()
+        else:
+            username_in = identifier
+    resolved_cid, rec = _resolve_client(
+        db, client_id=cid_in, email=email_in, username=username_in
+    )
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Account not found")
     stored_hash = str(rec.get("password_hash") or "")

@@ -577,8 +577,8 @@
 
       <form id="loginForm" novalidate>
         <div class="field">
-          <label for="loginEmailOrUser">Email Address</label>
-          <input id="loginEmailOrUser" type="email" inputmode="email" autocomplete="username" placeholder="name@example.com" required />
+          <label for="loginEmailOrUser">Email Address, Client ID or Username</label>
+          <input id="loginEmailOrUser" type="text" inputmode="text" autocomplete="username" placeholder="Email Address / CLT-123 / Username" required />
         </div>
 
         <div class="field">
@@ -1348,14 +1348,23 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const identifier = normalizeEmail(loginEmailOrUser.value);
+      const rawIdentifier = String(loginEmailOrUser.value || "").trim();
+      const identifier = isValidEmailAddress(rawIdentifier) ? normalizeEmail(rawIdentifier) : rawIdentifier;
       const password = String(loginPassword.value || "");
-      if (!isValidEmailAddress(identifier) || !password) { showErrorPopup("වලංගු Email Address එකක් සහ Password එකක් ඇතුළත් කරන්න."); return; }
+      if (!identifier || !password) { showErrorPopup("Email Address, Client ID හෝ Username එකක් සහ Password එකක් ඇතුළත් කරන්න."); return; }
       if (!OTP_CONFIG.API_BASE_URL) { showErrorPopup("OTP verification server එක සකසා නැත. පසුව නැවත උත්සාහ කරන්න."); return; }
+      const isEmailIdentifier = isValidEmailAddress(identifier);
+      const isClientIdIdentifier = /^CLT-/i.test(identifier);
+      const loginPayload = JSON.stringify({
+        identifier,
+        client_id: isClientIdIdentifier ? identifier.toUpperCase() : "",
+        email: isEmailIdentifier ? normalizeEmail(identifier) : "",
+        username: (!isEmailIdentifier && !isClientIdIdentifier) ? identifier : "",
+        password
+      });
       const btn = document.getElementById("continueBtn");
       setButtonBusy(btn, true, "Checking credentials...", "Continue");
       try {
-        const loginPayload = JSON.stringify({ identifier, password });
         let res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/auth/password-login`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
         });
