@@ -934,7 +934,7 @@
     async function updateStatusBackend(orderId, newStatus) {
       if (!API_BASE || !TOKEN || !orderId) return;
       try {
-        await fetch(API_BASE + "/api/my/orders/status", {
+        const response = await fetch(API_BASE + "/api/my/orders/status", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -946,8 +946,15 @@
             status: newStatus
           })
         });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.detail || "Status update failed");
+        }
         await fetchOrders();
-      } catch {}
+      } catch (error) {
+        alert("Status update failed: " + (error.message || "Please try again."));
+        await fetchOrders();
+      }
     }
 
     function renderRows(rows, isSearchResult) {
@@ -983,11 +990,14 @@
         const tdStatus = document.createElement("td");
         const sel = document.createElement("select");
         sel.className = "status-select";
-        ["Pending", "Confirmed", "Cancelled"].forEach((st) => {
+        const currentStatus = String(o.status || "Pending");
+        const normalizedStatus = currentStatus === "Confirmed" ? "Confirm"
+          : currentStatus === "Cancelled" ? "Cancel" : currentStatus;
+        ["Confirm", "Pending", "Cancel"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
-          if (String(o.status || "Pending") === st) opt.selected = true;
+          if (normalizedStatus === st) opt.selected = true;
           sel.appendChild(opt);
         });
         sel.addEventListener("change", () => {
@@ -1003,12 +1013,26 @@
         const payMethod = String(o.payment_method || (isCodOrder(o) ? "COD" : "Bank Transfer"));
 
         tr.appendChild(tdId);
+        const tdPayment = document.createElement("td");
+        const paymentLabel = document.createElement("span");
+        paymentLabel.textContent = payMethod;
+        tdPayment.appendChild(paymentLabel);
+        const proofUrl = extractProofUrl(o.payment_proof);
+        if (!isCodOrder(o) && proofUrl) {
+          const viewBtn = document.createElement("button");
+          viewBtn.type = "button";
+          viewBtn.className = "proof-view-btn";
+          viewBtn.style.marginLeft = "8px";
+          viewBtn.textContent = "View";
+          viewBtn.addEventListener("click", () => openProofModal(o));
+          tdPayment.appendChild(viewBtn);
+        }
         tr.innerHTML +=
           "<td>" + escapeHtml(o.customer_name || "-") + "</td>" +
           "<td>" + escapeHtml(o.phone || "-") + "</td>" +
           "<td>" + escapeHtml(o.item || "-") + "</td>" +
-          "<td>" + escapeHtml(o.quantity ?? 1) + "</td>" +
-          "<td>" + escapeHtml(payMethod) + "</td>";
+          "<td>" + escapeHtml(o.quantity ?? 1) + "</td>";
+        tr.appendChild(tdPayment);
         tr.appendChild(tdStatus);
         tr.innerHTML += "<td>" + escapeHtml(dateDisp) + "</td>";
 
