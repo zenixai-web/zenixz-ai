@@ -487,9 +487,13 @@
       border-radius: 10px;
       background: #ffffff;
     }
+  
+    #newOrderToast{position:fixed;right:20px;top:82px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:14px 16px;border:1px solid var(--accent);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 14px 40px #0006;display:none}
+    #newOrderToast strong{display:block;margin-bottom:3px}#newOrderToast small{color:var(--muted)}
   </style>
 </head>
 <body>
+  <div id="newOrderToast" role="status" aria-live="polite"><strong>New order received</strong><small id="newOrderToastText"></small></div>
   <header class="topbar">
     <div class="brand-group">
       <span class="page-title">Order Tracking</span>
@@ -1040,7 +1044,19 @@
       }
     }
 
-    async function fetchOrders(queryOverride) {
+    let knownOrderIds = null;
+    let toastHideTimer = null;
+    function showNewOrderToast(order) {
+      const toast = document.getElementById("newOrderToast");
+      const label = document.getElementById("newOrderToastText");
+      if (!toast || !label) return;
+      label.textContent = String(order.order_id || "New order") + " · " + String(order.customer_name || "Customer");
+      toast.style.display = "block";
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => { toast.style.display = "none"; }, 7000);
+    }
+
+    async function fetchOrders(queryOverride, silentPoll = false) {
       syncText.textContent = "Last Updated: " + new Date().toLocaleTimeString();
       if (!TOKEN) {
         blockedBox.style.display = "block";
@@ -1098,7 +1114,12 @@
               (o) => String((o && o.client_id) || "").trim().toUpperCase() === ACTIVE_CLIENT_ID
             )
           : [];
-
+        const currentIds = new Set(allOrders.map(o => String(o.order_id || "")).filter(Boolean));
+        if (knownOrderIds && silentPoll) {
+          const newlyArrived = allOrders.filter(o => !knownOrderIds.has(String(o.order_id || "")));
+          if (newlyArrived.length) showNewOrderToast(newlyArrived[0]);
+        }
+        knownOrderIds = currentIds;
         applyFilter();
       } catch {
         renderRows([], false);
@@ -1131,6 +1152,10 @@
     });
 
     fetchOrders("");
+    // Poll the authenticated order API so new orders appear without a manual refresh.
+    setInterval(() => {
+      if (!document.hidden && !searchInput.value.trim()) fetchOrders("", true);
+    }, 12000);
   </script>
 </body>
 </html>

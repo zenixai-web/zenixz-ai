@@ -2001,6 +2001,7 @@
       </div>
       <label for="agentSelect" id="agentSelectLabel" style="font-size: 13px; color: var(--muted);">Agent:</label>
       <select id="agentSelect"></select>
+      <button class="btn-ghost" id="dashboardOrderNotification" type="button" aria-label="New order notifications" title="New order notifications" style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:8px 10px"><span aria-hidden="true">🔔</span><span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:white;font-size:11px;line-height:18px;text-align:center;padding:0 4px">0</span></button>
       <button class="btn-ghost" id="orderTrackingBtn" type="button">Order Tracking</button>
       <a class="btn-link btn-ghost" id="fullOrderTrackingLink" href="./order-tracking.html">Full Tracking Page</a>
       <button class="btn-ghost" id="toggleRightEmulatorBtn" type="button" title="Show or hide the dashboard preview panel" style="display:inline-flex; align-items:center; gap:6px;">
@@ -2920,7 +2921,7 @@
         step1Desc: "Customer selects item/size/quantity",
         step2Desc: "Collects customer name & mobile",
         step3Desc: "Collects delivery address & area",
-        step4Desc: "Bank details / COD + slip upload",
+        step4Desc: "Bank Details හෝ Cash on Delivery (COD) තහවුරු කර Payment Slip එක ලබාගනී.",
         saveBasicBtn: "Save Basic Business Info",
         requestCustomSetupBtn: "Request Custom Setup / Help",
         embedSectionTitle: "Chatbot Name & Embed HTML (Active Plan)",
@@ -3028,13 +3029,13 @@
         modeBadgeAdvanced: "Mode: Advanced",
         modeBasicBtn: "Basic",
         modeAdvancedBtn: "Advanced",
-        modeBasicTitle: "Basic Mode — සරල Business Setup",
-        modeBasicDesc: "සංකීර්ණ workflow හෝ code නොදන්නා business owners ලට පහසුවෙන් Store නම, Bank account, Products, සහ Delivery විස්තර දමා Order collection bot එක සකසා ගැනීමට.",
+        modeBasicTitle: "Basic Mode — සරල ව්‍යාපාරික සැකසුම",
+        modeBasicDesc: "සංකීර්ණ Workflow හෝ Coding දැනුමක් නොමැති ව්‍යාපාරිකයන්ට Store Name, Bank Details, Products සහ Delivery Rules ඇතුළත් කර Order Collection Chatbot එක පහසුවෙන් සකස් කරගත හැකියි.",
         modeAdvancedTitle: "Advanced Mode — Workflow, Rules, KB & Integrations",
-        modeAdvancedDesc: "System instructions, step/condition workflows, widget toggles, stock sync scripts, සහ webhook endpoints සම්පූර්ණයෙන් පාලනය කිරීමට.",
+        modeAdvancedDesc: "System Instructions, Step-based Workflows, Conditions, Widget Settings, Stock Sync Scripts සහ Webhook Integrations සම්පූර්ණයෙන් කළමනාකරණය කළ හැකියි.",
         accountRuleBadge: "1 Account Per Business (BR)",
         trialInfoBadge: "3-Day Free Trial Available",
-        localPreviewText: "Local / Preview Session Active: ඔබ දැනට localhost / preview environment එකකින් dashboard එක බලමින් සිටී. Live login OTP verification, එක Business Registration (BR) එකකට එක account එකක් පමණක් තිබීම, සහ 3-day free trial rules වලට කිසිදු හානියක් නොවන ලෙස UI එක upgrade කර ඇත.",
+        localPreviewText: "Local / Preview Session Active: ඔබ දැනට Local හෝ Preview Environment එකකින් Dashboard එක භාවිත කරයි. මෙම Preview එක නිසා Production Login, OTP Verification, එක් Business Registration (BR) අංකයකට එක් Account එකක් පමණක් ලබාදීම හෝ 3-Day Free Trial නීති වෙනස් නොවේ.",
         agentLabel: "Agent:",
         agentNone: "Active Plan නැත",
         agentMain: "Main Order Agent",
@@ -3069,7 +3070,7 @@
         cardVecLabel: "Vector DB Storage",
         cardRowLabel: "Table Rows",
         basicSectionTitle: "Basic Mode — Business Profile, Bank Details & Order Form",
-        basicSectionDesc: "ඔබගේ business එකේ නම, bank account විස්තර, සහ products/prices සරලව ඇතුළත් කරන්න. Order collect කරන system එකට ඒවා පහසුවෙන් සම්බන්ධ වේ.",
+        basicSectionDesc: "ඔබගේ ව්‍යාපාරයේ නම, බැංකු ගිණුම් විස්තර, නිෂ්පාදන සහ මිල ගණන් මෙහි ඇතුළත් කරන්න. ඒවා Chatbot එකේ Order Collection ක්‍රියාවලියට ස්වයංක්‍රීයව සම්බන්ධ වේ.",
         lblBasicStoreName: "Business / Store නම",
         lblBasicBr: "Business Registration අංකය (එක BR එකකට එක Account එකයි)",
         lblBasicPhone: "Contact / WhatsApp අංකය",
@@ -3078,10 +3079,10 @@
         lblBasicCatalog: "Products / Prices / Basic විස්තර (සරලව ලියන්න)",
         basicOrderFlowTitle: "Order Collection Flow (ඔබගේ Business එකට Auto-Handled)",
         basicOrderFlowDesc: "Basic edition එකේ standard order flow එක මෙසේ ක්‍රියා කරයි:",
-        step1Desc: "Customer item / size / qty තෝරයි",
-        step2Desc: "Customer ගේ නම & phone ගනී",
-        step3Desc: "Delivery address & area ගනී",
-        step4Desc: "Bank details / COD + slip upload",
+        step1Desc: "Customer විසින් භාණ්ඩය, Size සහ Quantity තෝරාගනී.",
+        step2Desc: "Customer ගේ නම සහ දුරකථන අංකය ලබාගනී.",
+        step3Desc: "Delivery Address සහ ප්‍රදේශය ලබාගනී.",
+        step4Desc: "Bank Details හෝ Cash on Delivery (COD) තහවුරු කර Payment Slip එක ලබාගනී.",
         saveBasicBtn: "Save Basic Business Info",
         requestCustomSetupBtn: "Request Custom Setup / Help",
         embedSectionTitle: "Chatbot Name & Embed HTML (Active Plan)",
@@ -3097,11 +3098,11 @@
         copiedScript: "Apps Script copy වුණා!",
         copyManual: "Select කරලා manually copy කරන්න.",
         kbSectionTitle: "Private Knowledge Base, Widget Toggles, Stock Sync & Webhook",
-        kbSectionDesc: "මෙහි save කරන Instructions / Knowledge Base එක ඔබගේ Chatbot එකට පමණක් අදාළ වන අතර Widget features මෙතනින් On/Off කළ හැක.",
+        kbSectionDesc: "මෙහි Save කරන Instructions සහ Knowledge Base ඔබගේ Chatbot එකට පමණක් අදාළ වේ. අවශ්‍ය Widget Features මෙතැනින් On හෝ Off කළ හැකියි.",
         kbInputLabel: "Chatbot Instructions / Knowledge Base (Products, Prices, Delivery Rules)",
         kbPlaceholder: "උදා: Delivery දින 2-3 ඇතුළත සිදු වේ. Order එකක් ගන්න customer ගේ name, phone, address, item, quantity ලබා ගන්න...",
         advancedWorkflowTitle: "Workflow & Step Conditions",
-        advancedWorkflowDesc: "Order collection steps, payment method conditions, සහ custom variables/rules මෙතනින් සකසන්න.",
+        advancedWorkflowDesc: "Order Collection පියවර, Payment Method අනුව ක්‍රියාත්මක වන නීති සහ Custom Variables මෙතැනින් සකසන්න.",
         lblWorkflowRules: "Workflow Variables & Transition Rules (JSON / Notes)",
         widgetTogglesTitle: "Chatbot Widget Feature Toggles (On / Off)",
         lblToggleLang: "Language Switcher (සිං / EN / தமிழ்)",
@@ -3118,7 +3119,7 @@
         trackingRecentHeadingPrefix: "Order Tracking (",
         trackingRecentHeadingSuffix: " — Recent Orders Max 5)",
         trackingSearchHeadingPrefix: "Order Tracking — Search Results (",
-        trackingHint: "ඔබගේ Client Account එකට අදාළ Orders (24 hours ඇතුළත) පෙන්වයි. Status එක Pending / Confirmed / Close ලෙස වෙනස් කළ හැක.",
+        trackingHint: "ඔබගේ Client Account එකට අදාළ පසුගිය පැය 24 තුළ ලැබුණු Orders මෙහි පෙන්වයි. අවසරය අනුව Order Status එක Pending, Confirmed හෝ Closed ලෙස වෙනස් කළ හැකියි.",
         trackSearchPlaceholder: "Order ID හෝ Phone Number (උදා: ORD-101 / 077...)",
         trackSearchBtn: "Search",
         trackResetBtn: "Reset",
@@ -3154,18 +3155,18 @@
         lblHoursSupport: "Support Hours",
         valHoursSupport: "Mon – Sat, 9:00 AM – 8:00 PM (+05:30)",
         ipModalTitle: "Last Login IP Alert",
-        ipModalDesc: "ඔබගේ Client Account එකට සිදු වූ Login IP විස්තරය පහත පරිදි වේ:",
+        ipModalDesc: "ඔබගේ Client Account එකට අවසන් වරට Sign In වූ IP Address එකේ විස්තර පහත දැක්වේ:",
         lblPopupLastIp: "Last Login IP",
         lblPopupPrevIp: "Previous IP",
         lblPopupLoginTime: "Login Time",
         closeIpModalBtn: "OK, Got It",
-        errPlanBotName: "Plan එක Active නොමැති බැවින් නම වෙනස් කළ නොහැක.",
+        errPlanBotName: "ඔබගේ Plan එක Active නොමැති නිසා Chatbot හෝ Store Name එක වෙනස් කළ නොහැක.",
         errEmptyBotName: "කරුණාකර Chatbot / Store නමක් ඇතුළත් කරන්න.",
         errBotNameUpdate: "Chatbot name update කිරීමේදී error එකක් ආවා",
         botNameUpdatedPrefix: "Chatbot name '",
         botNameUpdatedSuffix: "' ලෙස update වුණා!",
-        errPlanKb: "Plan එක Active නොමැති බැවින් Knowledge Base save කළ නොහැක.",
-        errKbSave: "Knowledge Base save කිරීමේදී error එකක් ආවා",
+        errPlanKb: "ඔබගේ Plan එක Active නොමැති නිසා Knowledge Base එක Save කළ නොහැක.",
+        errKbSave: "Knowledge Base එක Save කිරීමේදී දෝෂයක් ඇති විය.",
         kbSavedPrefix: "Knowledge Base & Widget Toggles සාර්ථකව save වුණා (",
         kbSavedSuffix: ").",
         basicSavedPrefix: "Basic business විස්තර save වුණා — ",
@@ -3195,6 +3196,90 @@
       const pack = I18N[currentLang] || I18N.si;
       return Object.prototype.hasOwnProperty.call(pack, key) ? pack[key] : I18N.en[key] || key;
     }
+
+
+    // Non-blocking dashboard dialogs: avoid Chrome suppressing window.prompt/alert/confirm
+    // when an API response arrives after the dashboard tab has lost foreground focus.
+    function showDashboardDialog(options = {}) {
+      return new Promise((resolve) => {
+        const old = document.getElementById("zenixDashboardDialog");
+        if (old) old.remove();
+        const overlay = document.createElement("div");
+        overlay.id = "zenixDashboardDialog";
+        overlay.setAttribute("role", "presentation");
+        overlay.style.cssText = "position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,22,.72);backdrop-filter:blur(5px);";
+        const panel = document.createElement("section");
+        panel.setAttribute("role", "dialog");
+        panel.setAttribute("aria-modal", "true");
+        panel.setAttribute("aria-labelledby", "zenixDashboardDialogTitle");
+        panel.style.cssText = "width:min(520px,100%);max-height:min(80vh,680px);overflow:auto;padding:22px;border:1px solid var(--border,rgba(148,163,184,.3));border-radius:18px;background:var(--panel,#111c35);color:var(--text,#f8fafc);box-shadow:0 24px 80px rgba(0,0,0,.45);font:inherit;";
+        const title = document.createElement("h3");
+        title.id = "zenixDashboardDialogTitle";
+        title.textContent = options.title || (currentLang === "si" ? "දැනුම්දීම" : "Notice");
+        title.style.cssText = "margin:0 0 10px;font-size:18px;font-weight:750;";
+        panel.appendChild(title);
+        const message = document.createElement("p");
+        message.textContent = String(options.message || "");
+        message.style.cssText = "margin:0 0 14px;line-height:1.65;white-space:pre-wrap;color:var(--muted,#cbd5e1);";
+        panel.appendChild(message);
+        if (options.value != null) {
+          const value = document.createElement("textarea");
+          value.readOnly = true;
+          value.value = String(options.value);
+          value.rows = 3;
+          value.style.cssText = "box-sizing:border-box;width:100%;resize:vertical;padding:11px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.35));background:var(--input,#0b1428);color:var(--text,#fff);font:inherit;overflow-wrap:anywhere;";
+          panel.appendChild(value);
+          setTimeout(() => { value.focus(); value.select(); }, 0);
+        }
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px;";
+        const finish = (result) => { overlay.remove(); resolve(result); };
+        if (options.confirm) {
+          const cancel = document.createElement("button");
+          cancel.type = "button";
+          cancel.textContent = options.cancelText || (currentLang === "si" ? "අවලංගු කරන්න" : "Cancel");
+          cancel.className = "btn-ghost";
+          cancel.addEventListener("click", () => finish(false));
+          actions.appendChild(cancel);
+        }
+        if (options.value != null) {
+          const copy = document.createElement("button");
+          copy.type = "button";
+          copy.textContent = options.copyText || (currentLang === "si" ? "Link එක Copy කරන්න" : "Copy link");
+          copy.className = "btn";
+          copy.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(String(options.value));
+              copy.textContent = currentLang === "si" ? "Copy කළා ✓" : "Copied ✓";
+            } catch (_) {
+              const field = panel.querySelector("textarea");
+              if (field) { field.focus(); field.select(); }
+              copy.textContent = currentLang === "si" ? "Link එක Select කරලා Copy කරන්න" : "Select the link and copy it";
+            }
+          });
+          actions.appendChild(copy);
+        }
+        const done = document.createElement("button");
+        done.type = "button";
+        done.textContent = options.confirm ? (options.confirmText || (currentLang === "si" ? "ඔව්, ඉදිරියට යන්න" : "Continue")) : (options.doneText || (currentLang === "si" ? "හරි" : "OK"));
+        done.className = "btn";
+        done.addEventListener("click", () => finish(options.confirm ? true : undefined));
+        actions.appendChild(done);
+        panel.appendChild(actions);
+        overlay.appendChild(panel);
+        overlay.addEventListener("click", (event) => { if (event.target === overlay) finish(false); });
+        document.addEventListener("keydown", function onKey(event) {
+          if (event.key === "Escape" && document.getElementById("zenixDashboardDialog") === overlay) {
+            document.removeEventListener("keydown", onKey);
+            finish(false);
+          }
+        });
+        document.body.appendChild(overlay);
+        done.focus();
+      });
+    }
+    const dashboardNotice = (message, title) => showDashboardDialog({ message, title });
+    const dashboardConfirm = (message, title) => showDashboardDialog({ message, title, confirm: true });
 
     const themeBtn = document.getElementById("themeBtn");
 
@@ -4120,7 +4205,7 @@ if (optimizeKbBtn && kbInput) {
         const warnKey = ACTIVE_CLIENT_ID + ":" + expState.daysLeft;
         if (shownExpiryWarningKey !== warnKey) {
           shownExpiryWarningKey = warnKey;
-          alert(warnText);
+          dashboardNotice(warnText, currentLang === "si" ? "Plan කල් ඉකුත් වීමේ දැනුම්දීම" : "Plan expiry notice");
         }
       } else {
         last3DaysBanner.style.display = "none";
@@ -6167,7 +6252,7 @@ if (optimizeKbBtn && kbInput) {
       const sharePreviewBtn = document.getElementById("sharePreviewBtn");
       if (sharePreviewBtn) sharePreviewBtn.addEventListener("click", async () => {
         const token = String(authPass.token || "").trim();
-        if (!token || !ACTIVE_CLIENT_ID) { alert("Your login session has expired. Please sign in again."); return; }
+        if (!token || !ACTIVE_CLIENT_ID) { dashboardNotice(currentLang === "si" ? "ඔබගේ Login Session එක කල් ඉකුත් වී ඇත. කරුණාකර නැවත Sign In වන්න." : "Your login session has expired. Please sign in again.", currentLang === "si" ? "Session කල් ඉකුත් වී ඇත" : "Session expired"); return; }
         const tab = window.open("about:blank", "_blank");
         const old = sharePreviewBtn.textContent; sharePreviewBtn.disabled = true; sharePreviewBtn.textContent = "Creating…";
         try {
@@ -6176,11 +6261,44 @@ if (optimizeKbBtn && kbInput) {
           if (!response.ok || !data.preview_url) throw new Error(data.detail || "Could not create preview link");
           if (tab && !tab.closed) tab.location.href = data.preview_url;
           try { await navigator.clipboard.writeText(data.preview_url); } catch (_) {}
-          window.prompt("Share this chatbot-only preview link:", data.preview_url);
-        } catch (error) { if (tab && !tab.closed) tab.close(); alert(error.message || "Could not create preview link"); }
+          await showDashboardDialog({ title: currentLang === "si" ? "Chatbot Preview Link" : "Chatbot Preview Link", message: currentLang === "si" ? "මෙම Link එකෙන් Chatbot Preview එක පමණක් විවෘත කළ හැකියි. අවශ්‍ය නම් Copy කර Share කරන්න." : "This link opens the chatbot preview only. Copy it to share with others.", value: data.preview_url });
+        } catch (error) { if (tab && !tab.closed) tab.close(); dashboardNotice(error.message || (currentLang === "si" ? "Preview Link එක සෑදීමට නොහැකි විය." : "Could not create preview link"), currentLang === "si" ? "දෝෂයක් ඇති විය" : "Something went wrong"); }
         finally { sharePreviewBtn.disabled = false; sharePreviewBtn.textContent = old; }
       });
     })();
+
+    const dashboardNoticeButton = document.getElementById('dashboardOrderNotification');
+    const dashboardNoticeCount = document.getElementById('dashboardOrderNotificationCount');
+    let dashboardKnownOrderIds = null;
+    let dashboardUnreadOrders = 0;
+    async function pollDashboardOrderNotifications() {
+      if (!dashboardNoticeButton || !API_BASE || !staffAuthToken) return;
+      try {
+        const r = await fetch(API_BASE + '/api/my/orders?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID), {headers:{Authorization:'Bearer ' + String(authPass.token || '')}, cache:'no-store'});
+        if (!r.ok) return;
+        const d = await r.json();
+        const orders = Array.isArray(d.orders) ? d.orders : [];
+        const ids = new Set(orders.map(o => String(o.order_id || '')).filter(Boolean));
+        if (dashboardKnownOrderIds) {
+          const fresh = [...ids].filter(id => !dashboardKnownOrderIds.has(id));
+          if (fresh.length) dashboardUnreadOrders += fresh.length;
+        }
+        dashboardKnownOrderIds = ids;
+        if (dashboardNoticeCount) {
+          dashboardNoticeCount.textContent = String(Math.min(99, dashboardUnreadOrders));
+          dashboardNoticeCount.style.display = dashboardUnreadOrders ? 'inline-block' : 'none';
+        }
+        dashboardNoticeButton.title = dashboardUnreadOrders ? dashboardUnreadOrders + ' new order(s)' : 'No new orders';
+      } catch (_) {}
+    }
+    if (dashboardNoticeButton) dashboardNoticeButton.addEventListener('click', () => {
+      dashboardUnreadOrders = 0;
+      if (dashboardNoticeCount) dashboardNoticeCount.style.display = 'none';
+      const tracking = document.getElementById('orderTrackingBtn');
+      if (tracking) tracking.click();
+    });
+    setTimeout(pollDashboardOrderNotifications, 2500);
+    setInterval(pollDashboardOrderNotifications, 30000);
 
     const staffAuthToken = String(authPass.token || '').trim();
 
@@ -6293,7 +6411,7 @@ if (optimizeKbBtn && kbInput) {
             revokeButton.textContent = 'Revoke';
             revokeButton.dataset.revokeStaff = String(link.link_id || '');
             revokeButton.addEventListener('click', async () => {
-              if (!confirm('Revoke this staff link immediately?')) return;
+              if (!(await dashboardConfirm(currentLang === 'si' ? 'මෙම Staff Link එක දැන්ම අවලංගු කරන්නද? එය නැවත භාවිත කළ නොහැක.' : 'Revoke this staff link immediately? It cannot be used again.', currentLang === 'si' ? 'Staff Link අවලංගු කිරීම' : 'Revoke staff link'))) return;
               revokeButton.disabled = true;
               try {
                 const revokeResponse = await fetch(
@@ -6311,7 +6429,7 @@ if (optimizeKbBtn && kbInput) {
                 if (!revokeResponse.ok) throw new Error(revokeData.detail || 'Could not revoke link');
                 await loadStaffLinks();
               } catch (error) {
-                alert(error.message || 'Could not revoke link');
+                dashboardNotice(error.message || (currentLang === 'si' ? 'Staff Link එක අවලංගු කිරීමට නොහැකි විය.' : 'Could not revoke link'), currentLang === 'si' ? 'දෝෂයක් ඇති විය' : 'Something went wrong');
                 revokeButton.disabled = false;
               }
             });
@@ -6337,12 +6455,11 @@ if (optimizeKbBtn && kbInput) {
         const paymentInput = document.getElementById('staffPaymentPermission');
         const result = document.getElementById('newStaffLinkResult');
         if (!labelInput || !confirmInput || !paymentInput || !result) {
-          alert('Staff link form is incomplete. Please refresh the dashboard.');
+          dashboardNotice(currentLang === 'si' ? 'Staff Link Form එක සම්පූර්ණ නැත. කරුණාකර Dashboard එක Refresh කර නැවත උත්සාහ කරන්න.' : 'Staff link form is incomplete. Please refresh the dashboard.');
           return;
         }
 
-        if (!labelInput.value.trim()) { labelInput.focus(); alert('Please enter the staff member name.'); return; }
-        if (!labelInput.value.trim()) { labelInput.focus(); alert('Please enter the staff member name.'); return; }
+        if (!labelInput.value.trim()) { labelInput.focus(); dashboardNotice(currentLang === 'si' ? 'කරුණාකර Staff Member ගේ නම ඇතුළත් කරන්න.' : 'Please enter the staff member name.'); return; }
         createStaffBtn.disabled = true;
         try {
           const response = await fetch(
@@ -6368,7 +6485,7 @@ if (optimizeKbBtn && kbInput) {
 
           result.replaceChildren();
           const message = document.createElement('b');
-          message.textContent = 'Secret link generated — expires in 24 hours. Copy it now; the secret is shown once.';
+          message.textContent = 'Secure staff link and separate 8-digit access code generated. Both are shown once and expire after 24 hours.';
           result.appendChild(message);
 
           const urlText = document.createElement('p');
@@ -6376,6 +6493,11 @@ if (optimizeKbBtn && kbInput) {
           urlText.style.wordBreak = 'break-all';
           urlText.textContent = String(data.url);
           result.appendChild(urlText);
+          const pinText = document.createElement('p');
+          pinText.style.margin = '6px 0';
+          pinText.style.fontWeight = '800';
+          pinText.textContent = 'Staff access code: ' + String(data.pin || 'Unavailable');
+          result.appendChild(pinText);
 
           const copyButton = document.createElement('button');
           copyButton.type = 'button';
@@ -6384,16 +6506,26 @@ if (optimizeKbBtn && kbInput) {
           copyButton.addEventListener('click', async () => {
             try {
               await navigator.clipboard.writeText(String(data.url));
-              alert('Secret link copied.');
+              dashboardNotice(currentLang === 'si' ? 'Secret Staff Link එක සාර්ථකව Copy කළා.' : 'Secret link copied.');
             } catch (_) {
-              window.prompt('Copy this secret staff link:', String(data.url));
+              showDashboardDialog({ title: currentLang === 'si' ? 'Secret Staff Link' : 'Secret Staff Link', message: currentLang === 'si' ? 'මෙම Link එක ආරක්ෂිතව තබාගන්න. එය පැය 24කින් කල් ඉකුත් වේ.' : 'Keep this link secure. It expires in 24 hours.', value: String(data.url) });
             }
           });
           result.appendChild(copyButton);
+          const copyPinButton = document.createElement('button');
+          copyPinButton.type = 'button';
+          copyPinButton.className = 'btn-ghost';
+          copyPinButton.style.marginLeft = '7px';
+          copyPinButton.textContent = 'Copy access code';
+          copyPinButton.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(String(data.pin || '')); dashboardNotice('Staff access code copied.'); }
+            catch (_) { showDashboardDialog({title:'Staff access code',message:'Share this code separately from the secret link.',value:String(data.pin || '')}); }
+          });
+          result.appendChild(copyPinButton);
           result.style.display = 'block';
           await loadStaffLinks();
         } catch (error) {
-          alert(error.message || 'Could not create link');
+          dashboardNotice(error.message || (currentLang === 'si' ? 'Staff Link එක සෑදීමට නොහැකි විය.' : 'Could not create link'), currentLang === 'si' ? 'දෝෂයක් ඇති විය' : 'Something went wrong');
         } finally {
           createStaffBtn.disabled = false;
         }

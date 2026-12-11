@@ -289,6 +289,51 @@ FEATURE_KEYS = {
 }
 
 
+@app.get("/api/admin/portal/staff-links")
+def list_staff_links(client_id: str, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = client_id.strip().upper()
+    links = []
+    for doc in db.collection("staff_access_links").where("client_id", "==", cid).stream():
+        row = doc.to_dict() or {}
+        links.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_verify_payments": bool(row.get("can_verify_payments")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_count": int(row.get("last_access_count") or 0)})
+    links.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    logs = []
+    for doc in db.collection("staff_access_logs").where("client_id", "==", cid).stream():
+        row = doc.to_dict() or {}
+        logs.append({k: row.get(k) for k in ("link_id", "ip", "accessed_at", "action", "order_id", "status", "can_confirm_orders", "can_verify_payments", "revoked")})
+    logs.sort(key=lambda x: str(x.get("accessed_at") or ""), reverse=True)
+    return {"ok": True, "client_id": cid, "links": links, "logs": logs[:200]}
+
+
+class StaffLinkAdminUpdate(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+    link_id: str = Field(min_length=8, max_length=80)
+    label: str = Field(min_length=1, max_length=80)
+    can_view_orders: bool = True
+    can_access_full_tracking: bool = False
+    can_confirm_orders: bool = False
+    can_verify_payments: bool = False
+    revoked: bool = False
+
+
+@app.post("/api/admin/portal/staff-link/update")
+def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = payload.client_id.strip().upper()
+    for doc in db.collection("staff_access_links").where("client_id", "==", cid).stream():
+        row = doc.to_dict() or {}
+        if str(row.get("link_id") or "") != payload.link_id:
+            continue
+        patch = {"label": payload.label.strip(), "can_view_orders": bool(payload.can_view_orders), "can_access_full_tracking": bool(payload.can_view_orders and payload.can_access_full_tracking), "can_confirm_orders": bool(payload.can_view_orders and payload.can_confirm_orders), "can_verify_payments": bool(payload.can_view_orders and payload.can_verify_payments), "revoked": bool(payload.revoked)}
+        if payload.revoked and not row.get("revoked"):
+            patch["revoked_at"] = _utc_iso()
+        doc.reference.set(patch, merge=True)
+        db.collection("staff_access_logs").add({"link_id": payload.link_id, "client_id": cid, "accessed_at": _utc_iso(), "action": "admin_update", "revoked": bool(payload.revoked), "can_confirm_orders": patch["can_confirm_orders"], "can_verify_payments": patch["can_verify_payments"]})
+        return {"ok": True, "updated": True, "link_id": payload.link_id}
+    raise HTTPException(status_code=404, detail="Staff link not found")
+
+
 @app.post("/api/admin/portal/client/update")
 def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
