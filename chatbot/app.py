@@ -608,7 +608,7 @@ def _build_ai_credit_exhausted_reply(entry: Dict[str, Any], store_name: str, res
 
 
 def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
-    """Send one owner email when a configured quota first reaches 80%."""
+    """Send owner email alerts once per configured quota at 80% and 90%."""
     if not BREVO_API_KEY or not SENDER_EMAIL:
         return
     email = str(entry.get("email") or entry.get("owner_email") or "").strip().lower()
@@ -632,33 +632,53 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
         if limit_n <= 0:
             continue
         pct = min(100.0, (used_n / limit_n) * 100.0)
-        marker = f"{int(limit_n * 1000000)}:{int(pct >= 80)}"
         key = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
-        if pct < 80:
-            if key in sent:
-                sent.pop(key, None)
-                changed = True
-            continue
-        if sent.get(key) == marker:
-            continue
-        payload = {
-            "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
-            "to": [{"email": email}],
-            "subject": f"Zenix AI — {label} usage reached {pct:.0f}%",
-            "htmlContent": (f"<div style='font-family:Arial,sans-serif;line-height:1.6'><h3>Zenix AI Usage Warning</h3>"
-                            f"<p>Client: <b>{cid}</b></p><p>{label} usage has reached <b>{pct:.1f}%</b>.</p>"
-                            f"<p>Used: {used_n:g}{unit} / {limit_n:g}{unit}</p><p>Please review usage or add capacity before the limit is reached.</p></div>"),
-        }
-        try:
-            req = urllib.request.Request("https://api.brevo.com/v3/smtp/email", data=json.dumps(payload).encode("utf-8"),
-                headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"}, method="POST")
-            with urllib.request.urlopen(req, timeout=10) as resp:
-                if resp.status not in (200, 201, 202):
-                    continue
-            sent[key] = marker
+        marker_base = str(int(limit_n * 1000000))
+        # Migrate the previous single 80% marker without sending duplicate warnings.
+        legacy_80_marker = f"{marker_base}:1"
+        if pct < 80 and key in sent:
+            sent.pop(key, None)
             changed = True
-        except Exception:
-            continue
+        for threshold in (80, 90):
+            alert_key = f"{key}_{threshold}"
+            marker = f"{marker_base}:{threshold}"
+            if pct < threshold:
+                if alert_key in sent:
+                    sent.pop(alert_key, None)
+                    changed = True
+                continue
+            if threshold == 80 and sent.get(key) == legacy_80_marker:
+                sent[alert_key] = marker
+                changed = True
+                continue
+            if sent.get(alert_key) == marker:
+                continue
+            payload = {
+                "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+                "to": [{"email": email}],
+                "subject": f"Zenix AI — {label} usage reached {threshold}%",
+                "htmlContent": (
+                    "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+                    f"<h3>Zenix AI Usage {'Critical Alert' if threshold >= 90 else 'Warning'}</h3>"
+                    f"<p>Client: <b>{cid}</b></p><p>{label} usage has reached <b>{pct:.1f}%</b> (alert threshold: {threshold}%).</p>"
+                    f"<p>Used: {used_n:g}{unit} / {limit_n:g}{unit}</p>"
+                    "<p>Please review your usage. Free / Starter accounts can upgrade their plan; Pro accounts can request additional AI credits.</p></div>"
+                ),
+            }
+            try:
+                req = urllib.request.Request(
+                    "https://api.brevo.com/v3/smtp/email",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    if resp.status not in (200, 201, 202):
+                        continue
+                sent[alert_key] = marker
+                changed = True
+            except Exception:
+                continue
     if changed:
         entry["quota_alerts_sent"] = sent
         _save_client_record(cid, entry)
@@ -2646,7 +2666,7 @@ class ClientSettingsUpdate(BaseModel):
 
 class KnowledgeSave(BaseModel):
     client_id: str = Field(..., min_length=1)
-    knowledge_base: Optional[str] = ""
+    knowledge_base: Optional[str] = None
     contact_phone: Optional[str] = None
     whatsapp_number: Optional[str] = None
     business_area: Optional[str] = None
@@ -2656,10 +2676,10 @@ class KnowledgeSave(BaseModel):
     basic_info: Optional[str] = None
     workflow_rules: Optional[str] = None
     widget_options: Optional[Dict[str, bool]] = None
-    output_webhook_url: Optional[str] = ""
-    stock_csv_url: Optional[str] = ""
-    stock_webapp_url: Optional[str] = ""
-    stock_json: Any = Field(default_factory=dict)
+    output_webhook_url: Optional[str] = None
+    stock_csv_url: Optional[str] = None
+    stock_webapp_url: Optional[str] = None
+    stock_json: Any = None
     order_workflow_enabled: Optional[bool] = None
 
 
@@ -2813,6 +2833,14 @@ def serve_dashboard_page():
     if not path:
         raise HTTPException(status_code=404, detail="dashboard.html not found")
     return FileResponse(path, media_type="text/html")
+
+
+@app.get("/workflow-editor.html")
+def serve_workflow_editor_page():
+    path = _resolve_chatbot_asset("workflow-editor.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="workflow-editor.html not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/admin-portal.html")
@@ -4066,7 +4094,7 @@ def save_knowledge(
         raise HTTPException(status_code=403, detail=f"Plan is {reason}")
 
     stock_obj = payload.stock_json
-    if isinstance(stock_obj, str):
+    if stock_obj is not None and isinstance(stock_obj, str):
         try:
             stock_obj = json.loads(stock_obj) if stock_obj.strip() else {}
         except Exception:
@@ -4114,14 +4142,19 @@ def save_knowledge(
             entry["bank_details"] = "\n\n".join("\n".join(f"{k.replace('_', ' ').title()}: {v}" for k, v in acc.items() if v) for acc in clean_accounts)
     if payload.basic_info is not None:
         entry["basic_info"] = payload.basic_info.strip()
+    if payload.workflow_rules is not None:
+        # Preserve the client's custom workflow draft independently of Order Collection ON/OFF.
+        entry["workflow_rules"] = payload.workflow_rules.strip()[:200000]
 
     entry["widget_options"] = merged_widget_opts
-    entry["output_webhook_url"] = (payload.output_webhook_url or "").strip()
+    if payload.output_webhook_url is not None:
+        entry["output_webhook_url"] = payload.output_webhook_url.strip()
     if payload.stock_csv_url is not None:
         entry["stock_csv_url"] = payload.stock_csv_url.strip()
     if payload.stock_webapp_url is not None:
         entry["stock_webapp_url"] = payload.stock_webapp_url.strip()
-    entry["stock_json"] = stock_obj if isinstance(stock_obj, dict) else {}
+    if stock_obj is not None:
+        entry["stock_json"] = stock_obj if isinstance(stock_obj, dict) else {}
     if payload.order_workflow_enabled is not None:
         is_premium = "premium" in str(entry.get("plan") or "").lower()
         admin_granted = entry.get("order_automation_access") is True
@@ -4145,6 +4178,7 @@ def save_knowledge(
         "bank_details": saved.get("bank_details") or "",
         "bank_accounts": saved.get("bank_accounts") if isinstance(saved.get("bank_accounts"), list) else [],
         "basic_info": saved.get("basic_info") or "",
+        "workflow_rules": saved.get("workflow_rules") or "",
         "widget_options": merged_widget_opts,
         "output_webhook_url": saved.get("output_webhook_url") or "",
         "stock_csv_url": saved.get("stock_csv_url") or "",
@@ -4853,6 +4887,7 @@ def my_dashboard(
         "bank_details": rec.get("bank_details") or "",
         "bank_accounts": rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else [],
         "basic_info": rec.get("basic_info") or "",
+        "workflow_rules": rec.get("workflow_rules") or "",
         "business_name": rec.get("business_name") or rec.get("store_name") or "",
         "business_type": rec.get("business_type") or rec.get("business_category") or "",
         "owner_name": rec.get("owner_name") or rec.get("full_name") or "",

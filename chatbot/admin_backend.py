@@ -182,7 +182,7 @@ def request_otp(payload: EmailRequest, request: Request):
 
 
 @app.post("/api/admin/portal/verify-otp")
-def verify_otp(payload: OTPVerify):
+def verify_otp(payload: OTPVerify, request: Request):
     email = payload.email.strip().lower()
     if not payload.otp.isdigit():
         raise HTTPException(status_code=400, detail="OTP must contain exactly 6 digits")
@@ -199,16 +199,81 @@ def verify_otp(payload: OTPVerify):
         ref.delete()
         raise HTTPException(status_code=400, detail="OTP expired or too many attempts. Request a new code")
     if not hmac.compare_digest(_sha(payload.otp), str(row.get("otp_hash", ""))):
-        ref.set({"attempts": attempts + 1}, merge=True)
+        next_attempts = attempts + 1
+        ref.set({"attempts": next_attempts}, merge=True)
+        ip = request.client.host if request.client else "unknown"
+        db.collection("admin_security_events").add({
+            "type": "otp_failed", "severity": "warning" if next_attempts < 3 else "high",
+            "message": f"Incorrect admin OTP attempt ({next_attempts}/{MAX_OTP_ATTEMPTS})",
+            "email": email, "ip": ip, "user_agent": request.headers.get("user-agent", ""),
+            "created_at": _utc_iso(), "acknowledged": False,
+        })
+        if next_attempts >= 3:
+            db.collection("admin_security_events").add({
+                "type": "repeated_otp_failures", "severity": "high",
+                "message": "Repeated incorrect OTP attempts detected",
+                "email": email, "ip": ip, "user_agent": request.headers.get("user-agent", ""),
+                "created_at": _utc_iso(), "acknowledged": False,
+            })
         raise HTTPException(status_code=400, detail="Incorrect OTP")
     ref.delete()
     token = secrets.token_urlsafe(48)
-    db.collection("admin_portal_sessions").document(_sha(token)).set({
-        "email": email,
-        "created_at": _utc_iso(),
-        "expires_at": time.time() + SESSION_TTL,
+    ip = request.client.host if request.client else "unknown"
+    user_agent = request.headers.get("user-agent", "")
+    settings_ref = db.collection("admin_portal_security_state").document(_admin_email_doc(email))
+    previous_snap = settings_ref.get()
+    previous = previous_snap.to_dict() if previous_snap.exists else {}
+    if previous.get("last_login_ip") and previous.get("last_login_ip") != ip:
+        db.collection("admin_security_events").add({
+            "type": "new_ip", "severity": "warning", "message": "Admin login from a new IP address",
+            "email": email, "ip": ip, "previous_ip": previous.get("last_login_ip"),
+            "user_agent": user_agent, "created_at": _utc_iso(), "acknowledged": False,
+        })
+    if previous.get("last_user_agent") and previous.get("last_user_agent") != user_agent:
+        db.collection("admin_security_events").add({
+            "type": "new_device", "severity": "warning", "message": "Admin login from a new browser or device",
+            "email": email, "ip": ip, "user_agent": user_agent,
+            "created_at": _utc_iso(), "acknowledged": False,
+        })
+    settings_ref.set({"last_login_ip": ip, "last_user_agent": user_agent, "last_login_at": _utc_iso()}, merge=True)
+    token_hash = _sha(token)
+    db.collection("admin_portal_sessions").document(token_hash).set({
+        "email": email, "ip": ip, "user_agent": user_agent,
+        "created_at": _utc_iso(), "expires_at": time.time() + SESSION_TTL,
+    })
+    db.collection("admin_security_events").add({
+        "type": "admin_login", "severity": "info", "message": "Admin login successful",
+        "email": email, "ip": ip, "user_agent": user_agent,
+        "created_at": _utc_iso(), "acknowledged": False,
     })
     return {"ok": True, "session_token": token, "expires_in": SESSION_TTL}
+
+
+@app.get("/api/admin/portal/security-events")
+def list_security_events(limit: int = 100, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    limit = max(1, min(int(limit), 200))
+    rows = []
+    for doc in db.collection("admin_security_events").stream():
+        row = doc.to_dict() or {}
+        rows.append({"id": doc.id, **{k: row.get(k) for k in ("type", "severity", "message", "email", "ip", "previous_ip", "user_agent", "created_at", "acknowledged")}})
+    rows.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
+    return {"ok": True, "events": rows[:limit], "unacknowledged": sum(1 for x in rows if not x.get("acknowledged"))}
+
+
+class SecurityEventAck(BaseModel):
+    event_id: str = Field(min_length=1, max_length=200)
+
+
+@app.post("/api/admin/portal/security-events/acknowledge")
+def acknowledge_security_event(payload: SecurityEventAck, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    ref = db.collection("admin_security_events").document(payload.event_id)
+    snap = ref.get()
+    if not snap.exists:
+        raise HTTPException(status_code=404, detail="Security event not found")
+    ref.set({"acknowledged": True, "acknowledged_at": _utc_iso(), "acknowledged_by": ADMIN_EMAIL}, merge=True)
+    return {"ok": True, "acknowledged": True}
 
 
 SAFE_CLIENT_FIELDS = (
@@ -332,6 +397,101 @@ def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None 
         db.collection("staff_access_logs").add({"link_id": payload.link_id, "client_id": cid, "accessed_at": _utc_iso(), "action": "admin_update", "revoked": bool(payload.revoked), "can_confirm_orders": patch["can_confirm_orders"], "can_verify_payments": patch["can_verify_payments"]})
         return {"ok": True, "updated": True, "link_id": payload.link_id}
     raise HTTPException(status_code=404, detail="Staff link not found")
+
+
+
+
+# Client workflow drafts are stored separately from live client settings.
+# Saving or validating a draft never changes chatbot runtime behaviour.
+WORKFLOW_NODE_TYPES = {
+    "start", "message", "question", "input", "condition", "collect_customer_details",
+    "collect_order", "payment_method", "cash_on_delivery", "bank_transfer",
+    "confirm_order", "webhook", "api", "end",
+}
+
+class WorkflowDraft(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+    name: str = Field(default="Main workflow", min_length=1, max_length=120)
+    nodes: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
+    edges: list[dict[str, Any]] = Field(default_factory=list, max_length=500)
+
+def _validate_workflow(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> list[str]:
+    errors: list[str] = []
+    ids: list[str] = []
+    for index, node in enumerate(nodes):
+        node_id = str(node.get("id") or "").strip()
+        node_type = str(node.get("type") or "").strip().lower()
+        if not node_id:
+            errors.append(f"Node {index + 1}: missing id")
+        elif node_id in ids:
+            errors.append(f"Duplicate node id: {node_id}")
+        else:
+            ids.append(node_id)
+        if node_type not in WORKFLOW_NODE_TYPES:
+            errors.append(f"Node {node_id or index + 1}: unsupported type '{node_type}'")
+        if len(str(node.get("label") or "")) > 160:
+            errors.append(f"Node {node_id or index + 1}: label is too long")
+    starts = [n for n in nodes if str(n.get("type") or "").lower() == "start"]
+    ends = [n for n in nodes if str(n.get("type") or "").lower() == "end"]
+    if len(starts) != 1:
+        errors.append("Workflow must contain exactly one Start node")
+    if not ends:
+        errors.append("Workflow must contain at least one End node")
+    known = set(ids)
+    for index, edge in enumerate(edges):
+        source = str(edge.get("from") or edge.get("source") or "").strip()
+        target = str(edge.get("to") or edge.get("target") or "").strip()
+        if source not in known or target not in known:
+            errors.append(f"Connection {index + 1}: source or target node does not exist")
+        if source == target and source:
+            errors.append(f"Connection {index + 1}: self-connections are not allowed")
+    if not errors and starts:
+        adjacency: dict[str, list[str]] = {node_id: [] for node_id in ids}
+        for edge in edges:
+            source = str(edge.get("from") or edge.get("source") or "").strip()
+            target = str(edge.get("to") or edge.get("target") or "").strip()
+            adjacency[source].append(target)
+        seen: set[str] = set()
+        stack = [str(starts[0].get("id"))]
+        while stack:
+            current = stack.pop()
+            if current in seen:
+                continue
+            seen.add(current)
+            stack.extend(adjacency.get(current, []))
+        if not any(str(end.get("id")) in seen for end in ends):
+            errors.append("No End node is reachable from Start")
+    return errors
+
+@app.get("/api/admin/portal/workflow")
+def get_workflow_draft(client_id: str, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = client_id.strip().upper()
+    if not cid or len(cid) > 100:
+        raise HTTPException(status_code=400, detail="Valid client_id is required")
+    snap = db.collection("client_workflow_drafts").document(cid).get()
+    return {"ok": True, "workflow": snap.to_dict() if snap.exists else None, "client_id": cid}
+
+@app.post("/api/admin/portal/workflow/save")
+def save_workflow_draft(payload: WorkflowDraft, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = payload.client_id.strip().upper()
+    if not db.collection("clients").document(cid).get().exists:
+        # Support installations whose document IDs differ from client_id.
+        found = any(str((doc.to_dict() or {}).get("client_id") or doc.id).strip().upper() == cid for doc in db.collection("clients").stream())
+        if not found:
+            raise HTTPException(status_code=404, detail="Client not found")
+    errors = _validate_workflow(payload.nodes, payload.edges)
+    doc = {"client_id": cid, "name": payload.name.strip(), "nodes": payload.nodes, "edges": payload.edges, "validation_errors": errors, "valid": not errors, "status": "draft", "updated_at": _utc_iso()}
+    db.collection("client_workflow_drafts").document(cid).set(doc, merge=True)
+    db.collection("admin_portal_audit").add({"action": "workflow_draft_saved", "client_id": cid, "at": _utc_iso(), "valid": not errors})
+    return {"ok": True, "workflow": doc}
+
+@app.post("/api/admin/portal/workflow/validate")
+def validate_workflow_draft(payload: WorkflowDraft, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    _require_admin(x_admin_secret, x_admin_portal_token)
+    errors = _validate_workflow(payload.nodes, payload.edges)
+    return {"ok": True, "valid": not errors, "errors": errors}
 
 
 @app.post("/api/admin/portal/client/update")

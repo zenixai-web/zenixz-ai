@@ -1936,8 +1936,8 @@
       <button type="button" class="rail-btn" data-jump="pricingPlansSection" title="Pricing Plans">
         <span class="rail-ico">＄</span><span class="rail-text">Pricing Plans</span>
       </button>
-      <button type="button" class="rail-btn" data-jump="creditTopupSection" title="Add AI Credits">
-        <span class="rail-ico">＋</span><span class="rail-text">Add AI Credits</span>
+      <button type="button" class="rail-btn" id="creditTopupNavBtn" data-jump="creditTopupSection" title="Add AI Credits">
+        <span class="rail-ico">＋</span><span class="rail-text" id="creditTopupNavLabel">Buy Credits</span>
       </button>
       <button type="button" class="rail-btn" data-jump="contactCardAnchor" title="Direct Contact Details">
         <span class="rail-ico">
@@ -1954,12 +1954,21 @@
     </div>
 
     <div class="rail-bottom-group">
-      <div class="rail-usage-indicator" id="railUsageIndicator" title="Usage" aria-label="Overall limit usage 0 percent" role="status">
+      <div class="rail-usage-indicator" id="railUsageIndicator" title="Usage" aria-label="Overall limit usage 0 percent" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">
         <span class="rail-usage-value" id="railUsagePercent">0%</span>
         <span class="rail-usage-label rail-text">Usage</span>
+        <span class="rail-usage-status" id="railUsageStatusMark" hidden aria-hidden="true">!</span>
       </div>
     </div>
   </nav>
+
+  <div class="usage-popover" id="usagePopover" role="dialog" aria-modal="false" aria-hidden="true" aria-label="Usage details">
+    <div class="usage-popover-head"><strong id="usagePopoverPlan">Usage</strong><button class="usage-popover-close" id="usagePopoverClose" type="button" aria-label="Close">×</button></div>
+    <div id="usagePopoverMetrics"></div>
+    <div class="usage-popover-notice" id="usagePopoverNotice">Usage details</div>
+    <div class="usage-popover-actions"><button class="usage-popover-action" id="usagePopoverAction" type="button" hidden>Upgrade Plan</button></div>
+    <div class="usage-popover-foot">Usage values are based on the latest data saved by your Zenix AI account.</div>
+  </div>
 
   <!-- Last Login IP Popup Modal -->
   <div class="ip-modal-backdrop" id="lastLoginIpModal" role="dialog" aria-modal="true" aria-labelledby="ipModalTitle">
@@ -2001,7 +2010,6 @@
       </div>
       <label for="agentSelect" id="agentSelectLabel" style="font-size: 13px; color: var(--muted);">Agent:</label>
       <select id="agentSelect"></select>
-      <button class="btn-ghost" id="dashboardOrderNotification" type="button" aria-label="New order notifications" title="New order notifications" style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:8px 10px"><span aria-hidden="true">🔔</span><span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:white;font-size:11px;line-height:18px;text-align:center;padding:0 4px">0</span></button>
       <button class="btn-ghost" id="orderTrackingBtn" type="button">Order Tracking</button>
       <a class="btn-link btn-ghost" id="fullOrderTrackingLink" href="./order-tracking.html">Full Tracking Page</a>
       <button class="btn-ghost" id="toggleRightEmulatorBtn" type="button" title="Show or hide the dashboard preview panel" style="display:inline-flex; align-items:center; gap:6px;">
@@ -2010,6 +2018,7 @@
       <button class="btn" id="sharePreviewBtn" type="button" title="Open and copy your shareable chatbot-only preview link" style="display:inline-flex;align-items:center;gap:6px;">Share Preview</button>
       <button class="btn" id="publishKbBtn" type="button" disabled title="Publish saved dashboard and chatbot settings" style="background:var(--accent-2);opacity:.48;cursor:not-allowed;">Publish</button>
       <span id="publishSavedAt" style="font-size:10.5px;color:var(--muted);white-space:nowrap;">No changes to publish</span>
+      <button class="btn-ghost" id="dashboardOrderNotification" type="button" aria-label="New order notifications" title="New order notifications" style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:8px 10px"><span aria-hidden="true">🔔</span><span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:white;font-size:11px;line-height:18px;text-align:center;padding:0 4px">0</span></button>
       <button class="btn-ghost" id="themeBtn" type="button" title="Toggle Dark / Light Theme" style="display:inline-flex; align-items:center; gap:6px;"></button>
       <button class="btn-ghost" id="refreshBtn" type="button">↻ Sync Now</button>
       <button class="btn-ghost" id="logoutBtn" type="button">Logout</button>
@@ -2187,6 +2196,15 @@
           <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="e.g. Cotton T-Shirt - Rs. 1,850 | Oversized Hoodie - Rs. 3,400 | Bank transfer or Cash on Delivery available"></textarea>
         </div>
 
+        <div class="stock-mode-box" id="basicOrderAutomationGroup" style="display:none;margin-bottom:12px;">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Customer Order Collection</div>
+          <label class="toggle-item" for="basicToggleOrderAutomation">
+            <span>Enable Chatbot Order Collection<small style="display:block;color:var(--muted);font-weight:400;">ON කළ විට Zenix Order Collection ක්‍රියාත්මක වේ. OFF කළ විට ඔබගේ Advanced Workflow එක නැවත edit කළ හැකියි.</small></span>
+            <input id="basicToggleOrderAutomation" type="checkbox" />
+          </label>
+          <div id="basicOrderAutomationNote" style="display:none;font-size:11.5px;color:var(--muted);margin-top:6px;"></div>
+        </div>
+
         <div class="stock-mode-box">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;" id="basicOrderFlowTitle">
             Order Collection Flow (Auto-Handled for Your Business)
@@ -2287,6 +2305,12 @@
     .rail-usage-value { width:32px; height:32px; flex:0 0 32px; display:grid; place-items:center; border-radius:50%;
       border:2px solid rgba(79,124,255,.24); background:conic-gradient(var(--accent-2) calc(var(--rail-usage-pct) * 1%), var(--panel-2) 0);
       color:var(--text); box-shadow:inset 0 0 0 3px var(--panel); font-size:9px; font-weight:800; letter-spacing:-.2px; }
+    .workflow-builder-card.workflow-locked, #advancedWorkflowBox.workflow-locked { position:relative; }
+    .workflow-builder-card.workflow-locked > :not(.workflow-lock-overlay), #advancedWorkflowBox.workflow-locked > :not(.workflow-lock-overlay) { filter:blur(4px); pointer-events:none; user-select:none; }
+    .workflow-lock-overlay { position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:18px; border-radius:12px; background:rgba(12,18,32,.48); backdrop-filter:blur(2px); }
+    .workflow-lock-overlay[hidden] { display:none !important; }
+    .workflow-lock-message { max-width:360px; padding:18px 20px; border:1px solid var(--border); border-radius:14px; background:var(--panel); color:var(--text); text-align:center; box-shadow:0 12px 36px rgba(0,0,0,.22); }
+    .workflow-lock-message p { margin:7px 0 0; font-size:12px; line-height:1.55; color:var(--muted); }
     .rail-usage-label { font-size:12px; font-weight:700; white-space:nowrap; }
     .topbar .rail-usage-indicator { width:34px; min-width:34px; min-height:34px; height:34px; flex:0 0 34px; padding:0; justify-content:center; gap:0; border-radius:50%; }
     .topbar .rail-usage-value { width:30px; height:30px; flex-basis:30px; }
@@ -2301,6 +2325,33 @@
       .topbar .controls-group .mode-switch, .topbar .controls-group .lang-switch { flex:0 0 auto !important; }
       .topbar .controls-group button, .topbar .controls-group a.btn-link { min-height:31px !important; padding:5px 8px !important; font-size:11.5px !important; }
     }
+
+    .rail-usage-indicator { position:relative; cursor:pointer; }
+    .rail-usage-status { position:absolute; top:-2px; right:2px; width:16px; height:16px; display:grid; place-items:center; border-radius:50%; background:#f59e0b; color:#111827; border:2px solid var(--panel); font-size:10px; font-weight:900; line-height:1; box-shadow:0 1px 5px rgba(0,0,0,.2); }
+    .rail-usage-status.is-critical { background:#ef4444; color:#fff; }
+    .rail-usage-status.is-locked { background:#64748b; color:#fff; font-size:9px; }
+    .rail-usage-status[hidden] { display:none !important; }
+    .usage-popover { position:fixed; z-index:10050; display:none; width:302px; max-width:calc(100vw - 20px); max-height:min(78vh,560px); overflow:auto; padding:14px; border:1px solid var(--border); border-radius:15px; background:var(--panel); color:var(--text); box-shadow:0 18px 48px rgba(0,0,0,.25); }
+    .usage-popover.open { display:block; }
+    .usage-popover-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:10px; margin-bottom:9px; border-bottom:1px solid var(--border); }
+    .usage-popover-head strong { font-size:13px; }
+    .usage-popover-close { width:28px; height:28px; border:0; border-radius:8px; background:var(--panel-2); color:var(--text); font-size:19px; line-height:1; cursor:pointer; }
+    .usage-popover-metric { padding:7px 0 8px; }
+    .usage-popover-metric-top { display:flex; justify-content:space-between; gap:10px; align-items:center; font-size:11px; }
+    .usage-popover-metric-top span:first-child { color:var(--muted); }
+    .usage-popover-metric-top strong { font-size:11px; font-weight:700; text-align:right; }
+    .usage-popover-track { height:4px; overflow:hidden; margin-top:6px; border-radius:99px; background:var(--panel-2); }
+    .usage-popover-fill { height:100%; width:0; border-radius:99px; background:var(--accent-2); transition:width .2s ease; }
+    .usage-popover-fill.warn { background:#f59e0b; }
+    .usage-popover-fill.critical { background:#ef4444; }
+    .usage-popover-notice { margin-top:9px; padding:9px 10px; border-radius:9px; background:rgba(245,158,11,.12); color:var(--text); font-size:11px; line-height:1.45; }
+    .usage-popover-notice.critical { background:rgba(239,68,68,.12); }
+    .usage-popover-notice.locked { background:rgba(100,116,139,.16); }
+    .usage-popover-actions { display:flex; gap:8px; margin-top:10px; }
+    .usage-popover-action { flex:1; min-height:34px; border:0; border-radius:9px; padding:7px 10px; background:var(--accent-2); color:#fff; font-size:11px; font-weight:800; cursor:pointer; }
+    .usage-popover-action[hidden] { display:none !important; }
+    .usage-popover-foot { margin-top:8px; color:var(--muted); font-size:10px; line-height:1.4; }
+    @media (max-width:520px) { .usage-popover { width:min(302px,calc(100vw - 18px)); } }
 </style>
     <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
       <h3 style="margin-bottom: 6px; font-size: 16px;" id="kbSectionTitle">Private Knowledge Base, Widget Toggles, Stock Sync & Webhook</h3>
@@ -2400,24 +2451,28 @@
           </div>
         </div>
 
-        <div class="workflow-builder-card" id="workflowBuilderCard" style="display:none!important" hidden aria-hidden="true">
+        <div class="workflow-builder-card" id="workflowBuilderCard" style="display:block;position:relative;" aria-hidden="false">
+          <div class="workflow-lock-overlay" id="workflowLockOverlay" hidden role="status" aria-live="polite">
+            <div class="workflow-lock-message"><div style="font-size:24px;margin-bottom:6px;">🔒</div><strong id="workflowLockTitle">Workflow Locked</strong><p id="workflowLockDesc">ඔබගේ Custom Workflow එක දැනට lock කර ඇත. Zenix Order Collection OFF කළ පසු නැවත edit / save කළ හැකියි.</p></div>
+          </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div>
-              <div style="font-size: 13.5px; font-weight: 700;" id="flowBuilderTitle">Flow & Node Sequence</div>
-              <div style="font-size: 12px; color: var(--muted);" id="flowBuilderDesc">Add, reorder, or configure conversation nodes, conditions, and capture steps.</div>
+              <div style="font-size: 13.5px; font-weight: 700;" id="flowBuilderTitle">Edit Your Custom Workflow</div>
+              <div style="font-size: 12px; color: var(--muted);" id="flowBuilderDesc">Open the visual workflow workspace to design your chatbot flow with draggable blocks and connections.</div>
             </div>
             <div class="inline-row" style="gap: 6px;">
-              <select id="newNodeTypeSelect" style="min-width: 140px; padding: 6px 8px; font-size: 12.5px;">
-                <option value="greeting">Greeting / Start</option>
-                <option value="condition">Condition / Branch</option>
-                <option value="capture">Capture Variable</option>
-                <option value="stock_check">Stock / API Action</option>
-                <option value="handover">Payment / Confirm</option>
-              </select>
-              <button class="btn-ghost" id="addFlowNodeBtn" type="button" style="padding: 6px 10px; font-size: 12.5px;">+ Add Node</button>
+              <button class="btn" id="launchVisualWorkflowBtn" type="button" style="padding: 9px 14px; font-size: 12.5px;">Open Workflow Editor ↗</button>
             </div>
           </div>
-          <div class="flow-nodes-list" id="flowNodesList"></div>
+          <div style="margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div><strong style="font-size:12.5px;">Visual Workflow Builder</strong><div style="font-size:11.5px;color:var(--muted);margin-top:3px;">Create nodes, connect branches, configure each step, validate and save your custom workflow.</div></div>
+            <span id="visualWorkflowSummary" style="font-size:11.5px;color:var(--muted);">Your saved workflow will appear in the editor.</span>
+          </div>
+          <div style="display:none" aria-hidden="true">
+            <select id="newNodeTypeSelect"><option value="capture">Capture</option></select>
+            <button id="addFlowNodeBtn" type="button">Add</button>
+            <div class="flow-nodes-list" id="flowNodesList"></div>
+          </div>
         </div>
 
         <div class="field" id="webhookFieldGroup">
@@ -3488,6 +3543,11 @@ if (optimizeKbBtn && kbInput) {
     const toggleOffTopicGuard = document.getElementById("toggleOffTopicGuard");
     const stockCsvInput = document.getElementById("stockCsvInput");
     const toggleOrderAutomation = document.getElementById("toggleOrderAutomation");
+    const basicToggleOrderAutomation = document.getElementById("basicToggleOrderAutomation");
+    const basicOrderAutomationGroup = document.getElementById("basicOrderAutomationGroup");
+    const basicOrderAutomationNote = document.getElementById("basicOrderAutomationNote");
+    const workflowBuilderCard = document.getElementById("workflowBuilderCard");
+    const workflowLockOverlay = document.getElementById("workflowLockOverlay");
     const premiumOrderAutomationGroup = document.getElementById("premiumOrderAutomationGroup");
     const orderAutomationPremiumToggleWrap = document.getElementById("orderAutomationPremiumToggleWrap");
     const orderAutomationAdminEnabledNote = document.getElementById("orderAutomationAdminEnabledNote");
@@ -3517,8 +3577,80 @@ if (optimizeKbBtn && kbInput) {
       basicSetupSection.style.display = isAdv ? "none" : "block";
       knowledgeSection.style.display = isAdv ? "block" : "none";
       advancedWorkflowBox.style.display = isAdv ? "block" : "none";
+      if (workflowBuilderCard) workflowBuilderCard.style.display = isAdv ? "block" : "none";
       webhookFieldGroup.style.display = isAdv ? "block" : "none";
+      syncOrderAutomationControls();
+      applyCustomWorkflowLock();
     }
+
+    function isOrderCollectionEnabled() {
+      return Boolean((toggleOrderAutomation && toggleOrderAutomation.checked) || (basicToggleOrderAutomation && basicToggleOrderAutomation.checked));
+    }
+    function syncOrderAutomationControls() {
+      const enabled = isOrderCollectionEnabled();
+      if (toggleOrderAutomation) toggleOrderAutomation.checked = enabled;
+      if (basicToggleOrderAutomation) basicToggleOrderAutomation.checked = enabled;
+    }
+    function applyCustomWorkflowLock() {
+      const locked = isOrderCollectionEnabled();
+      [workflowBuilderCard, advancedWorkflowBox].forEach((el) => {
+        if (!el) return;
+        el.classList.toggle("workflow-locked", locked);
+      });
+      if (workflowLockOverlay) workflowLockOverlay.hidden = !locked;
+      const lockTitle = document.getElementById("workflowLockTitle");
+      const lockDesc = document.getElementById("workflowLockDesc");
+      if (lockTitle) lockTitle.textContent = currentLang === "en" ? "Your custom workflow is currently locked." : "Workflow Locked";
+      if (lockDesc) lockDesc.textContent = currentLang === "en"
+        ? "Zenix Order Collection is ON. Turn it OFF to edit and save your custom workflow."
+        : "ඔබගේ Custom Workflow එක දැනට lock කර ඇත. Zenix Order Collection OFF කළ පසු නැවත edit / save කළ හැකියි.";
+      if (workflowRulesInput) workflowRulesInput.disabled = !isPlanActive || locked;
+      if (locked && currentMode === "advanced" && !window.__zenixWorkflowLockNoticeShown) {
+        window.__zenixWorkflowLockNoticeShown = true;
+        window.setTimeout(() => window.alert(currentLang === "en"
+          ? "Your custom workflow is currently locked. Zenix Order Collection is ON. Turn it OFF to edit your custom workflow."
+          : "Workflow Locked: Zenix Order Collection ON කර ඇති නිසා ඔබගේ Custom Workflow එක edit කළ නොහැක. නැවත edit කිරීමට Order Collection OFF කරන්න."), 30);
+      }
+      if (!locked) window.__zenixWorkflowLockNoticeShown = false;
+    }
+    async function persistOrderAutomationToggle(enabled, sourceToggle) {
+      if (!hasOrderAutomationAccess || !isPremiumPlan) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
+      const previous = !enabled;
+      const token = String(authPass.token || "").trim();
+      if (!API_BASE || !token) {
+        syncOrderAutomationControls(); applyCustomWorkflowLock();
+        return;
+      }
+      [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = true; });
+      try {
+        const res = await fetch(API_BASE + "/api/client/knowledge", {
+          method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, order_workflow_enabled: Boolean(enabled) })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Could not update Order Collection setting");
+        if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(enabled);
+        syncOrderAutomationControls();
+        applyCustomWorkflowLock();
+        const note = document.getElementById("orderAutomationHelp");
+        if (note) note.textContent = enabled ? "Zenix Order Collection is ON. Your custom workflow is locked but safely saved." : "Zenix Order Collection is OFF. Your saved custom workflow can be edited again.";
+      } catch (err) {
+        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.checked = previous; });
+        applyCustomWorkflowLock();
+        if (basicError) basicError.textContent = err.message || "Order Collection update failed";
+        if (kbError) kbError.textContent = err.message || "Order Collection update failed";
+      } finally {
+        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = !isPremiumPlan || !hasOrderAutomationAccess; });
+      }
+    }
+    [toggleOrderAutomation, basicToggleOrderAutomation].forEach((el) => {
+      if (el) el.addEventListener("change", () => {
+        const enabled = Boolean(el.checked);
+        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(other => { if (other) other.checked = enabled; });
+        applyCustomWorkflowLock();
+        persistOrderAutomationToggle(enabled, el);
+      });
+    });
 
     function setMode(nextMode) {
       currentMode = nextMode === "advanced" ? "advanced" : "basic";
@@ -3680,6 +3812,7 @@ if (optimizeKbBtn && kbInput) {
       currentLang = nextLang === "en" ? "en" : "si";
       localStorage.setItem(LANG_KEY, currentLang);
       applyStaticTranslations();
+      applyCustomWorkflowLock();
       renderDashboard();
       if (orderDetailPanel.style.display === "block" && activeOrderDetailRef) {
         showOrderDetail(activeOrderDetailRef);
@@ -3768,6 +3901,12 @@ if (optimizeKbBtn && kbInput) {
 
       isPremiumPlan = Boolean(active && premium);
       planTierBadge.textContent = isPremiumPlan ? tr("badgeTierPremium") : tr("badgeTierNormal");
+      const creditNavBtn = document.getElementById("creditTopupNavBtn");
+      const creditSection = document.getElementById("creditTopupSection");
+      if (creditNavBtn) { creditNavBtn.style.display = isPremiumPlan ? "" : "none"; creditNavBtn.title = isPremiumPlan ? (currentLang === "en" ? "Buy AI Credits" : "AI Credits මිලදී ගන්න") : ""; }
+      const creditNavLabel = document.getElementById("creditTopupNavLabel");
+      if (creditNavLabel) creditNavLabel.textContent = currentLang === "en" ? "Buy Credits" : "Credits එකතු කරන්න";
+      if (creditSection) creditSection.style.display = isPremiumPlan ? "block" : "none";
 
       const basicPremiumBox = document.getElementById("basicPremiumStockBox");
       const basicScriptBox = document.getElementById("basicPremiumScriptBox");
@@ -3775,9 +3914,12 @@ if (optimizeKbBtn && kbInput) {
 
       hasOrderAutomationAccess = Boolean(active && (orderAccess === true || (isPremiumPlan && orderAccess !== false)));
       if (premiumOrderAutomationGroup) premiumOrderAutomationGroup.style.display = hasOrderAutomationAccess ? "block" : "none";
+      if (basicOrderAutomationGroup) basicOrderAutomationGroup.style.display = hasOrderAutomationAccess ? "block" : "none";
+      if (basicOrderAutomationNote) { basicOrderAutomationNote.style.display = (!isPremiumPlan && hasOrderAutomationAccess) ? "block" : "none"; basicOrderAutomationNote.textContent = "මෙම Order Collection setting එක Admin විසින් කළමනාකරණය කරයි."; }
       if (orderAutomationPremiumToggleWrap) orderAutomationPremiumToggleWrap.style.display = isPremiumPlan ? "block" : "none";
       if (orderAutomationAdminEnabledNote) orderAutomationAdminEnabledNote.style.display = (!isPremiumPlan && hasOrderAutomationAccess) ? "block" : "none";
-      if (!hasOrderAutomationAccess && toggleOrderAutomation) toggleOrderAutomation.checked = false;
+      if (!hasOrderAutomationAccess) { if (toggleOrderAutomation) toggleOrderAutomation.checked = false; if (basicToggleOrderAutomation) basicToggleOrderAutomation.checked = false; }
+      [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = !isPremiumPlan || !hasOrderAutomationAccess; });
       if (isPremiumPlan) {
         stockModeTitle.textContent = tr("stockPremiumTitle");
         normalStockGroup.style.display = "none";
@@ -3825,7 +3967,7 @@ if (optimizeKbBtn && kbInput) {
 
       saveKbBtn.disabled = !active;
       kbInput.disabled = !active;
-      workflowRulesInput.disabled = !active;
+      workflowRulesInput.disabled = !active || isOrderCollectionEnabled();
       toggleLangSwitcher.disabled = !active;
       toggleThemeSwitch.disabled = !active;
       toggleChoiceCards.disabled = !active;
@@ -3885,6 +4027,119 @@ if (optimizeKbBtn && kbInput) {
     function formatUsd(val) {
       const num = Number(val || 0);
       return "$" + (Number.isFinite(num) ? num.toFixed(4) : "0.0000");
+    }
+
+    let usagePopoverCloseTimer = null;
+    let latestUsageSnapshot = null;
+
+    function usageMetricMarkup(label, value, pct) {
+      const safePct = Math.max(0, Math.min(100, Number(pct) || 0));
+      const stateClass = safePct >= 90 ? "critical" : (safePct >= 80 ? "warn" : "");
+      return `<div class="usage-popover-metric"><div class="usage-popover-metric-top"><span>${label}</span><strong>${value}</strong></div><div class="usage-popover-track"><div class="usage-popover-fill ${stateClass}" style="width:${safePct}%"></div></div></div>`;
+    }
+
+    function updateUsagePopover(m, average) {
+      const convUsed = Number(m.conversations_used || 0), convLimit = Number(m.conversations_limit || 0);
+      const aiRemaining = Number(m.ai_credits_usd ?? m.ai_credits ?? 0), aiUsed = Number(m.ai_credits_used_usd ?? m.ai_credits_used ?? 0);
+      const aiTotal = aiRemaining + aiUsed;
+      const fileUsed = Number(m.file_storage_mb || 0), fileLimit = Number(m.file_storage_limit_mb || 0);
+      const vecUsed = Number(m.vector_db_mb || 0), vecLimit = Number(m.vector_db_limit_mb || 0);
+      const rowsUsed = Number(m.table_rows_used || 0), rowsLimit = Number(m.table_rows_limit || 0);
+      const pct = (used, limit) => limit > 0 ? Math.min(100, used / limit * 100) : 0;
+      const metrics = [];
+      if (aiTotal > 0) metrics.push({label:"AI credits", value:`$${aiUsed.toFixed(2)} / $${aiTotal.toFixed(2)}`, pct:pct(aiUsed, aiTotal)});
+      if (fileLimit > 0) metrics.push({label:"File storage", value:`${fileUsed} MB / ${fileLimit} MB`, pct:pct(fileUsed, fileLimit)});
+      if (convLimit > 0) metrics.push({label:"Conversations", value:`${convUsed} / ${convLimit}`, pct:pct(convUsed, convLimit)});
+      if (vecLimit > 0) metrics.push({label:"Vector DB storage", value:`${vecUsed} MB / ${vecLimit} MB`, pct:pct(vecUsed, vecLimit)});
+      if (rowsLimit > 0) metrics.push({label:"Table rows", value:`${rowsUsed.toLocaleString()} / ${rowsLimit.toLocaleString()}`, pct:pct(rowsUsed, rowsLimit)});
+      const maxPct = metrics.length ? Math.max(...metrics.map(x => x.pct)) : 0;
+      const locked = !isPlanActive || (convLimit > 0 && convUsed >= convLimit) || (aiTotal > 0 && aiRemaining <= 0);
+      const planRaw = String(((currentDataset.clients || {})[ACTIVE_CLIENT_ID] || {}).plan || "").toLowerCase();
+      const planLabel = isPremiumPlan
+        ? (currentLang === "en" ? "Pro Business plan" : "Pro Business Plan")
+        : planRaw.includes("trial")
+          ? (currentLang === "en" ? "Free Trial" : "Free Trial")
+          : planRaw.includes("starter")
+            ? (currentLang === "en" ? "Starter Bot plan" : "Starter Bot Plan")
+            : (currentLang === "en" ? "Starter / Free plan" : "Starter / Free Plan");
+      const popover = document.getElementById("usagePopover");
+      const metricHost = document.getElementById("usagePopoverMetrics");
+      const title = document.getElementById("usagePopoverPlan");
+      const notice = document.getElementById("usagePopoverNotice");
+      const action = document.getElementById("usagePopoverAction");
+      const status = document.getElementById("railUsageStatusMark");
+      if (!popover || !metricHost || !title || !notice || !action || !status) return;
+      title.textContent = planLabel;
+      metricHost.innerHTML = metrics.length ? metrics.map(x => usageMetricMarkup(x.label, x.value, x.pct)).join("") : `<div class="usage-popover-foot">${currentLang === "en" ? "Usage limits have not been configured yet." : "Usage limits තවම configure කර නැත."}</div>`;
+      status.hidden = !(locked || maxPct >= 80);
+      status.textContent = locked ? "🔒" : "!";
+      status.classList.toggle("is-locked", locked);
+      status.classList.toggle("is-critical", !locked && maxPct >= 90);
+      const shouldOffer = maxPct >= 80 || !isPlanActive;
+      action.hidden = !shouldOffer;
+      action.textContent = isPremiumPlan ? (currentLang === "en" ? "Buy Credits" : "Credits මිලදී ගන්න") : (currentLang === "en" ? "Upgrade Plan" : "Plan එක Upgrade කරන්න");
+      notice.className = "usage-popover-notice" + (locked ? " locked" : (maxPct >= 90 ? " critical" : ""));
+      notice.textContent = locked
+        ? (currentLang === "en" ? "Service is locked or paused. Upgrade your plan or add credits to restore access." : "සේවාව lock හෝ pause කර ඇත. නැවත භාවිතයට Plan එක Upgrade කරන්න හෝ Credits එකතු කරන්න.")
+        : maxPct >= 90
+          ? (currentLang === "en" ? "Critical: at least one usage limit is above 90%. Please take action now." : "අවවාදයයි: අවම වශයෙන් එක් Usage limit එකක් 90% ඉක්මවා ඇත. දැන්ම අවශ්‍ය පියවර ගන්න.")
+          : maxPct >= 80
+            ? (currentLang === "en" ? "Warning: at least one usage limit has reached 80%. Review your usage before the limit is reached." : "අවවාදයයි: එක් Usage limit එකක් 80% ඉක්මවා ඇත. සීමාවට ළඟාවීමට පෙර පරීක්ෂා කරන්න.")
+            : (currentLang === "en" ? "Your usage is within the configured limits." : "ඔබගේ භාවිතය දැනට නියමිත සීමාවන් තුළ පවතී.");
+      latestUsageSnapshot = {average, maxPct, locked, metrics};
+      const indicator = document.getElementById("railUsageIndicator");
+      if (indicator) indicator.setAttribute("aria-label", `Overall limit usage ${average} percent${locked ? ", service locked" : maxPct >= 80 ? ", warning" : ""}`);
+    }
+
+    function openUsagePopover() {
+      const popover = document.getElementById("usagePopover");
+      const indicator = document.getElementById("railUsageIndicator");
+      if (!popover || !indicator) return;
+      clearTimeout(usagePopoverCloseTimer);
+      popover.classList.add("open"); popover.setAttribute("aria-hidden", "false");
+      const rect = indicator.getBoundingClientRect();
+      const width = Math.min(302, window.innerWidth - 20);
+      let left = rect.right + 10;
+      if (left + width > window.innerWidth - 10) left = Math.max(10, rect.left - width - 10);
+      const estimatedHeight = Math.min(popover.scrollHeight || 360, window.innerHeight - 20);
+      let top = Math.max(10, Math.min(rect.top - 12, window.innerHeight - estimatedHeight - 10));
+      popover.style.left = `${left}px`; popover.style.top = `${top}px`;
+      indicator.setAttribute("aria-expanded", "true");
+    }
+
+    function closeUsagePopover() {
+      const popover = document.getElementById("usagePopover");
+      const indicator = document.getElementById("railUsageIndicator");
+      if (popover) { popover.classList.remove("open"); popover.setAttribute("aria-hidden", "true"); }
+      if (indicator) indicator.setAttribute("aria-expanded", "false");
+    }
+
+    function initUsagePopover() {
+      const indicator = document.getElementById("railUsageIndicator");
+      const popover = document.getElementById("usagePopover");
+      const close = document.getElementById("usagePopoverClose");
+      const action = document.getElementById("usagePopoverAction");
+      if (!indicator || !popover || indicator.dataset.usageBound === "1") return;
+      indicator.dataset.usageBound = "1";
+      document.body.appendChild(popover);
+      indicator.addEventListener("mouseenter", openUsagePopover);
+      indicator.addEventListener("mouseleave", () => { usagePopoverCloseTimer = setTimeout(() => { if (!popover.matches(":hover")) closeUsagePopover(); }, 220); });
+      indicator.addEventListener("focus", openUsagePopover);
+      indicator.addEventListener("click", () => popover.classList.contains("open") ? closeUsagePopover() : openUsagePopover());
+      indicator.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); popover.classList.contains("open") ? closeUsagePopover() : openUsagePopover(); } });
+      popover.addEventListener("mouseenter", () => clearTimeout(usagePopoverCloseTimer));
+      popover.addEventListener("mouseleave", () => { usagePopoverCloseTimer = setTimeout(closeUsagePopover, 180); });
+      if (close) close.addEventListener("click", closeUsagePopover);
+      if (action) action.addEventListener("click", () => {
+        closeUsagePopover();
+        const targetId = isPremiumPlan ? "creditTopupSection" : "pricingPlansSection";
+        const target = document.getElementById(targetId);
+        if (target) target.scrollIntoView({behavior:"smooth", block:"start"});
+      });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeUsagePopover(); });
+      document.addEventListener("pointerdown", e => { if (!popover.contains(e.target) && !indicator.contains(e.target)) closeUsagePopover(); });
+      window.addEventListener("resize", () => { if (popover.classList.contains("open")) openUsagePopover(); }, {passive:true});
+      window.addEventListener("scroll", () => { if (popover.classList.contains("open")) openUsagePopover(); }, {passive:true, capture:true});
     }
 
     function renderStats(m, label) {
@@ -3949,6 +4204,8 @@ if (optimizeKbBtn && kbInput) {
       }
       const averageDetail = document.getElementById("usageAverageDetail");
       if (averageDetail) averageDetail.textContent = ratios.length ? `${ratios.length} configured limits · ${average >= 80 ? "Approaching capacity" : "Within normal usage"}` : "No usage limits configured";
+      initUsagePopover();
+      updateUsagePopover(m, average);
     }
 
     function escapeHtml(val) {
@@ -4151,6 +4408,22 @@ if (optimizeKbBtn && kbInput) {
         stockCsvInput.value = clientData.stock_csv_url || "";
         stockWebappInput.value = clientData.stock_webapp_url || "";
         if (toggleOrderAutomation) toggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
+        if (basicToggleOrderAutomation) basicToggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
+        if (workflowRulesInput) workflowRulesInput.value = clientData.workflow_rules || "";
+        const visualWorkflowSummary = document.getElementById("visualWorkflowSummary");
+        if (visualWorkflowSummary) {
+          try { const wf = JSON.parse(String(clientData.workflow_rules || "{}")); visualWorkflowSummary.textContent = Array.isArray(wf.nodes) ? `${wf.nodes.length} nodes · ${Array.isArray(wf.edges) ? wf.edges.length : 0} connections saved` : "No visual workflow saved yet"; }
+          catch (_) { visualWorkflowSummary.textContent = "Existing workflow settings available"; }
+        }
+        try {
+          const savedWorkflow = JSON.parse(String(clientData.workflow_rules || ""));
+          if (savedWorkflow && Array.isArray(savedWorkflow.nodes) && savedWorkflow.nodes.length) {
+            workflowNodes = savedWorkflow.nodes.filter(n => n && typeof n === "object").map((n, i) => ({ id: String(n.id || ("node_" + i)), type: String(n.type || "capture"), label: String(n.label || "Step " + (i + 1)), rule: String(n.rule || "") }));
+            renderWorkflowNodes();
+          }
+        } catch (_) {}
+        syncOrderAutomationControls();
+        applyCustomWorkflowLock();
         outputWebhookInput.value = clientData.output_webhook_url || "";
         applyWidgetTogglesToUI(clientData.widget_options);
 
@@ -4326,6 +4599,7 @@ if (optimizeKbBtn && kbInput) {
               table_rows_used: Number(dashJson.table_rows_used || 0),
               table_rows_limit: Number(dashJson.table_rows_limit || 0),
               knowledge_base: dashJson.knowledge_base || "",
+              workflow_rules: dashJson.workflow_rules || "",
               bank_details: dashJson.bank_details || "",
               bank_accounts: Array.isArray(dashJson.bank_accounts) ? dashJson.bank_accounts : [],
               basic_info: dashJson.basic_info || "",
@@ -4454,6 +4728,7 @@ if (optimizeKbBtn && kbInput) {
               knowledge_base: combinedKb,
               bank_details: bBank,
               bank_accounts: bankAccounts,
+              order_workflow_enabled: isPremiumPlan ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
               contact_phone: bPhone,
               delivery_info: bLoc,
               widget_options: {
@@ -4480,6 +4755,7 @@ if (optimizeKbBtn && kbInput) {
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_accounts = bankAccounts;
           currentDataset.clients[ACTIVE_CLIENT_ID].contact_phone = bPhone;
           currentDataset.clients[ACTIVE_CLIENT_ID].delivery_info = bLoc;
+          if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
             ...(currentDataset.clients[ACTIVE_CLIENT_ID].widget_options || {}),
             show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
@@ -4656,7 +4932,10 @@ if (optimizeKbBtn && kbInput) {
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = kbInput.value.trim();
           if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
+          currentDataset.clients[ACTIVE_CLIENT_ID].workflow_rules = workflowRulesInput.value.trim();
         }
+        syncOrderAutomationControls();
+        applyCustomWorkflowLock();
         basicCatalogInput.value = kbInput.value.trim();
         kbStatus.textContent = tr("kbSavedPrefix") + ACTIVE_CLIENT_ID + tr("kbSavedSuffix");
       } catch (err) {
@@ -4800,12 +5079,19 @@ if (optimizeKbBtn && kbInput) {
     const applyGeneratedKbBtn = document.getElementById("applyGeneratedKbBtn");
     const kbHelperStatus = document.getElementById("kbHelperStatus");
 
-    let workflowNodes = [
-      { id: "n1", type: "greeting", label: "Start / Welcome", rule: "Greet customer & offer catalog" },
-      { id: "n2", type: "capture", label: "Collect Item & Qty", rule: "Extract item, size/variant, quantity" },
-      { id: "n3", type: "condition", label: "Payment Branch", rule: "If Bank Transfer -> show bank details & slip; else COD" },
-      { id: "n4", type: "capture", label: "Customer Details", rule: "Capture name, phone, delivery address" }
-    ];
+    let workflowNodes = (() => {
+      const defaults = [
+        { id: "n1", type: "greeting", label: "Start / Welcome", rule: "Greet customer & offer catalog" },
+        { id: "n2", type: "capture", label: "Collect Item & Qty", rule: "Extract item, size/variant, quantity" },
+        { id: "n3", type: "condition", label: "Payment Branch", rule: "If Bank Transfer -> show bank details & slip; else COD" },
+        { id: "n4", type: "capture", label: "Customer Details", rule: "Capture name, phone, delivery address" }
+      ];
+      try {
+        const saved = JSON.parse(String(workflowRulesInput && workflowRulesInput.value || ""));
+        if (saved && Array.isArray(saved.nodes) && saved.nodes.length) return saved.nodes.filter(n => n && typeof n === "object").map((n, i) => ({ ...n, id: String(n.id || ("node_" + i)), type: String(n.type || "capture"), label: String(n.label || "Step " + (i + 1)), rule: String(n.rule || "") }));
+      } catch (_) {}
+      return defaults;
+    })();
     let publishedSnapshot = null;
     let lastPublishedAt = null;
     let generatedKbDraft = "";
@@ -4824,7 +5110,9 @@ if (optimizeKbBtn && kbInput) {
 
     function syncWorkflowRulesTextarea() {
       if (!workflowRulesInput) return;
-      workflowRulesInput.value = JSON.stringify({ nodes: workflowNodes }, null, 2);
+      let existing = {};
+      try { existing = JSON.parse(String(workflowRulesInput.value || "{}")); } catch (_) {}
+      workflowRulesInput.value = JSON.stringify({ ...existing, nodes: workflowNodes }, null, 2);
       refreshPublishDirtyState();
     }
 
@@ -4910,6 +5198,19 @@ if (optimizeKbBtn && kbInput) {
         row.appendChild(left);
         row.appendChild(actions);
         flowNodesList.appendChild(row);
+      });
+    }
+
+    const launchVisualWorkflowBtn = document.getElementById("launchVisualWorkflowBtn");
+    if (launchVisualWorkflowBtn) {
+      launchVisualWorkflowBtn.addEventListener("click", () => {
+        if (!isPlanActive) { if (kbError) kbError.textContent = tr("errPlanKb"); return; }
+        if (isOrderCollectionEnabled()) {
+          applyCustomWorkflowLock();
+          window.alert(currentLang === "en" ? "Your custom workflow is currently locked. Turn Zenix Order Collection OFF to edit it." : "Workflow Locked: Custom Workflow එක edit කිරීමට Zenix Order Collection OFF කරන්න.");
+          return;
+        }
+        window.location.href = "./workflow-editor.html";
       });
     }
 
