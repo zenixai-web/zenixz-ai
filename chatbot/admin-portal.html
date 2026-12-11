@@ -24,7 +24,7 @@
 <div id="staffAuditSection" class="section hidden"><h2>Staff Order Desk — Admin Audit & Controls</h2><p class="muted" style="font-size:12px">Review generated staff links, expiry, permissions, last access IP/device, usage count and action history. You can edit permissions or revoke a link. Secret links and PINs are never displayed here.</p><div id="adminStaffSummary" class="stat" style="display:inline-block;margin:0 0 10px">Staff links: —</div><div id="adminStaffLinks" class="muted">Select a client to load staff access records.</div><h3 style="font-size:14px;margin:18px 0 8px">Staff Access Activity Log</h3><div id="adminStaffLogs" class="muted">No activity loaded.</div></div>
 </section></div></main></div>
 <script>
-const ADMIN_API_PARAM=new URLSearchParams(window.location.search).get('api');
+const ADMIN_API_PARAM='https://zenixz-admin-backend.onrender.com';
 const ADMIN_LOCAL_HOST=['127.0.0.1','localhost'].includes(window.location.hostname);
 const ADMIN_API_BASE=(ADMIN_API_PARAM&&ADMIN_API_PARAM.trim())?ADMIN_API_PARAM.trim().replace(/\/+$/,''):(ADMIN_LOCAL_HOST?'http://127.0.0.1:8000/admin-api':(window.location.origin+'/admin-api')); // Local Live Server uses the local FastAPI service; production uses the same-origin mounted API.
 const $=id=>document.getElementById(id);let apiBase=ADMIN_API_BASE.replace(/\/+$/,''),adminEmail='',otpSession='',adminSecret='',clients=[],selected=null;
