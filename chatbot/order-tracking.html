@@ -748,12 +748,12 @@
       if (ct.includes("pdf") || url.includes("data:application/pdf")) return ".pdf";
 
       const proofName = String((order && order.payment_proof_name) || "").toLowerCase();
-      const nameExt = proofName.match(/\.(png|jpe?g|webp|gif|pdf|mp4)$/);
+      const nameExt = proofName.match(/\.(png|jpe?g|webp|gif|pdf)$/);
       if (nameExt) return nameExt[0];
 
       try {
         const pathname = new URL(url, window.location.origin).pathname.toLowerCase();
-        const extMatch = pathname.match(/\.(png|jpe?g|webp|gif|pdf|mp4)$/);
+        const extMatch = pathname.match(/\.(png|jpe?g|webp|gif|pdf)$/);
         if (extMatch) return extMatch[0];
       } catch {}
       return ".png";
@@ -817,16 +817,14 @@
       proofModalTitle.textContent = "Bank Transfer Proof — " + String(order.order_id || "-");
       proofModalSub.textContent = "Download filename: " + safeId + ext;
 
-      const cleanProofUrl = proofUrl.toLowerCase().split("?")[0];
-      const isPdf = proofUrl.startsWith("data:application/pdf") || ext === ".pdf" || cleanProofUrl.endsWith(".pdf");
-      const isMp4 = ext === ".mp4" || cleanProofUrl.endsWith(".mp4");
+      const isPdf =
+        proofUrl.startsWith("data:application/pdf") ||
+        ext === ".pdf" ||
+        proofUrl.toLowerCase().split("?")[0].endsWith(".pdf");
 
       if (isPdf) {
         proofModalBody.innerHTML =
           '<iframe src="' + escapeHtml(proofUrl) + '" title="Payment Proof PDF"></iframe>';
-      } else if (isMp4) {
-        proofModalBody.innerHTML =
-          '<video controls playsinline preload="metadata" style="max-width:100%;max-height:62vh;border-radius:10px" aria-label="Payment Proof Video"><source src="' + escapeHtml(proofUrl) + '" type="video/mp4"></video>';
       } else {
         proofModalBody.innerHTML =
           '<img src="' + escapeHtml(proofUrl) + '" alt="Bank Transfer Proof" />';
