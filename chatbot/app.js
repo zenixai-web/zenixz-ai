@@ -60,7 +60,7 @@
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
-        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"භාණ්ඩයේ නම",orderQuantity:"ප්‍රමාණය",orderCustomer:"ඔබගේ නම",orderPhone:"දුරකථන අංකය",orderCity:"ගම / නගරය",orderAddress:"භාරදිය යුතු ලිපිනය",orderPayment:"ගෙවීමේ ක්‍රමය",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt එක (PDF / JPG / PNG / MP4)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා payment receipt එක upload කරන්න.",
+        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"භාණ්ඩයේ නම",orderQuantity:"ප්‍රමාණය",orderCustomer:"ඔබගේ නම",orderPhone:"දුරකථන අංකය",orderCity:"ගම / නගරය",orderAddress:"භාරදිය යුතු ලිපිනය",orderPayment:"ගෙවීමේ ක්‍රමය",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt එක (PDF / JPG / PNG)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා payment receipt එක upload කරන්න.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -77,7 +77,7 @@
         productChoiceTitle: "Explore Our Products",
         productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
-        orderButton:"🛒 Place an order",orderItem:"Product / Item name",orderQuantity:"Quantity",orderCustomer:"Your name",orderPhone:"Phone number",orderCity:"Village / City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG / MP4)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
+        orderButton:"🛒 Place an order",orderItem:"Product / Item name",orderQuantity:"Quantity",orderCustomer:"Your name",orderPhone:"Phone number",orderCity:"Village / City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
       },
     };
   }
@@ -578,7 +578,7 @@
           <label><span data-zx-order-city-label>Village / City / Town</span><input data-zx-order-city required maxlength="120" autocomplete="address-level2" /></label>
           <label class="full"><span data-zx-order-address-label>Delivery address</span><input data-zx-order-address required maxlength="400" autocomplete="street-address" /></label>
           <label class="full"><span data-zx-order-payment-label>Payment method</span><select data-zx-order-payment><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select></label>
-          <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Payment receipt</span><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,video/mp4,.pdf,.jpg,.jpeg,.png,.mp4" /></label>
+          <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Payment receipt</span><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" /></label>
           <div class="zx-order-form-actions"><button type="submit" class="zx-order-submit" data-zx-order-submit>Submit order</button><button type="button" class="zx-order-cancel" data-zx-order-cancel>Cancel</button></div>
         </form>
       </div>
