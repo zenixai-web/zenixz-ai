@@ -4777,10 +4777,9 @@ if (optimizeKbBtn && kbInput) {
               }
             })
           });
-          if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error(data.detail || "Failed to save basic setup");
-          }
+          const saveData = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(saveData.detail || "Failed to save basic setup");
+          window.__zenixBasicSaveWarning = String(saveData.order_automation_warning || "");
         }
 
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
@@ -4804,6 +4803,11 @@ if (optimizeKbBtn && kbInput) {
         basicStatus.textContent = basicKbSaveRequested
           ? (currentLang === "en" ? "Knowledge Base and business details saved successfully." : "Knowledge Base සහ ව්‍යාපාරික තොරතුරු සාර්ථකව Save කළා.")
           : tr("basicSavedPrefix") + bStore + tr("basicSavedSuffix");
+        if (window.__zenixBasicSaveWarning) {
+          basicError.textContent = window.__zenixBasicSaveWarning;
+          window.__zenixBasicSaveWarning = "";
+        }
+        refreshPublishDirtyState();
         const kbHint = document.getElementById("basicKbSaveHint");
         if (kbHint) kbHint.textContent = basicKbSaveRequested ? (currentLang === "en" ? "Saved to your account." : "ඔබගේ Account එකේ Save කළා.") : "";
       } catch (err) {
@@ -5138,8 +5142,22 @@ if (optimizeKbBtn && kbInput) {
     let publishedSnapshot = null;
     let lastPublishedAt = null;
     let generatedKbDraft = "";
+    function collectBasicSetupPublishFields() {
+      const bankAccounts = [
+        { bank: document.getElementById("bankNameField")?.value || "", branch: document.getElementById("bankBranchField")?.value || "", account_name: document.getElementById("bankAccountNameField")?.value || "", account_number: document.getElementById("bankAccountNumberField")?.value || "" },
+        ...[2, 3].map(n => ({ bank: document.getElementById("bank" + n + "NameField")?.value || "", branch: document.getElementById("bank" + n + "BranchField")?.value || "", account_name: document.getElementById("bank" + n + "AccountNameField")?.value || "", account_number: document.getElementById("bank" + n + "AccountNumberField")?.value || "" }))
+      ].filter(account => Object.values(account).some(value => String(value || "").trim()));
+      const bankDetails = String(document.getElementById("basicBankInput")?.value || "").trim();
+      const phone = String(document.getElementById("basicPhoneInput")?.value || "").trim();
+      const delivery = String(document.getElementById("basicLocationInput")?.value || "").trim();
+      const catalog = String(document.getElementById("basicCatalogInput")?.value || "").trim();
+      const structuredBankText = bankAccounts.map(a => ["Bank: " + a.bank, "Branch: " + a.branch, "Account Holder: " + a.account_name, "Account Number: " + a.account_number].filter(x => !x.endsWith(": ")).join("\\n")).join("\\n\\n");
+      const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : "", bankDetails ? "Bank Account Details:\\n" + bankDetails : "", structuredBankText ? "Bank Accounts:\\n" + structuredBankText : ""].filter(Boolean).join("\\n\\n");
+      return { knowledge_base: knowledgeBase, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
+    }
     function collectDashboardPublishPayload() {
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: kbInput.value.trim(), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
@@ -5562,7 +5580,7 @@ if (optimizeKbBtn && kbInput) {
           publishedSnapshot = collectDashboardPublishPayload();
           lastPublishedAt = Date.now();
           if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
-          basicCatalogInput.value = payload.knowledge_base;
+          if (currentMode !== "basic") basicCatalogInput.value = payload.knowledge_base;
         }
         if (appearanceDirty) {
           if (typeof window.ZenixPublishAppearance !== "function") throw new Error("Bot Appearance publisher is not ready. Reload the dashboard and try again.");
@@ -5582,7 +5600,7 @@ if (optimizeKbBtn && kbInput) {
     }
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
-    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy"), document.getElementById("basicCatalogInput"), document.getElementById("basicPhoneInput"), document.getElementById("basicLocationInput"), document.getElementById("basicBankInput"), document.getElementById("bankNameField"), document.getElementById("bankBranchField"), document.getElementById("bankAccountNameField"), document.getElementById("bankAccountNumberField"), ...[2,3].flatMap(n => ["NameField","BranchField","AccountNameField","AccountNumberField"].map(suffix => document.getElementById("bank" + n + suffix)))].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
     const quickCardsControl = document.getElementById("appearanceShowQuickCards");
       if (quickCardsControl) quickCardsControl.addEventListener("change", () => {
         if (toggleChoiceCards) toggleChoiceCards.checked = quickCardsControl.checked;

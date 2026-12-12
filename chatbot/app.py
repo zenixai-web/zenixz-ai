@@ -4178,7 +4178,16 @@ def save_knowledge(
         entry["stock_webapp_url"] = payload.stock_webapp_url.strip()
     if stock_obj is not None:
         entry["stock_json"] = stock_obj if isinstance(stock_obj, dict) else {}
-    if payload.order_workflow_enabled is True:
+    order_automation_warning = ""
+    order_automation_request_allowed = True
+    if payload.order_workflow_enabled is not None:
+        is_premium = "premium" in str(entry.get("plan") or "").lower()
+        admin_granted = entry.get("order_automation_access") is True
+        premium_access = entry.get("order_automation_access") is not False
+        order_automation_request_allowed = bool(active and ((is_premium and premium_access) or (not is_premium and admin_granted)))
+        if payload.order_workflow_enabled and not order_automation_request_allowed:
+            order_automation_warning = "Order automation has not been enabled for this account by Admin. Your other settings were saved successfully."
+    if payload.order_workflow_enabled is True and order_automation_request_allowed:
         candidate_accounts = payload.bank_accounts if payload.bank_accounts is not None else entry.get("bank_accounts", [])
         candidate_bank_details = payload.bank_details if payload.bank_details is not None else entry.get("bank_details", "")
         structured_bank_ready = any(
@@ -4194,12 +4203,9 @@ def save_knowledge(
                 detail="Please add and save your bank details before enabling Order Collection.",
             )
 
-    if payload.order_workflow_enabled is not None:
+    if payload.order_workflow_enabled is not None and order_automation_request_allowed:
         is_premium = "premium" in str(entry.get("plan") or "").lower()
         admin_granted = entry.get("order_automation_access") is True
-        premium_access = entry.get("order_automation_access") is not False
-        if not active or (is_premium and not premium_access) or (not is_premium and not admin_granted):
-            raise HTTPException(status_code=403, detail="Order automation has not been enabled for this account by Admin")
         if is_premium:
             entry["order_workflow_enabled"] = bool(payload.order_workflow_enabled)
         elif admin_granted:
@@ -4233,6 +4239,7 @@ def save_knowledge(
         "output_webhook_url": saved.get("output_webhook_url") or "",
         "stock_csv_url": saved.get("stock_csv_url") or "",
         "stock_webapp_url": saved.get("stock_webapp_url") or "",
+        "order_automation_warning": order_automation_warning,
     }
 
 
