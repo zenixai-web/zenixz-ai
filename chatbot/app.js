@@ -942,6 +942,18 @@
       }
 
       appendBubble("bot", reply);
+      if (data && data.order && data.order.order_id && orderWorkflowEnabled && ui.messagesEl) {
+        const again = document.createElement("button");
+        again.type = "button";
+        again.className = "zx-order-open";
+        again.textContent = lang === "si" ? "🛍️ තවත් Order එකක් දාන්න" : "🛍️ Place another order";
+        again.addEventListener("click", () => {
+          if (ui.orderForm) { ui.orderForm.reset(); ui.orderForm.hidden = false; if (ui.orderPayment) ui.orderPayment.value = "COD"; if (ui.orderProofPreview) { ui.orderProofPreview.replaceChildren(); ui.orderProofPreview.hidden = true; } if (ui.orderSubmit) ui.orderSubmit.textContent = getI18N()[lang].orderSubmit; if (ui.orderItem) ui.orderItem.focus(); }
+          if (ui.orderWrap) ui.orderWrap.hidden = false;
+        });
+        ui.messagesEl.appendChild(again);
+        ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+      }
       chatHistory.push({ role: "assistant", content: reply });
       saveLocalCache();
     } catch (_) {
