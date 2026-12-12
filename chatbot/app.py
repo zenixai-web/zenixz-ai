@@ -5143,7 +5143,6 @@ def my_google_status(
             access_token = str(refreshed.get("access_token") or "")
             if not access_token:
                 raise ValueError("Google did not return an access token")
-            doc.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
             connected[service] = True
             access_tokens[service] = access_token
         except HTTPException as exc:
@@ -5158,6 +5157,69 @@ def my_google_status(
         except Exception:
             connected[service] = True
     return {"ok": True, "connected": connected, "access_tokens": access_tokens, "idle_disconnect_days": GOOGLE_CONNECTION_IDLE_DAYS}
+
+
+
+@app.post("/api/my/google/activity/{service}")
+def my_google_activity(
+    service: str,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    service = str(service or "").strip().lower()
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    if service not in GOOGLE_CONNECTION_SERVICES:
+        raise HTTPException(status_code=404, detail="Unknown Google service")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
+    doc = _google_connection_doc(db, cid, service)
+    snap = doc.get()
+    if not snap.exists:
+        raise HTTPException(status_code=404, detail="Google service is not connected")
+    doc.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+    return {"ok": True}
+
+
+@app.post("/api/my/google/token/{service}")
+def my_google_token(
+    service: str,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    service = str(service or "").strip().lower()
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    if service not in GOOGLE_CONNECTION_SERVICES:
+        raise HTTPException(status_code=404, detail="Unknown Google service")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
+    doc = _google_connection_doc(db, cid, service)
+    snap = doc.get()
+    if not snap.exists:
+        raise HTTPException(status_code=404, detail="Google service is not connected")
+    data = snap.to_dict() or {}
+    try:
+        refresh_token = _google_token_cipher().decrypt(
+            str(data.get("refresh_token_encrypted") or "").encode("ascii")
+        ).decode("utf-8")
+        refreshed = _google_refresh_access_token(refresh_token)
+        access_token = str(refreshed.get("access_token") or "")
+        if not access_token:
+            raise ValueError("Google did not return an access token")
+    except HTTPException as exc:
+        if "invalid_grant" in str(exc.detail).lower():
+            doc.delete()
+            raise HTTPException(status_code=401, detail="Google connection expired. Please reconnect.")
+        raise
+    except Exception:
+        raise HTTPException(status_code=401, detail="Google connection is no longer valid. Please reconnect.")
+    doc.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+    return {"ok": True, "access_token": access_token}
 
 
 @app.post("/api/my/google/disconnect/{service}")
