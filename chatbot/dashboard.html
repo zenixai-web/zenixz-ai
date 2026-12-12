@@ -1589,6 +1589,22 @@
     .real-bot-widget-shell.has-embedded-preview { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; overflow: visible !important; }
     .real-bot-widget-shell.has-embedded-preview > #realBotEmbedPreviewFrame { flex: 1 1 auto; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
     .real-bot-widget-shell.has-embedded-preview > :not(#realBotEmbedPreviewFrame) { display: none !important; }
+    /* Keep the appearance preview visible and animate it into place when selected. */
+    @keyframes zenixAppearancePreviewEnter {
+      from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(2px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    #realBotAppearanceShell.appearance-preview-enter {
+      animation: zenixAppearancePreviewEnter .42s cubic-bezier(.2,.75,.25,1) both;
+      transform-origin: center top;
+    }
+    #realBotEmbedPreviewFrame.appearance-preview-ready {
+      animation: zenixAppearancePreviewEnter .42s cubic-bezier(.2,.75,.25,1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #realBotAppearanceShell.appearance-preview-enter,
+      #realBotEmbedPreviewFrame.appearance-preview-ready { animation: none !important; }
+    }
     .flow-api-status-popup {
       position: absolute;
       z-index: 12;
@@ -2402,7 +2418,7 @@
     .usage-popover-foot { margin-top:8px; color:var(--muted); font-size:10px; line-height:1.4; }
     @media (max-width:520px) { .usage-popover { width:min(302px,calc(100vw - 18px)); } }
 </style>
-    <div class="google-readonly-hub" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
+    <div class="google-readonly-hub" style="margin-top:14px;margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><svg width="25" height="25" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg><div style="flex:1"><strong style="display:block;font-size:14px;">Connect Google Account</strong><span style="font-size:11.5px;color:var(--muted);">Connect services to use in your Knowledge Base</span></div></div>
 <p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Connect only the Google services you want to use with your Knowledge Base.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;">
@@ -6578,6 +6594,8 @@ if (optimizeKbBtn && kbInput) {
 
       // Load the same public embed script used by customer websites inside the Appearance preview.
       let realEmbedPreviewLoaded = false;
+      let realEmbedPreviewReady = false;
+      let realEmbedPreviewFallbackTimer = null;
       function loadRealCustomerEmbedPreview() {
         if (realEmbedPreviewLoaded) return;
         const frame = document.getElementById("realBotEmbedPreviewFrame");
@@ -6633,12 +6651,25 @@ if (optimizeKbBtn && kbInput) {
 </scr${"ipt"}>
 <scr${"ipt"} src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"></scr${"ipt"}></body></html>`;
         const revealEmbeddedPreview = () => {
+          if (!shell || !frame) return;
           shell.classList.add("has-embedded-preview");
+          shell.classList.remove("appearance-preview-enter");
           frame.style.display = "block";
+          frame.classList.remove("appearance-preview-ready");
+          void frame.offsetWidth;
+          frame.classList.add("appearance-preview-ready");
           try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+        };
+        const restoreNativePreview = () => {
+          shell.classList.remove("has-embedded-preview");
+          frame.style.display = "none";
+          frame.classList.remove("appearance-preview-ready");
+          shell.classList.remove("appearance-preview-enter");
         };
         const previewReadyListener = (event) => {
           if (event.source !== frame.contentWindow || !event.data || event.data.type !== "ZENIX_PREVIEW_WIDGET_READY") return;
+          realEmbedPreviewReady = true;
+          if (realEmbedPreviewFallbackTimer) clearTimeout(realEmbedPreviewFallbackTimer);
           window.removeEventListener("message", previewReadyListener);
           revealEmbeddedPreview();
         };
@@ -6647,10 +6678,15 @@ if (optimizeKbBtn && kbInput) {
           setTimeout(() => {
             try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
           }, 120);
+          // Do not leave the Appearance panel empty if a slow or blocked widget script
+          // fails to send its ready signal; use the native dashboard preview as fallback.
+          realEmbedPreviewFallbackTimer = setTimeout(() => {
+            if (!realEmbedPreviewReady) restoreNativePreview();
+          }, 6000);
         }, { once: true });
         frame.addEventListener("error", () => {
-          shell.classList.remove("has-embedded-preview");
-          frame.style.display = "none";
+          if (realEmbedPreviewFallbackTimer) clearTimeout(realEmbedPreviewFallbackTimer);
+          restoreNativePreview();
         }, { once: true });
         frame.srcdoc = doc;
         realEmbedPreviewLoaded = true;
@@ -6685,8 +6721,17 @@ if (optimizeKbBtn && kbInput) {
             realBotShell.classList.add("active");
             realBotShell.style.display = "flex";
             realBotShell.setAttribute("aria-hidden", "false");
+            realBotShell.classList.remove("appearance-preview-enter");
+            void realBotShell.offsetWidth;
+            realBotShell.classList.add("appearance-preview-enter");
           }
-          requestAnimationFrame(() => window.syncAppearanceToEmbedPreview());
+          requestAnimationFrame(() => {
+            window.syncAppearanceToEmbedPreview();
+            if (realEmbedPreviewLoaded && !realEmbedPreviewReady) {
+              const frame = document.getElementById("realBotEmbedPreviewFrame");
+              try { frame?.contentWindow?.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+            }
+          });
         } else {
           if (fabDock) fabDock.style.display = "none";
           if (realBotShell) {
