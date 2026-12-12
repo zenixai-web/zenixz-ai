@@ -767,7 +767,7 @@
     const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
     orderLabels.forEach(([selector,key])=>{const el=ui.panel.querySelector(selector);if(el)el.textContent=t[key]||"";});
     const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
-    const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;
+    const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;const codCard=ui.panel.querySelector('[data-zx-payment-choice="COD"]');if(codCard)codCard.textContent=t.orderCod;const bankCard=ui.panel.querySelector('[data-zx-payment-choice="Bank Transfer"]');if(bankCard)bankCard.textContent=t.orderBank;
     const cardCount = Math.max(1, Math.min(3, Number(appearance.quickCardCount || widgetOptions.quick_card_count || 2)));
     if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
     if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
@@ -841,7 +841,7 @@
       return;
     }
     if (!chatHistory.length) {
-      appendBubble("bot", appearance.welcomeMsg || t.welcome);
+      appendBubble("bot", String(appearance.welcomeMsg || t.welcome).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
       return;
     }
     chatHistory.forEach((m) => appendBubble(m.role, m.content));
