@@ -6712,7 +6712,7 @@ if (optimizeKbBtn && kbInput) {
         rightWrapper.classList.remove("collapsed");
         rightWrapper.classList.toggle("appearance-active", showAppearance);
         if (showAppearance) {
-          loadRealCustomerEmbedPreview();
+          requestAnimationFrame(() => { loadRealCustomerEmbedPreview(); window.syncAppearanceToEmbedPreview?.(); });
           if (fabDock) fabDock.style.display = "none";
           if (emulatorPanel) {
             emulatorPanel.style.display = "none";
