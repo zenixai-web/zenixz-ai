@@ -2052,7 +2052,7 @@
     </div>
 
     <div class="session-strip" id="sessionStrip">
-      <span><span id="lblMetaClientId">Client ID</span>: <strong id="metaClientId">-</strong></span>
+      <span><span id="lblMetaClientId">Client ID</span>: <strong id="metaClientId">-</strong> <span id="metaClientVerified" class="badge" style="margin-left:5px;vertical-align:middle;">—</span> <span id="metaClientIpInline" style="margin-left:7px;">IP: —</span></span>
       <span><span id="lblMetaEmail">Account / Email</span>: <strong id="metaEmail">-</strong></span>
       <span><span id="lblMetaBr">Business Reg (BR)</span>: <strong id="metaBr">-</strong></span>
       <span><span id="lblMetaLastIp">Last Login IP</span>: <strong id="metaLastIp">-</strong></span>
@@ -3486,6 +3486,7 @@
     const stockCsvUploadStatus = document.getElementById("stockCsvUploadStatus");
     const basicCatalogInput = document.getElementById("basicCatalogInput");
     const saveBasicBtn = document.getElementById("saveBasicBtn");
+    const saveBasicKbBtn = document.getElementById("saveBasicKbBtn");
     const requestCustomSetupBtn = document.getElementById("requestCustomSetupBtn");
     const basicStatus = document.getElementById("basicStatus");
     const basicError = document.getElementById("basicError");
@@ -3840,6 +3841,8 @@ if (optimizeKbBtn && kbInput) {
       const loginAt = String((clientObj && clientObj.last_login_at) || "").trim();
 
       document.getElementById("metaLastIp").textContent = ipVal || tr("notRecorded");
+      const inlineIp = document.getElementById("metaClientIpInline");
+      if (inlineIp) inlineIp.textContent = "IP: " + (ipVal || tr("notRecorded"));
 
       const popupKey = "zenix_ip_popup_seen_" + ACTIVE_CLIENT_ID + "_" + String(authPass.expires_at || "");
       if (!ipPopupShownThisSession && !sessionStorage.getItem(popupKey) && ipVal) {
@@ -4377,6 +4380,11 @@ if (optimizeKbBtn && kbInput) {
         tr("lastSyncedPrefix") + new Date().toLocaleTimeString();
 
       const clientData = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || null;
+      const verifiedBadge = document.getElementById("metaClientVerified");
+      if (verifiedBadge) {
+        verifiedBadge.textContent = clientData && !isLocalPreview ? "✓ Verified" : (isLocalPreview ? "Preview" : "—");
+        verifiedBadge.style.color = clientData && !isLocalPreview ? "var(--success, #16a34a)" : "var(--muted)";
+      }
       showLastLoginIpPopupIfNeeded(clientData);
 
       const brValue = String(
@@ -4688,7 +4696,6 @@ if (optimizeKbBtn && kbInput) {
 
     let basicKbSaveRequested = false;
     const basicForm = document.getElementById("basicForm");
-    const saveBasicKbBtn = document.getElementById("saveBasicKbBtn");
     if (saveBasicKbBtn && basicForm) saveBasicKbBtn.addEventListener("click", () => {
       basicKbSaveRequested = true;
       const hint = document.getElementById("basicKbSaveHint");
