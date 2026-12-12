@@ -2530,7 +2530,7 @@ def _call_ai_with_credit_check(
         )
     active_model = openai_model_env if use_openai else gem_model_env
     max_ai_output_tokens = 6000 if system_prompt_override else (1100 if quick_action else 850)
-    ai_timeout_seconds = 55 if system_prompt_override else (28 if quick_action else 14)
+    ai_timeout_seconds = 55 if system_prompt_override else (28 if quick_action else 18)
 
     empty_usage = {
         "model": active_model,
