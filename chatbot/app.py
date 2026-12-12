@@ -80,7 +80,11 @@ SESSION_TOKEN_SECRET = (
     os.environ.get("SESSION_TOKEN_SECRET", "").strip() or secrets.token_hex(32)
 )
 ADMIN_SECRET = os.environ.get("ZENIX_ADMIN_SECRET", "").strip()
-GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_ID = (
+    os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+    or os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    or os.environ.get("GOOGLE_OAUTH_WEB_CLIENT_ID", "").strip()
+)
 
 OTP_STORE: Dict[str, Dict[str, Any]] = {}
 OTP_TTL_SECONDS = 300
