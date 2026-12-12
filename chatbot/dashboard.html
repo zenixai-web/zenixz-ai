@@ -1917,6 +1917,7 @@
     .real-bot-quick-card { border-radius:10px !important; }
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
 </style>
+<style>.google-service{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}.google-service-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;font-weight:900}.google-service-info{flex:1;min-width:0}.google-service-info strong,.google-service-info small{display:block}.google-service-info strong{font-size:12px}.google-service-info small{font-size:10.5px;color:var(--muted);margin-top:2px}</style>
 </head>
 <body>
 
@@ -2235,6 +2236,15 @@
             <button class="btn" id="saveBasicKbBtn" type="button">Save Knowledge Base</button>
             <span id="basicKbSaveHint" class="ok-msg" aria-live="polite"></span>
           </div>
+<div class="google-readonly-hub" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><svg width="25" height="25" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg><div style="flex:1"><strong style="display:block;font-size:14px;">Connect Google Account</strong><span style="font-size:11.5px;color:var(--muted);">Read-only access for your Knowledge Base</span></div><span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:20px;background:rgba(22,163,74,.12);color:#16a34a;">READ ONLY</span></div>
+<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Connect only the services you need. Zenix AI requests permission to read information; it does not request permission to edit or delete your Google data.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;">
+<div class="google-service"><span class="google-service-icon" style="background:#e8f0fe;color:#1967d2;">D</span><div class="google-service-info"><strong>Google Drive</strong><small data-google-status="drive">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="drive">Connect</button></div>
+<div class="google-service"><span class="google-service-icon" style="background:#e6f4ea;color:#188038;">S</span><div class="google-service-info"><strong>Google Sheets</strong><small data-google-status="sheets">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="sheets">Connect</button></div>
+<div class="google-service"><span class="google-service-icon" style="background:#e8f0fe;color:#1967d2;">D</span><div class="google-service-info"><strong>Google Docs</strong><small data-google-status="docs">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="docs">Connect</button></div>
+<div class="google-service"><span class="google-service-icon" style="background:#fce8e6;color:#c5221f;">M</span><div class="google-service-info"><strong>Gmail</strong><small data-google-status="gmail">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="gmail">Connect</button></div>
+</div><div data-google-hub-message style="font-size:11px;color:var(--muted);margin-top:10px;" aria-live="polite">Google access tokens stay in this browser tab only. Reconnect after refreshing the dashboard.</div></div>
           <label class="toggle-item" for="basicToggleAttachmentButton" style="margin-top:10px;">
             <span>Allow customers to attach files <small style="display:block;color:var(--muted);font-weight:400;">PDF, JPG සහ PNG files chatbot එකට attach කිරීමට ඉඩ දෙන්න.</small></span>
             <input id="basicToggleAttachmentButton" type="checkbox" />
@@ -2389,6 +2399,15 @@
             <span id="optimizeKbStatus" style="font-size:12px;color:var(--muted);"></span>
           </div>
         </div>
+<div class="google-readonly-hub" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><svg width="25" height="25" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg><div style="flex:1"><strong style="display:block;font-size:14px;">Connect Google Account</strong><span style="font-size:11.5px;color:var(--muted);">Read-only access for your Knowledge Base</span></div><span style="font-size:10px;font-weight:800;padding:4px 8px;border-radius:20px;background:rgba(22,163,74,.12);color:#16a34a;">READ ONLY</span></div>
+<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Connect only the services you need. Zenix AI requests permission to read information; it does not request permission to edit or delete your Google data.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;">
+<div class="google-service"><span class="google-service-icon" style="background:#e8f0fe;color:#1967d2;">D</span><div class="google-service-info"><strong>Google Drive</strong><small data-google-status="drive">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="drive">Connect</button></div>
+<div class="google-service"><span class="google-service-icon" style="background:#e6f4ea;color:#188038;">S</span><div class="google-service-info"><strong>Google Sheets</strong><small data-google-status="sheets">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="sheets">Connect</button></div>
+<div class="google-service"><span class="google-service-icon" style="background:#e8f0fe;color:#1967d2;">D</span><div class="google-service-info"><strong>Google Docs</strong><small data-google-status="docs">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="docs">Connect</button></div>
+<div class="google-service"><span class="google-service-icon" style="background:#fce8e6;color:#c5221f;">M</span><div class="google-service-info"><strong>Gmail</strong><small data-google-status="gmail">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="gmail">Connect</button></div>
+</div><div data-google-hub-message style="font-size:11px;color:var(--muted);margin-top:10px;" aria-live="polite">Google access tokens stay in this browser tab only. Reconnect after refreshing the dashboard.</div></div>
 
         <div class="stock-mode-box" id="advancedWorkflowBox">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;" id="advancedWorkflowTitle">
@@ -7089,6 +7108,16 @@ if (optimizeKbBtn && kbInput) {
       if (compact.addEventListener) compact.addEventListener("change", update);
       else if (compact.addListener) compact.addListener(update);
     })();
+(function initGoogleReadOnlyConnections(){
+const scopes={drive:"https://www.googleapis.com/auth/drive.readonly",sheets:"https://www.googleapis.com/auth/spreadsheets.readonly",docs:"https://www.googleapis.com/auth/documents.readonly",gmail:"https://www.googleapis.com/auth/gmail.readonly"};
+const tokens=Object.create(null);let gisPromise=null;
+function message(t,e){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=e?"#dc2626":"var(--muted)";});}
+function status(s,t,ok){document.querySelectorAll('[data-google-status="'+s+'"]').forEach(x=>{x.textContent=t;x.style.color=ok?"#16a34a":"var(--muted)";});}
+function loadGis(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gisPromise)return gisPromise;gisPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;s.defer=true;s.onload=()=>window.google&&google.accounts&&google.accounts.oauth2?resolve():reject(new Error("Google sign-in library did not initialize."));s.onerror=()=>reject(new Error("Could not load Google sign-in. Check your network."));document.head.appendChild(s);});return gisPromise;}
+async function connect(service,button){const id=String(window.ZENIX_GOOGLE_OAUTH_CLIENT_ID||"").trim();if(!id){message("Google sign-in is not configured. Add GOOGLE_OAUTH_CLIENT_ID to the Test Backend environment and redeploy.",true);return;}button.disabled=true;button.textContent="Connecting…";try{await loadGis();const client=google.accounts.oauth2.initTokenClient({client_id:id,scope:"openid email "+scopes[service],callback:async r=>{if(r.error||!r.access_token){status(service,"Not connected",false);message("Google connection was not completed: "+String(r.error_description||r.error||"No access token returned."),true);button.disabled=false;button.textContent="Connect";return;}tokens[service]={accessToken:r.access_token,expiresAt:Date.now()+Number(r.expires_in||3600)*1000};let email="Google account";try{const p=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+r.access_token}});if(p.ok){const u=await p.json();email=String(u.email||email);}}catch(_){}status(service,"Connected · "+email+" · read only",true);message("Connected to "+service+" with read-only permission. Google data has not been changed.");button.disabled=false;button.textContent="Reconnect";},error_callback:e=>{status(service,"Not connected",false);message("Google sign-in could not open: "+String(e.message||e.type||"Please try again."),true);button.disabled=false;button.textContent="Connect";}});client.requestAccessToken({prompt:""});}catch(e){message(e.message||"Google sign-in could not start.",true);button.disabled=false;button.textContent="Connect";}}
+document.querySelectorAll("[data-google-connect]").forEach(b=>b.addEventListener("click",()=>connect(b.dataset.googleConnect,b)));
+window.__zenixGoogleReadOnlyTokens=tokens;
+})();
   </script>
 </body>
 </html>
