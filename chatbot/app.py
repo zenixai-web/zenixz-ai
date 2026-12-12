@@ -80,6 +80,7 @@ SESSION_TOKEN_SECRET = (
     os.environ.get("SESSION_TOKEN_SECRET", "").strip() or secrets.token_hex(32)
 )
 ADMIN_SECRET = os.environ.get("ZENIX_ADMIN_SECRET", "").strip()
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
 
 OTP_STORE: Dict[str, Dict[str, Any]] = {}
 OTP_TTL_SECONDS = 300
@@ -5026,6 +5027,7 @@ def my_dashboard(
         "appearance": rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {},
         "agent_settings": rec.get("agent_settings") if isinstance(rec.get("agent_settings"), dict) else {},
         "integrations": rec.get("integrations") if isinstance(rec.get("integrations"), dict) else {},
+        "google_oauth_client_id": GOOGLE_OAUTH_CLIENT_ID,
         "business_profile": rec.get("business_profile") if isinstance(rec.get("business_profile"), dict) else {},
         "output_webhook_url": rec.get("output_webhook_url") or "",
         "stock_csv_url": rec.get("stock_csv_url") or "",
