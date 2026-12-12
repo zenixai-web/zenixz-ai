@@ -410,10 +410,15 @@
 
     .toggle-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+      align-items: stretch;
       gap: 10px;
       margin-bottom: 14px;
     }
+    .toggle-grid .toggle-item { min-width:0; min-height:58px; display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
+    .toggle-grid .toggle-item > span { flex:1 1 190px; min-width:0; line-height:1.45; overflow-wrap:anywhere; }
+    .toggle-grid .toggle-item input[type=\"checkbox\"] { flex:0 0 44px; margin-left:auto; align-self:center; }
+    @media (max-width:560px) { .toggle-grid { grid-template-columns:minmax(0,1fr); } .toggle-grid .toggle-item { min-height:54px; } }
 
     .toggle-item {
       background: var(--panel);
@@ -2019,7 +2024,7 @@
 
   <header class="topbar">
     <div class="store-group">
-      <span class="store-title" id="storeTitle">Client Dashboard</span>
+      <span class="store-title" id="storeTitle">Business Dashboard</span>
       <span class="badge" id="clientBadge">ID: -</span>
       <span class="badge" id="planStatusBadge">Plan: Checking</span>
       <span class="badge plan-tier" id="planTierBadge">Tier: Normal</span>
@@ -4451,7 +4456,7 @@ if (optimizeKbBtn && kbInput) {
       isPlanActive = isClientPlanActive(clientData);
       activeClientKey = (clientData && clientData.client_key) || authPass.client_key || "";
 
-      const storeTitleText = (clientData && clientData.store_name) || (ACTIVE_CLIENT_ID + " Store");
+      const storeTitleText = String((clientData && (clientData.store_name || clientData.business_name || clientData.company_name || clientData.name)) || authPass.store_name || authPass.business_name || (ACTIVE_CLIENT_ID + " Store")).trim();
       document.getElementById("storeTitle").textContent = storeTitleText;
       document.getElementById("clientBadge").textContent = tr("badgeIdPrefix") + ACTIVE_CLIENT_ID;
 
@@ -4765,7 +4770,7 @@ if (optimizeKbBtn && kbInput) {
         return;
       }
 
-      const bStore = basicStoreNameInput.value.trim() || ACTIVE_CLIENT_ID + " Store";
+      const bStore = basicStoreNameInput.value.trim() || String((currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && (currentDataset.clients[ACTIVE_CLIENT_ID].store_name || currentDataset.clients[ACTIVE_CLIENT_ID].business_name)) || authPass.store_name || (ACTIVE_CLIENT_ID + " Store"));
       const bPhone = basicPhoneInput.value.trim();
       const bLoc = basicLocationInput.value.trim();
       const bBank = basicBankInput.value.trim();
