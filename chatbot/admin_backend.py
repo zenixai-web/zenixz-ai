@@ -96,7 +96,7 @@ class OTPVerify(BaseModel):
 
 
 class ClientUpdate(BaseModel):
-    data: dict[str, Any]
+    data: dict[str, Any] = Field(default_factory=dict)
 
 
 def _send_otp(email: str, code: str) -> None:
@@ -495,9 +495,9 @@ def validate_workflow_draft(payload: WorkflowDraft, x_admin_secret: str | None =
 
 
 @app.post("/api/admin/portal/client/update")
-def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
-    data = payload.data
+    data = payload.data if payload is not None else {}
     cid = str(data.get("client_id", "")).strip().upper()
     if not cid or len(cid) > 100:
         raise HTTPException(status_code=400, detail="Valid client_id is required")
