@@ -4805,21 +4805,6 @@ def chat_endpoint(payload: ChatIn, request: Request):
         credit_used = False
         ai_err = ""
         usage_info = {"model":"order-workflow", "prompt_tokens":0, "completion_tokens":0, "total_tokens":0, "cost_usd":0.0, "remaining_credits_usd":q_now["ai_credits_usd"]}
-    elif quick_action and quick_action_has_info:
-        q_now = _get_client_quota(entry)
-        reply_text = _clean_sinhala_and_markdown(_build_quick_action_reply(entry, quick_action, response_language))
-        credit_used = False
-        ai_err = ""
-        usage_info = {"model": "quick-action-kb-excerpt", "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "cost_usd": 0.0, "remaining_credits_usd": q_now["ai_credits_usd"]}
-    elif quick_action and not quick_action_has_info:
-        q_now = _get_client_quota(entry)
-        if quick_action == "products":
-            reply_text = ("දැනට Knowledge Base එකේ Product විස්තර ඇතුළත් කරලා නැහැ." if response_language != "en" else "Product details have not been added to the Knowledge Base yet.")
-        else:
-            reply_text = ("දැනට Knowledge Base එකේ සේවා විස්තර ඇතුළත් කරලා නැහැ." if response_language != "en" else "Service details have not been added to the Knowledge Base yet.")
-        credit_used = False
-        ai_err = ""
-        usage_info = {"model": "quick-action-no-kb", "prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0, "cost_usd": 0.0, "remaining_credits_usd": q_now["ai_credits_usd"]}
     elif instant_reply:
         q_now = _get_client_quota(entry)
         reply_text = _clean_sinhala_and_markdown(instant_reply)
