@@ -1636,7 +1636,7 @@ def _process_order_submission(
             "customer_ip": customer_ip,
         },
     )
-    if str(saved_order.get("status") or "").lower() == "confirmed":
+    if str(saved_order.get("status") or "").lower() == "confirmed" and entry.get("stock_deduction_enabled", True) is not False:
         deducted = _deduct_stock_for_order(entry, cid, item_name, qty)
         if deducted:
             saved_order["stock_deducted"] = True
