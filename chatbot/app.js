@@ -57,13 +57,13 @@
         typing: "ටයිප් කරමින්...",
         attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
         resetTitle: "අලුත් චැට් එකක් (Reset)",
-        welcome: `ආයුබෝවන්! මම ${clientName} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
+        welcome: `ආයුබෝවන්! මම ${clientName} සහායක. ඔබට අවශ්‍ය දේ ගැන මගෙන් අහන්න.`,
         choiceTitle: "සේවා විස්තර දැනගන්න",
         choiceMsg: "සේවා විස්තර දැනගන්න",
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
-        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"භාණ්ඩයේ නම",orderQuantity:"ප්‍රමාණය",orderCustomer:"ඔබගේ නම",orderPhone:"දුරකථන අංකය",orderCity:"ගම / නගරය",orderAddress:"භාරදිය යුතු ලිපිනය",orderPayment:"ගෙවීමේ ක්‍රමය",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt එක (PDF / JPG / PNG)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා payment receipt එක upload කරන්න.",
+        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Please attach your payment receipt for Bank Transfer.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -74,13 +74,13 @@
         typing: "Typing...",
         attachTitle: "Attach file",
         resetTitle: "Reset chat",
-        welcome: `Hello! I'm the ${clientName} AI assistant. Ask me anything about our services.`,
+        welcome: `Hello! I'm the ${clientName} assistant. How can I help you today?`,
         choiceTitle: "Learn About Our Services",
         choiceMsg: "Learn About Our Services",
         productChoiceTitle: "Explore Our Products",
         productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
-        orderButton:"🛒 Place an order",orderItem:"Product / Item name",orderQuantity:"Quantity",orderCustomer:"Your name",orderPhone:"Phone number",orderCity:"Village / City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
+        orderButton:"🛒 Place an order",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
       },
     };
   }
@@ -579,6 +579,7 @@
           <label><span data-zx-order-qty-label>Quantity</span><input data-zx-order-qty type="number" min="1" max="999" value="1" required /></label>
           <label><span data-zx-order-name-label>Your name</span><input data-zx-order-name required maxlength="100" autocomplete="name" /></label>
           <label><span data-zx-order-phone-label>Phone number</span><input data-zx-order-phone type="tel" required maxlength="30" autocomplete="tel" /></label>
+          <label><span>Email address</span><input data-zx-order-email type="email" required maxlength="254" autocomplete="email" /></label>
           <label><span data-zx-order-city-label>Village / City / Town</span><input data-zx-order-city required maxlength="120" autocomplete="address-level2" /></label>
           <label class="full"><span data-zx-order-address-label>Delivery address</span><input data-zx-order-address required maxlength="400" autocomplete="street-address" /></label>
           <div class="full"><span data-zx-order-payment-label>Payment method</span><div class="zx-payment-choices"><button type="button" class="zx-payment-choice active" data-zx-payment-choice="COD">Cash on Delivery</button><button type="button" class="zx-payment-choice" data-zx-payment-choice="Bank Transfer">Bank Transfer</button></div><select data-zx-order-payment aria-label="Payment method" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select></div>
@@ -646,7 +647,7 @@
       c2Title: panel.querySelector("[data-zx-c2-t]"),
       c3Btn: panel.querySelector("[data-zx-c3]"),
       c3Title: panel.querySelector("[data-zx-c3-t]"),
-      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderCity: panel.querySelector("[data-zx-order-city]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderBankInfo: panel.querySelector("[data-zx-order-bank-info]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
+      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderEmail: panel.querySelector("[data-zx-order-email]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderCity: panel.querySelector("[data-zx-order-city]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderBankInfo: panel.querySelector("[data-zx-order-bank-info]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       waveEl: panel.querySelector("[data-zx-wave]"),
@@ -1108,7 +1109,7 @@
       const updateProof=()=>{const bank=String(ui.orderPayment&&ui.orderPayment.value||"").toLowerCase().includes("bank");if(ui.orderProofRow)ui.orderProofRow.hidden=!bank;if(ui.orderProof)ui.orderProof.required=bank;if(ui.orderBankInfo){ui.orderBankInfo.hidden=!bank;ui.orderBankInfo.replaceChildren();if(bank){const heading=document.createElement("strong");heading.textContent=lang==="si"?"Bank Transfer සඳහා ගිණුම් විස්තර":"Bank account details for transfer";ui.orderBankInfo.appendChild(heading);const accounts=Array.isArray(orderBankAccounts)?orderBankAccounts:[];accounts.forEach(account=>{if(!account||typeof account!=="object")return;const parts=[["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]].filter(([,v])=>String(v||"").trim());if(!parts.length)return;const block=document.createElement("div");block.className="zx-order-bank-account";block.textContent=parts.map(([k,v])=>k+": "+v).join("\n");ui.orderBankInfo.appendChild(block);});if(orderBankInstructions){const note=document.createElement("div");note.textContent=orderBankInstructions;ui.orderBankInfo.appendChild(note);}if(!accounts.length&&!orderBankInstructions){const empty=document.createElement("div");empty.textContent=lang==="si"?"Bank account details තවම එකතු කර නැහැ. කරුණාකර Business එක අමතන්න.":"Bank account details have not been added yet. Please contact the business.";ui.orderBankInfo.appendChild(empty);}}}};
       if(ui.orderPayment)ui.orderPayment.addEventListener("change",updateProof);
       ui.panel.querySelectorAll("[data-zx-payment-choice]").forEach(button=>button.addEventListener("click",()=>{if(!ui.orderPayment)return;ui.orderPayment.value=button.getAttribute("data-zx-payment-choice")||"COD";ui.panel.querySelectorAll("[data-zx-payment-choice]").forEach(x=>x.classList.toggle("active",x===button));updateProof();}));
-      ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),customer_city:String(ui.orderCity&&ui.orderCity.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
+      ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),email:String(ui.orderEmail&&ui.orderEmail.value||"").trim(),customer_city:String(ui.orderCity&&ui.orderCity.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
     }
     ui.c1Btn.addEventListener("click", () => {
       sendMessage(getQuickCardLabel("services"), "services");
