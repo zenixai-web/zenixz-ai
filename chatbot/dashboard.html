@@ -1918,7 +1918,7 @@
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
 </style>
 <style>.google-service{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--panel)}.google-service-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;font-weight:900}.google-service-info{flex:1;min-width:0}.google-service-info strong,.google-service-info small{display:block}.google-service-info strong{font-size:12px}.google-service-info small{font-size:10.5px;color:var(--muted);margin-top:2px}</style>
-<style>.google-service{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--panel);flex-wrap:wrap}.google-service-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:transparent;flex:0 0 32px}.google-service-info{flex:1;min-width:0}.google-service-info strong,.google-service-info small{display:block}.google-service-info strong{font-size:12px}.google-service-info small{font-size:10.5px;color:var(--muted);margin-top:2px}.google-sheet-picker[hidden]{display:none!important}</style>
+<style>.google-service{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--panel);flex-wrap:wrap}.google-service-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:transparent;flex:0 0 32px}.google-service-info{flex:1;min-width:0}.google-service-info strong,.google-service-info small{display:block}.google-service-info strong{font-size:12px}.google-service-info small{font-size:10.5px;color:var(--muted);margin-top:2px}.google-sheet-picker[hidden]{display:none!important}</style><style>.google-readonly-hub>div[style*="grid-template-columns"]{align-items:stretch}.google-service{min-width:0;align-content:start}.google-service>[data-google-sheet-picker]{flex:0 0 100%;min-width:0;box-sizing:border-box}.google-sheet-picker select,.google-sheet-picker button{box-sizing:border-box;max-width:100%}.google-sheet-picker button{width:100%;white-space:normal}.google-service-info{overflow-wrap:anywhere}@media(max-width:560px){.google-readonly-hub>div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}}</style>
 </head>
 <body>
 
@@ -7112,12 +7112,63 @@ if (optimizeKbBtn && kbInput) {
 const services=["drive","sheets","docs","gmail"];
 const tokens=Object.create(null);
 const authHeaders={"Authorization":"Bearer "+String(authPass.token||"")};
+const callbackMessage="ZENIX_GOOGLE_OAUTH_COMPLETE";
+let statusLoadPromise=null;
 function message(t,error){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=error?"#dc2626":"var(--muted)";});}
 function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.textContent=connected?"Disconnect":"Connect";b.disabled=false;});}
-async function connect(service,button){button.disabled=true;button.textContent="Connecting…";try{const r=await fetch(API_BASE+"/api/my/google/connect/"+encodeURIComponent(service),{method:"POST",headers:authHeaders});const data=await r.json().catch(()=>({}));if(!r.ok||!data.auth_url)throw new Error(data.detail||"Could not start Google connection.");window.location.assign(data.auth_url);}catch(e){button.disabled=false;button.textContent="Connect";message(e.message||"Google connection failed.",true);}}
-async function disconnect(service,button){button.disabled=true;button.textContent="Disconnecting…";try{const r=await fetch(API_BASE+"/api/my/google/disconnect/"+encodeURIComponent(service),{method:"POST",headers:authHeaders});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||"Could not disconnect Google service.");delete tokens[service];setStatus(service,false);message(service+" disconnected.");}catch(e){message(e.message||"Could not disconnect Google service.",true);}finally{button.disabled=false;}}
-async function loadStatus(){try{const r=await fetch(API_BASE+"/api/my/google/status",{headers:authHeaders,cache:"no-store"});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.detail||"Could not load Google connection status.");services.forEach(service=>{setStatus(service,!!(data.connected&&data.connected[service]));if(data.access_tokens&&data.access_tokens[service])tokens[service]={accessToken:data.access_tokens[service]};});if(data.idle_disconnect_days)message("Connections remain saved until you disconnect. Inactive connections are automatically disconnected after "+data.idle_disconnect_days+" days.");if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]"))window.__zenixRefreshGoogleSheets&&window.__zenixRefreshGoogleSheets();}catch(e){message(e.message||"Google connection status is temporarily unavailable.",true);}}
-document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{const service=button.dataset.googleConnect;if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);}));
+async function connect(service,button){
+ const popup=window.open("about:blank","zenixGoogleOAuth","popup=yes,width=520,height=700,left=200,top=100");
+ if(!popup){message("Please allow pop-ups for this site, then try connecting again.",true);return;}
+ button.disabled=true;button.textContent="Connecting…";
+ try{
+  const r=await fetch(API_BASE+"/api/my/google/connect/"+encodeURIComponent(service),{method:"POST",headers:authHeaders});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.auth_url)throw new Error(data.detail||"Could not start Google connection.");
+  popup.location.replace(data.auth_url);
+ }catch(e){
+  try{popup.close();}catch(_){}
+  button.disabled=false;button.textContent="Connect";
+  message(e.message||"Google connection failed. Please try again.",true);
+ }
+}
+async function disconnect(service,button){
+ button.disabled=true;button.textContent="Disconnecting…";
+ try{
+  const r=await fetch(API_BASE+"/api/my/google/disconnect/"+encodeURIComponent(service),{method:"POST",headers:authHeaders});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.detail||"Could not disconnect Google service.");
+  delete tokens[service];setStatus(service,false);message(service+" disconnected.");
+ }catch(e){message(e.message||"Could not disconnect Google service.",true);}
+ finally{button.disabled=false;button.textContent="Disconnect";}
+}
+async function loadStatus(){
+ if(statusLoadPromise)return statusLoadPromise;
+ statusLoadPromise=(async()=>{
+  try{
+   const r=await fetch(API_BASE+"/api/my/google/status",{headers:authHeaders,cache:"no-store"});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(data.detail||"Could not load Google connection status.");
+   services.forEach(service=>{setStatus(service,!!(data.connected&&data.connected[service]));if(data.access_tokens&&data.access_tokens[service])tokens[service]={accessToken:data.access_tokens[service]};else delete tokens[service];});
+   if(data.idle_disconnect_days)message("Connections remain saved until you disconnect. Inactive connections are automatically disconnected after "+data.idle_disconnect_days+" days.");
+   if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]"))await window.__zenixRefreshGoogleSheets?.();
+  }catch(e){message(e.message||"Google connection status is temporarily unavailable.",true);}
+  finally{statusLoadPromise=null;}
+ })();
+ return statusLoadPromise;
+}
+window.addEventListener("message",event=>{
+ if(event.origin!==window.location.origin||!event.data||event.data.type!==callbackMessage)return;
+ const service=String(event.data.service||"");
+ if(services.includes(service)){
+  if(event.data.ok){message("Google "+service+" connected. Refreshing connection status…");}
+  else message("Google "+service+" connection was cancelled.",true);
+ }
+ loadStatus();
+});
+document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{
+ const service=button.dataset.googleConnect;
+ if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);
+}));
 window.__zenixGoogleReadOnlyTokens=tokens;
 loadStatus();
 })();
@@ -7127,12 +7178,40 @@ const pickers=[...document.querySelectorAll("[data-google-sheet-picker]")];
 function note(text,error){document.querySelectorAll("[data-google-sheet-message]").forEach(x=>{x.textContent=text;x.style.color=error?"#dc2626":"var(--muted)";});}
 async function api(url){let token=serviceToken();if(!token)throw new Error("Connect Google Sheets first.");let r=await fetch(url,{headers:{Authorization:"Bearer "+token}});if(r.status===401){const refresh=await fetch(API_BASE+"/api/my/google/token/sheets",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});const refreshed=await refresh.json().catch(()=>({}));if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google connection expired. Please reconnect.");token=refreshed.access_token;window.__zenixGoogleReadOnlyTokens.sheets={accessToken:token};r=await fetch(url,{headers:{Authorization:"Bearer "+token}});}const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error&&j.error.message||"Google API request failed ("+r.status+").");fetch(API_BASE+"/api/my/google/activity/sheets",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});return j;}
 function setOptions(select,items,placeholder){select.innerHTML="";const first=document.createElement("option");first.value="";first.textContent=placeholder;select.appendChild(first);items.forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.name;select.appendChild(o);});}
-async function loadFiles(){const token=serviceToken();if(!token)throw new Error("Connect Google Sheets first.");const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:"mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",pageSize:"100",orderBy:"name",fields:"files(id,name,mimeType),nextPageToken"}));return data.files||[];}
+async function loadFiles(){
+ if(!serviceToken())throw new Error("Connect Google Sheets first.");
+ const files=[];let pageToken="";
+ do{
+  const params={q:"mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",pageSize:"100",orderBy:"name",spaces:"drive",includeItemsFromAllDrives:"true",supportsAllDrives:"true",fields:"nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)"};
+  if(pageToken)params.pageToken=pageToken;
+  const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams(params));
+  files.push(...(data.files||[]));pageToken=data.nextPageToken||"";
+ }while(pageToken);
+ return files;
+}
 async function loadTabs(id){const data=await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(id)+"?fields=properties(title),sheets(properties(sheetId,title,index,gridProperties(rowCount,columnCount)))");return (data.sheets||[]).map(s=>({id:String(s.properties.sheetId),name:s.properties.title}));}
-async function refreshPickers(){const files=await loadFiles();pickers.forEach(p=>setOptions(p.querySelector("[data-google-spreadsheet]"),files.map(f=>({id:f.id,name:f.name})),"Choose a spreadsheet"));pickers.forEach(p=>{p.hidden=false;});note(files.length?files.length+" spreadsheets found. Select one, then choose a worksheet.":"No Google spreadsheets found in this account.");}
+async function refreshPickers(){
+ const files=await loadFiles();
+ pickers.forEach(p=>{
+  const select=p.querySelector("[data-google-spreadsheet]");
+  setOptions(select,files.map(f=>({id:f.id,name:f.name+(f.modifiedTime?" · Updated "+new Date(f.modifiedTime).toLocaleDateString():"")})),"Choose a spreadsheet");
+  p.hidden=false;
+ });
+ note(files.length?files.length+" spreadsheet(s) found. Select a spreadsheet, then choose a worksheet.":"No spreadsheets are visible to this Google account. Check that the files are in this account or shared with it.");
+}
 pickers.forEach(p=>{
 const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]"),btn=p.querySelector("[data-google-import-sheet]");
-file.addEventListener("change",async()=>{tab.disabled=true;btn.disabled=true;try{const tabs=await loadTabs(file.value);setOptions(tab,tabs,"Choose a worksheet");tab.disabled=false;note(tabs.length+" worksheet(s) available.");}catch(e){note(e.message,true);}});
+file.addEventListener("change",async()=>{
+ tab.disabled=true;btn.disabled=true;setOptions(tab,[],"Loading worksheets…");
+ if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
+ note("Loading worksheets…");
+ try{
+  const tabs=await loadTabs(file.value);
+  setOptions(tab,tabs,"Choose a worksheet");
+  tab.disabled=!tabs.length;
+  note(tabs.length?tabs.length+" worksheet(s) found. Choose the tab to import.":"This spreadsheet has no visible worksheets.");
+ }catch(e){setOptions(tab,[],"Could not load worksheets");note(e.message||"Could not load worksheets.",true);}
+});
 tab.addEventListener("change",()=>{btn.disabled=!(file.value&&tab.value);});
 btn.addEventListener("click",async()=>{btn.disabled=true;btn.textContent="Importing…";try{
 const meta=await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(file.value)+"/values/"+encodeURIComponent("'"+tab.options[tab.selectedIndex].text.replace(/'/g,"''")+"'!A1:Z500"));
