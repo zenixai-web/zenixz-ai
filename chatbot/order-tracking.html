@@ -748,12 +748,12 @@
       if (ct.includes("pdf") || url.includes("data:application/pdf")) return ".pdf";
 
       const proofName = String((order && order.payment_proof_name) || "").toLowerCase();
-      const nameExt = proofName.match(/\.(png|jpe?g|webp|gif|pdf)$/);
+      const nameExt = proofName.match(/\.(png|jpe?g|webp|gif|pdf|mp4)$/);
       if (nameExt) return nameExt[0];
 
       try {
         const pathname = new URL(url, window.location.origin).pathname.toLowerCase();
-        const extMatch = pathname.match(/\.(png|jpe?g|webp|gif|pdf)$/);
+        const extMatch = pathname.match(/\.(png|jpe?g|webp|gif|pdf|mp4)$/);
         if (extMatch) return extMatch[0];
       } catch {}
       return ".png";
@@ -817,14 +817,16 @@
       proofModalTitle.textContent = "Bank Transfer Proof — " + String(order.order_id || "-");
       proofModalSub.textContent = "Download filename: " + safeId + ext;
 
-      const isPdf =
-        proofUrl.startsWith("data:application/pdf") ||
-        ext === ".pdf" ||
-        proofUrl.toLowerCase().split("?")[0].endsWith(".pdf");
+      const cleanProofUrl = proofUrl.toLowerCase().split("?")[0];
+      const isPdf = proofUrl.startsWith("data:application/pdf") || ext === ".pdf" || cleanProofUrl.endsWith(".pdf");
+      const isMp4 = ext === ".mp4" || cleanProofUrl.endsWith(".mp4");
 
       if (isPdf) {
         proofModalBody.innerHTML =
           '<iframe src="' + escapeHtml(proofUrl) + '" title="Payment Proof PDF"></iframe>';
+      } else if (isMp4) {
+        proofModalBody.innerHTML =
+          '<video controls playsinline preload="metadata" style="max-width:100%;max-height:62vh;border-radius:10px" aria-label="Payment Proof Video"><source src="' + escapeHtml(proofUrl) + '" type="video/mp4"></video>';
       } else {
         proofModalBody.innerHTML =
           '<img src="' + escapeHtml(proofUrl) + '" alt="Bank Transfer Proof" />';
@@ -869,6 +871,7 @@
         '<div class="detail-box"><span>Order ID</span><strong>' + escapeHtml(order.order_id || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Customer Name</span><strong>' + escapeHtml(order.customer_name || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Phone</span><strong>' + escapeHtml(order.phone || "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Village / City</span><strong>' + escapeHtml(order.customer_city || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Address</span><strong>' + escapeHtml(order.address || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Item</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Quantity</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
