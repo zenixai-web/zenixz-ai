@@ -53,5 +53,29 @@ function insertWorkflowTemplate(){$('wfName').value='Main workflow';$('wfNodes')
 $('wfLoadBtn').onclick=loadWorkflowDraft;$('wfTemplateBtn').onclick=()=>{insertWorkflowTemplate();status('wfStatus','Starter workflow inserted. Validate it before saving.')};$('wfValidateBtn').onclick=async()=>{try{const d=await api('/api/admin/portal/workflow/validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(workflowPayload())});status('wfStatus',d.valid?'Validation passed. Workflow structure is valid.':'Validation failed:\n• '+d.errors.join('\n• '),!d.valid)}catch(e){status('wfStatus',e.message,true)}};$('wfSaveBtn').onclick=async()=>{const btn=$('wfSaveBtn');btn.disabled=true;try{const d=await api('/api/admin/portal/workflow/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(workflowPayload())});status('wfStatus',d.workflow.valid?'Draft saved to Firebase. Validation passed.':'Draft saved, but validation found issues:\n• '+d.workflow.validation_errors.join('\n• '),!d.workflow.valid)}catch(e){status('wfStatus',e.message,true)}finally{btn.disabled=false}};
 function chooseClient(id){selected=clients.find(c=>c.client_id===id);if(!selected)return;$('clientForm').classList.remove('hidden');$('clientTitle').textContent=selected.store_name||selected.client_id;$('clientSubtitle').textContent=selected.client_id+' · '+selected.email;fields.forEach(k=>{const el=$('f_'+k);if(el)el.value=selected[k]??''});checks.forEach(k=>{const el=$('f_'+k);if(!el)return;if(k.startsWith('show_')||k==='hide_branding')el.checked=selected.widget_options?.[k]===true;else el.checked=Boolean(selected[k])});$('f_plan_active').checked=Boolean(selected.plan_active);$('f_suspended').checked=Boolean(selected.suspended);$('f_is_premium').checked=Boolean(selected.is_premium);renderFeaturePermissions(selected.feature_permissions||{});renderList();status('saveStatus','Loaded from Firebase. Unsaved changes are not live yet.');loadAdminStaffAudit().catch(e=>{$('adminStaffLinks').textContent=e.message});loadWorkflowDraft().catch(e=>status('wfStatus',e.message,true))}
 $('discardBtn').onclick=()=>selected&&chooseClient(selected.client_id);
-$('clientForm').onsubmit=async e=>{e.preventDefault();if(!selected)return;const p={client_id:selected.client_id};fields.filter(k=>k!=='client_id').forEach(k=>{const el=$('f_'+k);if(!el)return;if(['conversations_limit','conversations_used','ai_credits_usd','staff_link_limit','file_storage_mb','file_storage_limit_mb','vector_db_mb','vector_db_limit_mb','table_rows_used','table_rows_limit'].includes(k)){if(k==='ai_credits_usd'){const raw=el.value.trim();const original=String(selected.ai_credits_usd??selected.ai_credits??0);if(raw===original){p[k]=Number(original);}else if(raw===''||!/^\\d+(?:\\.\\d+)?$/.test(raw)){throw new Error('Enter a valid non-negative AI credit amount in USD.');}else{p[k]=Number(raw);}}else{p[k]=num('f_'+k);}}else p[k]=el.value.trim()});checks.filter(k=>!['plan_active','suspended','is_premium'].includes(k)).forEach(k=>{const el=$('f_'+k);if(!el)return;p[k]=el.checked});p.plan_active=$('f_plan_active').checked;p.suspended=$('f_suspended').checked;p.is_premium=$('f_is_premium').checked;p.feature_permissions={};FEATURE_PERMISSIONS.forEach(([key])=>{p.feature_permissions[key]=$('perm_'+key)?.value||'inherit'});$('saveClientBtn').disabled=true;status('saveStatus','Saving changes to Firebase…');try{const d=await api('/api/admin/portal/client/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:p})});const i=clients.findIndex(c=>c.client_id===selected.client_id);if(i>=0)clients[i]={...clients[i],...d.client};selected=clients[i];chooseClient(selected.client_id);status('saveStatus','Saved successfully to Firebase.');}catch(e){status('saveStatus',e.message,true)}finally{$('saveClientBtn').disabled=false}};
+$('clientForm').onsubmit=async e=>{
+e.preventDefault();if(!selected)return;
+const p={client_id:selected.client_id};
+let creditError='';
+fields.filter(k=>k!=='client_id').forEach(k=>{
+const el=$('f_'+k);if(!el)return;
+if(['conversations_limit','conversations_used','ai_credits_usd','staff_link_limit','file_storage_mb','file_storage_limit_mb','vector_db_mb','vector_db_limit_mb','table_rows_used','table_rows_limit'].includes(k)){
+if(k==='ai_credits_usd'){
+const raw=el.value.trim();
+const original=String(selected.ai_credits_usd??selected.ai_credits??0);
+if(raw===original){p[k]=Number(original);}
+else if(raw===''||!/^\d+(?:\.\d+)?$/.test(raw)){creditError='Enter a valid non-negative AI credit amount in USD.';}
+else{p[k]=Number(raw);}
+}else{p[k]=num('f_'+k);}
+}else p[k]=el.value.trim();
+});
+if(creditError){status('saveStatus',creditError,true);return;}
+checks.filter(k=>!['plan_active','suspended','is_premium'].includes(k)).forEach(k=>{const el=$('f_'+k);if(!el)return;p[k]=el.checked});
+p.plan_active=$('f_plan_active').checked;p.suspended=$('f_suspended').checked;p.is_premium=$('f_is_premium').checked;p.feature_permissions={};
+FEATURE_PERMISSIONS.forEach(([key])=>{p.feature_permissions[key]=$('perm_'+key)?.value||'inherit'});
+$('saveClientBtn').disabled=true;status('saveStatus','Saving changes to Firebase…');
+try{const d=await api('/api/admin/portal/client/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:p})});
+const i=clients.findIndex(c=>c.client_id===selected.client_id);if(i>=0)clients[i]={...clients[i],...d.client};selected=clients[i];chooseClient(selected.client_id);status('saveStatus','Saved successfully to Firebase.');
+}catch(e){status('saveStatus',e.message,true)}finally{$('saveClientBtn').disabled=false}
+};
 </script></body></html>
