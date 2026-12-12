@@ -5074,7 +5074,7 @@ def my_google_connect(
         "response_type": "code",
         "scope": "openid email " + GOOGLE_CONNECTION_SERVICES[service],
         "access_type": "offline",
-        "prompt": "consent",
+        "prompt": "select_account consent",
         "include_granted_scopes": "true",
         "state": _google_oauth_state(cid, service),
     }
@@ -5158,7 +5158,6 @@ def my_google_status(
         raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
     connected = {}
     access_tokens = {}
-    now = _utc_now()
     for service in GOOGLE_CONNECTION_SERVICES:
         doc = _google_connection_doc(db, cid, service)
         snap = doc.get()
@@ -5166,11 +5165,6 @@ def my_google_status(
             connected[service] = False
             continue
         data = snap.to_dict() or {}
-        last_used = _parse_iso_dt(data.get("last_used_at") or data.get("connected_at"))
-        if last_used and now - last_used > timedelta(days=GOOGLE_CONNECTION_IDLE_DAYS):
-            doc.delete()
-            connected[service] = False
-            continue
         try:
             encrypted = str(data.get("refresh_token_encrypted") or "")
             refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
@@ -5191,7 +5185,7 @@ def my_google_status(
             connected[service] = False
         except Exception:
             connected[service] = True
-    return {"ok": True, "connected": connected, "access_tokens": access_tokens, "idle_disconnect_days": GOOGLE_CONNECTION_IDLE_DAYS}
+    return {"ok": True, "connected": connected, "access_tokens": access_tokens, "persistent_until_manual_disconnect": True}
 
 
 
