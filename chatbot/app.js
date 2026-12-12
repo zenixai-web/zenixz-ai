@@ -752,6 +752,7 @@
     if (ui.micBtn) ui.micBtn.style.display = widgetOptions.show_microphone_button === true ? "inline-flex" : "none";
     if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
+    if (ui.resetBtn) ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
     ui.c1Title.textContent = getQuickCardLabel("services");
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
@@ -1213,6 +1214,18 @@
   window.addEventListener("message", (event) => {
     const message = event.data;
     if (!message || message.type !== "ZENIX_PREVIEW_APPEARANCE" || !message.appearance) return;
+    if (typeof message.appearance.showAttachmentButton === "boolean") {
+      widgetOptions.show_attachment_button = message.appearance.showAttachmentButton;
+    }
+    if (typeof message.appearance.showLanguageSwitcher === "boolean") {
+      widgetOptions.show_language_switcher = message.appearance.showLanguageSwitcher;
+    }
+    if (typeof message.appearance.showThemeToggle === "boolean") {
+      widgetOptions.show_theme_toggle = message.appearance.showThemeToggle;
+    }
+    if (typeof message.appearance.showRefreshButton === "boolean") {
+      widgetOptions.show_refresh_button = message.appearance.showRefreshButton;
+    }
     if (typeof message.appearance.showMicrophoneButton === "boolean") {
       widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
     }

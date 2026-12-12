@@ -1897,10 +1897,13 @@
     .mode-switch,.lang-switch{padding:3px;border-radius:11px}.mode-btn.active,.lang-btn.active{box-shadow:0 3px 10px rgba(0,0,0,.16)}
     .toggle-item{padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--panel-2) 72%,transparent);transition:border-color .15s ease,background .15s ease}
     .toggle-item:has(input:checked){border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
-    #toggleAttachmentButton,#basicToggleAttachmentButton{appearance:none;-webkit-appearance:none;width:44px!important;height:25px!important;min-width:44px;border:1px solid var(--border)!important;border-radius:99px!important;background:var(--panel-2)!important;position:relative;cursor:pointer;flex:0 0 44px;transition:background .18s ease,border-color .18s ease}
-    #toggleAttachmentButton::before,#basicToggleAttachmentButton::before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--muted);transition:transform .18s ease,background .18s ease}
-    #toggleAttachmentButton:checked,#basicToggleAttachmentButton:checked{background:var(--accent)!important;border-color:var(--accent)!important}
-    #toggleAttachmentButton:checked::before,#basicToggleAttachmentButton:checked::before{transform:translateX(19px);background:#fff}
+    .toggle-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .toggle-item>span{flex:1;min-width:0}
+    .toggle-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;width:44px!important;height:25px!important;min-width:44px!important;flex:0 0 44px;margin:0;border:1px solid var(--border)!important;border-radius:99px!important;background:var(--panel-2)!important;accent-color:transparent;cursor:pointer;transition:background .18s ease,border-color .18s ease,opacity .18s ease}
+    .toggle-item input[type="checkbox"]::before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--muted);transition:transform .18s ease,background .18s ease}
+    .toggle-item input[type="checkbox"]:checked{background:var(--accent)!important;border-color:var(--accent)!important}
+    .toggle-item input[type="checkbox"]:checked::before{transform:translateX(19px);background:#fff}
+    .toggle-item input[type="checkbox"]:disabled{opacity:.45;cursor:not-allowed}
     .real-bot-quick-card{border-radius:12px!important;padding:11px 13px!important;line-height:1.45}.real-bot-footer{gap:8px!important}#realBotInput{min-height:40px}
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
 </style>
@@ -2851,7 +2854,7 @@
 
       <!-- View B: Real Support Bot Appearance Live View (Replaces Emulator when Bot Appearance is active) -->
       <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Customer Chatbot Live Preview">
-        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="lazy" sandbox="allow-scripts allow-forms allow-downloads" style="display:block;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
+        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="lazy" sandbox="allow-scripts allow-forms allow-downloads" style="display:none;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
         <div class="real-bot-header" id="realBotHeader">
           <div class="real-bot-title-wrap">
             <div class="real-bot-avatar" id="realBotAvatar" aria-label="Bot profile picture">Z</div>
@@ -3635,7 +3638,7 @@ if (optimizeKbBtn && kbInput) {
       if (!locked) window.__zenixWorkflowLockNoticeShown = false;
     }
     async function persistOrderAutomationToggle(enabled, sourceToggle) {
-      if (!hasOrderAutomationAccess || !isPremiumPlan) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
+      if (!hasOrderAutomationAccess) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
       const previous = !enabled;
       if (enabled) {
         const structuredBankReady = Boolean(
@@ -3677,7 +3680,7 @@ if (optimizeKbBtn && kbInput) {
         if (basicError) basicError.textContent = err.message || "Order Collection update failed";
         if (kbError) kbError.textContent = err.message || "Order Collection update failed";
       } finally {
-        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = !isPremiumPlan || !hasOrderAutomationAccess; });
+        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = !hasOrderAutomationAccess; });
       }
     }
     [toggleOrderAutomation, basicToggleOrderAutomation].forEach((el) => {
@@ -3703,6 +3706,15 @@ if (optimizeKbBtn && kbInput) {
       applyModeVisibility();
     }
 
+    [toggleAttachmentButton, basicToggleAttachmentButton].forEach((control) => {
+      if (!control) return;
+      control.addEventListener("change", () => {
+        const enabled = Boolean(control.checked);
+        if (toggleAttachmentButton) toggleAttachmentButton.checked = enabled;
+        if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = enabled;
+        window.syncAppearanceToEmbedPreview();
+      });
+    });
     modeBasicBtn.addEventListener("click", () => setMode("basic"));
     modeAdvancedBtn.addEventListener("click", () => setMode("advanced"));
 
@@ -4805,7 +4817,7 @@ if (optimizeKbBtn && kbInput) {
               basic_info: bCatalog,
               bank_details: bBank,
               bank_accounts: bankAccounts,
-              order_workflow_enabled: isPremiumPlan ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
+              order_workflow_enabled: hasOrderAutomationAccess ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
               contact_phone: bPhone,
               delivery_info: bLoc,
               widget_options: {
@@ -4832,7 +4844,7 @@ if (optimizeKbBtn && kbInput) {
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_accounts = bankAccounts;
           currentDataset.clients[ACTIVE_CLIENT_ID].contact_phone = bPhone;
           currentDataset.clients[ACTIVE_CLIENT_ID].delivery_info = bLoc;
-          if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked);
+          if (hasOrderAutomationAccess) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
             ...(currentDataset.clients[ACTIVE_CLIENT_ID].widget_options || {}),
             show_attachment_button: Boolean(basicToggleAttachmentButton && basicToggleAttachmentButton.checked),
@@ -5012,7 +5024,7 @@ if (optimizeKbBtn && kbInput) {
               widget_options: widgetOpts,
               stock_csv_url: stockCsvInput.value.trim(),
               stock_webapp_url: stockWebappInput.value.trim(),
-              order_workflow_enabled: isPremiumPlan ? Boolean(toggleOrderAutomation && toggleOrderAutomation.checked) : undefined,
+              order_workflow_enabled: hasOrderAutomationAccess ? Boolean(toggleOrderAutomation && toggleOrderAutomation.checked) : undefined,
               output_webhook_url: outputWebhookInput.value.trim()
             })
           });
@@ -5023,7 +5035,7 @@ if (optimizeKbBtn && kbInput) {
         }
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = kbInput.value.trim();
-          if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
+          if (hasOrderAutomationAccess) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].workflow_rules = workflowRulesInput.value.trim();
         }
         syncOrderAutomationControls();
@@ -6522,8 +6534,7 @@ if (optimizeKbBtn && kbInput) {
         const safeApi = String(API_BASE || "").replace(/\/+$/, "");
         const safeClient = String(ACTIVE_CLIENT_ID || "").replace(/[^A-Za-z0-9_-]/g, "");
         if (!safeApi || !safeClient) return;
-        shell.classList.add("has-embedded-preview");
-        const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
+        const doc = `<!doctype html><html style="width:100%;height:100%;"><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent}</style></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
 <scr${"ipt"}>
 (function () {
   // Dashboard-only bridge: apply unsaved avatar changes to the real customer widget preview.
@@ -6545,21 +6556,50 @@ if (optimizeKbBtn && kbInput) {
       avatar.textContent = String(latestAppearance.botName || 'Z').trim().charAt(0).toUpperCase() || 'Z';
     }
   }
+  let previewOpened = false;
+  function openCustomerChatPreview() {
+    const panel = document.getElementById('zenix-chat-panel');
+    const fab = document.getElementById('zenix-fab-btn');
+    if (!panel || !fab || previewOpened) return;
+    if (!panel.classList.contains('open')) fab.click();
+    ['position','inset','width','height','max-width','max-height','right','bottom','border-radius','box-shadow'].forEach((key,index)=>{
+      const values=['absolute','0','100%','100%','100%','100%','auto','auto','16px','none'];
+      panel.style.setProperty(key,values[index],'important');
+    });
+    fab.style.display = 'none';
+    previewOpened = true;
+  }
   window.addEventListener('message', function (event) {
     const message = event.data;
     if (!message || message.type !== 'ZENIX_PREVIEW_APPEARANCE' || !message.appearance) return;
     latestAppearance = message.appearance;
     applyPreviewAvatar();
   });
-  const observer = new MutationObserver(applyPreviewAvatar);
+  const observer = new MutationObserver(function () { applyPreviewAvatar(); openCustomerChatPreview(); });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 })();
 </scr${"ipt"}>
 <scr${"ipt"} src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"></scr${"ipt"}></body></html>`;
         frame.addEventListener("load", () => {
           setTimeout(() => {
-            try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
-          }, 80);
+            let embeddedWidgetReady = false;
+            try {
+              const innerDoc = frame.contentDocument;
+              embeddedWidgetReady = Boolean(innerDoc && innerDoc.getElementById("zenix-chat-panel") && innerDoc.getElementById("zenix-fab-btn"));
+            } catch (_) {}
+            if (embeddedWidgetReady) {
+              shell.classList.add("has-embedded-preview");
+              frame.style.display = "block";
+              try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+            } else {
+              shell.classList.remove("has-embedded-preview");
+              frame.style.display = "none";
+            }
+          }, 220);
+        }, { once: true });
+        frame.addEventListener("error", () => {
+          shell.classList.remove("has-embedded-preview");
+          frame.style.display = "none";
         }, { once: true });
         frame.srcdoc = doc;
         realEmbedPreviewLoaded = true;
