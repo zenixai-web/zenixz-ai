@@ -1618,6 +1618,7 @@ def _process_order_submission(
             or f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}",
             "customer_name": str(order_obj.get("customer_name") or "").strip(),
             "phone": str(order_obj.get("phone") or "").strip(),
+            "email": str(order_obj.get("email") or "").strip().lower(),
             "customer_city": str(order_obj.get("customer_city") or "").strip(),
             "address": str(order_obj.get("address") or "").strip(),
             "customer_city": str(order_obj.get("customer_city") or "").strip(),
@@ -2590,6 +2591,17 @@ def _call_ai_with_credit_check(
         f"{combined_kb_context}"
     )
 
+    if _has_order_automation_access(entry, active) and bool(entry.get("order_workflow_enabled", False)):
+        system_prompt += (
+            "\nORDER COLLECTION CONVERSATION — FOLLOW THIS SEQUENCE EXACTLY WHEN THE CUSTOMER WANTS TO BUY A PHYSICAL PRODUCT:\n"
+            "A. If the customer says they want to order but has not named a product, briefly say what products are currently available using only actual catalog/stock/specification data, then ask them to name the product. Do not collect personal details yet. Never invent product models, features, stock quantities or prices.\n"
+            "B. Once the exact product is identified, ask only how many they would like. Do not ask them to choose a model again if already named. Understand one/two/three, 1/2/3, එකක්/දෙකක්/තුනක්. Check live stock before accepting the quantity. If requested quantity exceeds stock, state the actual available quantity and ask whether they want that amount. Never claim an unavailable quantity can be purchased.\n"
+            "C. After product and quantity are confirmed, collect details ONE AT A TIME in this order: full name; phone number; village/city/town; full delivery address; email address. Ask each field in clear, simple English: Please enter your full name; Please enter your phone number; Please enter your city or town; Please enter your full delivery address; Please enter your email address. Do not list all fields together or ask all details in one message. Validate phone/email gently. Preserve details already supplied and never ask twice.\n"
+            "D. Then show two selectable payment choices: Cash on Delivery and Bank Transfer. Ask the customer to click one; also understand typed choices. Allow changing/cancelling before submission.\n"
+            "E. If Bank Transfer is selected, show only configured Bank Name, Branch, Account Holder Name and Account Number. Ask the customer to transfer and attach the receipt using the attachment button. Accept configured PDF/JPG/JPEG/PNG only and respect the upload limit. Show a small receipt preview and a clear Send action after selection. Never claim receipt received until upload succeeds. COD does not require a receipt.\n"
+            "F. Submit only when all required details and payment requirements are present. Confirm only after backend returns a real order ID. Show the order ID and a selectable Place another order action that starts a fresh order.\n"
+            "Use the business name, not Zenix AI. Be concise, professional, friendly and natural. Do not repeat a generic order form instruction or list all fields in one paragraph.\n"
+        )
     forced_language = str(response_language or "").strip().lower()
     if forced_language == "si":
         system_prompt += "\nLANGUAGE OVERRIDE: Reply only in natural Sinhala (Sinhala script), retaining common English product/technical terms. Do not reply in English."
@@ -4912,8 +4924,8 @@ def chat_endpoint(payload: ChatIn, request: Request):
         if not order_feature_enabled:
             raise HTTPException(status_code=403, detail="Customer order checkout is not enabled for this account. Please contact the administrator.")
         order_data = payload.order or {}
-        if not str(order_data.get("item") or "").strip() or not str(order_data.get("customer_name") or "").strip() or not str(order_data.get("phone") or "").strip() or not str(order_data.get("customer_city") or "").strip() or not str(order_data.get("address") or "").strip():
-            raise HTTPException(status_code=400, detail="Product, customer name, phone number, city/town and delivery address are required")
+        if not str(order_data.get("item") or "").strip() or not str(order_data.get("customer_name") or "").strip() or not str(order_data.get("phone") or "").strip() or not str(order_data.get("customer_city") or "").strip() or not str(order_data.get("address") or "").strip() or not str(order_data.get("email") or "").strip():
+            raise HTTPException(status_code=400, detail="Product, customer name, phone number, email, city/town and delivery address are required")
 
     if (
         not has_order
