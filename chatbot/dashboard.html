@@ -3407,7 +3407,7 @@
     function resolveApiBase() {
       // Use the existing deployed Render backend in both local preview and production.
       // Ignore stale localhost URLs saved in an older browser session.
-      return "https://zenixz-ai-1.onrender.com";
+      return window.location.origin;
     }
 
     const API_BASE = resolveApiBase();
