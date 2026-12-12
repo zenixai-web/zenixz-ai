@@ -60,7 +60,7 @@
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
-        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"භාණ්ඩයේ නම",orderQuantity:"ප්‍රමාණය",orderCustomer:"ඔබගේ නම",orderPhone:"දුරකථන අංකය",orderAddress:"භාරදිය යුතු ලිපිනය",orderPayment:"ගෙවීමේ ක්‍රමය",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt එක (PDF / JPG / PNG)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා payment receipt එක upload කරන්න.",
+        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"භාණ්ඩයේ නම",orderQuantity:"ප්‍රමාණය",orderCustomer:"ඔබගේ නම",orderPhone:"දුරකථන අංකය",orderCity:"ගම / නගරය",orderAddress:"භාරදිය යුතු ලිපිනය",orderPayment:"ගෙවීමේ ක්‍රමය",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt එක (PDF / JPG / PNG / MP4)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා payment receipt එක upload කරන්න.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -77,7 +77,7 @@
         productChoiceTitle: "Explore Our Products",
         productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
-        orderButton:"🛒 Place an order",orderItem:"Product / Item name",orderQuantity:"Quantity",orderCustomer:"Your name",orderPhone:"Phone number",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
+        orderButton:"🛒 Place an order",orderItem:"Product / Item name",orderQuantity:"Quantity",orderCustomer:"Your name",orderPhone:"Phone number",orderCity:"Village / City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG / MP4)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
       },
     };
   }
@@ -575,9 +575,10 @@
           <label><span data-zx-order-qty-label>Quantity</span><input data-zx-order-qty type="number" min="1" max="999" value="1" required /></label>
           <label><span data-zx-order-name-label>Your name</span><input data-zx-order-name required maxlength="100" autocomplete="name" /></label>
           <label><span data-zx-order-phone-label>Phone number</span><input data-zx-order-phone type="tel" required maxlength="30" autocomplete="tel" /></label>
+          <label><span data-zx-order-city-label>Village / City / Town</span><input data-zx-order-city required maxlength="120" autocomplete="address-level2" /></label>
           <label class="full"><span data-zx-order-address-label>Delivery address</span><input data-zx-order-address required maxlength="400" autocomplete="street-address" /></label>
           <label class="full"><span data-zx-order-payment-label>Payment method</span><select data-zx-order-payment><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select></label>
-          <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Payment receipt</span><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" /></label>
+          <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Payment receipt</span><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,video/mp4,.pdf,.jpg,.jpeg,.png,.mp4" /></label>
           <div class="zx-order-form-actions"><button type="submit" class="zx-order-submit" data-zx-order-submit>Submit order</button><button type="button" class="zx-order-cancel" data-zx-order-cancel>Cancel</button></div>
         </form>
       </div>
@@ -640,7 +641,7 @@
       c2Title: panel.querySelector("[data-zx-c2-t]"),
       c3Btn: panel.querySelector("[data-zx-c3]"),
       c3Title: panel.querySelector("[data-zx-c3-t]"),
-      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
+      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderCity: panel.querySelector("[data-zx-order-city]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       waveEl: panel.querySelector("[data-zx-wave]"),
@@ -757,7 +758,7 @@
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
     if (ui.orderWrap) ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
-    const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
+    const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
     orderLabels.forEach(([selector,key])=>{const el=ui.panel.querySelector(selector);if(el)el.textContent=t[key]||"";});
     const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
     const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;
@@ -883,6 +884,7 @@
         const fd = new FormData();
         fd.append("client_id", CLIENT_ID);
         fd.append("session_id", sessionId);
+        fd.append("purpose", outgoingOrder ? "payment_proof" : "attachment");
         fd.append("file", fileToUpload);
         const upRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: fd });
         const upData = await upRes.json().catch(() => ({}));
@@ -1088,7 +1090,7 @@
       if(ui.orderCancel)ui.orderCancel.addEventListener("click",()=>{ui.orderForm.reset();ui.orderForm.hidden=true;});
       const updateProof=()=>{const bank=String(ui.orderPayment&&ui.orderPayment.value||"").toLowerCase().includes("bank");if(ui.orderProofRow)ui.orderProofRow.hidden=!bank;if(ui.orderProof)ui.orderProof.required=bank;};
       if(ui.orderPayment)ui.orderPayment.addEventListener("change",updateProof);
-      ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
+      ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),customer_city:String(ui.orderCity&&ui.orderCity.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
     }
     ui.c1Btn.addEventListener("click", () => {
       sendMessage(getQuickCardLabel("services"), "services");
