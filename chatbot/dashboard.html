@@ -1879,7 +1879,31 @@
       .usage-overview-copy strong { font-size:12px; }
       .usage-overview-copy span { font-size:10px; }
     }
-  </style>
+  
+    /* Dashboard visual refresh; all existing sections and controls are retained. */
+    .topbar{background:color-mix(in srgb,var(--panel) 92%,var(--accent) 8%);backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+    .store-title{letter-spacing:-.025em}
+    .session-strip,.usage-overview,.mode-hero,.card,.stock-mode-box,.section-card,.panel,.preview-banner,.sync-banner,.last3-warning-box{border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+    .mode-hero{padding:20px 22px;border:1px solid var(--border);background:linear-gradient(125deg,color-mix(in srgb,var(--panel) 92%,var(--accent) 8%),var(--panel))}
+    .mode-hero-title{font-size:clamp(18px,2vw,23px);font-weight:800;letter-spacing:-.03em}.mode-hero-desc{max-width:820px;line-height:1.65}
+    .session-strip{gap:10px 18px;padding:12px 15px;background:var(--panel);border:1px solid var(--border)}.session-strip>span{min-width:0;overflow-wrap:anywhere}
+    .usage-overview{padding:16px 18px;border:1px solid var(--border);background:var(--panel)}
+    .card,.section-card,.stock-mode-box,.panel{border:1px solid var(--border);background:var(--panel);padding:16px}
+    .field{margin-bottom:15px}.field>label,.field>strong{display:block;margin-bottom:7px;font-weight:700}
+    input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+    input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+    textarea{line-height:1.6}.btn,.btn-ghost,.btn-link,.mode-btn,.lang-btn{transition:transform .16s ease,box-shadow .16s ease,background .16s ease,border-color .16s ease}
+    .btn:hover:not(:disabled),.btn-ghost:hover:not(:disabled),.btn-link:hover:not(.disabled-link){transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.12)}
+    .mode-switch,.lang-switch{padding:3px;border-radius:11px}.mode-btn.active,.lang-btn.active{box-shadow:0 3px 10px rgba(0,0,0,.16)}
+    .toggle-item{padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--panel-2) 72%,transparent);transition:border-color .15s ease,background .15s ease}
+    .toggle-item:has(input:checked){border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+    #toggleAttachmentButton,#basicToggleAttachmentButton{appearance:none;-webkit-appearance:none;width:44px!important;height:25px!important;min-width:44px;border:1px solid var(--border)!important;border-radius:99px!important;background:var(--panel-2)!important;position:relative;cursor:pointer;flex:0 0 44px;transition:background .18s ease,border-color .18s ease}
+    #toggleAttachmentButton::before,#basicToggleAttachmentButton::before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--muted);transition:transform .18s ease,background .18s ease}
+    #toggleAttachmentButton:checked,#basicToggleAttachmentButton:checked{background:var(--accent)!important;border-color:var(--accent)!important}
+    #toggleAttachmentButton:checked::before,#basicToggleAttachmentButton:checked::before{transform:translateX(19px);background:#fff}
+    .real-bot-quick-card{border-radius:12px!important;padding:11px 13px!important;line-height:1.45}.real-bot-footer{gap:8px!important}#realBotInput{min-height:40px}
+    @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
+</style>
 </head>
 <body>
 
@@ -2623,7 +2647,7 @@
       <div class="field" style="margin: 10px 0 14px;">
         <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
           <input id="toggleAttachmentButton" type="checkbox" style="width:18px;height:18px;" />
-          <span><strong>Enable customer file attachment button</strong><small id="fileAttachmentHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
+          <span><strong><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Enable customer file attachment button</strong><small id="fileAttachmentHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
         </label>
       </div>
 
@@ -4967,6 +4991,7 @@ if (optimizeKbBtn && kbInput) {
         show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
         show_choice_cards: Boolean(toggleChoiceCards.checked),
         show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked),
+        show_attachment_button: Boolean(toggleAttachmentButton && toggleAttachmentButton.checked),
         strict_off_topic: Boolean(toggleOffTopicGuard.checked)
       };
 
@@ -5994,7 +6019,7 @@ if (optimizeKbBtn && kbInput) {
 
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
-          if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
+          if (avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/"))) {
             realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarUrl) + '" alt="Bot avatar" />';
           } else {
             realBotAvatar.textContent = (bName[0] || "Z").toUpperCase();
@@ -6185,10 +6210,14 @@ if (optimizeKbBtn && kbInput) {
       if (document.getElementById("appearanceShowQuickCards")) document.getElementById("appearanceShowQuickCards").checked = initCfg.showChoiceCards !== false;
       if (document.getElementById("appearanceQuickCardCount")) document.getElementById("appearanceQuickCardCount").value = String(Math.max(1, Math.min(3, Number(initCfg.quickCardCount || 2))));
       if (toggleChoiceCards) toggleChoiceCards.checked = initCfg.showChoiceCards !== false;
+      const initAttachOn = initialWidgetOptions.show_attachment_button === true || initCfg.showAttachmentButton === true;
+      if (toggleAttachmentButton) toggleAttachmentButton.checked = initAttachOn;
+      if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = initAttachOn;
+      [toggleAttachmentButton,basicToggleAttachmentButton].forEach((control)=>{if(control)control.addEventListener("change",()=>{const enabled=control.checked;if(toggleAttachmentButton)toggleAttachmentButton.checked=enabled;if(basicToggleAttachmentButton)basicToggleAttachmentButton.checked=enabled;const cfg=collectCurrentAppearanceForm();cfg.showAttachmentButton=enabled;window.__zenixSyncAppearanceToEmbedPreviewImpl?.();refreshPublishDirtyState();});});
       function paintAvatarEditor(value) {
         if (!avatarEditorPreview) return;
         const imageUrl = String(value || "").trim();
-        if (imageUrl && /^(https?:\/\/|data:image\/)/i.test(imageUrl)) {
+        if (imageUrl && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
           avatarEditorPreview.innerHTML = '<img src="' + escapeHtml(imageUrl) + '" alt="Selected bot profile picture" style="width:100%;height:100%;object-fit:cover;display:block;" />';
         } else {
           avatarEditorPreview.textContent = ((appNameIn && appNameIn.value.trim()) || initCfg.botName || "Z").charAt(0).toUpperCase();
@@ -6505,7 +6534,7 @@ if (optimizeKbBtn && kbInput) {
     const avatar = document.querySelector('[data-zx-avatar]');
     if (!avatar) return;
     const imageUrl = String(latestAppearance.avatarSvgUrl || '').trim();
-    if (imageUrl && /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(imageUrl)) {
+    if (imageUrl && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
       avatar.textContent = '';
       const image = document.createElement('img');
       image.src = imageUrl;
