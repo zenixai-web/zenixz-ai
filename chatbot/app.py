@@ -852,7 +852,7 @@ def _save_client_record(
             entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
         ),
         "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
-                "stock_deduction_enabled": bool(entry.get("stock_deduction_enabled", True)),
+        "stock_deduction_enabled": bool(entry.get("stock_deduction_enabled", True)),
         "order_automation_access": bool(entry.get("order_automation_access", "premium" in str(entry.get("plan") or "").lower())),
         "conversations_limit": quota["conversations_limit"],
         "conversations_used": quota["conversations_used"],
