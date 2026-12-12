@@ -4710,6 +4710,10 @@ if (optimizeKbBtn && kbInput) {
       const bLoc = basicLocationInput.value.trim();
       const bBank = basicBankInput.value.trim();
       const bCatalog = basicCatalogInput.value.trim();
+      const bankAccounts = [
+        { bank: bankNameField?.value || "", branch: bankBranchField?.value || "", account_name: bankAccountNameField?.value || "", account_number: bankAccountNumberField?.value || "" },
+        ...bankExtraFields.map(fields => ({ bank: fields.bank?.value || "", branch: fields.branch?.value || "", account_name: fields.account_name?.value || "", account_number: fields.account_number?.value || "" }))
+      ].filter(account => Object.values(account).some(value => String(value || "").trim()));
 
       const structuredBankText = Array.isArray(bankAccounts) ? bankAccounts
         .filter(a => a && (a.bank || a.branch || a.account_name || a.account_number))
