@@ -31,6 +31,7 @@
   let isSending = false;
   let isBlockedByStatus = false;
   let isSuspendedAccount = false;
+  let orderWorkflowEnabled = false;
   let attachedFile = null;
   let appearance = {};
   let widgetOptions = {
@@ -59,6 +60,7 @@
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
+        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"භාණ්ඩයේ නම",orderQuantity:"ප්‍රමාණය",orderCustomer:"ඔබගේ නම",orderPhone:"දුරකථන අංකය",orderAddress:"භාරදිය යුතු ලිපිනය",orderPayment:"ගෙවීමේ ක්‍රමය",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt එක (PDF / JPG / PNG)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා payment receipt එක upload කරන්න.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -75,6 +77,7 @@
         productChoiceTitle: "Explore Our Products",
         productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
+        orderButton:"🛒 Place an order",orderItem:"Product / Item name",orderQuantity:"Quantity",orderCustomer:"Your name",orderPhone:"Phone number",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
       },
     };
   }
@@ -427,10 +430,9 @@
         border-color: #2563eb;
         transform: translateY(-1px);
       }
-      .zx-choice-title {
-        font-size: 12.5px;
-        font-weight: 600;
-      }
+      .zx-choice-title { font-size:12.5px;font-weight:600; }
+      .zx-order-wrap{padding:0 14px 10px;flex-shrink:0}.zx-order-open{width:100%;border:1px solid #2563eb;border-radius:12px;padding:11px 13px;background:linear-gradient(110deg,#2563eb,#4f7cff);color:#fff;font-size:13px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px rgba(37,99,235,.18)}
+      .zx-order-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px;padding:12px;border:1px solid rgba(59,130,246,.35);border-radius:13px;background:rgba(37,99,235,.07)}.zx-order-form label{display:flex;flex-direction:column;gap:5px;min-width:0;color:inherit;font-size:11.5px;font-weight:650}.zx-order-form label.full{grid-column:1/-1}.zx-order-form input,.zx-order-form select{width:100%;min-width:0;border:1px solid rgba(148,163,184,.4);border-radius:9px;padding:9px;background:var(--bg-input,#1e293b);color:inherit;font-size:12px}.zx-order-form input[type=file]{padding:7px}.zx-order-form-actions{grid-column:1/-1;display:flex;gap:8px}.zx-order-form-actions button{flex:1;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700;cursor:pointer}.zx-order-submit{background:#2563eb;color:#fff}.zx-order-cancel{background:rgba(148,163,184,.18);color:inherit}.light .zx-order-form{background:#eff6ff}.light .zx-order-form input,.light .zx-order-form select{background:#fff;color:#0f172a}@media(max-width:380px){.zx-order-form{grid-template-columns:1fr}.zx-order-form label.full,.zx-order-form-actions{grid-column:1}}
       .zx-footer {
         padding: 10px 12px;
         display: flex;
@@ -566,6 +568,19 @@
           <div class="zx-choice-title" data-zx-c3-t></div>
         </button>
       </div>
+      <div class="zx-order-wrap" data-zx-order-wrap hidden>
+        <button type="button" class="zx-order-open" data-zx-order-open>🛒 Place an order</button>
+        <form class="zx-order-form" data-zx-order-form hidden>
+          <label class="full"><span data-zx-order-item-label>Product / Item name</span><input data-zx-order-item required maxlength="160" /></label>
+          <label><span data-zx-order-qty-label>Quantity</span><input data-zx-order-qty type="number" min="1" max="999" value="1" required /></label>
+          <label><span data-zx-order-name-label>Your name</span><input data-zx-order-name required maxlength="100" autocomplete="name" /></label>
+          <label><span data-zx-order-phone-label>Phone number</span><input data-zx-order-phone type="tel" required maxlength="30" autocomplete="tel" /></label>
+          <label class="full"><span data-zx-order-address-label>Delivery address</span><input data-zx-order-address required maxlength="400" autocomplete="street-address" /></label>
+          <label class="full"><span data-zx-order-payment-label>Payment method</span><select data-zx-order-payment><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select></label>
+          <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Payment receipt</span><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" /></label>
+          <div class="zx-order-form-actions"><button type="submit" class="zx-order-submit" data-zx-order-submit>Submit order</button><button type="button" class="zx-order-cancel" data-zx-order-cancel>Cancel</button></div>
+        </form>
+      </div>
       <form class="zx-footer" data-zx-form>
         <input type="file" data-zx-file accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
         <button type="button" class="zx-attach-btn" data-zx-attach-btn>
@@ -625,6 +640,7 @@
       c2Title: panel.querySelector("[data-zx-c2-t]"),
       c3Btn: panel.querySelector("[data-zx-c3]"),
       c3Title: panel.querySelector("[data-zx-c3-t]"),
+      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       waveEl: panel.querySelector("[data-zx-wave]"),
@@ -739,6 +755,11 @@
     ui.c1Title.textContent = getQuickCardLabel("services");
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
+    if (ui.orderWrap) ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
+    orderLabels.forEach(([selector,key])=>{const el=ui.panel.querySelector(selector);if(el)el.textContent=t[key]||"";});
+    const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
+    const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;
     const cardCount = Math.max(1, Math.min(3, Number(appearance.quickCardCount || widgetOptions.quick_card_count || 2)));
     if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
     if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
@@ -763,6 +784,8 @@
     ui.sendBtn.disabled = lockInput;
     ui.attachBtn.disabled = lockInput;
     if (ui.micBtn) ui.micBtn.disabled = lockInput;
+    if (ui.orderOpen) ui.orderOpen.disabled = lockInput;
+    if (ui.orderSubmit) ui.orderSubmit.disabled = lockInput;
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
   }
 
@@ -829,11 +852,12 @@
     renderAllMessages();
   }
 
-  async function sendMessage(text, quickAction) {
+  async function sendMessage(text, quickAction, orderPayload = null, fileOverride = null) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
     const combined = rawText;
-    const fileToUpload = attachedFile;
+    const fileToUpload = fileOverride || attachedFile;
+    const outgoingOrder = orderPayload && typeof orderPayload === "object" ? { ...orderPayload } : null;
     if ((!combined && !fileToUpload) || isSending) return;
 
     isSending = true;
@@ -863,6 +887,7 @@
         const upData = await upRes.json().catch(() => ({}));
         if (!upRes.ok || !upData.upload) throw new Error(upData.detail || "File upload failed");
         uploaded = upData.upload;
+        if (outgoingOrder) { outgoingOrder.payment_proof=uploaded.upload_id; outgoingOrder.payment_proof_upload_id=uploaded.upload_id; outgoingOrder.payment_proof_name=uploaded.file_name; }
       }
       const finalMessage = [combined, uploaded ? `Customer attached file: ${uploaded.file_name}. Secure file reference: ${uploaded.upload_id}` : ""].filter(Boolean).join("\n");
       const res = await fetch(`${API_BASE}/api/chat`, {
@@ -875,6 +900,7 @@
           history: historySnapshot,
           language: lang,
           quick_action: quickAction || null,
+          order: outgoingOrder,
         }),
       });
       const data = await res.json();
@@ -925,6 +951,7 @@
       if (st && st.widget_options && typeof st.widget_options === "object") {
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
+      orderWorkflowEnabled = Boolean(st && st.order_workflow_enabled === true);
       if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
@@ -1055,6 +1082,13 @@
       clearAttachment();
     });
 
+    if (ui.orderOpen && ui.orderForm) {
+      ui.orderOpen.addEventListener("click",()=>{ui.orderForm.hidden=!ui.orderForm.hidden;if(!ui.orderForm.hidden&&ui.orderItem)ui.orderItem.focus();});
+      if(ui.orderCancel)ui.orderCancel.addEventListener("click",()=>{ui.orderForm.reset();ui.orderForm.hidden=true;});
+      const updateProof=()=>{const bank=String(ui.orderPayment&&ui.orderPayment.value||"").toLowerCase().includes("bank");if(ui.orderProofRow)ui.orderProofRow.hidden=!bank;if(ui.orderProof)ui.orderProof.required=bank;};
+      if(ui.orderPayment)ui.orderPayment.addEventListener("change",updateProof);
+      ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
+    }
     ui.c1Btn.addEventListener("click", () => {
       sendMessage(getQuickCardLabel("services"), "services");
     });
