@@ -2364,6 +2364,8 @@ def _call_ai_with_credit_check(
             or (openai_url_env and "generativelanguage.googleapis.com" not in openai_url_env)
         )
     active_model = openai_model_env if use_openai else gem_model_env
+    max_ai_output_tokens = 4096 if system_prompt_override else (900 if quick_action else 512)
+    ai_timeout_seconds = 40 if system_prompt_override else (28 if quick_action else 14)
 
     empty_usage = {
         "model": active_model,
@@ -2427,11 +2429,11 @@ def _call_ai_with_credit_check(
     elif forced_language == "en":
         system_prompt += "\nLANGUAGE OVERRIDE: Reply only in clear, friendly English. Do not reply in Sinhala."
     if quick_action == "services":
-        system_prompt += ("\nQUICK ACTION TASK: Present a concise, customer-friendly list of ONLY the services explicitly described in the client's Knowledge Base / Basic Info. Do not mention Zenix AI's own services unless they are in this client's Knowledge Base. Do not invent services, features, prices, guarantees, or benefits. If no service information is present, say that service details have not been added yet.")
-        user_prompt_payload = "Show me the services offered by this business. Summarize only the documented services from its Knowledge Base."
+        system_prompt += ("\\nQUICK ACTION TASK: Read the entire client Knowledge Base and identify actual service offerings, not headings or generic labels. Give a natural, customer-ready answer that briefly explains each documented service and what it helps the customer do, but only when those details are explicitly present. Ignore empty headings such as 'Products & Services'. Do not mention Zenix AI's services unless the client explicitly offers them. Never invent offerings, prices, features, guarantees or benefits. If no actual service details exist, politely say so and ask what service information the business would like customers to know.")
+        user_prompt_payload = "Tell me about the services this business actually provides. Explain them naturally using only documented details."
     elif quick_action == "products":
-        system_prompt += ("\nQUICK ACTION TASK: Present ONLY products explicitly listed with meaningful product details in the client's Knowledge Base / Basic Info. Do not use Live Stock Inventory alone to invent or add products. Never invent product names, descriptions, prices, offers, or stock. If no product details are present, state briefly that product details are not currently available in the Knowledge Base. Keep the answer concise and organized.")
-        user_prompt_payload = "Show me the products documented in this business's Knowledge Base, using only the documented product information."
+        system_prompt += ("\\nQUICK ACTION TASK: Read the entire client Knowledge Base and identify real product entries with meaningful details; a heading such as 'Products & Services' is not a product. Present products clearly, including descriptions, variants and prices only when documented. Do not use Live Stock Inventory alone to invent product descriptions or offerings. Never invent names, prices, discounts, stock or specifications. If no actual product details are documented, politely say that product details are not yet available and invite the customer to ask about a specific item.")
+        user_prompt_payload = "Tell me about the actual products this business offers. Explain them naturally using only documented details."
     else:
         user_prompt_payload = (
             message
@@ -2452,7 +2454,7 @@ def _call_ai_with_credit_check(
 
         req = urllib.request.Request(
             target_url,
-            data=json.dumps({"model": model_id, "messages": msgs, "max_completion_tokens": 256}).encode("utf-8"),
+            data=json.dumps({"model": model_id, "messages": msgs, "max_completion_tokens": max_ai_output_tokens}).encode("utf-8"),
             headers={
                 "Authorization": f"Bearer {openai_key_env}",
                 "Content-Type": "application/json",
@@ -2462,7 +2464,7 @@ def _call_ai_with_credit_check(
         )
 
         try:
-            with urllib.request.urlopen(req, timeout=14) as resp:
+            with urllib.request.urlopen(req, timeout=ai_timeout_seconds) as resp:
                 parsed = json.loads(resp.read().decode("utf-8"))
                 usage = parsed.get("usage") or {}
                 p_tok = int(usage.get("prompt_tokens") or 0)
@@ -2525,7 +2527,7 @@ def _call_ai_with_credit_check(
     gem_payload = {
         "system_instruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
-        "generationConfig": {"maxOutputTokens": 256},
+        "generationConfig": {"maxOutputTokens": max_ai_output_tokens},
     }
     req = urllib.request.Request(
         gem_url,
@@ -2534,7 +2536,7 @@ def _call_ai_with_credit_check(
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=14) as resp:
+        with urllib.request.urlopen(req, timeout=ai_timeout_seconds) as resp:
             parsed = json.loads(resp.read().decode("utf-8"))
             usage = parsed.get("usageMetadata") or {}
             p_tok = int(usage.get("promptTokenCount") or 0)
@@ -4263,13 +4265,30 @@ def generate_knowledge_base_draft(
     if quota["ai_credits_usd"] <= 0:
         raise HTTPException(status_code=402, detail="AI credits are required to generate a Knowledge Base")
     kb_system = (
-        "You are Zenix AI's Knowledge Base Builder for small businesses. Convert the owner's rough notes into a clear, "
-        "well-structured, accurate business knowledge base. Do NOT answer the owner conversationally. Return ONLY the final "
-        "Knowledge Base text, ready to paste into a chatbot. Use headings such as Business Overview, Products & Services, "
-        "Prices, Product Details, Stock & Availability, Delivery, Payments, Bank Transfer, Cash on Delivery, Order Collection, "
-        "Returns & Support, and Customer FAQs when relevant. Preserve all supplied names, prices, phone numbers, account details, "
-        "addresses and policies exactly. Never invent missing facts; mark missing information as [Add details]. Write naturally "
-        "in the same language as the notes (Sinhala if Sinhala/Singlish, English if English). Do not include markdown code fences."
+        "You are Zenix AI's senior Business Knowledge Architect. Turn rough owner notes into a detailed, high-quality, "
+        "retrieval-friendly Knowledge Base that a customer-facing AI assistant can use to answer real customer questions. "
+        "Do NOT answer the owner conversationally. Return ONLY the finished Knowledge Base text.\\n\\n"
+        "ACCURACY: Use only facts explicitly supplied in the notes or trusted account fields. Never invent product names, service "
+        "names, prices, stock, features, delivery times, warranties, guarantees, payment methods, contact details, policies or claims. "
+        "Preserve every supplied name, number, price, URL, phone number, address, bank detail and condition exactly. If information "
+        "is ambiguous, retain that ambiguity and add a short Owner Follow-up Questions section. Do not create sample products, "
+        "generic service descriptions or empty headings.\\n\\n"
+        "STRUCTURE: Separate Products from Services; never merge them into a vague 'Products & Services' heading. For each actual "
+        "product, create a distinct entry with exact name, description, variant/size, price, SKU, stock/availability and conditions "
+        "only where supplied. For each actual service, create a distinct entry with its name, what is included, intended customer, "
+        "delivery method/time, price and limitations only where supplied. Use separate sections for Business Overview, Products, "
+        "Services, Pricing & Offers, Stock & Availability, Delivery & Fulfilment, Payment Methods, Bank Transfer Details, Cash on "
+        "Delivery, Order Collection Process, Returns / Refunds / Warranty, Customer Support, Business Policies and FAQs. Include "
+        "only sections supported by the notes. Convert useful facts into clear customer question-and-answer pairs where helpful. "
+        "Keep related facts together and remove duplicates without losing meaning.\\n\\n"
+        "ORDER FLOW: If order details are supplied, describe the exact sequence: product/variant, quantity, customer name, phone, "
+        "delivery address, delivery option/fee, payment method, payment proof when required, confirmation and tracking. Mark a step "
+        "mandatory only if the owner says so.\\n\\n"
+        "OUTPUT: Use descriptive headings and complete, concise explanations. Never output a heading alone such as 'Products & "
+        "Services'. Do not include template products or example prices. Do not scatter [Add details] placeholders; put missing "
+        "critical information in one short Owner Follow-up Questions section. Write in the language of the notes (natural Sri Lankan "
+        "Sinhala for Sinhala/Singlish, otherwise clear English), preserve common business/technical terms in English, and do not "
+        "use markdown code fences."
     )
     draft, used, err, usage = _call_ai_with_credit_check(
         message=payload.notes.strip(), history=[], entry=rec, cid=resolved_cid, system_prompt_override=kb_system
