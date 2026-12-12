@@ -33,7 +33,7 @@ function status(id,msg,error=false){const el=$(id);if(!el)return;let text=typeof
 function num(id){const el=$(id);const v=el.value.trim();if(v==='')return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null}
 function readableApiError(detail){
 if(typeof detail==='string')return detail;
-if(Array.isArray(detail))return detail.map(x=>typeof x==='object'?(x.msg||JSON.stringify(x)):String(x)).join('; ');
+if(Array.isArray(detail)){const missing=detail.some(x=>x&&typeof x==='object'&&(x.type==='missing'||x.msg==='Field required'));if(missing)return 'The save request was incomplete. Please refresh the Admin Portal and try saving again.';return detail.map(x=>typeof x==='object'?(x.msg||JSON.stringify(x)):String(x)).join('; ')}
 if(detail&&typeof detail==='object'){
 if(typeof detail.message==='string')return detail.message;
 if(typeof detail.msg==='string')return detail.msg;
