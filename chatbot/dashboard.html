@@ -2240,14 +2240,15 @@
         </div>
 
         <div class="field">
-          <label for="basicBankInput" id="lblBasicBank">Bank Account Details (Bank, Branch, Account Name, Account Number)</label>
-          <textarea id="basicBankInput" style="min-height: 76px;" placeholder="Legacy / additional bank instructions (optional)"></textarea>
+          <label for="bankNameField" id="lblBasicBank">Bank Accounts (shown to customers during Bank Transfer orders)</label>
           <div class="grid-2" style="gap:10px;margin-top:10px;">
             <div class="field"><label for="bankNameField">Bank Name</label><input id="bankNameField" type="text" placeholder="Commercial Bank" /></div>
             <div class="field"><label for="bankBranchField">Branch</label><input id="bankBranchField" type="text" placeholder="Colombo / Maharagama" /></div>
             <div class="field"><label for="bankAccountNameField">Account Holder Name</label><input id="bankAccountNameField" type="text" placeholder="ABC Traders" /></div>
             <div class="field"><label for="bankAccountNumberField">Account Number</label><input id="bankAccountNumberField" type="text" inputmode="numeric" placeholder="0123456789" /></div>
           </div>
+          <label for="basicBankInput" style="margin-top:10px;">Additional bank instructions (optional)</label>
+          <textarea id="basicBankInput" style="min-height:76px;" placeholder="Optional payment instructions; keep account details in the fields above."></textarea>
           <div id="bankTransferHelp" style="font-size:11.5px;color:var(--muted);margin-top:5px;">මෙම Bank Details customer තෝරාගත් Bank Transfer payment method එකේදී පෙන්වීමට භාවිත වේ.</div>
           <details style="margin-top:10px;">
             <summary style="cursor:pointer;font-size:12px;font-weight:600;">Add additional bank accounts (optional)</summary>
@@ -4842,12 +4843,11 @@ if (optimizeKbBtn && kbInput) {
         .filter(a => a && (a.bank || a.branch || a.account_name || a.account_number))
         .map(a => ["Bank: " + (a.bank || ""), "Branch: " + (a.branch || ""), "Account Holder: " + (a.account_name || ""), "Account Number: " + (a.account_number || "")].filter(x => !x.endsWith(": ")).join("\n"))
         .join("\n\n") : "";
+      // Bank account data is stored in its own structured fields, never appended to Knowledge Base.
       const combinedKb = [
         bCatalog ? "Business Knowledge Base:\n" + bCatalog : "",
         bPhone ? "Contact / WhatsApp: " + bPhone : "",
-        bLoc ? "Delivery / Location: " + bLoc : "",
-        bBank ? "Bank Account Details:\n" + bBank : "",
-        structuredBankText ? "Bank Accounts:\n" + structuredBankText : ""
+        bLoc ? "Delivery / Location: " + bLoc : ""
       ].filter(Boolean).join("\n\n");
 
       const token = String(authPass.token || "").trim();
