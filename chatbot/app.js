@@ -32,6 +32,8 @@
   let isBlockedByStatus = false;
   let isSuspendedAccount = false;
   let orderWorkflowEnabled = false;
+  let orderBankAccounts = [];
+  let orderBankInstructions = "";
   let attachedFile = null;
   let appearance = {};
   let widgetOptions = {
@@ -578,6 +580,7 @@
           <label><span data-zx-order-city-label>Village / City / Town</span><input data-zx-order-city required maxlength="120" autocomplete="address-level2" /></label>
           <label class="full"><span data-zx-order-address-label>Delivery address</span><input data-zx-order-address required maxlength="400" autocomplete="street-address" /></label>
           <label class="full"><span data-zx-order-payment-label>Payment method</span><select data-zx-order-payment><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select></label>
+          <div class="full zx-order-bank-info" data-zx-order-bank-info hidden></div>
           <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Payment receipt</span><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" /></label>
           <div class="zx-order-form-actions"><button type="submit" class="zx-order-submit" data-zx-order-submit>Submit order</button><button type="button" class="zx-order-cancel" data-zx-order-cancel>Cancel</button></div>
         </form>
@@ -641,7 +644,7 @@
       c2Title: panel.querySelector("[data-zx-c2-t]"),
       c3Btn: panel.querySelector("[data-zx-c3]"),
       c3Title: panel.querySelector("[data-zx-c3-t]"),
-      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderCity: panel.querySelector("[data-zx-order-city]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
+      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderCity: panel.querySelector("[data-zx-order-city]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderBankInfo: panel.querySelector("[data-zx-order-bank-info]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       waveEl: panel.querySelector("[data-zx-wave]"),
@@ -955,6 +958,8 @@
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
       orderWorkflowEnabled = Boolean(st && st.order_workflow_enabled === true);
+      orderBankAccounts = st && Array.isArray(st.bank_accounts) ? st.bank_accounts : [];
+      orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
       if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
@@ -1088,7 +1093,7 @@
     if (ui.orderOpen && ui.orderForm) {
       ui.orderOpen.addEventListener("click",()=>{ui.orderForm.hidden=!ui.orderForm.hidden;if(!ui.orderForm.hidden&&ui.orderItem)ui.orderItem.focus();});
       if(ui.orderCancel)ui.orderCancel.addEventListener("click",()=>{ui.orderForm.reset();ui.orderForm.hidden=true;});
-      const updateProof=()=>{const bank=String(ui.orderPayment&&ui.orderPayment.value||"").toLowerCase().includes("bank");if(ui.orderProofRow)ui.orderProofRow.hidden=!bank;if(ui.orderProof)ui.orderProof.required=bank;};
+      const updateProof=()=>{const bank=String(ui.orderPayment&&ui.orderPayment.value||"").toLowerCase().includes("bank");if(ui.orderProofRow)ui.orderProofRow.hidden=!bank;if(ui.orderProof)ui.orderProof.required=bank;if(ui.orderBankInfo){ui.orderBankInfo.hidden=!bank;ui.orderBankInfo.replaceChildren();if(bank){const heading=document.createElement("strong");heading.textContent=lang==="si"?"Bank Transfer සඳහා ගිණුම් විස්තර":"Bank account details for transfer";ui.orderBankInfo.appendChild(heading);const accounts=Array.isArray(orderBankAccounts)?orderBankAccounts:[];accounts.forEach(account=>{if(!account||typeof account!=="object")return;const parts=[["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]].filter(([,v])=>String(v||"").trim());if(!parts.length)return;const block=document.createElement("div");block.className="zx-order-bank-account";block.textContent=parts.map(([k,v])=>k+": "+v).join("\\n");ui.orderBankInfo.appendChild(block);});if(orderBankInstructions){const note=document.createElement("div");note.textContent=orderBankInstructions;ui.orderBankInfo.appendChild(note);}if(!accounts.length&&!orderBankInstructions){const empty=document.createElement("div");empty.textContent=lang==="si"?"Bank account details තවම එකතු කර නැහැ. කරුණාකර Business එක අමතන්න.":"Bank account details have not been added yet. Please contact the business.";ui.orderBankInfo.appendChild(empty);}}}};
       if(ui.orderPayment)ui.orderPayment.addEventListener("change",updateProof);
       ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),customer_city:String(ui.orderCity&&ui.orderCity.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
     }
