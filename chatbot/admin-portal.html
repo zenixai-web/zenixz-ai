@@ -84,11 +84,11 @@ const original=selected[k]??(k==='ai_credits_usd'?selected.ai_credits:undefined)
 if(numericFields.includes(k)){
 if(k==='ai_credits_usd'){
 const originalNumber=Number(original??0);
-if(raw==='' ){if(original!==undefined&&original!==null&&String(original)!=='')creditError='AI Credits cannot be blank.';}
+if(raw===''){/* Keep this field unchanged when saving another setting. */}
 else if(!/^\d+(?:\.\d+)?$/.test(raw)){creditError='Enter a valid non-negative AI credit amount in USD.';}
 else if(Number(raw)!==originalNumber){p[k]=Number(raw);}
 }else{
-if(raw===''){if(original!==undefined&&original!==null&&String(original)!=='')p[k]=null;}
+if(raw===''){/* Empty means unchanged; do not clear unrelated settings. */}
 else if(!/^\d+$/.test(raw)){creditError='Enter a valid whole number for '+k.replaceAll('_',' ')+'.';}
 else if(Number(raw)!==Number(original??0)){p[k]=Number(raw);}
 }
