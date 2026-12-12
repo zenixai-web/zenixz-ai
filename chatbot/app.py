@@ -5419,6 +5419,48 @@ def my_google_disconnect(
 
 
 
+@app.post("/api/my/google/sheets/create")
+def my_google_sheets_create(
+    payload: Dict[str, Any],
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    title = str(payload.get("title") or "Zenix Products").strip()[:120] or "Zenix Products"
+    db = _get_db()
+    resolved_cid, entry = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    try:
+        access_token = _google_sheets_access_for_client(resolved_cid)
+        created = _google_sheets_api_call(
+            access_token, "https://sheets.googleapis.com/v4/spreadsheets", "POST",
+            {"properties": {"title": title}, "sheets": [{"properties": {"title": "Products"}}]},
+        )
+        sheet_id = str(created.get("spreadsheetId") or "")
+        if not sheet_id:
+            raise RuntimeError("Google did not return the new spreadsheet ID")
+        tab = "Products"
+        header_range = "'Products'!A1:G1"
+        write_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:'") + "?valueInputOption=USER_ENTERED"
+        _google_sheets_api_call(access_token, write_url, "PUT", {
+            "range": header_range, "majorDimension": "ROWS",
+            "values": [["Product Name", "SKU", "Stock", "Unit Price", "Total Value", "Description", "Variant"]],
+        })
+        entry = dict(entry)
+        entry["google_inventory"] = {
+            "spreadsheet_id": sheet_id, "spreadsheet_name": title, "worksheet": tab,
+            "header_row": 1, "columns": {}, "updated_at": _utc_now_iso(),
+        }
+        _save_client_record(resolved_cid, entry)
+        return {"ok": True, "spreadsheet_id": sheet_id, "spreadsheet_name": title, "worksheet": tab,
+                "spreadsheet_url": str(created.get("spreadsheetUrl") or ("https://docs.google.com/spreadsheets/d/" + sheet_id + "/edit"))}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
 @app.get("/api/my/google/sheets/config")
 def my_google_sheets_config_get(
     authorization: Optional[str] = Header(default=None),
