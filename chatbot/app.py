@@ -4945,6 +4945,28 @@ GOOGLE_CONNECTION_SERVICES = {
 GOOGLE_CONNECTION_IDLE_DAYS = 90
 
 
+def _google_public_base_url(request: Request) -> str:
+    configured = os.environ.get("GOOGLE_OAUTH_BASE_URL", "").strip().rstrip("/")
+    if configured:
+        return configured
+    forwarded_host = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
+    host = forwarded_host or request.url.hostname or ""
+    forwarded_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip()
+    scheme = forwarded_proto or request.url.scheme or "https"
+    if host.endswith(".onrender.com"):
+        scheme = "https"
+    if not host:
+        host = request.url.netloc
+    return scheme + "://" + host
+
+
+def _google_callback_uri(request: Request) -> str:
+    configured = os.environ.get("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
+    if configured:
+        return configured
+    return _google_public_base_url(request) + "/api/google/oauth/callback"
+
+
 def _google_token_cipher():
     if not GOOGLE_OAUTH_CLIENT_SECRET:
         raise HTTPException(status_code=503, detail="Google OAuth client secret is not configured")
@@ -5045,7 +5067,7 @@ def my_google_connect(
         raise HTTPException(status_code=404, detail="Unknown Google service")
     if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
         raise HTTPException(status_code=503, detail="Google OAuth is not fully configured")
-    callback_uri = str(request.base_url).rstrip("/") + "/api/google/oauth/callback"
+    callback_uri = _google_callback_uri(request)
     params = {
         "client_id": GOOGLE_OAUTH_CLIENT_ID,
         "redirect_uri": callback_uri,
@@ -5065,15 +5087,22 @@ def google_oauth_callback(request: Request):
     state = _verify_google_oauth_state(str(request.query_params.get("state") or ""))
     cid = str(state["client_id"]).strip().upper()
     service = str(state["service"])
-    base = str(request.base_url).rstrip("/")
+    base = _google_public_base_url(request)
     dashboard_url = base + "/dashboard.html?client_id=" + urllib.parse.quote(cid)
+    popup_origin = urllib.parse.urlparse(base).scheme + "://" + urllib.parse.urlparse(base).netloc
     oauth_error = request.query_params.get("error")
     code = request.query_params.get("code")
     if oauth_error or not code:
-        return Response(status_code=303, headers={"Location": dashboard_url})
+        return HTMLResponse(
+            "<!doctype html><html><head><meta charset='utf-8'><title>Google connection cancelled</title></head>"
+            "<body><p>Google connection was cancelled. You can close this window.</p>"
+            "<script>if(window.opener){window.opener.postMessage({type:'ZENIX_GOOGLE_OAUTH_COMPLETE',service:"
+            + json.dumps(service) + ",ok:false}, " + json.dumps(popup_origin) + ");window.close();}"
+            "else{window.location.replace(" + json.dumps(dashboard_url) + ");}</script></body></html>"
+        )
     if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
         raise HTTPException(status_code=503, detail="Google OAuth is not configured")
-    callback_uri = base + "/api/google/oauth/callback"
+    callback_uri = _google_callback_uri(request)
     tokens = _google_post_form(
         "https://oauth2.googleapis.com/token",
         {
@@ -5107,7 +5136,13 @@ def google_oauth_callback(request: Request):
         "last_used_at": now,
         "updated_at": now,
     }, merge=True)
-    return Response(status_code=303, headers={"Location": dashboard_url})
+    return HTMLResponse(
+        "<!doctype html><html><head><meta charset='utf-8'><title>Google connected</title></head>"
+        "<body><p>Google account connected. This window will close automatically.</p>"
+        "<script>if(window.opener){window.opener.postMessage({type:'ZENIX_GOOGLE_OAUTH_COMPLETE',service:"
+        + json.dumps(service) + ",ok:true}, " + json.dumps(popup_origin) + ");window.close();}"
+        "else{window.location.replace(" + json.dumps(dashboard_url) + ");}</script></body></html>"
+    )
 
 
 @app.get("/api/my/google/status")
