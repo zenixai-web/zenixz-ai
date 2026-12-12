@@ -344,7 +344,6 @@ UPLOAD_ALLOWED_TYPES = {
     "application/pdf": ".pdf",
     "image/jpeg": ".jpg",
     "image/png": ".png",
-    "video/mp4": ".mp4",
 }
 
 def _signed_upload_url(blob, hours: int = 24) -> str:
@@ -4579,7 +4578,7 @@ async def customer_upload(
         raise HTTPException(status_code=403, detail="Attachments are disabled for this chatbot")
     content_type = (file.content_type or "").lower().strip()
     if content_type not in UPLOAD_ALLOWED_TYPES:
-        raise HTTPException(status_code=415, detail="Only PDF, JPG, PNG and MP4 files are allowed")
+        raise HTTPException(status_code=415, detail="Only PDF, JPG and PNG files are allowed")
     raw = await file.read(UPLOAD_MAX_BYTES + 1)
     if not raw or len(raw) > UPLOAD_MAX_BYTES:
         raise HTTPException(status_code=413, detail="File must be smaller than or equal to 5 MB")
@@ -4588,10 +4587,9 @@ async def customer_upload(
         (content_type == "application/pdf" and raw.startswith(b"%PDF-"))
         or (content_type == "image/jpeg" and raw.startswith(b"\xff\xd8\xff"))
         or (content_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n"))
-        or (content_type == "video/mp4" and len(raw) >= 12 and raw[4:8] == b"ftyp")
     )
     if not valid:
-        raise HTTPException(status_code=415, detail="File content does not match PDF/JPG/PNG/MP4 format")
+        raise HTTPException(status_code=415, detail="File content does not match PDF/JPG/PNG format")
     content_sha256 = hashlib.sha256(raw).hexdigest()
     if upload_purpose == "payment_proof":
         try:
@@ -4980,7 +4978,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
         proof_value = str(order_payload.get("payment_proof") or "").strip()
         if ("bank" in pay_choice or "transfer" in pay_choice):
             if not proof_value:
-                return {"ok": True, "blocked": False, "order": None, "reply": "Bank Transfer එක තෝරාගෙන තිබෙනවා. Order එක ඉදිරියට යැවීමට පෙර PDF, JPG, PNG හෝ MP4 payment receipt එක upload කරන්න (5 MB උපරිම). නැත්නම් Cash on Delivery තෝරාගන්න."}
+                return {"ok": True, "blocked": False, "order": None, "reply": "Bank Transfer එක තෝරාගෙන තිබෙනවා. Order එක ඉදිරියට යැවීමට පෙර PDF, JPG හෝ PNG payment receipt එක upload කරන්න (5 MB උපරිම). නැත්නම් Cash on Delivery තෝරාගන්න."}
             proof_upload_id = str(order_payload.get("payment_proof_upload_id") or proof_value).strip()
             proof_db = _get_db()
             proof_doc = proof_db.collection("customer_uploads").document(proof_upload_id).get() if proof_db and proof_upload_id.startswith("UP-") else None
