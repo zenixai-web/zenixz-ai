@@ -724,12 +724,9 @@
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
     if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
-    if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
       ui.messagesEl.innerHTML = "";
-      const welcomeText = String(a.welcomeMsg).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team");
+      const welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team");
       appendBubble("bot", welcomeText);
-      ui.messagesEl.innerHTML = "";
-      appendBubble("bot", a.welcomeMsg);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
     applyTexts();
@@ -904,21 +901,25 @@
       const finalMessage = [combined, uploaded ? `Customer attached file: ${uploaded.file_name}. Secure file reference: ${uploaded.upload_id}` : ""].filter(Boolean).join("\n");
       const chatController = new AbortController();
       const chatTimeout = setTimeout(() => chatController.abort(), 26000);
-      const res = await fetch(`${API_BASE}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          client_id: CLIENT_ID,
-          session_id: sessionId,
-          message: finalMessage,
-          history: historySnapshot,
-          language: lang,
-          quick_action: quickAction || null,
-          order: outgoingOrder,
+      let res;
+      try {
+        res = await fetch(`${API_BASE}/api/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            client_id: CLIENT_ID,
+            session_id: sessionId,
+            message: finalMessage,
+            history: historySnapshot,
+            language: lang,
+            quick_action: quickAction || null,
+            order: outgoingOrder,
+          }),
           signal: chatController.signal,
-        }).finally(() => clearTimeout(chatTimeout));
-        }),
-      });
+        });
+      } finally {
+        clearTimeout(chatTimeout);
+      }
       const data = await res.json();
       setTyping(false);
 
