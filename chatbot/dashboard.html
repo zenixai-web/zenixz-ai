@@ -4662,6 +4662,7 @@ if (optimizeKbBtn && kbInput) {
           }
           {
             const dashJson = await dashRes.json();
+            window.ZENIX_GOOGLE_OAUTH_CLIENT_ID = String(dashJson.google_oauth_client_id || "").trim();
             Object.assign(clientRecord, {
               client_key: dashJson.client_key || clientRecord.client_key,
               store_name: dashJson.store_name || clientRecord.store_name,
