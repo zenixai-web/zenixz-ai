@@ -29,7 +29,7 @@ const ADMIN_API_PARAM='https://test-complaints.onrender.com';
 const ADMIN_LOCAL_HOST=['127.0.0.1','localhost'].includes(window.location.hostname);
 const ADMIN_API_BASE=(ADMIN_API_PARAM&&ADMIN_API_PARAM.trim())?ADMIN_API_PARAM.trim().replace(/\/+$/,''):(ADMIN_LOCAL_HOST?'http://127.0.0.1:8000/admin-api':(window.location.origin+'/admin-api')); // Local Live Server uses the local FastAPI service; production uses the same-origin mounted API.
 const $=id=>document.getElementById(id);let apiBase=ADMIN_API_BASE.replace(/\/+$/,''),adminEmail='',otpSession='',adminSecret='',clients=[],selected=null;
-function status(id,msg,error=false){$(id).textContent=msg;$(id).style.color=error?'#ff8888':'var(--muted)'}
+function status(id,msg,error=false){const el=$(id);if(!el)return;let text=typeof msg==='string'?msg:readableApiError(msg);if(!text||text==='[object Object]')text=error?'Something went wrong. Please try again.':'Successfully saved to Firebase.';el.textContent=text;el.style.color=error?'#ff8888':'var(--muted)'}
 function num(id){const el=$(id);const v=el.value.trim();if(v==='')return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null}
 function readableApiError(detail){
 if(typeof detail==='string')return detail;
