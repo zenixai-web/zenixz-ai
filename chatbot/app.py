@@ -848,6 +848,9 @@ def _save_client_record(
         "stock_json": (
             entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
         ),
+        "google_inventory": (
+            entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
+        ),
         "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
         "order_automation_access": bool(entry.get("order_automation_access", "premium" in str(entry.get("plan") or "").lower())),
         "conversations_limit": quota["conversations_limit"],
@@ -1551,6 +1554,9 @@ def _deduct_stock_if_present(
 
 
 def _deduct_stock_for_order(entry: Dict[str, Any], cid: str, item_name: str, qty: int) -> bool:
+    google_cfg = _google_inventory_config(entry)
+    if google_cfg.get("spreadsheet_id") and google_cfg.get("worksheet"):
+        return _google_inventory_deduct(entry, cid, item_name, qty)
     stock_map = entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
     if stock_map:
         return _deduct_stock_if_present(entry, cid, item_name, qty)
@@ -2099,7 +2105,149 @@ def _apply_real_token_cost_deduction(
 
 
 
+def _google_sheets_api_call(access_token: str, url: str, method: str = "GET", payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(
+        url, data=body,
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"},
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=18) as response:
+            raw = response.read(2 * 1024 * 1024).decode("utf-8", errors="replace")
+            result = json.loads(raw) if raw else {}
+            return result if isinstance(result, dict) else {}
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8", errors="replace"))
+        except Exception:
+            detail = {}
+        message = str((detail.get("error") or {}).get("message") or detail.get("error_description") or "Google Sheets API request failed")
+        raise RuntimeError(message)
+    except Exception as exc:
+        raise RuntimeError("Could not reach Google Sheets: " + str(exc))
+
+
+def _google_sheets_access_for_client(cid: str) -> str:
+    db = _get_db()
+    if not db:
+        raise RuntimeError("Google connection storage is unavailable")
+    snap = _google_connection_doc(db, cid, "sheets").get()
+    if not snap.exists:
+        raise RuntimeError("Google Sheets is not connected")
+    data = snap.to_dict() or {}
+    encrypted = str(data.get("refresh_token_encrypted") or "")
+    refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+    refreshed = _google_refresh_access_token(refresh_token)
+    access_token = str(refreshed.get("access_token") or "")
+    if not access_token:
+        raise RuntimeError("Google did not return an access token")
+    snap.reference.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+    return access_token
+
+
+def _google_inventory_config(entry: Dict[str, Any]) -> Dict[str, Any]:
+    return entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
+
+
+def _google_inventory_rows(entry: Dict[str, Any], cid: str) -> tuple[list, Dict[str, int], str]:
+    config = _google_inventory_config(entry)
+    sheet_id = str(config.get("spreadsheet_id") or "").strip()
+    tab = str(config.get("worksheet") or "").strip()
+    if not sheet_id or not tab:
+        return [], {}, ""
+    access_token = _google_sheets_access_for_client(cid)
+    escaped_tab = tab.replace("'", "''")
+    range_name = "'" + escaped_tab + "'!A:ZZ"
+    url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:'")
+    result = _google_sheets_api_call(access_token, url)
+    values = result.get("values") if isinstance(result.get("values"), list) else []
+    header_row = max(1, min(20, int(config.get("header_row") or 1))) - 1
+    if len(values) <= header_row:
+        return values, {}, access_token
+    headers = [str(x or "").strip().lower() for x in (values[header_row] or [])]
+    aliases = {
+        "name": ("product", "product name", "product_name", "item", "item name", "name"),
+        "sku": ("sku", "sku code", "code", "product code", "product_code"),
+        "quantity": ("stock", "stock qty", "quantity", "qty", "available", "available stock"),
+        "price": ("unit price", "unit_price", "price", "selling price", "selling_price"),
+        "description": ("description", "details", "product details"),
+    }
+    indexes = {}
+    configured = config.get("columns") if isinstance(config.get("columns"), dict) else {}
+    for key, names in aliases.items():
+        preferred = str(configured.get(key) or "").strip().lower()
+        idx = headers.index(preferred) if preferred and preferred in headers else -1
+        if idx < 0:
+            idx = next((headers.index(n) for n in names if n in headers), -1)
+        if idx >= 0:
+            indexes[key] = idx
+    return values, indexes, access_token
+
+
+def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str, Any]:
+    try:
+        values, indexes, _ = _google_inventory_rows(entry, cid)
+        if not values or "name" not in indexes or "quantity" not in indexes:
+            return {}
+        header_row = max(1, min(20, int(_google_inventory_config(entry).get("header_row") or 1))) - 1
+        out = {}
+        for row in values[header_row + 1:]:
+            name = str(row[indexes["name"]] if len(row) > indexes["name"] else "").strip()
+            if not name:
+                continue
+            def cell(key, default=""):
+                idx = indexes.get(key, -1)
+                return row[idx] if idx >= 0 and len(row) > idx else default
+            try: quantity = int(float(str(cell("quantity", "0") or "0").replace(",", "")))
+            except Exception: quantity = 0
+            try: price = float(str(cell("price", "0") or "0").replace(",", ""))
+            except Exception: price = 0.0
+            out[name] = {"quantity": max(0, quantity), "price": price, "sku": str(cell("sku", "")), "description": str(cell("description", ""))}
+        return out
+    except Exception:
+        return {}
+
+
+def _google_inventory_deduct(entry: Dict[str, Any], cid: str, item_name: str, qty: int) -> bool:
+    try:
+        values, indexes, access_token = _google_inventory_rows(entry, cid)
+        if not values or "name" not in indexes or "quantity" not in indexes:
+            return False
+        header_row = max(1, min(20, int(_google_inventory_config(entry).get("header_row") or 1))) - 1
+        wanted = str(item_name or "").strip().casefold()
+        for row_index in range(header_row + 1, len(values)):
+            row = values[row_index]
+            name = str(row[indexes["name"]] if len(row) > indexes["name"] else "").strip()
+            if name.casefold() != wanted:
+                continue
+            raw_qty = row[indexes["quantity"]] if len(row) > indexes["quantity"] else 0
+            current = int(float(str(raw_qty or "0").replace(",", "")))
+            requested = max(1, int(qty or 1))
+            if current < requested:
+                return False
+            remaining = current - requested
+            col_index = indexes["quantity"]
+            letters = ""
+            n = col_index + 1
+            while n:
+                n, rem = divmod(n - 1, 26)
+                letters = chr(65 + rem) + letters
+            sheet_id = str(_google_inventory_config(entry).get("spreadsheet_id") or "").strip()
+            tab = str(_google_inventory_config(entry).get("worksheet") or "").replace("'", "''")
+            cell_range = "'" + tab + "'!" + letters + str(row_index + 1)
+            url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:'") + "?valueInputOption=USER_ENTERED"
+            _google_sheets_api_call(access_token, url, "PUT", {"range": cell_range, "majorDimension": "ROWS", "values": [[remaining]]})
+            return True
+        return False
+    except Exception:
+        return False
+
+
 def _get_stock_inventory(entry: Dict[str, Any]) -> Dict[str, Any]:
+    google_cfg = _google_inventory_config(entry)
+    if google_cfg.get("spreadsheet_id") and google_cfg.get("worksheet"):
+        return _google_inventory_as_stock_map(entry, str(entry.get("client_id") or "").strip().upper())
     stock_map = entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
     if stock_map:
         return stock_map
@@ -5269,6 +5417,108 @@ def my_google_disconnect(
     _google_connection_doc(db, cid, service).delete()
     return {"ok": True, "service": service, "connected": False}
 
+
+
+@app.get("/api/my/google/sheets/config")
+def my_google_sheets_config_get(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    cfg = _google_inventory_config(entry or {})
+    return {"ok": True, "config": cfg}
+
+
+@app.post("/api/my/google/sheets/config")
+def my_google_sheets_config_save(
+    payload: Dict[str, Any],
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    sheet_id = str(payload.get("spreadsheet_id") or "").strip()
+    worksheet = str(payload.get("worksheet") or "").strip()
+    if not sheet_id or not re.fullmatch(r"[A-Za-z0-9_-]{10,}", sheet_id):
+        raise HTTPException(status_code=400, detail="Choose a valid Google Spreadsheet")
+    if not worksheet or len(worksheet) > 200:
+        raise HTTPException(status_code=400, detail="Choose a worksheet")
+    header_row = max(1, min(20, int(payload.get("header_row") or 1)))
+    columns = payload.get("columns") if isinstance(payload.get("columns"), dict) else {}
+    clean_columns = {k: str(columns.get(k) or "").strip()[:100] for k in ("name", "sku", "quantity", "price", "description")}
+    db = _get_db()
+    resolved_cid, entry = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if not db:
+        raise HTTPException(status_code=503, detail="Google inventory settings require Firestore")
+    try:
+        _google_sheets_access_for_client(resolved_cid)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    entry = dict(entry)
+    entry["google_inventory"] = {
+        "spreadsheet_id": sheet_id,
+        "spreadsheet_name": str(payload.get("spreadsheet_name") or "")[:200],
+        "worksheet": worksheet,
+        "header_row": header_row,
+        "columns": clean_columns,
+        "updated_at": _utc_now_iso(),
+    }
+    _save_client_record(resolved_cid, entry)
+    return {"ok": True, "config": entry["google_inventory"]}
+
+
+@app.get("/api/my/google/sheets/rows")
+def my_google_sheets_rows(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    cfg = _google_inventory_config(entry or {})
+    if not cfg.get("spreadsheet_id") or not cfg.get("worksheet"):
+        raise HTTPException(status_code=404, detail="No Google inventory spreadsheet selected")
+    try:
+        values, indexes, _ = _google_inventory_rows(entry, cid)
+        header_row = max(1, min(20, int(cfg.get("header_row") or 1))) - 1
+        return {"ok": True, "config": cfg, "headers": values[header_row] if len(values) > header_row else [], "rows": values[header_row + 1:] if len(values) > header_row else [], "column_indexes": indexes}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
+
+@app.put("/api/my/google/sheets/rows")
+def my_google_sheets_rows_save(
+    payload: Dict[str, Any],
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    cfg = _google_inventory_config(entry or {})
+    values = payload.get("rows")
+    if not cfg.get("spreadsheet_id") or not cfg.get("worksheet"):
+        raise HTTPException(status_code=404, detail="No Google inventory spreadsheet selected")
+    if not isinstance(values, list) or len(values) > 5000 or any(not isinstance(row, list) for row in values):
+        raise HTTPException(status_code=400, detail="Invalid spreadsheet rows")
+    try:
+        access_token = _google_sheets_access_for_client(cid)
+        tab = str(cfg["worksheet"]).replace("'", "''")
+        header_row = max(1, min(20, int(cfg.get("header_row") or 1)))
+        range_name = "'" + tab + "'!A" + str(header_row + 1) + ":ZZ"
+        url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(cfg["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:'") + "?valueInputOption=USER_ENTERED"
+        _google_sheets_api_call(access_token, url, "PUT", {"range": range_name, "majorDimension": "ROWS", "values": values})
+        return {"ok": True, "saved_rows": len(values)}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
 
 
 @app.get("/api/my/dashboard")
