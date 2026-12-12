@@ -5075,7 +5075,7 @@ def my_google_connect(
         "scope": "openid email " + GOOGLE_CONNECTION_SERVICES[service],
         "access_type": "offline",
         "prompt": "select_account consent",
-        "include_granted_scopes": "true",
+        "include_granted_scopes": "false",
         "state": _google_oauth_state(cid, service),
     }
     auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
