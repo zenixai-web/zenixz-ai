@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from fastapi import FastAPI, Header, HTTPException, Query, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
+from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, Field
 
 import firebase_admin
@@ -80,6 +81,7 @@ SESSION_TOKEN_SECRET = (
     os.environ.get("SESSION_TOKEN_SECRET", "").strip() or secrets.token_hex(32)
 )
 ADMIN_SECRET = os.environ.get("ZENIX_ADMIN_SECRET", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
 GOOGLE_OAUTH_CLIENT_ID = (
     os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
     or os.environ.get("GOOGLE_CLIENT_ID", "").strip()
@@ -4930,6 +4932,252 @@ def customer_orders_15m_by_ip(
         "orders": ip_15m_orders,
         "count": len(ip_15m_orders),
     }
+
+
+
+
+GOOGLE_CONNECTION_SERVICES = {
+    "drive": "https://www.googleapis.com/auth/drive.readonly",
+    "sheets": "https://www.googleapis.com/auth/spreadsheets.readonly https://www.googleapis.com/auth/drive.metadata.readonly",
+    "docs": "https://www.googleapis.com/auth/documents.readonly",
+    "gmail": "https://www.googleapis.com/auth/gmail.readonly",
+}
+GOOGLE_CONNECTION_IDLE_DAYS = 90
+
+
+def _google_token_cipher():
+    if not GOOGLE_OAUTH_CLIENT_SECRET:
+        raise HTTPException(status_code=503, detail="Google OAuth client secret is not configured")
+    key = base64.urlsafe_b64encode(
+        hashlib.sha256(("zenix-google-refresh-token:" + GOOGLE_OAUTH_CLIENT_SECRET).encode("utf-8")).digest()
+    )
+    return Fernet(key)
+
+
+def _google_connection_doc(db, client_id: str, service: str):
+    return db.collection("clients").document(client_id).collection("google_connections").document(service)
+
+
+def _google_oauth_state(client_id: str, service: str) -> str:
+    payload = {
+        "client_id": client_id,
+        "service": service,
+        "exp": int(time.time()) + 600,
+        "nonce": secrets.token_urlsafe(18),
+    }
+    encoded = base64.urlsafe_b64encode(
+        json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    ).decode("ascii").rstrip("=")
+    signature = hmac.new(
+        GOOGLE_OAUTH_CLIENT_SECRET.encode("utf-8"), encoded.encode("ascii"), hashlib.sha256
+    ).hexdigest()
+    return encoded + "." + signature
+
+
+def _verify_google_oauth_state(state: str) -> Dict[str, Any]:
+    if not GOOGLE_OAUTH_CLIENT_SECRET or "." not in (state or ""):
+        raise HTTPException(status_code=400, detail="Invalid Google OAuth state")
+    encoded, signature = state.split(".", 1)
+    expected = hmac.new(
+        GOOGLE_OAUTH_CLIENT_SECRET.encode("utf-8"), encoded.encode("ascii"), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        raise HTTPException(status_code=400, detail="Invalid Google OAuth state")
+    try:
+        padded = encoded + "=" * (-len(encoded) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+        if int(payload.get("exp", 0)) < int(time.time()):
+            raise ValueError("expired")
+        if payload.get("service") not in GOOGLE_CONNECTION_SERVICES or not payload.get("client_id"):
+            raise ValueError("invalid payload")
+        return payload
+    except Exception:
+        raise HTTPException(status_code=400, detail="Google OAuth state expired or invalid")
+
+
+def _google_post_form(url: str, values: Dict[str, str]) -> Dict[str, Any]:
+    body = urllib.parse.urlencode(values).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=body, headers={"Content-Type": "application/x-www-form-urlencoded"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            if not isinstance(result, dict):
+                raise ValueError("Invalid Google response")
+            return result
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            detail = {}
+        raise HTTPException(status_code=502, detail=str(detail.get("error_description") or detail.get("error") or "Google OAuth request failed"))
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not reach Google OAuth service")
+
+
+def _google_refresh_access_token(refresh_token: str) -> Dict[str, Any]:
+    return _google_post_form(
+        "https://oauth2.googleapis.com/token",
+        {
+            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+            "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+            "refresh_token": refresh_token,
+            "grant_type": "refresh_token",
+        },
+    )
+
+
+@app.post("/api/my/google/connect/{service}")
+def my_google_connect(
+    service: str,
+    request: Request,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    service = str(service or "").strip().lower()
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    if service not in GOOGLE_CONNECTION_SERVICES:
+        raise HTTPException(status_code=404, detail="Unknown Google service")
+    if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+        raise HTTPException(status_code=503, detail="Google OAuth is not fully configured")
+    callback_uri = str(request.base_url).rstrip("/") + "/api/google/oauth/callback"
+    params = {
+        "client_id": GOOGLE_OAUTH_CLIENT_ID,
+        "redirect_uri": callback_uri,
+        "response_type": "code",
+        "scope": "openid email " + GOOGLE_CONNECTION_SERVICES[service],
+        "access_type": "offline",
+        "prompt": "consent",
+        "include_granted_scopes": "true",
+        "state": _google_oauth_state(cid, service),
+    }
+    auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
+    return {"ok": True, "auth_url": auth_url}
+
+
+@app.get("/api/google/oauth/callback")
+def google_oauth_callback(request: Request):
+    state = _verify_google_oauth_state(str(request.query_params.get("state") or ""))
+    cid = str(state["client_id"]).strip().upper()
+    service = str(state["service"])
+    base = str(request.base_url).rstrip("/")
+    dashboard_url = base + "/dashboard.html?client_id=" + urllib.parse.quote(cid)
+    oauth_error = request.query_params.get("error")
+    code = request.query_params.get("code")
+    if oauth_error or not code:
+        return Response(status_code=303, headers={"Location": dashboard_url})
+    if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+        raise HTTPException(status_code=503, detail="Google OAuth is not configured")
+    callback_uri = base + "/api/google/oauth/callback"
+    tokens = _google_post_form(
+        "https://oauth2.googleapis.com/token",
+        {
+            "code": str(code),
+            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+            "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+            "redirect_uri": callback_uri,
+            "grant_type": "authorization_code",
+        },
+    )
+    refresh_token = str(tokens.get("refresh_token") or "")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
+    doc = _google_connection_doc(db, cid, service)
+    previous = doc.get()
+    previous_data = previous.to_dict() if previous.exists else {}
+    if not refresh_token:
+        refresh_token = str(_google_token_cipher().decrypt(
+            str(previous_data.get("refresh_token_encrypted") or "").encode("ascii")
+        ).decode("utf-8")) if previous_data.get("refresh_token_encrypted") else ""
+    if not refresh_token:
+        raise HTTPException(status_code=502, detail="Google did not return a refresh token. Please connect again.")
+    encrypted = _google_token_cipher().encrypt(refresh_token.encode("utf-8")).decode("ascii")
+    now = _utc_now_iso()
+    doc.set({
+        "service": service,
+        "refresh_token_encrypted": encrypted,
+        "scopes": "openid email " + GOOGLE_CONNECTION_SERVICES[service],
+        "connected_at": previous_data.get("connected_at") or now,
+        "last_used_at": now,
+        "updated_at": now,
+    }, merge=True)
+    return Response(status_code=303, headers={"Location": dashboard_url})
+
+
+@app.get("/api/my/google/status")
+def my_google_status(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
+    connected = {}
+    access_tokens = {}
+    now = _utc_now()
+    for service in GOOGLE_CONNECTION_SERVICES:
+        doc = _google_connection_doc(db, cid, service)
+        snap = doc.get()
+        if not snap.exists:
+            connected[service] = False
+            continue
+        data = snap.to_dict() or {}
+        last_used = _parse_iso_dt(data.get("last_used_at") or data.get("connected_at"))
+        if last_used and now - last_used > timedelta(days=GOOGLE_CONNECTION_IDLE_DAYS):
+            doc.delete()
+            connected[service] = False
+            continue
+        try:
+            encrypted = str(data.get("refresh_token_encrypted") or "")
+            refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+            refreshed = _google_refresh_access_token(refresh_token)
+            access_token = str(refreshed.get("access_token") or "")
+            if not access_token:
+                raise ValueError("Google did not return an access token")
+            doc.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+            connected[service] = True
+            access_tokens[service] = access_token
+        except HTTPException as exc:
+            if "invalid_grant" in str(exc.detail).lower():
+                doc.delete()
+                connected[service] = False
+            else:
+                connected[service] = True
+        except (InvalidToken, ValueError, KeyError):
+            doc.delete()
+            connected[service] = False
+        except Exception:
+            connected[service] = True
+    return {"ok": True, "connected": connected, "access_tokens": access_tokens, "idle_disconnect_days": GOOGLE_CONNECTION_IDLE_DAYS}
+
+
+@app.post("/api/my/google/disconnect/{service}")
+def my_google_disconnect(
+    service: str,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    service = str(service or "").strip().lower()
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    if service not in GOOGLE_CONNECTION_SERVICES:
+        raise HTTPException(status_code=404, detail="Unknown Google service")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
+    _google_connection_doc(db, cid, service).delete()
+    return {"ok": True, "service": service, "connected": False}
+
 
 
 @app.get("/api/my/dashboard")
