@@ -279,7 +279,7 @@ def acknowledge_security_event(payload: SecurityEventAck, x_admin_secret: str | 
 SAFE_CLIENT_FIELDS = (
     "client_id", "email", "username", "generated_username", "store_name",
     "business_reg_no", "br_number", "plan", "plan_active", "is_premium",
-    "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd",
+    "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd", "stock_deduction_enabled",
     "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
     "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
