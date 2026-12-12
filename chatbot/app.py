@@ -344,6 +344,7 @@ UPLOAD_ALLOWED_TYPES = {
     "application/pdf": ".pdf",
     "image/jpeg": ".jpg",
     "image/png": ".png",
+    "video/mp4": ".mp4",
 }
 
 def _signed_upload_url(blob, hours: int = 24) -> str:
@@ -1617,7 +1618,9 @@ def _process_order_submission(
             or f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}",
             "customer_name": str(order_obj.get("customer_name") or "").strip(),
             "phone": str(order_obj.get("phone") or "").strip(),
+            "customer_city": str(order_obj.get("customer_city") or "").strip(),
             "address": str(order_obj.get("address") or "").strip(),
+            "customer_city": str(order_obj.get("customer_city") or "").strip(),
             "item": item_name,
             "quantity": qty,
             "unit_price": unit_price,
@@ -1648,6 +1651,7 @@ def _process_order_submission(
                 "customer_name": saved_order.get("customer_name"),
                 "phone": saved_order.get("phone"),
                 "address": saved_order.get("address"),
+                "customer_city": saved_order.get("customer_city"),
                 "item": saved_order.get("item"),
                 "quantity": saved_order.get("quantity"),
                 "payment_method": saved_order.get("payment_method"),
@@ -4575,14 +4579,30 @@ async def customer_upload(
         raise HTTPException(status_code=403, detail="Attachments are disabled for this chatbot")
     content_type = (file.content_type or "").lower().strip()
     if content_type not in UPLOAD_ALLOWED_TYPES:
-        raise HTTPException(status_code=415, detail="Only PDF, JPG and PNG files are allowed")
+        raise HTTPException(status_code=415, detail="Only PDF, JPG, PNG and MP4 files are allowed")
     raw = await file.read(UPLOAD_MAX_BYTES + 1)
     if not raw or len(raw) > UPLOAD_MAX_BYTES:
         raise HTTPException(status_code=413, detail="File must be smaller than or equal to 5 MB")
     # Verify file signatures; do not trust the browser-supplied MIME type alone.
-    valid = (content_type == "application/pdf" and raw.startswith(b"%PDF-")) or (content_type == "image/jpeg" and raw.startswith(b"\xff\xd8\xff")) or (content_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n"))
+    valid = (
+        (content_type == "application/pdf" and raw.startswith(b"%PDF-"))
+        or (content_type == "image/jpeg" and raw.startswith(b"\xff\xd8\xff"))
+        or (content_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n"))
+        or (content_type == "video/mp4" and len(raw) >= 12 and raw[4:8] == b"ftyp")
+    )
     if not valid:
-        raise HTTPException(status_code=415, detail="File content does not match PDF/JPG/PNG format")
+        raise HTTPException(status_code=415, detail="File content does not match PDF/JPG/PNG/MP4 format")
+    content_sha256 = hashlib.sha256(raw).hexdigest()
+    if upload_purpose == "payment_proof":
+        try:
+            for existing in db.collection("customer_uploads").where("client_id", "==", resolved_cid).stream():
+                old = existing.to_dict() or {}
+                if old.get("purpose") == "payment_proof" and old.get("sha256") == content_sha256:
+                    raise HTTPException(status_code=409, detail="This payment receipt has already been uploaded. Please use the original receipt only once.")
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
     try:
         bucket = firebase_storage.bucket()
         if not bucket.name:
@@ -4598,6 +4618,7 @@ async def customer_upload(
             "session_id": (session_id or "")[:120], "file_name": safe_name,
             "purpose": upload_purpose,
             "content_type": content_type, "size_bytes": len(raw),
+            "sha256": content_sha256,
             "storage_path": object_name, "created_at": now.isoformat(),
             "expires_at": (now + timedelta(hours=24)).isoformat(),
         }
@@ -4887,8 +4908,8 @@ def chat_endpoint(payload: ChatIn, request: Request):
         if not order_feature_enabled:
             raise HTTPException(status_code=403, detail="Customer order checkout is not enabled for this account. Please contact the administrator.")
         order_data = payload.order or {}
-        if not str(order_data.get("item") or "").strip() or not str(order_data.get("customer_name") or "").strip() or not str(order_data.get("phone") or "").strip() or not str(order_data.get("address") or "").strip():
-            raise HTTPException(status_code=400, detail="Product, customer name, phone number and delivery address are required")
+        if not str(order_data.get("item") or "").strip() or not str(order_data.get("customer_name") or "").strip() or not str(order_data.get("phone") or "").strip() or not str(order_data.get("customer_city") or "").strip() or not str(order_data.get("address") or "").strip():
+            raise HTTPException(status_code=400, detail="Product, customer name, phone number, city/town and delivery address are required")
 
     if (
         not has_order
@@ -4957,8 +4978,17 @@ def chat_endpoint(payload: ChatIn, request: Request):
         order_payload = payload.order or {}
         pay_choice = str(order_payload.get("payment_method") or "COD").strip().lower()
         proof_value = str(order_payload.get("payment_proof") or "").strip()
-        if ("bank" in pay_choice or "transfer" in pay_choice) and not proof_value:
-            return {"ok": True, "blocked": False, "order": None, "reply": "Bank Transfer එක තෝරාගෙන තිබෙනවා. Order එක ඉදිරියට යැවීමට පෙර PDF, JPG හෝ PNG payment receipt එක upload කරන්න (5 MB උපරිම). නැත්නම් Cash on Delivery තෝරාගන්න."}
+        if ("bank" in pay_choice or "transfer" in pay_choice):
+            if not proof_value:
+                return {"ok": True, "blocked": False, "order": None, "reply": "Bank Transfer එක තෝරාගෙන තිබෙනවා. Order එක ඉදිරියට යැවීමට පෙර PDF, JPG, PNG හෝ MP4 payment receipt එක upload කරන්න (5 MB උපරිම). නැත්නම් Cash on Delivery තෝරාගන්න."}
+            proof_upload_id = str(order_payload.get("payment_proof_upload_id") or proof_value).strip()
+            proof_db = _get_db()
+            proof_doc = proof_db.collection("customer_uploads").document(proof_upload_id).get() if proof_db and proof_upload_id.startswith("UP-") else None
+            proof_record = proof_doc.to_dict() if proof_doc and proof_doc.exists else None
+            if not proof_record or str(proof_record.get("client_id") or "").upper() != resolved_cid or proof_record.get("purpose") != "payment_proof" or str(proof_record.get("session_id") or "") != session_id:
+                raise HTTPException(status_code=400, detail="Payment receipt upload is invalid, expired, or does not belong to this order session. Please upload it again.")
+            if any(str(o.get("payment_proof_upload_id") or "") == proof_upload_id for o in _load_client_orders_from_store(resolved_cid)):
+                raise HTTPException(status_code=409, detail="This payment receipt has already been used for another order.")
         requested_item = str(order_payload.get("item") or "").strip()
         requested_qty = max(1, int(order_payload.get("quantity", 1) or 1))
         inventory = _get_stock_inventory(entry)
