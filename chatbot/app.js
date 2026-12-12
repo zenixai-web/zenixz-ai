@@ -1246,6 +1246,9 @@
     loadLocalCache();
     buildUI();
     renderAllMessages();
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "ZENIX_PREVIEW_WIDGET_READY" }, "*");
+    }
     checkWidgetStatus().then(() => restore15MinIpHistory());
     // Keep customer-facing appearance and service status fresh after dashboard publishes changes.
     window.setInterval(() => { checkWidgetStatus(); }, 20000);

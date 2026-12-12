@@ -6580,22 +6580,21 @@ if (optimizeKbBtn && kbInput) {
 })();
 </scr${"ipt"}>
 <scr${"ipt"} src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"></scr${"ipt"}></body></html>`;
+        const revealEmbeddedPreview = () => {
+          shell.classList.add("has-embedded-preview");
+          frame.style.display = "block";
+          try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+        };
+        const previewReadyListener = (event) => {
+          if (event.source !== frame.contentWindow || !event.data || event.data.type !== "ZENIX_PREVIEW_WIDGET_READY") return;
+          window.removeEventListener("message", previewReadyListener);
+          revealEmbeddedPreview();
+        };
+        window.addEventListener("message", previewReadyListener);
         frame.addEventListener("load", () => {
           setTimeout(() => {
-            let embeddedWidgetReady = false;
-            try {
-              const innerDoc = frame.contentDocument;
-              embeddedWidgetReady = Boolean(innerDoc && innerDoc.getElementById("zenix-chat-panel") && innerDoc.getElementById("zenix-fab-btn"));
-            } catch (_) {}
-            if (embeddedWidgetReady) {
-              shell.classList.add("has-embedded-preview");
-              frame.style.display = "block";
-              try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
-            } else {
-              shell.classList.remove("has-embedded-preview");
-              frame.style.display = "none";
-            }
-          }, 220);
+            try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+          }, 120);
         }, { once: true });
         frame.addEventListener("error", () => {
           shell.classList.remove("has-embedded-preview");
