@@ -6660,6 +6660,8 @@ if (optimizeKbBtn && kbInput) {
           try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
         };
         const restoreNativePreview = () => {
+          realEmbedPreviewLoaded = false;
+          realEmbedPreviewReady = false;
           shell.classList.remove("has-embedded-preview");
           frame.style.display = "none";
           frame.classList.remove("appearance-preview-ready");
@@ -6720,6 +6722,7 @@ if (optimizeKbBtn && kbInput) {
             realBotShell.classList.add("active");
             realBotShell.style.display = "flex";
             realBotShell.setAttribute("aria-hidden", "false");
+            requestAnimationFrame(() => { if (activePreviewType === "appearance") { loadRealCustomerEmbedPreview(); window.syncAppearanceToEmbedPreview?.(); } });
             realBotShell.classList.remove("appearance-preview-enter");
             void realBotShell.offsetWidth;
             realBotShell.classList.add("appearance-preview-enter");
