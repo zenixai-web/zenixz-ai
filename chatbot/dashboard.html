@@ -2198,6 +2198,10 @@
             <button class="btn" id="saveBasicKbBtn" type="button">Save Knowledge Base</button>
             <span id="basicKbSaveHint" class="ok-msg" aria-live="polite"></span>
           </div>
+          <label class="toggle-item" for="basicToggleAttachmentButton" style="margin-top:10px;">
+            <span>Allow customers to attach files <small style="display:block;color:var(--muted);font-weight:400;">PDF, JPG සහ PNG files chatbot එකට attach කිරීමට ඉඩ දෙන්න.</small></span>
+            <input id="basicToggleAttachmentButton" type="checkbox" />
+          </label>
         </div>
 
         <div class="stock-mode-box" id="basicOrderAutomationGroup" style="display:none;margin-bottom:12px;">
@@ -2805,7 +2809,7 @@
         <div class="chat-box" id="previewChatBox"></div>
 
         <div class="inline-row" style="gap: 6px; margin-bottom: 4px; flex-wrap: nowrap;">
-          <input id="previewFileInput" type="file" accept="image/*,.pdf" style="display:none;" />
+          <input id="previewFileInput" type="file" accept="application/pdf,image/jpeg,image/png" style="display:none;" />
           <button type="button" class="emulator-attach-btn" id="previewAttachBtn" title="Add / Quick Action">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
@@ -2817,6 +2821,7 @@
           <button class="btn" id="previewSendBtn" type="button" style="padding: 8px 11px; font-size: 13px;">Send</button>
           <button class="btn-ghost" id="previewResetBtn" type="button" style="padding: 8px 9px; font-size: 12.5px;">Reset</button>
         </div>
+        <div id="previewAttachmentStatus" style="min-height:16px;font-size:11px;color:var(--muted);margin:0 0 5px;"></div>
         <div class="powered-by-bar" id="emulatorPoweredByBar">Powered by <span>Zenix AI</span></div>
       </aside>
 
@@ -3485,6 +3490,7 @@
     const downloadStockCsvTemplateBtn = document.getElementById("downloadStockCsvTemplateBtn");
     const stockCsvUploadStatus = document.getElementById("stockCsvUploadStatus");
     const basicCatalogInput = document.getElementById("basicCatalogInput");
+    const basicToggleAttachmentButton = document.getElementById("basicToggleAttachmentButton");
     const saveBasicBtn = document.getElementById("saveBasicBtn");
     const saveBasicKbBtn = document.getElementById("saveBasicKbBtn");
     const requestCustomSetupBtn = document.getElementById("requestCustomSetupBtn");
@@ -3582,7 +3588,19 @@ if (optimizeKbBtn && kbInput) {
         if (!el) return;
         el.classList.toggle("workflow-locked", locked);
       });
-      if (workflowLockOverlay) workflowLockOverlay.hidden = !locked;
+      if (workflowLockOverlay) workflowLockOverlay.hidden = true;
+      const flowTitle = document.getElementById("flowBuilderTitle");
+      const flowDesc = document.getElementById("flowBuilderDesc");
+      const flowSummary = document.getElementById("visualWorkflowSummary");
+      if (flowTitle) flowTitle.textContent = locked ? "Zenix Order Collection — Active Workflow" : "Edit Your Custom Workflow";
+      if (flowDesc) flowDesc.textContent = locked
+        ? "View the system-managed order collection flow in the visual Workflow Editor. Your custom workflow draft remains saved separately."
+        : "Open the visual workflow workspace to design your chatbot flow with draggable blocks and connections.";
+      if (flowSummary) flowSummary.textContent = locked
+        ? "System workflow: product → quantity → customer → delivery → payment → order confirmation"
+        : "Your saved workflow will appear in the editor.";
+      const launchWorkflowBtn = document.getElementById("launchVisualWorkflowBtn");
+      if (launchWorkflowBtn) launchWorkflowBtn.textContent = locked ? "View Order Workflow ↗" : "Open Workflow Editor ↗";
       const lockTitle = document.getElementById("workflowLockTitle");
       const lockDesc = document.getElementById("workflowLockDesc");
       if (lockTitle) lockTitle.textContent = currentLang === "en" ? "Your custom workflow is currently locked." : "Workflow Locked";
@@ -3590,12 +3608,6 @@ if (optimizeKbBtn && kbInput) {
         ? "Zenix Order Collection is ON. Turn it OFF to edit and save your custom workflow."
         : "ඔබගේ Custom Workflow එක දැනට lock කර ඇත. Zenix Order Collection OFF කළ පසු නැවත edit / save කළ හැකියි.";
       if (workflowRulesInput) workflowRulesInput.disabled = !isPlanActive || locked;
-      if (locked && currentMode === "advanced" && !window.__zenixWorkflowLockNoticeShown) {
-        window.__zenixWorkflowLockNoticeShown = true;
-        window.setTimeout(() => window.alert(currentLang === "en"
-          ? "Your custom workflow is currently locked. Zenix Order Collection is ON. Turn it OFF to edit your custom workflow."
-          : "Workflow Locked: Zenix Order Collection ON කර ඇති නිසා ඔබගේ Custom Workflow එක edit කළ නොහැක. නැවත edit කිරීමට Order Collection OFF කරන්න."), 30);
-      }
       if (!locked) window.__zenixWorkflowLockNoticeShown = false;
     }
     async function persistOrderAutomationToggle(enabled, sourceToggle) {
@@ -3657,8 +3669,10 @@ if (optimizeKbBtn && kbInput) {
       const next = nextMode === "advanced" ? "advanced" : "basic";
       if (currentMode === "basic" && next === "advanced" && kbInput && basicCatalogInput) {
         kbInput.value = basicCatalogInput.value;
+        if (toggleAttachmentButton && basicToggleAttachmentButton) toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
       } else if (currentMode === "advanced" && next === "basic" && kbInput && basicCatalogInput) {
         basicCatalogInput.value = kbInput.value;
+        if (toggleAttachmentButton && basicToggleAttachmentButton) basicToggleAttachmentButton.checked = toggleAttachmentButton.checked;
       }
       currentMode = next;
       localStorage.setItem(MODE_KEY, currentMode);
@@ -4369,6 +4383,9 @@ if (optimizeKbBtn && kbInput) {
       toggleOffTopicGuard.checked = w.strict_off_topic !== false;
       const attachmentToggle = document.getElementById("toggleAttachmentButton");
       if (attachmentToggle) attachmentToggle.checked = w.show_attachment_button === true;
+      if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = w.show_attachment_button === true;
+      const previewAttach = document.getElementById("previewAttachBtn");
+      if (previewAttach) previewAttach.style.display = w.show_attachment_button === true ? "inline-flex" : "none";
       const microphoneToggle = document.getElementById("appearanceShowMicrophone");
       if (microphoneToggle) microphoneToggle.checked = w.show_microphone_button === true;
       const previewMic = document.getElementById("previewMicBtn");
@@ -4761,6 +4778,7 @@ if (optimizeKbBtn && kbInput) {
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
               knowledge_base: combinedKb,
+              basic_info: bCatalog,
               bank_details: bBank,
               bank_accounts: bankAccounts,
               order_workflow_enabled: isPremiumPlan ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
@@ -4772,7 +4790,7 @@ if (optimizeKbBtn && kbInput) {
                 show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
                 show_choice_cards: Boolean(toggleChoiceCards.checked),
                 strict_off_topic: Boolean(toggleOffTopicGuard.checked),
-                show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+                show_attachment_button: Boolean(basicToggleAttachmentButton && basicToggleAttachmentButton.checked),
                 show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked)
               }
             })
@@ -4785,6 +4803,7 @@ if (optimizeKbBtn && kbInput) {
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].store_name = bStore;
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = combinedKb;
+          currentDataset.clients[ACTIVE_CLIENT_ID].basic_info = bCatalog;
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_details = bBank;
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_accounts = bankAccounts;
           currentDataset.clients[ACTIVE_CLIENT_ID].contact_phone = bPhone;
@@ -4792,11 +4811,12 @@ if (optimizeKbBtn && kbInput) {
           if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
             ...(currentDataset.clients[ACTIVE_CLIENT_ID].widget_options || {}),
-            show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+            show_attachment_button: Boolean(basicToggleAttachmentButton && basicToggleAttachmentButton.checked),
             show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked)
           };
         }
         kbInput.value = combinedKb;
+        if (toggleAttachmentButton && basicToggleAttachmentButton) toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
         botNameInput.value = bStore;
         document.getElementById("storeTitle").textContent = bStore;
         embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, bStore, activeClientKey);
@@ -5153,11 +5173,12 @@ if (optimizeKbBtn && kbInput) {
       const catalog = String(document.getElementById("basicCatalogInput")?.value || "").trim();
       const structuredBankText = bankAccounts.map(a => ["Bank: " + a.bank, "Branch: " + a.branch, "Account Holder: " + a.account_name, "Account Number: " + a.account_number].filter(x => !x.endsWith(": ")).join("\\n")).join("\\n\\n");
       const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : "", bankDetails ? "Bank Account Details:\\n" + bankDetails : "", structuredBankText ? "Bank Accounts:\\n" + structuredBankText : ""].filter(Boolean).join("\\n\\n");
-      return { knowledge_base: knowledgeBase, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
+      return { knowledge_base: knowledgeBase, basic_info: catalog, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
     }
     function collectDashboardPublishPayload() {
       const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      const attachmentControl = currentMode === "basic" ? basicToggleAttachmentButton : document.getElementById("toggleAttachmentButton");
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
@@ -5302,6 +5323,7 @@ if (optimizeKbBtn && kbInput) {
     }
 
     const previewSessionId = "dashboard_preview_" + ACTIVE_CLIENT_ID + "_" + Date.now();
+    let previewAttachedFile = null;
     let previewHistory = [];
     let flowStatusTimer = null;
     function showFlowApiStatusPopup() {
@@ -5396,22 +5418,37 @@ if (optimizeKbBtn && kbInput) {
       await requestKnowledgeBaseDraft(compiled, "flow_builder");
     }
 
-    async function sendDashboardPreviewMessage(message, target, quickAction, responseLanguage) {
+    async function sendDashboardPreviewMessage(message, target, quickAction, responseLanguage, attachmentFile) {
       const msg = String(message || "").trim();
-      if (!msg || previewSending) return;
+      if ((!msg && !attachmentFile) || previewSending) return;
       previewSending = true;
       const history = previewHistory.slice(-10);
-      previewHistory.push({ role: "user", content: msg });
-      if (target === "flow") appendPreviewMsg("user", msg);
-      else appendAppearancePreviewBubble("user", msg);
+      const displayUserMessage = [msg, attachmentFile ? "📎 " + attachmentFile.name : ""].filter(Boolean).join("\\n") || "📎 File attachment";
+      previewHistory.push({ role: "user", content: displayUserMessage });
+      if (target === "flow") appendPreviewMsg("user", displayUserMessage);
+      else appendAppearancePreviewBubble("user", displayUserMessage);
       if (previewChatInput) previewChatInput.disabled = true;
       const appearanceInput = document.getElementById("realBotInput");
       if (appearanceInput) appearanceInput.disabled = true;
       try {
+        let finalMessage = msg;
+        if (attachmentFile) {
+          const form = new FormData();
+          form.append("client_id", ACTIVE_CLIENT_ID);
+          form.append("session_id", previewSessionId);
+          form.append("purpose", "attachment");
+          form.append("file", attachmentFile);
+          const uploadResponse = await fetch(API_BASE + "/api/customer/upload", { method: "POST", body: form });
+          const uploadData = await uploadResponse.json().catch(() => ({}));
+          if (!uploadResponse.ok || !uploadData.upload) throw new Error(uploadData.detail || "Attachment upload failed");
+          finalMessage = [msg, "Customer attached file: " + uploadData.upload.file_name + ". Secure file reference: " + uploadData.upload.upload_id].filter(Boolean).join("\\n");
+          const attachmentStatus = document.getElementById("previewAttachmentStatus");
+          if (attachmentStatus) attachmentStatus.textContent = "Uploaded: " + uploadData.upload.file_name;
+        }
         const response = await fetch(API_BASE + "/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null, language: responseLanguage || currentLang, quick_action: quickAction || null })
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: finalMessage, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null, language: responseLanguage || currentLang, quick_action: quickAction || null })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "Chat request failed");
@@ -5478,32 +5515,45 @@ if (optimizeKbBtn && kbInput) {
       if (previewVoiceActive) { previewVoicePendingSend = true; previewVoiceActive = false; if (previewSpeechRecognition) { try { previewSpeechRecognition.stop(); } catch (_) {} } return; }
       if (!previewChatInput) return;
       const msg = previewChatInput.value.trim();
-      if (!msg || previewSending) return;
+      if ((!msg && !previewAttachedFile) || previewSending) return;
+      const selectedPreviewFile = previewAttachedFile;
+      previewAttachedFile = null;
       previewChatInput.value = "";
-      if (kbIntakeActive) {
+      const attachmentStatus = document.getElementById("previewAttachmentStatus");
+      if (attachmentStatus) attachmentStatus.textContent = "";
+      if (kbIntakeActive && !selectedPreviewFile) {
         appendPreviewMsg("user", msg);
         await handleKnowledgeIntakeAnswer(msg);
       } else {
-        const existingKb = String(kbInput && kbInput.value || "").trim();
-        const ownerNote = "Additional business information from owner: " + msg;
-        if (kbInput) kbInput.value = existingKb ? existingKb + "\n\n" + ownerNote : ownerNote;
-        if (basicCatalogInput && kbInput) basicCatalogInput.value = kbInput.value;
-        refreshPublishDirtyState();
-        await sendDashboardPreviewMessage(msg, "flow");
-        appendPreviewMsg("bot", currentLang === "en" ? "These details were added to the unsaved Knowledge Base draft. Click Publish to make them live." : "මෙම විස්තර Knowledge Base editor එකේ unsaved draft එකට එකතු කළා. Live වෙන්න Publish click කරන්න.");
+        if (msg) {
+          const existingKb = String(kbInput && kbInput.value || "").trim();
+          const ownerNote = "Additional business information from owner: " + msg;
+          if (kbInput) kbInput.value = existingKb ? existingKb + "\n\n" + ownerNote : ownerNote;
+          if (basicCatalogInput && kbInput) basicCatalogInput.value = kbInput.value;
+          refreshPublishDirtyState();
+        }
+        await sendDashboardPreviewMessage(msg, "flow", null, currentLang, selectedPreviewFile);
+        if (msg) appendPreviewMsg("bot", currentLang === "en" ? "These details were added to the unsaved Knowledge Base draft. Click Publish to make them live." : "මෙම විස්තර Knowledge Base editor එකේ unsaved draft එකට එකතු කළා. Live වෙන්න Publish click කරන්න.");
       }
     }
 
     const previewAttachBtn = document.getElementById("previewAttachBtn");
     const previewFileInput = document.getElementById("previewFileInput");
-    if (previewAttachBtn) previewAttachBtn.style.display = "none";
+    if (previewAttachBtn) previewAttachBtn.style.display = (document.getElementById("toggleAttachmentButton")?.checked || basicToggleAttachmentButton?.checked) ? "inline-flex" : "none";
     if (previewAttachBtn && previewFileInput) {
       previewAttachBtn.addEventListener("click", () => previewFileInput.click());
       previewFileInput.addEventListener("change", () => {
         const file = previewFileInput.files && previewFileInput.files[0];
         if (!file) return;
-        appendPreviewMsg("bot", currentLang === "en" ? "The file upload API is not configured on this backend yet, so this preview will not pretend the file was uploaded." : "File upload API එක තවම මේ backend එකේ සකස් කරලා නැහැ. ඒ නිසා file එක upload කළා කියලා මෙතැන ව්‍යාජව පෙන්වන්නේ නැහැ.");
-        previewFileInput.value = "";
+        const allowed = ["application/pdf", "image/jpeg", "image/png"];
+        if (!allowed.includes(String(file.type || "").toLowerCase()) || file.size > 5 * 1024 * 1024) {
+          appendPreviewMsg("bot", currentLang === "en" ? "Choose a PDF, JPG or PNG file up to 5 MB." : "5 MB දක්වා PDF, JPG හෝ PNG file එකක් තෝරන්න.");
+          previewFileInput.value = "";
+          return;
+        }
+        previewAttachedFile = file;
+        const status = document.getElementById("previewAttachmentStatus");
+        if (status) status.textContent = "📎 " + file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB";
       });
     }
     const previewMicBtn = document.getElementById("previewMicBtn");
@@ -5600,7 +5650,20 @@ if (optimizeKbBtn && kbInput) {
     }
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
-    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy"), document.getElementById("basicCatalogInput"), document.getElementById("basicPhoneInput"), document.getElementById("basicLocationInput"), document.getElementById("basicBankInput"), document.getElementById("bankNameField"), document.getElementById("bankBranchField"), document.getElementById("bankAccountNameField"), document.getElementById("bankAccountNumberField"), ...[2,3].flatMap(n => ["NameField","BranchField","AccountNameField","AccountNumberField"].map(suffix => document.getElementById("bank" + n + suffix)))].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    [basicToggleAttachmentButton, document.getElementById("toggleAttachmentButton")].forEach(el => {
+      if (!el) return;
+      el.addEventListener("change", () => {
+        const enabled = Boolean(el.checked);
+        if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = enabled;
+        const advancedToggle = document.getElementById("toggleAttachmentButton");
+        if (advancedToggle) advancedToggle.checked = enabled;
+        const previewAttach = document.getElementById("previewAttachBtn");
+        if (previewAttach) previewAttach.style.display = enabled ? "inline-flex" : "none";
+        if (typeof window.syncAppearanceToEmbedPreview === "function") window.syncAppearanceToEmbedPreview();
+        refreshPublishDirtyState();
+      });
+    });
+    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy"), basicToggleAttachmentButton, document.getElementById("toggleAttachmentButton"), document.getElementById("basicCatalogInput"), document.getElementById("basicPhoneInput"), document.getElementById("basicLocationInput"), document.getElementById("basicBankInput"), document.getElementById("bankNameField"), document.getElementById("bankBranchField"), document.getElementById("bankAccountNameField"), document.getElementById("bankAccountNumberField"), ...[2,3].flatMap(n => ["NameField","BranchField","AccountNameField","AccountNumberField"].map(suffix => document.getElementById("bank" + n + suffix)))].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
     const quickCardsControl = document.getElementById("appearanceShowQuickCards");
       if (quickCardsControl) quickCardsControl.addEventListener("change", () => {
         if (toggleChoiceCards) toggleChoiceCards.checked = quickCardsControl.checked;
