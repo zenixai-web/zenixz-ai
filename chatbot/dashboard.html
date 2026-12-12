@@ -5271,8 +5271,7 @@ if (optimizeKbBtn && kbInput) {
       const phone = String(document.getElementById("basicPhoneInput")?.value || "").trim();
       const delivery = String(document.getElementById("basicLocationInput")?.value || "").trim();
       const catalog = String(document.getElementById("basicCatalogInput")?.value || "").trim();
-      const structuredBankText = bankAccounts.map(a => ["Bank: " + a.bank, "Branch: " + a.branch, "Account Holder: " + a.account_name, "Account Number: " + a.account_number].filter(x => !x.endsWith(": ")).join("\\n")).join("\\n\\n");
-      const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : "", bankDetails ? "Bank Account Details:\\n" + bankDetails : "", structuredBankText ? "Bank Accounts:\\n" + structuredBankText : ""].filter(Boolean).join("\\n\\n");
+      const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : ""].filter(Boolean).join("\\n\\n");
       return { knowledge_base: knowledgeBase, basic_info: catalog, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
     }
     function collectDashboardPublishPayload() {
