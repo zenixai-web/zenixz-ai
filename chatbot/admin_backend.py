@@ -342,7 +342,7 @@ EDITABLE_NUMBERS = {
 }
 EDITABLE_BOOLEANS = {
     "plan_active", "suspended", "is_premium", "order_automation_access",
-    "order_workflow_enabled", "public_preview_enabled", "staff_order_access_enabled", "show_attachment_button", "show_language_switcher",
+    "order_workflow_enabled", "stock_deduction_enabled", "public_preview_enabled", "staff_order_access_enabled", "show_attachment_button", "show_language_switcher",
     "show_theme_toggle", "show_refresh_button", "show_choice_cards",
     "show_microphone_button", "hide_branding", "strict_off_topic",
 }
