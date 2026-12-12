@@ -565,7 +565,6 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 clean_accounts.append(clean)
         patch["bank_accounts"] = clean_accounts
         if clean_accounts:
-            patch["bank_details"] = "\\n\\n".join("\\n".join(f"{name.replace('_', ' ').title()}: {value}" for name, value in account.items() if value) for account in clean_accounts)
     for key in EDITABLE_NUMBERS:
         if key in data and data[key] is not None:
             try:
