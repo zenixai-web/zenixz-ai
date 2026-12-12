@@ -2456,7 +2456,11 @@
           <div id="orderAutomationFootnote" style="font-size:11.5px;color:var(--muted);margin-top:6px;">Admin enable කළ accounts සඳහා පමණයි. Premium clients හට තමන්ගේ Dashboard එකෙන් On / Off කළ හැකියි. Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි; COD ද ලබාගත හැකියි.</div>
         </div>
 
-        <div class="stock-mode-box">
+        <div class="stock-mode-box" id="googleStockSourceBox">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Google Sheets Stock Source</div>
+          <p style="font-size:12px;color:var(--muted);margin:0;">Connect Google Sheets above and choose the spreadsheet and worksheet that contains your stock list. CSV URLs and CSV uploads are no longer part of the user workflow.</p>
+        </div>
+        <div id="legacyStockControls" hidden aria-hidden="true">        <div class="stock-mode-box">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 8px;" id="stockModeTitle">
             Normal Plan — Stock CSV / SVG URL Check
           </div>
@@ -2494,6 +2498,7 @@
             </div>
           </div>
         </div>
+</div>
 
         <div class="workflow-builder-card" id="workflowBuilderCard" style="display:block;position:relative;" aria-hidden="false">
           <div class="workflow-lock-overlay" id="workflowLockOverlay" hidden role="status" aria-live="polite">
@@ -4502,7 +4507,7 @@ if (optimizeKbBtn && kbInput) {
 
       if (clientData && !kbInitialized) {
         kbInput.value = clientData.knowledge_base || "";
-        stockCsvInput.value = clientData.stock_csv_url || "";
+        
         stockWebappInput.value = clientData.stock_webapp_url || "";
         if (toggleOrderAutomation) toggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
         if (basicToggleOrderAutomation) basicToggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
@@ -4713,7 +4718,6 @@ if (optimizeKbBtn && kbInput) {
               agent_settings: dashJson.agent_settings && typeof dashJson.agent_settings === "object" ? dashJson.agent_settings : {},
               integrations: dashJson.integrations && typeof dashJson.integrations === "object" ? dashJson.integrations : {},
               business_profile: dashJson.business_profile && typeof dashJson.business_profile === "object" ? dashJson.business_profile : {},
-              stock_csv_url: dashJson.stock_csv_url || "",
               stock_webapp_url: dashJson.stock_webapp_url || "",
               stock_csv_filename: dashJson.stock_csv_filename || "",
               order_workflow_enabled: dashJson.order_workflow_enabled === true,
@@ -5052,7 +5056,7 @@ if (optimizeKbBtn && kbInput) {
               knowledge_base: kbInput.value.trim(),
               workflow_rules: workflowRulesInput.value.trim(),
               widget_options: widgetOpts,
-              stock_csv_url: stockCsvInput.value.trim(),
+              
               stock_webapp_url: stockWebappInput.value.trim(),
               order_workflow_enabled: hasOrderAutomationAccess ? Boolean(toggleOrderAutomation && toggleOrderAutomation.checked) : undefined,
               output_webhook_url: outputWebhookInput.value.trim()
@@ -5245,7 +5249,7 @@ if (optimizeKbBtn && kbInput) {
     function collectDashboardPublishPayload() {
       const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
       const attachmentControl = currentMode === "basic" ? basicToggleAttachmentButton : document.getElementById("toggleAttachmentButton");
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
