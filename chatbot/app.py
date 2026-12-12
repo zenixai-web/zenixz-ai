@@ -4178,6 +4178,22 @@ def save_knowledge(
         entry["stock_webapp_url"] = payload.stock_webapp_url.strip()
     if stock_obj is not None:
         entry["stock_json"] = stock_obj if isinstance(stock_obj, dict) else {}
+    if payload.order_workflow_enabled is True:
+        candidate_accounts = payload.bank_accounts if payload.bank_accounts is not None else entry.get("bank_accounts", [])
+        candidate_bank_details = payload.bank_details if payload.bank_details is not None else entry.get("bank_details", "")
+        structured_bank_ready = any(
+            isinstance(account, dict)
+            and str(account.get("bank") or "").strip()
+            and str(account.get("account_name") or "").strip()
+            and str(account.get("account_number") or "").strip()
+            for account in (candidate_accounts if isinstance(candidate_accounts, list) else [])
+        )
+        if not structured_bank_ready and not str(candidate_bank_details or "").strip():
+            raise HTTPException(
+                status_code=400,
+                detail="Please add and save your bank details before enabling Order Collection.",
+            )
+
     if payload.order_workflow_enabled is not None:
         is_premium = "premium" in str(entry.get("plan") or "").lower()
         admin_granted = entry.get("order_automation_access") is True

@@ -2192,8 +2192,12 @@
         </div>
 
         <div class="field">
-          <label for="basicCatalogInput" id="lblBasicCatalog">Products / Prices / Basic Info (Simple Text)</label>
-          <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="e.g. Cotton T-Shirt - Rs. 1,850 | Oversized Hoodie - Rs. 3,400 | Bank transfer or Cash on Delivery available"></textarea>
+          <label for="basicCatalogInput" id="lblBasicCatalog">Knowledge Base — Products, Prices, Services & Business Information</label>
+          <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="ඔබගේ Products, Prices, Services, Delivery Rules සහ Business තොරතුරු මෙහි ලියන්න..."></textarea>
+          <div class="inline-row" style="margin-top:8px;">
+            <button class="btn" id="saveBasicKbBtn" type="button">Save Knowledge Base</button>
+            <span id="basicKbSaveHint" class="ok-msg" aria-live="polite"></span>
+          </div>
         </div>
 
         <div class="stock-mode-box" id="basicOrderAutomationGroup" style="display:none;margin-bottom:12px;">
@@ -2227,26 +2231,6 @@
               <strong>4. Payment & Slip</strong>
               <span id="step4Desc">Bank details / COD + slip upload</span>
             </div>
-          </div>
-        </div>
-
-        <!-- Basic Mode: Premium-Only Stock Web App URL & Code.gs (Hidden on Normal Tier) -->
-        <div class="stock-mode-box" id="basicPremiumStockBox" style="display: none;">
-          <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: var(--accent-2);" id="basicPremiumTitle">
-            Premium Tier — Auto Stock Deduct Web App & Code.gs
-          </div>
-          <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;" id="basicPremiumDesc">
-            Visible only for Premium tier accounts. Paste your Google Apps Script Web App URL or copy Code.gs below.
-          </div>
-          <div class="field">
-            <label for="basicStockWebappInput" id="lblBasicStockWebapp">Web App URL (Google Apps Script /exec)</label>
-            <input id="basicStockWebappInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-          </div>
-          <div class="field" style="margin-bottom: 6px;">
-            <label for="basicPremiumScriptBox" id="lblBasicPremiumScript">Google Apps Script (Code.gs)</label>
-            <div class="embed-code-box" id="basicPremiumScriptBox"></div>
-            <button class="btn-ghost" id="copyBasicScriptBtn" type="button">Copy Code.gs</button>
-            <span class="ok-msg" id="copyBasicScriptStatus" style="margin-left: 8px;"></span>
           </div>
         </div>
 
@@ -3616,6 +3600,22 @@ if (optimizeKbBtn && kbInput) {
     async function persistOrderAutomationToggle(enabled, sourceToggle) {
       if (!hasOrderAutomationAccess || !isPremiumPlan) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
       const previous = !enabled;
+      if (enabled) {
+        const structuredBankReady = Boolean(
+          String(bankNameField?.value || "").trim() &&
+          String(bankAccountNameField?.value || "").trim() &&
+          String(bankAccountNumberField?.value || "").trim()
+        );
+        const legacyBankReady = Boolean(String(basicBankInput?.value || "").trim());
+        if (!structuredBankReady && !legacyBankReady) {
+          [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.checked = false; });
+          applyCustomWorkflowLock();
+          window.alert(currentLang === "en"
+            ? "Please add your Bank Name, Account Holder Name and Account Number before enabling Order Collection. Save your bank details, then try again."
+            : "Order Collection සක්‍රිය කිරීමට පෙර Bank Name, Account Holder Name සහ Account Number ඇතුළත් කරන්න. Bank Details Save කර නැවත උත්සාහ කරන්න.");
+          return;
+        }
+      }
       const token = String(authPass.token || "").trim();
       if (!API_BASE || !token) {
         syncOrderAutomationControls(); applyCustomWorkflowLock();
@@ -3653,7 +3653,13 @@ if (optimizeKbBtn && kbInput) {
     });
 
     function setMode(nextMode) {
-      currentMode = nextMode === "advanced" ? "advanced" : "basic";
+      const next = nextMode === "advanced" ? "advanced" : "basic";
+      if (currentMode === "basic" && next === "advanced" && kbInput && basicCatalogInput) {
+        kbInput.value = basicCatalogInput.value;
+      } else if (currentMode === "advanced" && next === "basic" && kbInput && basicCatalogInput) {
+        basicCatalogInput.value = kbInput.value;
+      }
+      currentMode = next;
       localStorage.setItem(MODE_KEY, currentMode);
       applyModeVisibility();
     }
@@ -3716,7 +3722,8 @@ if (optimizeKbBtn && kbInput) {
       document.getElementById("lblBasicPhone").textContent = tr("lblBasicPhone");
       document.getElementById("lblBasicLocation").textContent = tr("lblBasicLocation");
       document.getElementById("lblBasicBank").textContent = tr("lblBasicBank");
-      document.getElementById("lblBasicCatalog").textContent = tr("lblBasicCatalog");
+      document.getElementById("lblBasicCatalog").textContent = currentLang === "en" ? "Knowledge Base — Products, Prices, Services & Business Information" : "Knowledge Base — Products, Prices, Services සහ ව්‍යාපාරික තොරතුරු";
+      if (saveBasicKbBtn) saveBasicKbBtn.textContent = currentLang === "en" ? "Save Knowledge Base" : "Knowledge Base එක Save කරන්න";
       document.getElementById("basicOrderFlowTitle").textContent = tr("basicOrderFlowTitle");
       document.getElementById("basicOrderFlowDesc").textContent = tr("basicOrderFlowDesc");
       document.getElementById("step1Desc").textContent = tr("step1Desc");
@@ -4679,7 +4686,17 @@ if (optimizeKbBtn && kbInput) {
       renderDashboard();
     }
 
-    document.getElementById("basicForm").addEventListener("submit", async (e) => {
+    let basicKbSaveRequested = false;
+    const basicForm = document.getElementById("basicForm");
+    const saveBasicKbBtn = document.getElementById("saveBasicKbBtn");
+    if (saveBasicKbBtn && basicForm) saveBasicKbBtn.addEventListener("click", () => {
+      basicKbSaveRequested = true;
+      const hint = document.getElementById("basicKbSaveHint");
+      if (hint) hint.textContent = currentLang === "en" ? "Saving Knowledge Base..." : "Knowledge Base එක Save කරනවා...";
+      basicForm.requestSubmit();
+    });
+
+    basicForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       basicStatus.textContent = "";
       basicError.textContent = "";
@@ -4694,18 +4711,23 @@ if (optimizeKbBtn && kbInput) {
       const bBank = basicBankInput.value.trim();
       const bCatalog = basicCatalogInput.value.trim();
 
+      const structuredBankText = Array.isArray(bankAccounts) ? bankAccounts
+        .filter(a => a && (a.bank || a.branch || a.account_name || a.account_number))
+        .map(a => ["Bank: " + (a.bank || ""), "Branch: " + (a.branch || ""), "Account Holder: " + (a.account_name || ""), "Account Number: " + (a.account_number || "")].filter(x => !x.endsWith(": ")).join("\n"))
+        .join("\n\n") : "";
       const combinedKb = [
-        bCatalog ? "Products & Info:\n" + bCatalog : "",
+        bCatalog ? "Business Knowledge Base:\n" + bCatalog : "",
         bPhone ? "Contact / WhatsApp: " + bPhone : "",
         bLoc ? "Delivery / Location: " + bLoc : "",
-        bBank ? "Bank Account Details:\n" + bBank : ""
+        bBank ? "Bank Account Details:\n" + bBank : "",
+        structuredBankText ? "Bank Accounts:\n" + structuredBankText : ""
       ].filter(Boolean).join("\n\n");
 
       const token = String(authPass.token || "").trim();
       saveBasicBtn.disabled = true;
       try {
         if (API_BASE && token) {
-          await fetch(API_BASE + "/api/client/settings", {
+          const settingsRes = await fetch(API_BASE + "/api/client/settings", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -4716,6 +4738,8 @@ if (optimizeKbBtn && kbInput) {
               store_name: bStore
             })
           });
+          const settingsData = await settingsRes.json().catch(() => ({}));
+          if (!settingsRes.ok) throw new Error(settingsData.detail || "Failed to save business name");
 
           const res = await fetch(API_BASE + "/api/client/knowledge", {
             method: "POST",
@@ -4766,11 +4790,19 @@ if (optimizeKbBtn && kbInput) {
         botNameInput.value = bStore;
         document.getElementById("storeTitle").textContent = bStore;
         embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, bStore, activeClientKey);
-        basicStatus.textContent = tr("basicSavedPrefix") + bStore + tr("basicSavedSuffix");
+        basicStatus.textContent = basicKbSaveRequested
+          ? (currentLang === "en" ? "Knowledge Base and business details saved successfully." : "Knowledge Base සහ ව්‍යාපාරික තොරතුරු සාර්ථකව Save කළා.")
+          : tr("basicSavedPrefix") + bStore + tr("basicSavedSuffix");
+        const kbHint = document.getElementById("basicKbSaveHint");
+        if (kbHint) kbHint.textContent = basicKbSaveRequested ? (currentLang === "en" ? "Saved to your account." : "ඔබගේ Account එකේ Save කළා.") : "";
       } catch (err) {
         basicError.textContent = err.message || tr("errKbSave");
+        const kbHint = document.getElementById("basicKbSaveHint");
+        if (kbHint) kbHint.textContent = "";
       } finally {
         saveBasicBtn.disabled = !isPlanActive;
+        if (saveBasicKbBtn) saveBasicKbBtn.disabled = !isPlanActive;
+        basicKbSaveRequested = false;
       }
     });
 
