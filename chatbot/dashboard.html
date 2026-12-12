@@ -7120,7 +7120,8 @@ async function loadStatus(){try{const r=await fetch(API_BASE+"/api/my/google/sta
 document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{const service=button.dataset.googleConnect;if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);}));
 window.__zenixGoogleReadOnlyTokens=tokens;
 loadStatus();
-})();(){
+})();
+(function initGoogleSheetPicker(){
 const serviceToken=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.sheets&&window.__zenixGoogleReadOnlyTokens.sheets.accessToken;
 const pickers=[...document.querySelectorAll("[data-google-sheet-picker]")];
 function note(text,error){document.querySelectorAll("[data-google-sheet-message]").forEach(x=>{x.textContent=text;x.style.color=error?"#dc2626":"var(--muted)";});}
