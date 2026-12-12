@@ -5555,9 +5555,13 @@ def my_google_sheets_rows_save(
         access_token = _google_sheets_access_for_client(cid)
         tab = str(cfg["worksheet"]).replace("'", "''")
         header_row = max(1, min(20, int(cfg.get("header_row") or 1)))
-        range_name = "'" + tab + "'!A" + str(header_row + 1) + ":ZZ"
-        url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(cfg["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:'") + "?valueInputOption=USER_ENTERED"
-        _google_sheets_api_call(access_token, url, "PUT", {"range": range_name, "majorDimension": "ROWS", "values": values})
+        clear_range = "'" + tab + "'!A" + str(header_row + 1) + ":ZZ"
+        base_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(cfg["spreadsheet_id"]), safe="") + "/values/"
+        clear_url = base_url + urllib.parse.quote(clear_range, safe="!:'") + ":clear"
+        _google_sheets_api_call(access_token, clear_url, "POST", {})
+        if values:
+            write_url = base_url + urllib.parse.quote(clear_range, safe="!:'") + "?valueInputOption=USER_ENTERED"
+            _google_sheets_api_call(access_token, write_url, "PUT", {"range": clear_range, "majorDimension": "ROWS", "values": values})
         return {"ok": True, "saved_rows": len(values)}
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
