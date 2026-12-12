@@ -2457,7 +2457,7 @@ def _call_ai_with_credit_check(
     business_area = str(entry.get("business_area") or entry.get("delivery_info") or "").strip()
     bank_details = str(entry.get("bank_details") or "").strip()
     bank_accounts = entry.get("bank_accounts") if isinstance(entry.get("bank_accounts"), list) else []
-    structured_bank_details = "\\n\\n".join("\\n".join((str(k).replace("_", " ").title() + ": " + str(account.get(k) or "").strip()) for k in ("bank", "branch", "account_name", "account_number") if str(account.get(k) or "").strip()) for account in bank_accounts if isinstance(account, dict))
+    structured_bank_details = "\n\n".join("\n".join((str(k).replace("_", " ").title() + ": " + str(account.get(k) or "").strip()) for k in ("bank", "branch", "account_name", "account_number") if str(account.get(k) or "").strip()) for account in bank_accounts if isinstance(account, dict))
     basic_info = str(entry.get("basic_info") or "").strip()
     br_no = str(entry.get("business_reg_no") or entry.get("br_number") or entry.get("business_registration") or entry.get("business_registration_no") or "").strip()
 
