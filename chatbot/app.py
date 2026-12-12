@@ -5022,7 +5022,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
             try: stock_qty = int(float(stock_qty or 0))
             except Exception: stock_qty = 0
             if requested_qty > stock_qty:
-                return {"ok": True, "blocked": False, "order": None, "reply": f"දැනට {matched_stock[0]} product එකෙන් stock {stock_qty}ක් පමණයි තිබෙන්නේ. ඔයාට ඒ ප්‍රමාණය ගන්න කැමතිද?"}
+                return {"ok": True, "blocked": False, "order": None, "reply": f"ඔයාට අවශ්‍ය ප්‍රමාණය දැනට available නැහැ. {matched_stock[0]} වලින් මේ වෙලාවේ {stock_qty}ක් පමණයි ලබාගන්න පුළුවන්. ඒ ප්‍රමාණය order කරමුද?"}
         order_for_process = dict(order_payload)
         if matched_stock:
             order_for_process["item"] = matched_stock[0]
