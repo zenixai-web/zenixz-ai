@@ -2456,6 +2456,8 @@ def _call_ai_with_credit_check(
     contact_phone = str(entry.get("contact_phone") or entry.get("whatsapp_number") or "").strip()
     business_area = str(entry.get("business_area") or entry.get("delivery_info") or "").strip()
     bank_details = str(entry.get("bank_details") or "").strip()
+    bank_accounts = entry.get("bank_accounts") if isinstance(entry.get("bank_accounts"), list) else []
+    structured_bank_details = "\\n\\n".join("\\n".join((str(k).replace("_", " ").title() + ": " + str(account.get(k) or "").strip()) for k in ("bank", "branch", "account_name", "account_number") if str(account.get(k) or "").strip()) for account in bank_accounts if isinstance(account, dict))
     basic_info = str(entry.get("basic_info") or "").strip()
     br_no = str(entry.get("business_reg_no") or entry.get("br_number") or entry.get("business_registration") or entry.get("business_registration_no") or "").strip()
 
@@ -2469,7 +2471,9 @@ def _call_ai_with_credit_check(
     if business_area:
         profile_blocks.append(f"Business Area / Delivery Info: {business_area}")
     if bank_details:
-        profile_blocks.append(f"Bank Account Details:\n{bank_details}")
+        profile_blocks.append(f"Additional Bank Payment Instructions:\n{bank_details}")
+    if structured_bank_details:
+        profile_blocks.append(f"Structured Bank Accounts (authoritative):\n{structured_bank_details}")
     if basic_info:
         profile_blocks.append(f"Basic Info & Products/Prices:\n{basic_info}")
     if kb_instruction:
