@@ -1910,6 +1910,11 @@
     .toggle-item input[type="checkbox"]:checked::before{transform:translateX(19px);background:#fff}
     .toggle-item input[type="checkbox"]:disabled{opacity:.45;cursor:not-allowed}
     .real-bot-quick-card{border-radius:12px!important;padding:11px 13px!important;line-height:1.45}.real-bot-footer{gap:8px!important}#realBotInput{min-height:40px}
+    #realBotBody { scrollbar-width:none !important; -ms-overflow-style:none !important; }
+    #realBotBody::-webkit-scrollbar { width:0 !important; height:0 !important; display:none !important; }
+    #realBotQuickCards { background:transparent !important; border:0 !important; outline:0 !important; box-shadow:none !important; }
+    .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; }
+    .real-bot-quick-card { border-radius:10px !important; }
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
 </style>
 </head>
@@ -6214,6 +6219,11 @@ if (optimizeKbBtn && kbInput) {
       const initialClientSettings = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || {};
       const initialWidgetOptions = initialClientSettings.widget_options || {};
       const initialAppearance = initialClientSettings.appearance || {};
+      const accountBusinessName = String(initialClientSettings.store_name || initialClientSettings.business_name || authPass.store_name || authPass.business_name || "").trim();
+      const configuredBotName = String(initialAppearance.botName || initCfg.botName || "").trim();
+      if (accountBusinessName && (!configuredBotName || ["zenix assistant", "zenix ai assistant", "z assistant"].includes(configuredBotName.toLowerCase()))) {
+        initCfg.botName = accountBusinessName;
+      }
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showLanguageSwitcher")) initCfg.showLanguageSwitcher = initialWidgetOptions.show_language_switcher !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showThemeToggle")) initCfg.showThemeToggle = initialWidgetOptions.show_theme_toggle !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showRefreshButton")) initCfg.showRefreshButton = initialWidgetOptions.show_refresh_button !== false;

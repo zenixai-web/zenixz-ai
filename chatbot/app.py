@@ -4508,6 +4508,13 @@ def widget_status(client_id: str = Query(...)):
     limit = quota["conversations_limit"]
     used = quota["conversations_used"]
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
+    store_name = str(rec.get("store_name") or rec.get("business_name") or resolved_cid).strip()
+    public_appearance = dict(rec.get("appearance")) if isinstance(rec.get("appearance"), dict) else {}
+    saved_bot_name = str(public_appearance.get("botName") or "").strip()
+    # The account's registered Business Name is the default public widget title.
+    # Keep a deliberate custom Bot Display Name, but replace blank/platform defaults.
+    if not saved_bot_name or saved_bot_name.casefold() in {"zenix assistant", "zenix ai assistant", "z assistant"}:
+        public_appearance["botName"] = store_name
     can_hide_branding = bool(active and rec.get("is_premium") is True)
     widget_opts["hide_branding"] = bool(widget_opts.get("hide_branding") and can_hide_branding)
 
@@ -4521,9 +4528,9 @@ def widget_status(client_id: str = Query(...)):
             "maintenance_mode": False,
             "reason": "suspended",
             "client_id": resolved_cid,
-            "store_name": rec.get("store_name") or resolved_cid,
+            "store_name": store_name,
             "widget_options": widget_opts,
-            "appearance": rec.get("appearance") or {},
+            "appearance": public_appearance,
             "message": "This account is suspended. Please contact support.",
         }
 
@@ -4535,8 +4542,9 @@ def widget_status(client_id: str = Query(...)):
             "suspended": False,
             "maintenance_mode": False,
             "reason": "limit_reached",
+            "store_name": store_name,
             "widget_options": widget_opts,
-            "appearance": rec.get("appearance") or {},
+            "appearance": public_appearance,
             "conversations_used": used,
             "conversations_limit": limit,
             "ai_credits": quota["ai_credits_usd"],
@@ -4549,14 +4557,14 @@ def widget_status(client_id: str = Query(...)):
         "maintenance_mode": False,
         "reason": reason,
         "client_id": resolved_cid,
-        "store_name": rec.get("store_name") or resolved_cid,
+        "store_name": store_name,
         "plan": (rec.get("plan") or "normal").strip().lower(),
         "plan_active": bool(active),
         "ai_chat_paused": ai_chat_paused,
         "ai_fallback_message": str(rec.get("ai_fallback_message") or ""),
         "ai_fallback_contact": str(rec.get("ai_fallback_contact") or rec.get("contact_phone") or rec.get("whatsapp_number") or ""),
         "widget_options": widget_opts,
-        "appearance": rec.get("appearance") or {},
+        "appearance": public_appearance,
         "stock_csv_url": (rec.get("stock_csv_url") or "").strip(),
         "stock_webapp_url": (rec.get("stock_webapp_url") or "").strip(),
         "stock_inventory": _get_stock_inventory(rec),
