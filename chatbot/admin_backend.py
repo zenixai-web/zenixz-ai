@@ -564,7 +564,6 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
             if any(clean.values()):
                 clean_accounts.append(clean)
         patch["bank_accounts"] = clean_accounts
-        if clean_accounts:
     for key in EDITABLE_NUMBERS:
         if key in data and data[key] is not None:
             try:
