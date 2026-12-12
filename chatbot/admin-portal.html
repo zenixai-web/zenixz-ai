@@ -31,7 +31,26 @@ const ADMIN_API_BASE=(ADMIN_API_PARAM&&ADMIN_API_PARAM.trim())?ADMIN_API_PARAM.t
 const $=id=>document.getElementById(id);let apiBase=ADMIN_API_BASE.replace(/\/+$/,''),adminEmail='',otpSession='',adminSecret='',clients=[],selected=null;
 function status(id,msg,error=false){$(id).textContent=msg;$(id).style.color=error?'#ff8888':'var(--muted)'}
 function num(id){const el=$(id);const v=el.value.trim();if(v==='')return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null}
-async function api(path,opts={}){const headers={...(opts.headers||{})};if(adminSecret)headers['X-Admin-Secret']=adminSecret;if(otpSession)headers['X-Admin-Portal-Token']=otpSession;const res=await fetch(apiBase+path,{...opts,headers});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.detail||'Request failed');return data}
+function readableApiError(detail){
+if(typeof detail==='string')return detail;
+if(Array.isArray(detail))return detail.map(x=>typeof x==='object'?(x.msg||JSON.stringify(x)):String(x)).join('; ');
+if(detail&&typeof detail==='object'){
+if(typeof detail.message==='string')return detail.message;
+if(typeof detail.msg==='string')return detail.msg;
+if(detail.detail!==undefined)return readableApiError(detail.detail);
+return Object.entries(detail).map(([k,v])=>k+': '+(typeof v==='object'?JSON.stringify(v):String(v))).join('; ');
+}
+return 'Request failed';
+}
+async function api(path,opts={}){
+const headers={...(opts.headers||{})};
+if(adminSecret)headers['X-Admin-Secret']=adminSecret;
+if(otpSession)headers['X-Admin-Portal-Token']=otpSession;
+const res=await fetch(apiBase+path,{...opts,headers});
+const data=await res.json().catch(()=>({}));
+if(!res.ok)throw new Error(readableApiError(data.detail??data.message??'Request failed'));
+return data;
+}
 $('sendOtpBtn').onclick=async()=>{try{if(!apiBase)throw new Error('Admin API is not available on this service.');adminEmail=$('adminEmail').value.trim().toLowerCase();$('sendOtpBtn').disabled=true;await api('/api/admin/portal/request-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:adminEmail})});$('stepOtp').classList.remove('hidden');status('loginStatus','OTP sent. Check your authorized admin email.');}catch(e){status('loginStatus',e.message,true)}finally{$('sendOtpBtn').disabled=false}};
 $('verifyOtpBtn').onclick=async()=>{try{const d=await api('/api/admin/portal/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:adminEmail,otp:$('adminOtp').value.trim()})});otpSession=d.session_token;$('stepSecret').classList.remove('hidden');status('loginStatus','Email verified. Enter the Admin Secret to continue.');}catch(e){status('loginStatus',e.message,true)}};
 $('unlockBtn').onclick=async()=>{try{adminSecret=$('adminSecret').value;await loadClients();$('loginCard').classList.add('hidden');$('portal').classList.remove('hidden');$('logoutBtn').classList.remove('hidden');$('sessionBadge').textContent='Verified admin session';await loadSecurityEvents();}catch(e){adminSecret='';status('loginStatus',e.message,true)}};
@@ -57,25 +76,51 @@ $('clientForm').onsubmit=async e=>{
 e.preventDefault();if(!selected)return;
 const p={client_id:selected.client_id};
 let creditError='';
+const numericFields=['conversations_limit','conversations_used','ai_credits_usd','staff_link_limit','file_storage_mb','file_storage_limit_mb','vector_db_mb','vector_db_limit_mb','table_rows_used','table_rows_limit'];
 fields.filter(k=>k!=='client_id').forEach(k=>{
 const el=$('f_'+k);if(!el)return;
-if(['conversations_limit','conversations_used','ai_credits_usd','staff_link_limit','file_storage_mb','file_storage_limit_mb','vector_db_mb','vector_db_limit_mb','table_rows_used','table_rows_limit'].includes(k)){
-if(k==='ai_credits_usd'){
 const raw=el.value.trim();
-const original=String(selected.ai_credits_usd??selected.ai_credits??0);
-if(raw===original){p[k]=Number(original);}
-else if(raw===''||!/^\d+(?:\.\d+)?$/.test(raw)){creditError='Enter a valid non-negative AI credit amount in USD.';}
-else{p[k]=Number(raw);}
-}else{p[k]=num('f_'+k);}
-}else p[k]=el.value.trim();
+const original=selected[k]??(k==='ai_credits_usd'?selected.ai_credits:undefined);
+if(numericFields.includes(k)){
+if(k==='ai_credits_usd'){
+const originalNumber=Number(original??0);
+if(raw==='' ){if(original!==undefined&&original!==null&&String(original)!=='')creditError='AI Credits cannot be blank.';}
+else if(!/^\d+(?:\.\d+)?$/.test(raw)){creditError='Enter a valid non-negative AI credit amount in USD.';}
+else if(Number(raw)!==originalNumber){p[k]=Number(raw);}
+}else{
+if(raw===''){if(original!==undefined&&original!==null&&String(original)!=='')p[k]=null;}
+else if(!/^\d+$/.test(raw)){creditError='Enter a valid whole number for '+k.replaceAll('_',' ')+'.';}
+else if(Number(raw)!==Number(original??0)){p[k]=Number(raw);}
+}
+}else if(raw!==String(original??'')){p[k]=raw;}
 });
 if(creditError){status('saveStatus',creditError,true);return;}
-checks.filter(k=>!['plan_active','suspended','is_premium'].includes(k)).forEach(k=>{const el=$('f_'+k);if(!el)return;p[k]=el.checked});
-p.plan_active=$('f_plan_active').checked;p.suspended=$('f_suspended').checked;p.is_premium=$('f_is_premium').checked;p.feature_permissions={};
-FEATURE_PERMISSIONS.forEach(([key])=>{p.feature_permissions[key]=$('perm_'+key)?.value||'inherit'});
+checks.forEach(k=>{
+const el=$('f_'+k);if(!el)return;
+const value=el.checked;
+const original=(k.startsWith('show_')||k==='hide_branding')?Boolean(selected.widget_options?.[k]):Boolean(selected[k]);
+if(value!==original)p[k]=value;
+});
+for(const k of ['plan_active','suspended','is_premium']){
+const value=$('f_'+k).checked;
+if(value!==Boolean(selected[k]))p[k]=value;
+}
+const nextPermissions={};
+FEATURE_PERMISSIONS.forEach(([key])=>{nextPermissions[key]=$('perm_'+key)?.value||'inherit'});
+const oldPermissions=selected.feature_permissions||{};
+if(JSON.stringify(nextPermissions)!==JSON.stringify(Object.fromEntries(FEATURE_PERMISSIONS.map(([key])=>[key,oldPermissions[key]||'inherit']))))p.feature_permissions=nextPermissions;
+if(Object.keys(p).length===1){status('saveStatus','No changes to save.');return;}
 $('saveClientBtn').disabled=true;status('saveStatus','Saving changes to Firebase…');
-try{const d=await api('/api/admin/portal/client/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:p})});
-const i=clients.findIndex(c=>c.client_id===selected.client_id);if(i>=0)clients[i]={...clients[i],...d.client};selected=clients[i];chooseClient(selected.client_id);status('saveStatus','Saved successfully to Firebase.');
-}catch(e){status('saveStatus',e.message,true)}finally{$('saveClientBtn').disabled=false}
+try{
+const d=await api('/api/admin/portal/client/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:p})});
+if(!d.ok||!d.client)throw new Error('The server did not confirm that the changes were saved.');
+const i=clients.findIndex(c=>c.client_id===selected.client_id);
+if(i<0)throw new Error('Saved, but the client list could not be refreshed. Please reload the client.');
+clients[i]={...clients[i],...d.client};
+selected=clients[i];
+chooseClient(selected.client_id);
+status('saveStatus','Successfully saved to Firebase.');
+}catch(e){status('saveStatus',readableApiError(e.message||e),true)}
+finally{$('saveClientBtn').disabled=false}
 };
 </script></body></html>
