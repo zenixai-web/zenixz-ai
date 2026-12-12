@@ -2260,7 +2260,7 @@
 <div style="font-size:13px;font-weight:700;margin-bottom:4px;">Work with your Google Spreadsheet</div>
 <small style="display:block;color:var(--muted);margin-bottom:12px;">Your data stays in Google Sheets. Read it here, edit it, and save changes directly to the original spreadsheet. Nothing is imported into Zenix Firebase.</small>
 <label style="display:block;font-size:11px;margin-bottom:5px;">Choose spreadsheet</label>
-<select data-google-spreadsheet style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);"><option value="">Select spreadsheet</option></select>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><select data-google-spreadsheet style="flex:1 1 220px;min-width:0;width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);"><option value="">Select spreadsheet</option></select><button type="button" class="btn-ghost" data-google-create-sheet>Create spreadsheet</button></div>
 <label style="display:block;font-size:11px;margin:10px 0 5px;">Choose worksheet / tab</label>
 <select data-google-worksheet style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);" disabled><option value="">Select spreadsheet first</option></select>
 <div data-google-sheet-editor hidden style="margin-top:12px;">
@@ -7166,14 +7166,19 @@ async function connect(service,button){
   const data=await r.json().catch(()=>({}));
   if(!r.ok||!data.auth_url)throw new Error(data.detail||"Could not start Google connection.");
   popup.location.replace(data.auth_url);
-  const popupWatch=window.setInterval(()=>{
-   if(popup.closed){
-    window.clearInterval(popupWatch);
-    button.disabled=false;
-    if(button.dataset.googleConnected!=="1")button.textContent="Connect";
+  // Do not poll popup.closed: Cross-Origin-Opener-Policy blocks that check on Google OAuth popups.
+  const onReturn=()=>{
+   window.removeEventListener("focus",onReturn);
+   window.setTimeout(()=>{
+    if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
     loadStatus();
-   }
-  },500);
+   },700);
+  };
+  window.addEventListener("focus",onReturn,{once:true});
+  window.setTimeout(()=>{
+   window.removeEventListener("focus",onReturn);
+   if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
+  },180000);
  }catch(e){
   try{popup.close();}catch(_){}
   button.disabled=false;button.textContent="Connect";
@@ -7209,6 +7214,8 @@ window.addEventListener("message",event=>{
  if(event.origin!==window.location.origin||!event.data||event.data.type!==callbackMessage)return;
  const service=String(event.data.service||"");
  if(services.includes(service)){
+  const button=document.querySelector('[data-google-connect="'+service+'"]');
+  if(button){button.disabled=false;button.textContent=button.dataset.googleConnected==="1"?"Disconnect":"Connect";}
   if(event.data.ok){message("Google "+service+" connected. Refreshing connection status…");}
   else message("Google "+service+" connection was cancelled.",true);
  }
@@ -7295,6 +7302,7 @@ async function refreshPickers(){
 }
 pickers.forEach(p=>{
  const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]"),editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]");
+ if(!file||!tab||!editor||!area||!save){note("Google Sheets panel is incomplete. Refresh the dashboard; if this continues, contact support.",true);return;}
  file.addEventListener("change",async()=>{
   tab.disabled=true;setOptions(tab,[],"Loading worksheets…");editor.hidden=true;save.disabled=true;
   if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
@@ -7306,6 +7314,23 @@ pickers.forEach(p=>{
   }catch(e){setOptions(tab,[],"Could not load worksheets");note(e.message||"Could not load worksheets.",true);}
  });
  tab.addEventListener("change",()=>{editor.hidden=true;save.disabled=true;if(tab.value)loadSheetData(p);});
+ const createButton=p.querySelector("[data-google-create-sheet]");
+ if(createButton)createButton.addEventListener("click",async()=>{
+  const title=window.prompt("Name your new Google spreadsheet","New Zenix Spreadsheet");
+  if(!title||!title.trim())return;
+  createButton.disabled=true;createButton.textContent="Creating…";
+  try{
+   const created=await api("https://sheets.googleapis.com/v4/spreadsheets",{method:"POST",body:JSON.stringify({properties:{title:title.trim()},sheets:[{properties:{title:"Sheet1"}}]})});
+   if(!created.spreadsheetId)throw new Error("Google did not return the new spreadsheet ID.");
+   await refreshPickers();
+   file.value=created.spreadsheetId;
+   const result=await loadTabs(created.spreadsheetId);p.dataset.spreadsheetUrl=result.url;
+   setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
+   note("Spreadsheet created. Choose a worksheet to read and edit.");
+   if(result.tabs.length){tab.value=result.tabs[0].id;await loadSheetData(p);}
+  }catch(e){note(e.message||"Could not create spreadsheet.",true);}
+  finally{createButton.disabled=false;createButton.textContent="Create spreadsheet";}
+ });
  save.addEventListener("click",async()=>{
   if(!file.value||!tab.value)return;
   save.disabled=true;save.textContent="Saving to Google Sheets…";
