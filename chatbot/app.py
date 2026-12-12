@@ -4938,7 +4938,7 @@ def customer_orders_15m_by_ip(
 
 GOOGLE_CONNECTION_SERVICES = {
     "drive": "https://www.googleapis.com/auth/drive.readonly",
-    "sheets": "https://www.googleapis.com/auth/spreadsheets.readonly https://www.googleapis.com/auth/drive.metadata.readonly",
+    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly",
     "docs": "https://www.googleapis.com/auth/documents.readonly",
     "gmail": "https://www.googleapis.com/auth/gmail.readonly",
 }
