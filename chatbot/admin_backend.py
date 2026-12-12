@@ -284,7 +284,7 @@ SAFE_CLIENT_FIELDS = (
     "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
-    "bank_details", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
+    "bank_details", "bank_accounts", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
     "appearance", "public_preview_enabled",
 )
@@ -552,6 +552,20 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 patch["generated_username"] = value
             if key == "business_reg_no":
                 patch["br_number"] = value.upper()
+    if "bank_accounts" in data:
+        accounts = data.get("bank_accounts")
+        if not isinstance(accounts, list) or len(accounts) > 10:
+            raise HTTPException(status_code=400, detail="bank_accounts must be a list with at most 10 accounts")
+        clean_accounts = []
+        for account in accounts:
+            if not isinstance(account, dict):
+                raise HTTPException(status_code=400, detail="Each bank account must be an object")
+            clean = {name: str(account.get(name) or "").strip()[:160] for name in ("bank", "branch", "account_name", "account_number", "instructions")}
+            if any(clean.values()):
+                clean_accounts.append(clean)
+        patch["bank_accounts"] = clean_accounts
+        if clean_accounts:
+            patch["bank_details"] = "\\n\\n".join("\\n".join(f"{name.replace('_', ' ').title()}: {value}" for name, value in account.items() if value) for account in clean_accounts)
     for key in EDITABLE_NUMBERS:
         if key in data and data[key] is not None:
             try:
