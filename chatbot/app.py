@@ -6415,6 +6415,7 @@ def my_dashboard(
         "username": rec.get("username") or resolved_cid,
         "store_name": store_name,
         "email": rec.get("email") or "",
+        "order_notification_email": rec.get("order_notification_email") or "",
         "business_reg_no": br_no,
         "br_number": br_no,
         "business_registration": rec.get("business_registration") or br_no,
