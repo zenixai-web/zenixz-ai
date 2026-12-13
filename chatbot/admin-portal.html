@@ -113,7 +113,7 @@ if(JSON.stringify(nextPermissions)!==JSON.stringify(Object.fromEntries(FEATURE_P
 if(Object.keys(p).length===1){status('saveStatus','No changes to save.');return;}
 $('saveClientBtn').disabled=true;status('saveStatus','Saving changes to Firebase…');
 try{
-const d=await api('/api/admin/portal/client/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:p})});
+const d=await api('/api/admin/portal/client/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
 if(!d.ok||!d.client)throw new Error('The server did not confirm that the changes were saved.');
 const i=clients.findIndex(c=>c.client_id===selected.client_id);
 if(i<0)throw new Error('Saved, but the client list could not be refreshed. Please reload the client.');
