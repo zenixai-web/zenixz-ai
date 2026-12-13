@@ -5366,11 +5366,21 @@ def chat_endpoint(payload: ChatIn, request: Request):
 
     if has_order and saved_order:
         q_now = _get_client_quota(entry)
+        customer_name = str(saved_order.get("customer_name") or "").strip()
+        greeting_name = f", {customer_name}" if customer_name else ""
         reply_text = (
-            f"ඔයාගේ order එක සාර්ථකව ලැබුණා!\nOrder ID: {saved_order.get('order_id')}\n"
-            f"Product: {saved_order.get('item')}\nQuantity: {saved_order.get('quantity')}\n"
-            f"Total: {saved_order.get('total_amount', 0)}\nPayment: {saved_order.get('payment_method')}\n"
-            f"Status: {saved_order.get('status')}\nඅපගේ team එක order එක update කළ පසු tracking page එකෙන් බලන්න පුළුවන්."
+            f"ස්තුතියි{greeting_name}! ඔබගේ Order එක සාර්ථකව ලැබුණා.\\n"
+            f"Order ID: {saved_order.get('order_id')}\\n"
+            f"Product: {saved_order.get('item')}\\n"
+            f"Quantity: {saved_order.get('quantity')} units\\n"
+            f"Unit Price: {saved_order.get('unit_price', 0)}\\n"
+            f"Total Payable: {saved_order.get('total_amount', 0)}\\n"
+            f"City / Town: {saved_order.get('customer_city')}\\n"
+            f"Delivery Address: {saved_order.get('address')}\\n"
+            f"Postal Code: {saved_order.get('postal_code')}\\n"
+            f"Payment: {saved_order.get('payment_method')}\\n"
+            f"Status: {saved_order.get('status')}\\n"
+            "අපගේ team එක Order එක update කළ පසු tracking page එකෙන් බලන්න පුළුවන්."
         )
         credit_used = False
         ai_err = ""
