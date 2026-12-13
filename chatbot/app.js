@@ -873,6 +873,10 @@
     if (!q) return [];
     const exact = names.filter(name => normalize(name) === q);
     if (exact.length) return exact;
+    if (!q.includes(" ")) {
+      const tokenMatches = names.filter(name => normalize(name).split(" ").includes(q));
+      if (tokenMatches.length) return tokenMatches;
+    }
     const contained = names.filter(name => normalize(name).includes(q) || q.includes(normalize(name)));
     if (contained.length) return contained.sort((a,b) => normalize(a).length - normalize(b).length);
     const tokens = q.split(" ").filter(token => token.length > 1);
@@ -1132,7 +1136,7 @@
     const productNames = Object.keys(inventory).filter(name => String(name || "").trim());
     if (!productNames.length) return "";
     const recentCustomerMessages = chatHistory
-      .filter(message => message && message.role === "user")
+      .filter(message => message && (message.role === "user" || message.role === "assistant"))
       .slice(-30)
       .reverse()
       .map(message => String(message.content || ""));
