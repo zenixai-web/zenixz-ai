@@ -5,6 +5,7 @@ import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
+import html
 import hmac
 import json
 import mimetypes
@@ -1587,6 +1588,68 @@ def _has_order_submission(order_obj: Optional[Dict[str, Any]]) -> bool:
     )
 
 
+
+def _send_order_owner_notification(entry: Dict[str, Any], cid: str, order: Dict[str, Any]) -> bool:
+    """Send a newly saved order notification to the business account owner only."""
+    if not BREVO_API_KEY or not SENDER_EMAIL:
+        return False
+    recipient = str(
+        entry.get("owner_email") or entry.get("client_email") or entry.get("email") or ""
+    ).strip().lower()
+    if not recipient or "@" not in recipient:
+        return False
+
+    fields = [
+        ("Order ID", order.get("order_id") or order.get("oid") or ""),
+        ("Customer", order.get("customer_name") or ""),
+        ("Phone", order.get("phone") or ""),
+        ("Customer Email", order.get("email") or ""),
+        ("Product", order.get("item") or ""),
+        ("Quantity", order.get("quantity") or ""),
+        ("City / Town", order.get("customer_city") or ""),
+        ("Delivery Address", order.get("address") or ""),
+        ("Payment Method", order.get("payment_method") or ""),
+        ("Status", order.get("status") or ""),
+        ("Total", order.get("total_amount") or 0),
+    ]
+    rows = "".join(
+        "<tr><td style='padding:7px;border:1px solid #ddd'><b>"
+        + html.escape(str(label))
+        + "</b></td><td style='padding:7px;border:1px solid #ddd'>"
+        + html.escape(str(value))
+        + "</td></tr>"
+        for label, value in fields
+    )
+    payload = {
+        "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+        "to": [{"email": recipient}],
+        "subject": f"New Order Received — {order.get('order_id') or order.get('oid') or cid}",
+        "htmlContent": (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            "<h2>New customer order received</h2>"
+            f"<p>Client ID: <b>{html.escape(cid)}</b></p>"
+            f"<table style='border-collapse:collapse'>{rows}</table>"
+            "</div>"
+        ),
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": BREVO_API_KEY,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return response.status in (200, 201, 202)
+    except Exception as exc:
+        print(f"Order owner notification email failed for {cid}: {exc}")
+        return False
+
+
 def _process_order_submission(
     entry: Dict[str, Any],
     cid: str,
@@ -1644,6 +1707,8 @@ def _process_order_submission(
         if deducted:
             saved_order["stock_deducted"] = True
             _save_client_order(cid, saved_order)
+    # Notify only the business account owner; never send this notification to the customer.
+    _send_order_owner_notification(entry, cid, saved_order)
     out_hook = str(entry.get("output_webhook_url") or "").strip()
     if out_hook:
         _post_webhook(
