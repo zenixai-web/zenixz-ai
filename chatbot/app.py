@@ -6020,7 +6020,16 @@ def my_orders(
         target_ip = (customer_ip or _extract_client_ip(request)).strip()
         filtered = _filter_customer_orders_15m_by_ip(mine, target_ip)
     else:
-        filtered = _filter_orders_24h_or_30d_search(mine, search_query=search, window_days=days)
+        # Read the requested window directly from the URL so this endpoint
+        # remains safe even if an older deployment omits the days argument.
+        try:
+            requested_days = int(request.query_params.get("days", "7"))
+        except (TypeError, ValueError):
+            requested_days = 7
+        requested_days = max(1, min(requested_days, ORDER_RETENTION_DAYS))
+        filtered = _filter_orders_24h_or_30d_search(
+            mine, search_query=search, window_days=requested_days
+        )
 
     filtered = _refresh_order_payment_proofs(filtered, target_cid)
     return {
