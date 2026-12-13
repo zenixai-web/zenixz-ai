@@ -1592,7 +1592,12 @@
         const storageFull = /file storage is full/i.test(String(error && error.message || ""));
         const creditsExhausted = /AI credits are exhausted/i.test(String(error && error.message || ""));
         if (creditsExhausted) aiCreditsAvailable = false;
-        const recoveryText = storageFull
+        if (storageFull) fileStorageAvailable = false;
+        const recoveryText = creditsExhausted
+          ? (lang === "si"
+              ? "AI Credits අවසන් වී ඇති නිසා අලුත් Order එකක් භාරගත නොහැකියි. කරුණාකර Credits නැවත එකතු කරන තුරු රැඳී සිටින්න හෝ ව්‍යාපාරිකයා අමතන්න."
+              : "AI credits are exhausted, so new orders cannot be accepted right now. Please wait until credits are added or contact the business.")
+          : storageFull
           ? (lang === "si"
               ? "File Storage සීමාව පිරී ඇති නිසා Bank Transfer Payment Slip එක save කරන්න බැහැ. මේ වෙලාවේ Bank Transfer භාවිතා කළ නොහැකියි. පහත button එකෙන් Cash on Delivery තෝරන්න. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවිය හැකියි."
               : "File storage is full, so the Bank Transfer receipt cannot be saved. Bank Transfer is unavailable right now. Choose Cash on Delivery below and pay when the goods arrive.")
