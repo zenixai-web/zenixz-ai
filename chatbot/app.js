@@ -40,6 +40,7 @@
   let orderStockInventory = {};
   let orderConversation = null;
   let lastCompletedOrder = null;
+  let lastOrderRepeatButton = null;
   let attachedFile = null;
   let appearance = {};
   let widgetOptions = {
@@ -794,6 +795,7 @@
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
     syncOrderWrapVisibility();
+    if (lastCompletedOrder) appendRepeatOrderButton();
     const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
     orderLabels.forEach(([selector,key])=>{
       const el=ui.panel.querySelector(selector);
@@ -886,6 +888,31 @@
     appendBubble(role, message);
     chatHistory.push({ role: role === "user" ? "user" : "assistant", content: message });
     saveLocalCache();
+  }
+
+  function appendRepeatOrderButton(replaceExisting = false) {
+    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || !orderWorkflowEnabled) return;
+    if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) {
+      if (!replaceExisting) return;
+      lastOrderRepeatButton.remove();
+    }
+    const again = document.createElement("button");
+    again.type = "button";
+    again.className = "zx-order-open";
+    again.disabled = !aiCreditsAvailable;
+    again.title = !aiCreditsAvailable
+      ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.")
+      : "";
+    again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
+    again.addEventListener("click", () => {
+      if (again.disabled) return;
+      again.disabled = true;
+      pushOrderTurn("user", lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order");
+      startOrderConversation(true);
+    });
+    lastOrderRepeatButton = again;
+    ui.messagesEl.appendChild(again);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
 
   function parseOrderMoney(value) {
@@ -1041,6 +1068,7 @@
   function cancelOrderConversation() {
     if (!orderConversation) return;
     orderConversation = null;
+    if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false;
     syncOrderWrapVisibility();
     pushOrderTurn("assistant", lang === "si"
       ? "Order eka cancel kala. Passe order karanna one nam mata kiyanna."
@@ -1174,7 +1202,7 @@
     }
     const answer = String(value || "").trim();
     if (!answer) return true;
-    if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; syncOrderWrapVisibility(); pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); return true; }
+    if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false; syncOrderWrapVisibility(); pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); return true; }
     const step = orderConversation.step;
     if (step === "payment") {
       const normalized = answer.toLowerCase();
@@ -1449,14 +1477,17 @@
     }
     if (!chatHistory.length) {
       appendBubble("bot", String(appearance.welcomeMsg || t.welcome).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
-      return;
+    } else {
+      chatHistory.forEach((m) => appendBubble(m.role, m.content));
     }
-    chatHistory.forEach((m) => appendBubble(m.role, m.content));
+    lastOrderRepeatButton = null;
+    if (lastCompletedOrder) appendRepeatOrderButton();
   }
 
   function resetConversation() {
     orderConversation = null;
     lastCompletedOrder = null;
+    lastOrderRepeatButton = null;
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
     draftText = "";
@@ -1575,20 +1606,7 @@
 
       appendBubble("bot", reply);
       if (data && data.order && data.order.order_id && orderWorkflowEnabled && ui.messagesEl) {
-        const again = document.createElement("button");
-        again.type = "button";
-        again.className = "zx-order-open";
-        again.disabled = !aiCreditsAvailable;
-        again.title = !aiCreditsAvailable ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.") : "";
-        again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
-        again.addEventListener("click", () => {
-          const label = lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order";
-          again.remove();
-          pushOrderTurn("user", label);
-          startOrderConversation(true);
-        });
-        ui.messagesEl.appendChild(again);
-        ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+        appendRepeatOrderButton(true);
       }
       chatHistory.push({ role: "assistant", content: reply });
       saveLocalCache();
