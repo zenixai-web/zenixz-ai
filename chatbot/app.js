@@ -39,6 +39,7 @@
   let orderBankInstructions = "";
   let orderStockInventory = {};
   let orderConversation = null;
+  let lastCompletedOrder = null;
   let attachedFile = null;
   let appearance = {};
   let widgetOptions = {
@@ -108,6 +109,7 @@
           savedAt: Date.now(),
           orderSavedAt: orderConversation ? Date.now() : null,
           orderConversation: orderConversation ? JSON.parse(JSON.stringify(orderConversation)) : null,
+          lastCompletedOrder: lastCompletedOrder ? JSON.parse(JSON.stringify(lastCompletedOrder)) : null,
           sessionId,
           messages: chatHistory,
           lang,
@@ -141,6 +143,7 @@
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
       orderConversation = recoverableOrder ? parsed.orderConversation : null;
+      lastCompletedOrder = parsed.lastCompletedOrder && typeof parsed.lastCompletedOrder === "object" ? parsed.lastCompletedOrder : null;
       draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
       draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
       return true;
@@ -1146,6 +1149,10 @@
 
   function handleOrderConversationInput(value) {
     if (!orderConversation) return false;
+    if (orderConversation.step === "repeat_customer_details" || orderConversation.step === "repeat_product_choice") {
+      pushOrderTurn("assistant", lang === "si" ? "කරුණාකර ඉහළ ඇති විකල්ප දෙකෙන් එකක් තෝරන්න." : "Please choose one of the options above.");
+      return true;
+    }
     if (orderConversation.step === "item_confirm") {
       pushOrderTurn("assistant", lang === "si" ? "කරුණාකර Product එක තහවුරු කිරීමට ඉහළ ඇති Card එකෙන් තෝරන්න." : "Please confirm the product using the card above.");
       return true;
@@ -1314,11 +1321,94 @@
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
 
-  function startOrderConversation() {
+  function showRepeatProductChoice() {
+    if (!orderConversation || !ui.messagesEl) return;
+    orderConversation.step = "repeat_product_choice";
+    pushOrderTurn("assistant", lang === "si"
+      ? "කලින් Order කළ Product එකම නැවත ගන්නවාද, නැත්නම් වෙනත් Product එකක් තෝරනවාද?"
+      : "Would you like to order the same product as last time, or choose a different product?");
+    const wrap = document.createElement("div");
+    wrap.className = "zx-choices";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
+    const same = document.createElement("button");
+    same.type = "button"; same.className = "zx-payment-choice";
+    same.textContent = lang === "si" ? "කලින් Product එකම නැවත Order කරන්න" : "Order the same product";
+    same.addEventListener("click", () => {
+      orderConversation.order.item = String(orderConversation.pendingDetectedProduct || "");
+      orderConversation.order.quantity = 1;
+      pushOrderTurn("user", same.textContent);
+      askOrderStep("quantity");
+    });
+    const different = document.createElement("button");
+    different.type = "button"; different.className = "zx-payment-choice";
+    different.textContent = lang === "si" ? "වෙනත් Product එකක් තෝරන්න" : "Choose a different product";
+    different.addEventListener("click", () => {
+      orderConversation.order.item = "";
+      orderConversation.order.quantity = 1;
+      pushOrderTurn("user", different.textContent);
+      askOrderStep("item");
+    });
+    wrap.append(same, different);
+    ui.messagesEl.appendChild(wrap);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    saveLocalCache();
+  }
+
+  function showRepeatCustomerChoice() {
+    if (!orderConversation || !ui.messagesEl) return;
+    orderConversation.step = "repeat_customer_details";
+    pushOrderTurn("assistant", lang === "si"
+      ? "කලින් Order එකේ ලබාදුන් නම, දුරකථන අංකය, Email සහ Delivery ලිපිනය ඇතුළු විස්තරම නැවත භාවිතා කරන්නද? නැත්නම් අලුත් විස්තර ලබාදෙන්නද?"
+      : "Would you like to reuse the name, phone, email and delivery details from your previous order, or enter new customer details?");
+    const wrap = document.createElement("div");
+    wrap.className = "zx-choices";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
+    const same = document.createElement("button");
+    same.type = "button"; same.className = "zx-payment-choice";
+    same.textContent = lang === "si" ? "ඔව්, කලින් විස්තරම භාවිතා කරන්න" : "Yes, use the same details";
+    same.addEventListener("click", () => {
+      pushOrderTurn("user", same.textContent);
+      showRepeatProductChoice();
+    });
+    const different = document.createElement("button");
+    different.type = "button"; different.className = "zx-payment-choice";
+    different.textContent = lang === "si" ? "නැහැ, අලුත් විස්තර ලබාදෙන්නම්" : "No, enter new details";
+    different.addEventListener("click", () => {
+      pushOrderTurn("user", different.textContent);
+      orderConversation.order = { quantity: 1 };
+      orderConversation.pendingDetectedProduct = "";
+      askOrderStep("customer_name");
+    });
+    wrap.append(same, different);
+    ui.messagesEl.appendChild(wrap);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    saveLocalCache();
+  }
+
+  function startOrderConversation(repeatPrevious = false) {
     if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable) return;
     if (ui.orderForm) ui.orderForm.hidden = true;
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
+    if (repeatPrevious && lastCompletedOrder) {
+      const previous = lastCompletedOrder;
+      const repeatedOrder = {
+        customer_name: String(previous.customer_name || ""),
+        phone: String(previous.phone || ""),
+        email: String(previous.email || ""),
+        customer_city: String(previous.customer_city || ""),
+        address: String(previous.address || previous.delivery_address || ""),
+        postal_code: String(previous.postal_code || ""),
+        quantity: 1,
+      };
+      orderConversation = {
+        step: "repeat_customer_details",
+        order: repeatedOrder,
+        pendingDetectedProduct: String(previous.item || ""),
+      };
+      showRepeatCustomerChoice();
+      return;
+    }
     const detectedProduct = findRecentStockProduct();
     const previousName = findPreviousAnswer(/name|full name|නම/i);
     const previousPhone = findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i);
@@ -1357,6 +1447,7 @@
 
   function resetConversation() {
     orderConversation = null;
+    lastCompletedOrder = null;
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
     draftText = "";
@@ -1443,6 +1534,9 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Order submission failed");
       if (outgoingOrder) orderConversation = null;
+      if (data && data.order && data.order.order_id) {
+        lastCompletedOrder = { ...data.order };
+      }
       setTyping(false);
 
       if (data && (data.suspended || data.reason === "suspended")) {
@@ -1473,7 +1567,7 @@
         again.className = "zx-order-open";
         again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
         again.addEventListener("click", () => {
-          startOrderConversation();
+          startOrderConversation(true);
           if (ui.orderWrap) ui.orderWrap.hidden = false;
         });
         ui.messagesEl.appendChild(again);
