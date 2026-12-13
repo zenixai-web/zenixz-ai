@@ -1063,8 +1063,10 @@ def _save_client_record(
         "ai_fallback_contact": str(entry.get("ai_fallback_contact") or entry.get("contact_phone") or ""),
         "quota_alerts_sent": entry.get("quota_alerts_sent") if isinstance(entry.get("quota_alerts_sent"), dict) else {},
         "total_tokens_used": quota["total_tokens_used"],
-        "file_storage_mb": quota["file_storage_mb"],
+        "file_storage_mb": file_storage_used_mb,
         "file_storage_limit_mb": quota["file_storage_limit_mb"],
+        "file_storage_used_bytes": file_storage_used_bytes,
+        "file_storage_available": file_storage_available,
         "vector_db_mb": quota["vector_db_mb"],
         "vector_db_limit_mb": quota["vector_db_limit_mb"],
         "table_rows_used": quota["table_rows_used"],
@@ -5238,7 +5240,7 @@ def widget_status(client_id: str = Query(...)):
         customer_upload_bytes = _customer_upload_storage_bytes(db, resolved_cid)
     except Exception as exc:
         print(f"Widget file-storage usage check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
-        customer_upload_bytes = 0
+        customer_upload_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
     file_storage_used_bytes = quota["file_storage_mb"] * 1024 * 1024 + customer_upload_bytes
     file_storage_limit_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
     file_storage_available = bool(file_storage_limit_bytes > 0 and file_storage_used_bytes < file_storage_limit_bytes)
@@ -6301,6 +6303,17 @@ def my_dashboard(
         _save_client_record(resolved_cid, rec)
 
     quota = _get_client_quota(rec)
+    try:
+        customer_upload_bytes = _customer_upload_storage_bytes(db, resolved_cid)
+    except Exception as exc:
+        print(f"Dashboard file-storage usage check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
+        customer_upload_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
+    file_storage_used_bytes = quota["file_storage_mb"] * 1024 * 1024 + customer_upload_bytes
+    file_storage_used_mb = int(math.ceil(file_storage_used_bytes / (1024 * 1024))) if file_storage_used_bytes else 0
+    file_storage_available = bool(
+        quota["file_storage_limit_mb"] > 0
+        and file_storage_used_bytes < quota["file_storage_limit_mb"] * 1024 * 1024
+    )
     _maybe_send_quota_alerts(resolved_cid, rec)
     widget_opts = _normalize_widget_options(rec.get("widget_options"))
     dash_lang = _normalize_dashboard_lang(rec.get("dashboard_lang"))
@@ -6360,6 +6373,7 @@ def my_dashboard(
         "ai_credits_used": quota["ai_credits_used_usd"],
         "ai_credits_used_usd": quota["ai_credits_used_usd"],
         "ai_chat_paused": bool(quota["ai_credits_usd"] <= 0),
+        "ai_credits_available": bool(quota["ai_credits_usd"] > 0),
         "ai_fallback_message": str(rec.get("ai_fallback_message") or ""),
         "ai_fallback_contact": str(rec.get("ai_fallback_contact") or rec.get("contact_phone") or rec.get("whatsapp_number") or ""),
         "total_tokens_used": quota["total_tokens_used"],
