@@ -2803,10 +2803,10 @@
 
       <div class="card" style="margin-top:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <h4 style="margin:0;font-size:15px;">Recent Customer Attachments (Last 24 Hours)</h4>
-          <span id="customerUploadAlert" class="badge" style="display:none;">New uploads</span>
+          <div><h4 style="margin:0;font-size:15px;">Payment Receipts</h4><small style="color:var(--muted);">Recent bank-transfer receipts only</small></div>
+          <span id="customerUploadAlert" class="badge" style="display:none;">New receipts</span>
         </div>
-        <div id="customerUploadsList" style="margin-top:10px;color:var(--muted);font-size:13px;">No recent customer attachments.</div>
+        <div id="customerUploadsList" style="margin-top:10px;color:var(--muted);font-size:13px;">No recent payment receipts.</div>
       </div>
 
       <div class="order-detail-card" id="orderDetailPanel">
@@ -4778,24 +4778,111 @@ if (optimizeKbBtn && kbInput) {
             }
 
             if (clientRecord.plan_active) {
+              let recentCustomerUploads = [];
+              function ensurePaymentReceiptModal() {
+                let modal = document.getElementById("paymentReceiptModal");
+                if (modal) return modal;
+                modal = document.createElement("div");
+                modal.id = "paymentReceiptModal";
+                modal.setAttribute("role", "dialog");
+                modal.setAttribute("aria-modal", "true");
+                modal.setAttribute("aria-label", "Payment Receipt");
+                modal.style.cssText = "position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px)";
+                modal.innerHTML = '<div style="width:min(940px,96vw);height:min(88vh,900px);display:flex;flex-direction:column;background:var(--panel,#111827);color:var(--text,#f8fafc);border:1px solid var(--border,rgba(148,163,184,.3));border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border,rgba(148,163,184,.3))"><strong id="paymentReceiptModalTitle">Payment Receipt</strong><button id="paymentReceiptModalClose" type="button" aria-label="Close payment receipt" title="Close" style="width:38px;height:38px;border:0;border-radius:10px;background:rgba(148,163,184,.18);color:inherit;font-size:22px;cursor:pointer">×</button></div><div id="paymentReceiptModalBody" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto">Loading receipt…</div></div>';
+                document.body.appendChild(modal);
+                let activeObjectUrl = "";
+                const close = () => {
+                  modal.style.display = "none";
+                  const body = modal.querySelector("#paymentReceiptModalBody");
+                  body.replaceChildren();
+                  if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+                  activeObjectUrl = "";
+                };
+                modal.querySelector("#paymentReceiptModalClose").addEventListener("click", close);
+                modal.addEventListener("click", event => { if (event.target === modal) close(); });
+                document.addEventListener("keydown", event => { if (event.key === "Escape" && modal.style.display !== "none") close(); });
+                modal.openReceipt = async order => {
+                  modal.querySelector("#paymentReceiptModalTitle").textContent = "Payment Receipt — " + String(order.order_id || "");
+                  const body = modal.querySelector("#paymentReceiptModalBody");
+                  body.textContent = "Loading payment receipt…";
+                  modal.style.display = "flex";
+                  try {
+                    const response = await fetch(
+                      API_BASE + "/api/my/orders/" + encodeURIComponent(order.order_id) + "/payment-proof?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
+                      { headers: { "Authorization": "Bearer " + token }, cache: "no-store" }
+                    );
+                    if (!response.ok) {
+                      const errorData = await response.json().catch(() => ({}));
+                      throw new Error(errorData.detail || "Payment receipt is unavailable.");
+                    }
+                    const blob = await response.blob();
+                    if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+                    activeObjectUrl = URL.createObjectURL(blob);
+                    body.replaceChildren();
+                    if (blob.type.toLowerCase().includes("pdf")) {
+                      const frame = document.createElement("iframe");
+                      frame.src = activeObjectUrl;
+                      frame.title = "Payment Receipt PDF";
+                      frame.style.cssText = "width:100%;height:100%;min-height:65vh;border:0;border-radius:8px;background:#fff";
+                      body.appendChild(frame);
+                    } else {
+                      const image = document.createElement("img");
+                      image.src = activeObjectUrl;
+                      image.alt = "Customer payment receipt";
+                      image.style.cssText = "display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px";
+                      body.appendChild(image);
+                    }
+                  } catch (error) {
+                    body.textContent = error.message || "Could not open payment receipt.";
+                  }
+                };
+                return modal;
+              }
+              function renderPaymentReceipts(uploads, orders) {
+                const list = document.getElementById("customerUploadsList");
+                const alertBadge = document.getElementById("customerUploadAlert");
+                if (!list) return;
+                const receiptUploads = (uploads || []).filter(upload => String(upload.purpose || "").toLowerCase() === "payment_proof");
+                const orderByUpload = new Map();
+                (orders || []).forEach(order => {
+                  const uploadId = String(order.payment_proof_upload_id || order.payment_proof || "").trim();
+                  if (uploadId) orderByUpload.set(uploadId, order);
+                });
+                const linked = receiptUploads.map(upload => ({ upload, order: orderByUpload.get(String(upload.upload_id || "").trim()) })).filter(item => item.order);
+                list.replaceChildren();
+                if (!linked.length) {
+                  list.textContent = "No recent payment receipts.";
+                  if (alertBadge) alertBadge.style.display = "none";
+                  return;
+                }
+                if (alertBadge) { alertBadge.textContent = linked.length + " receipts"; alertBadge.style.display = "inline-flex"; }
+                linked.forEach(({upload,order}) => {
+                  const row = document.createElement("div");
+                  row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)";
+                  const info = document.createElement("div");
+                  info.style.cssText = "min-width:0;overflow-wrap:anywhere";
+                  const name = document.createElement("strong");
+                  name.textContent = String(order.order_id || "Order") + " · " + String(order.customer_name || "Customer");
+                  const meta = document.createElement("small");
+                  meta.style.cssText = "display:block;color:var(--muted);margin-top:3px";
+                  meta.textContent = String(upload.file_name || "Payment receipt") + " · " + String(upload.created_at || "");
+                  info.append(name,meta);
+                  const view = document.createElement("button");
+                  view.type = "button";
+                  view.className = "btn";
+                  view.textContent = "View";
+                  view.addEventListener("click", () => ensurePaymentReceiptModal().openReceipt(order));
+                  row.append(info,view);
+                  list.appendChild(row);
+                });
+              }
               const uploadsRes = await fetch(
                 API_BASE + "/api/my/uploads?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
                 { headers, cache: "no-store" }
               );
               if (uploadsRes.ok) {
                 const uploadsJson = await uploadsRes.json();
-                const uploads = Array.isArray(uploadsJson.uploads) ? uploadsJson.uploads : [];
-                const list = document.getElementById("customerUploadsList");
-                const alertBadge = document.getElementById("customerUploadAlert");
-                if (list) {
-                  list.innerHTML = uploads.length ? uploads.map((u) => {
-                    const name = String(u.file_name || "Customer file").replace(/[<>]/g, "");
-                    const when = String(u.created_at || "").replace(/[<>]/g, "");
-                    const link = String(u.download_url || "");
-                    return `<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);"><span>📎 ${name}<small style="display:block;color:var(--muted);">${when} · ${(Number(u.size_bytes || 0)/1048576).toFixed(2)} MB</small></span>${link ? `<a href="${link}" target="_blank" rel="noopener">View file</a>` : "Link unavailable"}</div>`;
-                  }).join("") : "No customer files received in the last 24 hours.";
-                }
-                if (alertBadge) alertBadge.style.display = uploads.length ? "inline-flex" : "none";
+                recentCustomerUploads = Array.isArray(uploadsJson.uploads) ? uploadsJson.uploads : [];
               }
               const ordersRes = await fetch(
                 API_BASE + "/api/my/orders?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
@@ -4810,6 +4897,7 @@ if (optimizeKbBtn && kbInput) {
                   : [];
                 clientRecord.orders = scoped;
                 clientRecord.orders_today = scoped.slice(0, 10);
+                renderPaymentReceipts(recentCustomerUploads, scoped);
               }
             }
           }
