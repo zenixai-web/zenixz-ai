@@ -340,6 +340,61 @@ def _init_firestore():
         raise
 
 
+def _supabase_storage_config():
+    base_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    api_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    bucket_name = os.environ.get("SUPABASE_STORAGE_BUCKET", "").strip()
+    if not base_url or not api_key or not bucket_name:
+        raise RuntimeError("Supabase Storage configuration is incomplete. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and SUPABASE_STORAGE_BUCKET.")
+    return base_url, api_key, bucket_name
+
+
+def _supabase_storage_request(method: str, storage_path: str, body: Optional[bytes] = None, content_type: str = "", signed_url: bool = False):
+    base_url, api_key, bucket_name = _supabase_storage_config()
+    encoded_bucket = urllib.parse.quote(bucket_name, safe="")
+    encoded_path = "/".join(urllib.parse.quote(part, safe="") for part in storage_path.split("/") if part)
+    if signed_url:
+        endpoint = f"{base_url}/storage/v1/object/sign/{encoded_bucket}/{encoded_path}"
+        payload = json.dumps({"expiresIn": 86400}).encode("utf-8")
+        headers = {"apikey": api_key, "Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        request = urllib.request.Request(endpoint, data=payload, headers=headers, method="POST")
+    else:
+        endpoint = f"{base_url}/storage/v1/object/{encoded_bucket}/{encoded_path}"
+        headers = {"apikey": api_key, "Authorization": f"Bearer {api_key}"}
+        if content_type:
+            headers["Content-Type"] = content_type
+        if method == "POST":
+            headers["x-upsert"] = "false"
+        request = urllib.request.Request(endpoint, data=body if method == "POST" else None, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            raw_response = response.read()
+            if signed_url:
+                result = json.loads(raw_response.decode("utf-8"))
+                signed = str(result.get("signedURL") or result.get("signedUrl") or "").strip()
+                if not signed:
+                    raise RuntimeError("Supabase did not return a signed download URL")
+                if signed.startswith("http://") or signed.startswith("https://"):
+                    return signed
+                return f"{base_url}/storage/v1{signed if signed.startswith('/') else '/' + signed}"
+            return raw_response
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(f"Supabase Storage HTTP {exc.code}: {detail}") from exc
+
+
+def _supabase_storage_upload(storage_path: str, content: bytes, content_type: str) -> None:
+    _supabase_storage_request("POST", storage_path, body=content, content_type=content_type)
+
+
+def _supabase_storage_download(storage_path: str) -> bytes:
+    return _supabase_storage_request("GET", storage_path)
+
+
+def _supabase_storage_signed_url(storage_path: str) -> str:
+    return _supabase_storage_request("POST", storage_path, signed_url=True)
+
+
 def _get_storage_bucket():
     """Return the explicitly configured Firebase Storage bucket.
 
@@ -4886,15 +4941,11 @@ async def customer_upload(
             raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
     upload_stage = "storage_bucket"
     try:
-        bucket = _get_storage_bucket()
-        if not bucket.name:
-            raise RuntimeError("Firebase Storage bucket is not configured")
         upload_id = "UP-" + secrets.token_hex(10).upper()
         safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(file.filename or "upload").name)[:100]
         object_name = f"customer_uploads/{resolved_cid}/{upload_id}_{safe_name}"
-        blob = bucket.blob(object_name)
-        upload_stage = "storage_object_upload"
-        blob.upload_from_string(raw, content_type=content_type)
+        upload_stage = "supabase_storage_upload"
+        _supabase_storage_upload(object_name, raw, content_type)
         upload_stage = "firestore_upload_record"
         now = _utc_now()
         record = {
@@ -4917,7 +4968,7 @@ async def customer_upload(
         raise
     except Exception as exc:
         print(f"Customer upload failed for {resolved_cid} ({upload_purpose}) at stage={upload_stage}: {type(exc).__name__}: {exc}")
-        raise HTTPException(status_code=503, detail="Payment Proof upload failed. Please check Firebase Storage bucket configuration and service-account permissions.") from exc
+        raise HTTPException(status_code=503, detail="Payment Proof upload failed. Please check Supabase Storage configuration and bucket permissions.") from exc
 
 
 @app.get("/api/my/uploads")
@@ -4946,8 +4997,7 @@ def my_customer_uploads(
         if q and q not in str(row.get("file_name", "")).lower() and q not in str(row.get("session_id", "")).lower():
             continue
         try:
-            blob = _get_storage_bucket().blob(row.get("storage_path", ""))
-            row["download_url"] = _signed_upload_url(blob, 24)
+            row["download_url"] = _supabase_storage_signed_url(str(row.get("storage_path") or ""))
         except Exception:
             row["download_url"] = ""
         items.append(row)
@@ -6079,8 +6129,7 @@ def my_order_payment_proof(
     if not storage_path:
         raise HTTPException(status_code=404, detail="Payment Proof file is unavailable")
     try:
-        blob = _get_storage_bucket().blob(storage_path)
-        content = blob.download_as_bytes()
+        content = _supabase_storage_download(storage_path)
     except Exception as exc:
         print(f"Payment proof download failed for {target_cid}/{upload_id}: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=503, detail="Payment Proof file could not be retrieved from storage")
