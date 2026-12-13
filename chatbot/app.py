@@ -790,7 +790,7 @@ def _build_ai_credit_exhausted_reply(entry: Dict[str, Any], store_name: str, res
 
 
 def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
-    """Send owner email alerts once per configured quota at 80% and 90%."""
+    """Send owner email alerts once per configured quota at 80%, 90%, and 100%."""
     if not BREVO_API_KEY or not SENDER_EMAIL:
         return
     email = str(entry.get("email") or entry.get("owner_email") or "").strip().lower()
