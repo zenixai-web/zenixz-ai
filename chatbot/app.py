@@ -1970,6 +1970,11 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
     order_id = str(order.get("order_id") or order.get("oid") or "").strip()
     client_id = str(order.get("client_id") or "").strip().upper()
     if not client_id or not recipient or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", recipient) or not order_id:
+        print(
+            f"Order customer email skipped: missing/invalid recipient or order details "
+            f"(order_id={order_id or 'missing'}, client_id={client_id or 'missing'}, "
+            f"recipient_present={bool(recipient)})"
+        )
         return False
     db = _get_db()
     if not db:
@@ -1986,7 +1991,7 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
         token_data = _google_refresh_access_token(refresh_token)
         access_token = str(token_data.get("access_token") or "")
         if not access_token:
-            print(f"Order customer email failed for {order_id}: Google returned no access token")
+            print(f"Order customer Gmail notification failed for {order_id}: Google token refresh returned no access_token")
             return False
 
         labels = {
@@ -2052,6 +2057,7 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
             if response.status not in (200, 201):
                 return False
         connection.reference.update({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()})
+        print(f"Order customer Gmail notification sent successfully for {order_id} (status={status})")
         return True
     except urllib.error.HTTPError as exc:
         try:
@@ -2064,6 +2070,11 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
             f"Order customer Gmail notification failed for {order_id}: "
             f"HTTP {exc.code}; Google response: {google_error[:2000]}"
         )
+        return False
+    except HTTPException as exc:
+        # OAuth refresh errors are raised as HTTPException by _google_post_form.
+        # Log the actual Google error detail instead of the often-empty exception string.
+        print(f"Order customer Gmail notification failed for {order_id}: OAuth error: {exc.detail}")
         return False
     except Exception as exc:
         print(f"Order customer Gmail notification failed for {order_id}: {type(exc).__name__}: {exc}")
@@ -2139,7 +2150,14 @@ def _process_order_submission(
             saved_order = _save_client_order(cid, saved_order)
     # Notify the configured business inbox and send the customer an Order ID receipt.
     _send_order_owner_notification(entry, cid, saved_order)
-    _send_order_customer_status_notification(saved_order, str(saved_order.get("status") or "Pending"))
+    customer_email_sent = _send_order_customer_status_notification(
+        saved_order, str(saved_order.get("status") or "Pending")
+    )
+    if not customer_email_sent:
+        print(
+            f"Customer order email was not sent for {saved_order.get('order_id')}; "
+            "see the preceding 'Order customer Gmail notification' log for the cause."
+        )
     out_hook = str(entry.get("output_webhook_url") or "").strip()
     if out_hook:
         _post_webhook(
