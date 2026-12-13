@@ -797,10 +797,17 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
     if not email or "@" not in email:
         return
     q = _get_client_quota(entry)
+    try:
+        usage_db = _get_db()
+        upload_bytes = _customer_upload_storage_bytes(usage_db, cid) if usage_db else q["file_storage_limit_mb"] * 1024 * 1024
+        file_storage_used_mb = q["file_storage_mb"] + (upload_bytes / (1024 * 1024))
+    except Exception as exc:
+        print(f"Quota alert storage check failed for {cid}: {type(exc).__name__}: {exc}")
+        file_storage_used_mb = q["file_storage_limit_mb"]
     checks = [
         ("AI credits", q["ai_credits_used_usd"], q["ai_credits_used_usd"] + q["ai_credits_usd"], "USD"),
         ("Conversations", q["conversations_used"], q["conversations_limit"], ""),
-        ("File storage", q["file_storage_mb"], q["file_storage_limit_mb"], " MB"),
+        ("File storage", file_storage_used_mb, q["file_storage_limit_mb"], " MB"),
         ("Vector DB", q["vector_db_mb"], q["vector_db_limit_mb"], " MB"),
         ("Table rows", q["table_rows_used"], q["table_rows_limit"], ""),
     ]
@@ -821,7 +828,7 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
         if pct < 80 and key in sent:
             sent.pop(key, None)
             changed = True
-        for threshold in (80, 90):
+        for threshold in (80, 90, 100):
             alert_key = f"{key}_{threshold}"
             marker = f"{marker_base}:{threshold}"
             if pct < threshold:
@@ -1030,6 +1037,7 @@ def _save_client_record(
         or clean_cid,
         "store_name": (entry.get("store_name") or entry.get("business_name") or entry.get("company_name") or entry.get("name") or f"{clean_cid} Store"),
         "email": (entry.get("email") or entry.get("owner_email") or "").strip().lower(),
+        "order_notification_email": str(entry.get("order_notification_email") or "").strip().lower(),
         "business_reg_no": br_val,
         "br_number": br_val,
         "suspended": is_susp,
@@ -1658,6 +1666,7 @@ def _update_order_status(
         raise HTTPException(status_code=503, detail="Order database is unavailable; status was not changed.")
     orders = _cleanup_expired_orders()
     updated_order = None
+    previous_status_for_notification = ""
 
     for o in orders:
         if (
@@ -1665,6 +1674,7 @@ def _update_order_status(
             and str(o.get("order_id") or "").strip() == clean_oid
         ):
             old_status = str(o.get("status") or "Pending")
+            previous_status_for_notification = old_status
             o["status"] = new_status
             o["updated_at"] = _utc_now_iso()
             if new_status == "Confirmed" and old_status != "Confirmed" and not o.get("stock_deducted"):
@@ -1683,6 +1693,7 @@ def _update_order_status(
                 stored = snap.to_dict() if snap.exists else None
                 if stored and str(stored.get("client_id") or "").strip().upper() == clean_cid:
                     old_status = str(stored.get("status") or "Pending")
+                    previous_status_for_notification = old_status
                     stored["status"] = new_status
                     stored["updated_at"] = _utc_now_iso()
                     if new_status == "Confirmed" and old_status != "Confirmed" and not stored.get("stock_deducted"):
@@ -1709,6 +1720,8 @@ def _update_order_status(
         raise HTTPException(status_code=503, detail="Order status could not be saved. Please retry.") from exc
 
     _save_json(ORDERS_FILE, orders[:5000])
+    if previous_status_for_notification != new_status:
+        _send_order_customer_status_notification(updated_order, new_status)
     return updated_order
 
 
@@ -1782,7 +1795,11 @@ def _send_order_owner_notification(entry: Dict[str, Any], cid: str, order: Dict[
     if not BREVO_API_KEY or not SENDER_EMAIL:
         return False
     recipient = str(
-        entry.get("owner_email") or entry.get("client_email") or entry.get("email") or ""
+        entry.get("order_notification_email")
+        or entry.get("owner_email")
+        or entry.get("client_email")
+        or entry.get("email")
+        or ""
     ).strip().lower()
     if not recipient or "@" not in recipient:
         return False
@@ -1836,6 +1853,49 @@ def _send_order_owner_notification(entry: Dict[str, Any], cid: str, order: Dict[
             return response.status in (200, 201, 202)
     except Exception as exc:
         print(f"Order owner notification email failed for {cid}: {exc}")
+        return False
+
+
+def _send_order_customer_status_notification(order: Dict[str, Any], status: str) -> bool:
+    """Email the customer whenever an order is first submitted or its status changes."""
+    if not BREVO_API_KEY or not SENDER_EMAIL:
+        return False
+    recipient = str(order.get("email") or "").strip().lower()
+    order_id = str(order.get("order_id") or order.get("oid") or "").strip()
+    if not recipient or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", recipient) or not order_id:
+        return False
+    labels = {
+        "Pending": "being processed",
+        "Confirmed": "confirmed",
+        "Cancelled": "cancelled",
+        "Completed": "completed",
+    }
+    description = labels.get(status, status.lower())
+    payload = {
+        "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+        "to": [{"email": recipient}],
+        "subject": f"Order update — {order_id}",
+        "htmlContent": (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            f"<h2>Your order is {html.escape(description)}</h2>"
+            f"<p>Order ID: <strong>{html.escape(order_id)}</strong></p>"
+            f"<p>Product: <strong>{html.escape(str(order.get('item') or '-'))}</strong></p>"
+            f"<p>Quantity: <strong>{html.escape(str(order.get('quantity') or '-'))}</strong></p>"
+            f"<p>Current status: <strong>{html.escape(status)}</strong></p>"
+            "<p>Thank you for your order.</p></div>"
+        ),
+    }
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            return response.status in (200, 201, 202)
+    except Exception as exc:
+        print(f"Order customer status email failed for {order_id}: {type(exc).__name__}: {exc}")
         return False
 
 
@@ -1907,8 +1967,9 @@ def _process_order_submission(
         if deducted:
             saved_order["stock_deducted"] = True
             _save_client_order(cid, saved_order)
-    # Notify only the business account owner; never send this notification to the customer.
+    # Notify the configured business inbox and send the customer an Order ID receipt.
     _send_order_owner_notification(entry, cid, saved_order)
+    _send_order_customer_status_notification(saved_order, str(saved_order.get("status") or "Pending"))
     out_hook = str(entry.get("output_webhook_url") or "").strip()
     if out_hook:
         _post_webhook(
@@ -3190,6 +3251,7 @@ class ClientSettingsUpdate(BaseModel):
     client_id: str = Field(..., min_length=1)
     store_name: Optional[str] = Field(default=None, max_length=120)
     dashboard_lang: Optional[str] = Field(default=None, max_length=10)
+    order_notification_email: Optional[str] = Field(default=None, max_length=254)
 
 
 class KnowledgeSave(BaseModel):
@@ -4216,6 +4278,12 @@ def update_client_settings(
             )
         entry["dashboard_lang"] = lang_val
 
+    if payload.order_notification_email is not None:
+        notification_email = payload.order_notification_email.strip().lower()
+        if notification_email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", notification_email):
+            raise HTTPException(status_code=400, detail="Enter a valid order notification email address")
+        entry["order_notification_email"] = notification_email
+
     saved = _save_client_record(resolved_cid, entry)
 
     return {
@@ -4223,6 +4291,7 @@ def update_client_settings(
         "client_id": resolved_cid,
         "store_name": saved.get("store_name") or resolved_cid,
         "dashboard_lang": _normalize_dashboard_lang(saved.get("dashboard_lang")),
+        "order_notification_email": saved.get("order_notification_email") or "",
     }
 
 
@@ -6569,9 +6638,9 @@ def my_order_status(
     # Keep compatibility with older dashboard clients while using the three
     # exact labels shown in the Order Tracking interface.
     st = {"Confirm": "Confirmed", "Cancel": "Cancelled"}.get(st, st)
-    if st not in ("Confirmed", "Pending", "Cancelled"):
+    if st not in ("Confirmed", "Pending", "Cancelled", "Completed"):
         raise HTTPException(
-            status_code=400, detail="Status must be Confirm, Pending, or Cancel"
+            status_code=400, detail="Status must be Confirm, Pending, Cancel, or Completed"
         )
 
     updated = _update_order_status(target_cid, payload.order_id, st)
