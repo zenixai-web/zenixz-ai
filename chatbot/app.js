@@ -1544,6 +1544,8 @@
         isBlockedByStatus = true;
       } else if (data && data.reason === "no_ai_credits") {
         aiCreditsAvailable = false;
+      } else if (data && (data.ai_credits_usd !== undefined || data.ai_credits !== undefined)) {
+        aiCreditsAvailable = Number(data.ai_credits_usd ?? data.ai_credits) > 0;
       } else if (data && data.maintenance_mode) {
         isBlockedByStatus = true;
       }
@@ -1565,6 +1567,8 @@
         const again = document.createElement("button");
         again.type = "button";
         again.className = "zx-order-open";
+        again.disabled = !aiCreditsAvailable;
+        again.title = !aiCreditsAvailable ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.") : "";
         again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
         again.addEventListener("click", () => {
           startOrderConversation(true);
@@ -1585,21 +1589,33 @@
           order: outgoingOrder
         };
         ui.messagesEl.querySelectorAll(".zx-payment-recovery-message,.zx-payment-recovery").forEach(el => el.remove());
-        const recoveryText = isBankTransfer
-          ? (proofAlreadyUploaded
-              ? (lang === "si" ? "Payment Proof එක upload වුණා. නමුත් Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. Order details ආරක්ෂිතව තබාගෙන තියෙනවා. පහත button එක ඔබලා නැවත උත්සාහ කරන්න." : "The Payment Proof was uploaded, but the order save could not be confirmed. Your order details are preserved. Retry below.")
-              : (lang === "si" ? "Payment Proof එක upload කරන්න බැරි වුණා. ඔබගේ Order details ආරක්ෂිතව තබාගෙන තියෙනවා. නැවත Payment Proof එක Attach කරන්න." : "The Payment Proof upload failed. Your order details are preserved. Attach the proof again to retry."))
-          : (lang === "si" ? "Network ගැටලුවක් නිසා Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. ඔබගේ විස්තර මකා නැහැ. පහත button එක ඔබලා එම Order එකම නැවත යවන්න." : "A network issue prevented confirmation that your order was saved. Your details are preserved. Retry the same order below.");
+        const storageFull = /file storage is full/i.test(String(error && error.message || ""));
+        const creditsExhausted = /AI credits are exhausted/i.test(String(error && error.message || ""));
+        if (creditsExhausted) aiCreditsAvailable = false;
+        const recoveryText = storageFull
+          ? (lang === "si"
+              ? "File Storage සීමාව පිරී ඇති නිසා Bank Transfer Payment Slip එක save කරන්න බැහැ. මේ වෙලාවේ Bank Transfer භාවිතා කළ නොහැකියි. පහත button එකෙන් Cash on Delivery තෝරන්න. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවිය හැකියි."
+              : "File storage is full, so the Bank Transfer receipt cannot be saved. Bank Transfer is unavailable right now. Choose Cash on Delivery below and pay when the goods arrive.")
+          : isBankTransfer
+            ? (proofAlreadyUploaded
+                ? (lang === "si" ? "Payment Proof එක upload වුණා. නමුත් Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. Order details ආරක්ෂිතව තබාගෙන තියෙනවා. පහත button එක ඔබලා නැවත උත්සාහ කරන්න." : "The Payment Proof was uploaded, but the order save could not be confirmed. Your order details are preserved. Retry below.")
+                : (lang === "si" ? "Payment Proof එක upload කරන්න බැරි වුණා. ඔබගේ Order details ආරක්ෂිතව තබාගෙන තියෙනවා. නැවත Payment Proof එක Attach කරන්න." : "The Payment Proof upload failed. Your order details are preserved. Attach the proof again to retry."))
+            : (lang === "si" ? "Network ගැටලුවක් නිසා Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. ඔබගේ විස්තර මකා නැහැ. පහත button එක ඔබලා එම Order එකම නැවත යවන්න." : "A network issue prevented confirmation that your order was saved. Your details are preserved. Retry the same order below.");
         pushOrderTurn("assistant", recoveryText);
         if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-payment-recovery-message");
         if (ui.orderProof) ui.orderProof.value = "";
         const retryBtn = document.createElement("button");
         retryBtn.type = "button";
         retryBtn.className = "zx-payment-choice zx-payment-recovery";
-        if (isBankTransfer && !proofAlreadyUploaded) {
+        if (storageFull) {
+          retryBtn.textContent = lang === "si" ? "Cash on Delivery තෝරන්න" : "Choose Cash on Delivery";
+          retryBtn.addEventListener("click", () => chooseOrderPayment("COD"));
+          ui.messagesEl.appendChild(retryBtn);
+        } else if (!creditsExhausted && isBankTransfer && !proofAlreadyUploaded) {
           retryBtn.textContent = lang === "si" ? "📎 Payment Proof එක නැවත Attach කරන්න" : "📎 Attach Payment Proof again";
           retryBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
-        } else {
+          ui.messagesEl.appendChild(retryBtn);
+        } else if (!creditsExhausted) {
           retryBtn.textContent = lang === "si" ? "Order එක නැවත Submit කරන්න" : "Retry order submission";
           retryBtn.addEventListener("click", () => {
             const retryPayload = { ...orderConversation.order };
@@ -1608,8 +1624,8 @@
               : "Please submit my order again.";
             sendMessage(retryText, null, retryPayload, null);
           });
+          ui.messagesEl.appendChild(retryBtn);
         }
-        ui.messagesEl.appendChild(retryBtn);
         ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
       } else {
         appendBubble("bot", t.errNet);
