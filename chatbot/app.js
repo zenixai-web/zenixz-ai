@@ -717,7 +717,13 @@
     });
     if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
       ui.messagesEl.innerHTML = "";
-      const welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team");
+      let welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName);
+      if (!/Zenix AI/i.test(welcomeText)) {
+        const brandIntro = lang === "si"
+          ? `මම Zenix AI සහායක. ${clientName} වෙනුවෙන් ඔබට උදව් කරන්න සූදානම්.`
+          : `I’m the Zenix AI assistant for ${clientName}. How can I help you today?`;
+        welcomeText = brandIntro + (welcomeText.trim() ? "\\n" + welcomeText.trim() : "");
+      }
       appendBubble("bot", welcomeText);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
