@@ -129,7 +129,7 @@
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       const recoverableOrder = Boolean(
-        parsed && parsed.orderConversation &&
+        parsed && (parsed.orderConversation || parsed.lastCompletedOrder) &&
         Date.now() - Number(parsed.orderSavedAt || parsed.savedAt || 0) <= 24 * 60 * 60 * 1000
       );
       if (!parsed || (Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS && !recoverableOrder)) {
