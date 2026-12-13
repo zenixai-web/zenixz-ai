@@ -1928,8 +1928,8 @@
     .real-bot-quick-card{border-radius:12px!important;padding:11px 13px!important;line-height:1.45}.real-bot-footer{gap:8px!important}#realBotInput{min-height:40px}
     #realBotBody { scrollbar-width:none !important; -ms-overflow-style:none !important; }
     #realBotBody::-webkit-scrollbar { width:0 !important; height:0 !important; display:none !important; }
-    #realBotQuickCards { background:transparent !important; border:0 !important; outline:0 !important; box-shadow:none !important; }
-    .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:0 !important; outline:0 !important; box-shadow:none !important; background:transparent !important; }
+    #realBotQuickCards { background:#0b1220 !important; border:1px solid rgba(148,163,184,.22) !important; outline:0 !important; box-shadow:0 3px 12px rgba(0,0,0,.18) !important; border-radius:12px !important; padding:9px !important; }
+    .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:1px solid rgba(148,163,184,.28) !important; outline:0 !important; box-shadow:none !important; background:#172033 !important; color:#f8fafc !important; }
     .real-bot-quick-card { border-radius:10px !important; }
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
 </style>
@@ -2730,6 +2730,7 @@
         <div class="field" style="max-width:260px;margin-top:10px;">
           <label for="appearanceQuickCardCount">Number of Quick Action Cards</label>
           <select id="appearanceQuickCardCount" style="width:100%;">
+            <option value="0">No Cards</option>
             <option value="1">1 Card</option>
             <option value="2" selected>2 Cards</option>
             <option value="3">3 Cards</option>
@@ -5277,7 +5278,7 @@ if (optimizeKbBtn && kbInput) {
     function collectDashboardPublishPayload() {
       const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
       const attachmentControl = currentMode === "basic" ? basicToggleAttachmentButton : document.getElementById("toggleAttachmentButton");
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), quick_card_count: Number(document.getElementById("appearanceQuickCardCount")?.value ?? 2), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
@@ -5768,7 +5769,7 @@ if (optimizeKbBtn && kbInput) {
         window.syncAppearanceToEmbedPreview();
       });
       const quickCountControl = document.getElementById("appearanceQuickCardCount");
-      if (quickCountControl) quickCountControl.addEventListener("change", window.syncAppearanceToEmbedPreview);
+      if (quickCountControl) quickCountControl.addEventListener("change", () => { window.syncAppearanceToEmbedPreview(); refreshPublishDirtyState(); });
     const microphoneControl = document.getElementById("appearanceShowMicrophone");
     if (microphoneControl) microphoneControl.addEventListener("change", () => {
       const micButton = document.getElementById("previewMicBtn");
@@ -6124,7 +6125,7 @@ if (optimizeKbBtn && kbInput) {
           productCardEn: appProductCardEnIn ? appProductCardEnIn.value.trim() : defaultAppearance.productCardEn,
           extraCardSi: document.getElementById("appExtraCardSiInput")?.value.trim() || defaultAppearance.extraCardSi,
           extraCardEn: document.getElementById("appExtraCardEnInput")?.value.trim() || defaultAppearance.extraCardEn,
-          quickCardCount: Number(document.getElementById("appearanceQuickCardCount")?.value || defaultAppearance.quickCardCount),
+          quickCardCount: Number(document.getElementById("appearanceQuickCardCount")?.value ?? defaultAppearance.quickCardCount),
           showChoiceCards: Boolean(document.getElementById("appearanceShowQuickCards")?.checked),
           fontSize: appFontSizeSel ? appFontSizeSel.value : defaultAppearance.fontSize,
           shape: appShapeSel ? appShapeSel.value : defaultAppearance.shape,
@@ -6282,7 +6283,7 @@ if (optimizeKbBtn && kbInput) {
       if (document.getElementById("appearanceShowRefresh")) document.getElementById("appearanceShowRefresh").checked = initCfg.showRefreshButton !== false;
       if (document.getElementById("appearanceShowMicrophone")) document.getElementById("appearanceShowMicrophone").checked = initCfg.showMicrophoneButton === true || initialWidgetOptions.show_microphone_button === true;
       if (document.getElementById("appearanceShowQuickCards")) document.getElementById("appearanceShowQuickCards").checked = initCfg.showChoiceCards !== false;
-      if (document.getElementById("appearanceQuickCardCount")) document.getElementById("appearanceQuickCardCount").value = String(Math.max(1, Math.min(3, Number(initCfg.quickCardCount || 2))));
+      if (document.getElementById("appearanceQuickCardCount")) document.getElementById("appearanceQuickCardCount").value = String(Math.max(0, Math.min(3, Number(initCfg.quickCardCount ?? 2))));
       if (toggleChoiceCards) toggleChoiceCards.checked = initCfg.showChoiceCards !== false;
       const initAttachOn = initialWidgetOptions.show_attachment_button === true || initCfg.showAttachmentButton === true;
       if (toggleAttachmentButton) toggleAttachmentButton.checked = initAttachOn;
