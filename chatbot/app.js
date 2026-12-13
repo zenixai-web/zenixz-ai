@@ -520,7 +520,7 @@
       }
     `;
     style.textContent += "\n.zx-attach-btn{background:linear-gradient(145deg,rgba(51,65,85,.72),rgba(15,23,42,.9));border-color:rgba(148,163,184,.42);box-shadow:0 2px 8px rgba(0,0,0,.16)}.zx-attach-btn svg{width:18px;height:18px;stroke-width:2.1}.zx-attach-btn:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}.zx-attach-btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(37,99,235,.2)}" + "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}" + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block;padding:13px 16px;border-radius:14px;font-size:14px;letter-spacing:.1px;box-shadow:0 8px 20px rgba(37,99,235,.24);background:linear-gradient(115deg,#1d4ed8,#4f7cff)}.zx-order-open:hover{filter:brightness(1.08);transform:translateY(-1px)}.zx-order-wrap{padding:0 14px 12px}.zx-payment-recovery-message{border-color:rgba(245,158,11,.35)!important}.zx-payment-recovery{width:100%;margin-top:8px;min-height:48px;background:linear-gradient(120deg,#172554,#1e3a8a);border-color:#3b82f6}.dark .zx-msg.bot.zx-order-bank-account{background:#101c32!important;border:1px solid rgba(96,165,250,.24)!important;line-height:1.8;overflow-wrap:anywhere}.light .zx-msg.bot.zx-order-bank-account{background:#f8fafc!important;border:1px solid rgba(37,99,235,.2)!important;color:#0f172a!important;line-height:1.8;overflow-wrap:anywhere}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
-    style.textContent += "\\n.zx-order-open{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 20px);min-height:48px;margin:10px auto 12px;padding:12px 16px;border:1px solid rgba(45,212,191,.42);border-radius:14px;background:linear-gradient(120deg,#0f766e,#0d9488);color:#fff;font-weight:700;line-height:1.35;box-shadow:0 7px 18px rgba(13,148,136,.24)}.zx-order-open:hover{background:linear-gradient(120deg,#115e59,#0f766e)}.zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.dark .zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.light .zx-choice-card{background:#e7f0f8;color:#10243a;border-color:#9bb4cc}@media(max-width:360px){#zenix-chat-panel{width:100vw;max-width:100vw;right:0;bottom:0;border-radius:14px 14px 0 0}.zx-header{gap:4px;padding:9px 10px}.zx-header-actions{gap:3px}.zx-icon-btn{min-width:26px;padding:0 5px}.zx-messages{padding:12px 10px;gap:10px}.zx-msg{max-width:92%;font-size:13px;padding:9px 11px}.zx-footer{gap:6px;padding-left:8px;padding-right:8px}.zx-attach-btn,.zx-mic-btn,.zx-send-btn{width:36px;min-width:36px;height:36px}}@media(max-height:520px){#zenix-chat-panel{height:100dvh;max-height:100dvh;bottom:0}.zx-messages{min-height:0}}";
+    style.textContent += "\\n.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:100%;min-height:52px;padding:13px 16px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;line-height:1.45;font-size:14px;background:linear-gradient(135deg,#0f766e,#0d9488);border:1px solid rgba(94,234,212,.55);color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.2)}.zx-proof-attach-action:hover{background:linear-gradient(135deg,#115e59,#0f766e)}.zx-product-confirm-card{display:flex;flex-direction:column;gap:9px;margin:10px 0 14px;padding:14px;border:1px solid rgba(45,212,191,.45);border-radius:14px;background:linear-gradient(145deg,#102b35,#142238);color:#f8fafc;max-width:100%;box-sizing:border-box}.zx-product-confirm-card strong{font-size:14px;line-height:1.45}.zx-product-confirm-name{padding:10px 12px;border:1px solid rgba(148,163,184,.38);border-radius:10px;background:#26374c;font-weight:750;overflow-wrap:anywhere}.zx-product-confirm-card p{margin:0;color:#dbeafe;font-size:13px;line-height:1.5}.zx-product-confirm-primary{background:#0f766e!important;border-color:#5eead4!important;color:#fff!important;white-space:normal;line-height:1.4}.zx-order-open{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 20px);min-height:48px;margin:10px auto 12px;padding:12px 16px;border:1px solid rgba(45,212,191,.42);border-radius:14px;background:linear-gradient(120deg,#0f766e,#0d9488);color:#fff;font-weight:700;line-height:1.35;box-shadow:0 7px 18px rgba(13,148,136,.24)}.zx-order-open:hover{background:linear-gradient(120deg,#115e59,#0f766e)}.zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.dark .zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.light .zx-choice-card{background:#e7f0f8;color:#10243a;border-color:#9bb4cc}@media(max-width:360px){#zenix-chat-panel{width:100vw;max-width:100vw;right:0;bottom:0;border-radius:14px 14px 0 0}.zx-header{gap:4px;padding:9px 10px}.zx-header-actions{gap:3px}.zx-icon-btn{min-width:26px;padding:0 5px}.zx-messages{padding:12px 10px;gap:10px}.zx-msg{max-width:92%;font-size:13px;padding:9px 11px}.zx-footer{gap:6px;padding-left:8px;padding-right:8px}.zx-attach-btn,.zx-mic-btn,.zx-send-btn{width:36px;min-width:36px;height:36px}}@media(max-height:520px){#zenix-chat-panel{height:100dvh;max-height:100dvh;bottom:0}.zx-messages{min-height:0}}";
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -860,6 +860,7 @@
         quantity: "මේ Product එකෙන් units කීයක් අවශ්‍යද?",
         customer_city: "Delivery කරන්න ඕන City / Town එක මොකක්ද? (උදා: Wellawatta)",
         address: "ඔයාගේ complete Delivery Address එක දෙන්න. House No, Street සහ Area එකත් ඇතුළත් කරන්න.",
+        postal_code: "Delivery සඳහා Postal Code එකත් දෙන්න.",
         payment: "Payment method එක තෝරන්න."
       },
       en: {
@@ -870,6 +871,7 @@
         quantity: "How many units would you like to order?",
         customer_city: "Which City / Town should we deliver to? (e.g. Wellawatta)",
         address: "Please provide your complete Delivery Address, including house number, street and area.",
+        postal_code: "Please enter the delivery Postal Code.",
         payment: "Please select your payment method."
       }
     };
@@ -929,8 +931,8 @@
     if (!lines.length) { orderConversation = null; return; }
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "zx-payment-choice";
-    btn.textContent = lang === "si" ? "📎 Payment Proof එක Attach කරලා යවන්න" : "📎 Attach Payment Proof";
+    btn.className = "zx-payment-choice zx-proof-attach-action";
+    btn.textContent = lang === "si" ? "📎 Payment Proof එක මෙතැනින් Attach කරලා යවන්න" : "📎 Attach Payment Proof and Send";
     btn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
     ui.messagesEl.appendChild(btn);
     const codBtn = document.createElement("button");
@@ -970,6 +972,10 @@
 
   function handleOrderConversationInput(value) {
     if (!orderConversation) return false;
+    if (orderConversation.step === "item_confirm") {
+      pushOrderTurn("assistant", lang === "si" ? "කරුණාකර Product එක තහවුරු කිරීමට ඉහළ ඇති Card එකෙන් තෝරන්න." : "Please confirm the product using the card above.");
+      return true;
+    }
     if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට කරගෙන යන්න ඉහළ තියෙන Payment Proof එක Attach කරන්න button එක භාවිතා කරන්න." : "Please use the Payment Proof button above to continue."); return true; }
     if (orderConversation.step === "bank_submit_retry") {
       const retryPayload = { ...orderConversation.order };
@@ -1013,11 +1019,15 @@
       }
       orderConversation.order.email = answer;
     } else {
-      const keys = {item:"item",customer_name:"customer_name",customer_city:"customer_city",address:"address"};
+      const keys = {item:"item",customer_name:"customer_name",customer_city:"customer_city",address:"address",postal_code:"postal_code"};
       if (keys[step]) orderConversation.order[keys[step]] = answer;
     }
     pushOrderTurn("user", answer);
-    const next = {customer_name:"phone",phone:"email",email:orderConversation.order.item ? "quantity" : "item",item:"quantity",quantity:"customer_city",customer_city:"address",address:"payment"};
+    if (step === "email" && orderConversation.pendingDetectedProduct) {
+      showProductConfirmationCard(orderConversation.pendingDetectedProduct);
+      return true;
+    }
+    const next = {customer_name:"phone",phone:"email",email:orderConversation.order.item ? "quantity" : "item",item:"quantity",quantity:"customer_city",customer_city:"address",address:"postal_code",postal_code:"payment"};
     if (next[step]) askOrderStep(next[step]);
     return true;
   }
@@ -1062,14 +1072,53 @@
     return "";
   }
 
+  function showProductConfirmationCard(productName) {
+    if (!ui.messagesEl || !orderConversation || !productName) return;
+    orderConversation.step = "item_confirm";
+    const card = document.createElement("div");
+    card.className = "zx-product-confirm-card";
+    const title = document.createElement("strong");
+    title.textContent = lang === "si" ? "ඔයා තෝරාගත් Product එක මේකද?" : "Is this the product you selected?";
+    const name = document.createElement("div");
+    name.className = "zx-product-confirm-name";
+    name.textContent = productName;
+    const note = document.createElement("p");
+    note.textContent = lang === "si"
+      ? "මේ Product එකම නම් පහළ බොත්තම ඔබන්න. එවිට Order එක නිවැරදිව තහවුරු කරන්න පුළුවන්."
+      : "If this is the product you want, click Confirm so we can process the correct order.";
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "zx-payment-choice zx-product-confirm-primary";
+    confirm.textContent = lang === "si" ? "ඔව්, මේ Product එකයි" : "Yes, confirm this product";
+    confirm.addEventListener("click", () => {
+      if (!orderConversation) return;
+      orderConversation.order.item = productName;
+      orderConversation.pendingDetectedProduct = "";
+      pushOrderTurn("user", productName);
+      askOrderStep("quantity");
+    });
+    const change = document.createElement("button");
+    change.type = "button";
+    change.className = "zx-payment-choice";
+    change.textContent = lang === "si" ? "වෙනත් Product එකක් තෝරන්න" : "Choose another product";
+    change.addEventListener("click", () => {
+      if (!orderConversation) return;
+      orderConversation.pendingDetectedProduct = "";
+      orderConversation.order.item = "";
+      askOrderStep("item");
+    });
+    card.append(title,name,note,confirm,change);
+    ui.messagesEl.appendChild(card);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
   function startOrderConversation() {
     if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
     if (ui.orderForm) ui.orderForm.hidden = true;
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
     const detectedProduct = findRecentStockProduct();
-    orderConversation = { step: "customer_name", order: { quantity: 1 } };
-    if (detectedProduct) orderConversation.order.item = detectedProduct;
+    orderConversation = { step: "customer_name", order: { quantity: 1 }, pendingDetectedProduct: detectedProduct || "" };
     askOrderStep("customer_name");
   }
 
