@@ -1921,8 +1921,8 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
         )
         subject_prefix = {
             "Pending": "Order Processing",
-            "Confirmed": "Order Confirmed",
-            "Cancelled": "Order Cancelled",
+            "Confirmed": "Order Confirm",
+            "Cancelled": "Order Cancel",
             "Completed": "Order Completed",
         }.get(status, "Order Update")
         mime = (
