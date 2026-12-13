@@ -1899,23 +1899,35 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
         safe_address = html.escape(str(order.get("address") or "-"))
         safe_city = html.escape(str(order.get("customer_city") or ""))
         delivery_address = safe_address + (", " + safe_city if safe_city else "")
+        safe_email = html.escape(recipient)
+        status_color = "#16a34a" if status == "Confirmed" else ("#dc2626" if status == "Cancelled" else "#d97706")
+        status_label = html.escape(status.upper())
         html_body = (
-            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            "<div style='font-family:Arial,sans-serif;line-height:1.65;color:#172033;max-width:620px'>"
+            f"<div style='padding:14px 18px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:18px'>"
+            f"<div style='font-size:12px;color:#64748b;margin-bottom:5px'>ORDER STATUS</div>"
+            f"<div style='font-size:20px;font-weight:700;color:{status_color}'>{status_label}</div></div>"
             f"<h2>Hello {safe_name},</h2>"
-            f"<p>Your order has been {html.escape(description)}.</p>"
-            f"<p>Order ID: <strong>{safe_order_id}</strong></p>"
-            f"<p>Product: <strong>{safe_product}</strong></p>"
-            f"<p>Quantity: <strong>{safe_quantity}</strong></p>"
-            f"<p>Total: <strong>{safe_total}</strong></p>"
-            f"<p>Payment method: <strong>{safe_payment}</strong></p>"
-            f"<p>Contact number: <strong>{safe_phone}</strong></p>"
-            f"<p>Delivery address: <strong>{delivery_address}</strong></p>"
-            f"<p>Current status: <strong>{safe_status}</strong></p>"
-            "<p>Thank you for your order.</p></div>"
+            f"<p>{html.escape(description.capitalize())}. Thank you for choosing our business.</p>"
+            f"<p><b>Order ID:</b> {safe_order_id}</p>"
+            f"<p><b>Product:</b> {safe_product}</p>"
+            f"<p><b>Quantity:</b> {safe_quantity}</p>"
+            f"<p><b>Total:</b> {safe_total}</p>"
+            f"<p><b>Payment method:</b> {safe_payment}</p>"
+            f"<p><b>Phone:</b> {safe_phone}</p>"
+            f"<p><b>Email:</b> {safe_email}</p>"
+            f"<p><b>Delivery address:</b> {delivery_address}</p>"
+            "<p>We will send further order updates to this email address.</p></div>"
         )
+        subject_prefix = {
+            "Pending": "Order Processing",
+            "Confirmed": "Order Confirmed",
+            "Cancelled": "Order Cancelled",
+            "Completed": "Order Completed",
+        }.get(status, "Order Update")
         mime = (
             f"To: {recipient}\r\n"
-            f"Subject: Order update - {order_id}\r\n"
+            f"Subject: {subject_prefix} - {order_id}\r\n"
             "MIME-Version: 1.0\r\n"
             "Content-Type: text/html; charset=UTF-8\r\n"
             "Content-Transfer-Encoding: base64\r\n\r\n"
@@ -5738,18 +5750,20 @@ def chat_endpoint(payload: ChatIn, request: Request):
         customer_name = str(saved_order.get("customer_name") or "").strip()
         greeting_name = f", {customer_name}" if customer_name else ""
         reply_text = (
-            f"ස්තුතියි{greeting_name}! ඔබගේ Order එක සාර්ථකව ලැබුණා.\n"
+            f"Order Status: {saved_order.get('status') or 'Pending'}\n"
+            f"ස්තුතියි{greeting_name}! ඔබගේ Order එක සාර්ථකව ලැබී processing සඳහා යොමු කර තිබෙනවා.\n"
             f"Order ID: {saved_order.get('order_id')}\n"
             f"Product: {saved_order.get('item')}\n"
             f"Quantity: {saved_order.get('quantity')} units\n"
             f"Unit Price: {saved_order.get('unit_price', 0)}\n"
             f"Total Payable: {saved_order.get('total_amount', 0)}\n"
+            f"Phone Number: {saved_order.get('phone')}\n"
+            f"Email Address: {saved_order.get('email')}\n"
             f"City / Town: {saved_order.get('customer_city')}\n"
             f"Delivery Address: {saved_order.get('address')}\n"
             f"Postal Code: {saved_order.get('postal_code')}\n"
             f"Payment: {saved_order.get('payment_method')}\n"
-            f"Status: {saved_order.get('status')}\n"
-            "අපගේ team එක Order එක update කළ පසු tracking page එකෙන් බලන්න පුළුවන්."
+            "Order එකේ ඉදිරි updates ඔබ ලබාදුන් Email Address එකට එවනු ලැබේ. කරුණාකර ඔබගේ Email inbox එක පරීක්ෂා කරන්න."
         )
         credit_used = False
         ai_err = ""
