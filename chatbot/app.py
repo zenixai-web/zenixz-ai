@@ -1720,9 +1720,9 @@ def _process_order_submission(
     item_name = str(order_obj.get("item") or "").strip()
     pay_method = str(order_obj.get("payment_method") or "COD").strip()
     default_status = "Pending"
-    req_status = str(order_obj.get("status") or default_status).strip()
-    if req_status not in ("Pending", "Confirmed", "Cancelled", "Close"):
-        req_status = default_status
+    # Customer submissions are never allowed to mark an order as confirmed.
+    # Only the authenticated business/admin status action can do that.
+    req_status = "Pending"
 
     # Reuse the same order ID on retries. If the first request reached the
     # database but its response was lost, return that saved order without
@@ -6136,7 +6136,7 @@ def my_order_payment_proof(
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Database unavailable")
-    orders = _cleanup_expired_orders(cid_filter=target_cid)
+    orders = _load_client_orders_from_store(target_cid)
     order = next(
         (row for row in orders if str(row.get("order_id") or "").strip() == str(order_id or "").strip()),
         None,
@@ -6192,7 +6192,7 @@ def my_orders(
     if not authed_cid or authed_cid != target_cid:
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
-    mine = _cleanup_expired_orders(cid_filter=target_cid)
+    mine = _load_client_orders_from_store(target_cid)
     if window_15m or customer_ip:
         target_ip = (customer_ip or _extract_client_ip(request)).strip()
         filtered = _filter_customer_orders_15m_by_ip(mine, target_ip)
