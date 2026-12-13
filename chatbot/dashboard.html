@@ -6772,7 +6772,7 @@ if (optimizeKbBtn && kbInput) {
           }
 
           if (targetId === "botAppearanceSection") {
-            appearanceNavOverrideUntil = Date.now() + 1100;
+            holdAppearancePreviewDuringNavigation();
             setRightPaneView("appearance");
           } else {
             appearanceNavOverrideUntil = 0;
@@ -6800,6 +6800,19 @@ if (optimizeKbBtn && kbInput) {
       const appearanceSectionForScroll = document.getElementById("botAppearanceSection");
       let scrollModeFrame = 0;
       let appearanceNavOverrideUntil = 0;
+      let appearanceNavReleaseTimer = 0;
+      function releaseAppearanceNavigationHold() {
+        if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
+        appearanceNavReleaseTimer = 0;
+        appearanceNavOverrideUntil = 0;
+        updatePreviewModeFromScroll();
+      }
+      function holdAppearancePreviewDuringNavigation() {
+        appearanceNavOverrideUntil = Number.MAX_SAFE_INTEGER;
+        if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
+        // Fallback for browsers that do not dispatch scrollend.
+        appearanceNavReleaseTimer = setTimeout(releaseAppearanceNavigationHold, 5000);
+      }
       function updatePreviewModeFromScroll() {
         if (Date.now() < appearanceNavOverrideUntil) return;
         if (scrollModeFrame) return;
@@ -6820,9 +6833,25 @@ if (optimizeKbBtn && kbInput) {
           }
         });
       }
-      window.addEventListener("scroll", updatePreviewModeFromScroll, { passive: true });
+      window.addEventListener("scroll", () => {
+        if (appearanceNavOverrideUntil) {
+          if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
+          appearanceNavReleaseTimer = setTimeout(releaseAppearanceNavigationHold, 350);
+        }
+        updatePreviewModeFromScroll();
+      }, { passive: true });
+      window.addEventListener("scrollend", releaseAppearanceNavigationHold, { passive: true });
       const centerScrollerForPreview = document.querySelector(".studio-center-scroll");
-      if (centerScrollerForPreview) centerScrollerForPreview.addEventListener("scroll", updatePreviewModeFromScroll, { passive: true });
+      if (centerScrollerForPreview) {
+        centerScrollerForPreview.addEventListener("scroll", () => {
+          if (appearanceNavOverrideUntil) {
+            if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
+            appearanceNavReleaseTimer = setTimeout(releaseAppearanceNavigationHold, 350);
+          }
+          updatePreviewModeFromScroll();
+        }, { passive: true });
+        centerScrollerForPreview.addEventListener("scrollend", releaseAppearanceNavigationHold, { passive: true });
+      }
       window.addEventListener("resize", updatePreviewModeFromScroll, { passive: true });
       updatePreviewModeFromScroll();
 
