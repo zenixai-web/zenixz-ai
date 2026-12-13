@@ -852,7 +852,7 @@
     if (typeof value === "number" && Number.isFinite(value)) return value;
     const raw = String(value ?? "").trim();
     if (!raw) return 0;
-    const cleaned = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\\d{3}(?:\\D|$))/g, "").replace(/,/g, "");
+    const cleaned = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(/,/g, "");
     const parsed = Number(cleaned);
     return Number.isFinite(parsed) ? parsed : 0;
   }
@@ -1263,10 +1263,16 @@
     const previousName = findPreviousAnswer(/name|full name|නම/i);
     const previousPhone = findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i);
     const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
-    const previousCity = findPreviousAnswer(/city|town|නගරය/i);\n    const previousAddress = findPreviousAnswer(/address|ලිපිනය/i);\n    const previousPostal = findPreviousAnswer(/postal|zip|තැපැල් කේතය/i);\n    const order = { quantity: 1 };
+    const previousCity = findPreviousAnswer(/city|town|නගරය/i);
+    const previousAddress = findPreviousAnswer(/address|ලිපිනය/i);
+    const previousPostal = findPreviousAnswer(/postal|zip|තැපැල් කේතය/i);
+    const order = { quantity: 1 };
     if (previousName && previousName.length > 1) order.customer_name = previousName;
-    if (previousPhone && previousPhone.replace(/\\D/g, "").length >= 9) order.phone = previousPhone;
-    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(previousEmail)) order.email = previousEmail;\n    if (previousCity) order.customer_city = previousCity;\n    if (previousAddress) order.address = previousAddress;\n    if (previousPostal) order.postal_code = previousPostal;
+    if (previousPhone && previousPhone.replace(/\D/g, "").length >= 9) order.phone = previousPhone;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(previousEmail)) order.email = previousEmail;
+    if (previousCity) order.customer_city = previousCity;
+    if (previousAddress) order.address = previousAddress;
+    if (previousPostal) order.postal_code = previousPostal;
     orderConversation = { step: "", order, pendingDetectedProduct: detectedProduct || "" };
     const firstMissing = !order.customer_name ? "customer_name" : !order.phone ? "phone" : !order.email ? "email" : "item";
     if (firstMissing === "item" && detectedProduct) showProductConfirmationCard(detectedProduct);
