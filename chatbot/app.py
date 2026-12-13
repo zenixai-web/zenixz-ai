@@ -1370,44 +1370,37 @@ def _load_client_orders_from_store(client_id: str) -> List[Dict[str, Any]]:
 
 
 def _filter_orders_24h_or_30d_search(
-    orders: List[Dict[str, Any]], search_query: Optional[str] = None
+    orders: List[Dict[str, Any]], search_query: Optional[str] = None,
+    window_days: int = 7,
 ) -> List[Dict[str, Any]]:
+    """Return recent orders for the selected day window, or searchable 30-day history."""
     q = (search_query or "").strip().lower()
     q_digits = "".join(ch for ch in q if ch.isdigit())
-    cutoff_24h = _utc_now() - timedelta(hours=BOARD_WINDOW_HOURS)
     cutoff_30d = _utc_now() - timedelta(days=ORDER_RETENTION_DAYS)
-
     within_30d: List[Dict[str, Any]] = []
-    for o in orders:
-        dt = _parse_iso_dt(o.get("created_at"))
+    for order in orders:
+        dt = _parse_iso_dt(order.get("created_at"))
         if dt and dt < cutoff_30d:
             continue
-        within_30d.append(o)
-
+        within_30d.append(order)
     if q:
         matched: List[Dict[str, Any]] = []
-        for o in within_30d:
-            oid = str(o.get("order_id") or "").lower()
-            cname = str(o.get("customer_name") or "").lower()
-            phone = str(o.get("phone") or "").lower()
-            phone_digits = "".join(ch for ch in phone if ch.isdigit())
-            item = str(o.get("item") or "").lower()
-            if (
-                q in oid
-                or q in cname
-                or q in phone
-                or q in item
-                or (len(q_digits) >= 3 and q_digits in phone_digits)
-            ):
-                matched.append(o)
+        for order in within_30d:
+            searchable = " ".join(
+                str(value) for key, value in order.items()
+                if key not in {"payment_proof", "download_url", "receipt_url"}
+                and isinstance(value, (str, int, float, bool))
+            ).lower()
+            phone_digits = "".join(ch for ch in str(order.get("phone") or "") if ch.isdigit())
+            if q in searchable or (len(q_digits) >= 3 and q_digits in phone_digits):
+                matched.append(order)
         return matched
-
-    recent_24h: List[Dict[str, Any]] = []
-    for o in within_30d:
-        dt = _parse_iso_dt(o.get("created_at"))
-        if dt is None or dt >= cutoff_24h:
-            recent_24h.append(o)
-    return recent_24h
+    safe_days = max(1, min(int(window_days or 7), ORDER_RETENTION_DAYS))
+    cutoff = _utc_now() - timedelta(days=safe_days)
+    return [
+        order for order in within_30d
+        if (lambda dt: dt is None or dt >= cutoff)(_parse_iso_dt(order.get("created_at")))
+    ]
 
 
 def _filter_customer_orders_15m_by_ip(
@@ -4900,6 +4893,7 @@ async def customer_upload(
 def my_customer_uploads(
     client_id: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
+    days: int = Query(default=7, ge=1, le=30),
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
@@ -6026,7 +6020,7 @@ def my_orders(
         target_ip = (customer_ip or _extract_client_ip(request)).strip()
         filtered = _filter_customer_orders_15m_by_ip(mine, target_ip)
     else:
-        filtered = _filter_orders_24h_or_30d_search(mine, search_query=search)
+        filtered = _filter_orders_24h_or_30d_search(mine, search_query=search, window_days=days)
 
     filtered = _refresh_order_payment_proofs(filtered, target_cid)
     return {
