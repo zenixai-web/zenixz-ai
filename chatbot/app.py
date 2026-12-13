@@ -4880,7 +4880,11 @@ async def customer_upload(
             "expires_at": (now + timedelta(hours=24)).isoformat(),
         }
         db.collection("customer_uploads").document(upload_id).set(record)
-        record["download_url"] = _signed_upload_url(blob, 24)
+        # Do not make successful storage uploads depend on generating a
+        # GCS signed URL. Some Render service-account credentials can upload
+        # and read objects but cannot sign URLs; Payment Proof is streamed
+        # later through the authenticated /api/my/orders/{id}/payment-proof route.
+        record["download_url"] = ""
         return {"ok": True, "upload": record}
     except HTTPException:
         raise
