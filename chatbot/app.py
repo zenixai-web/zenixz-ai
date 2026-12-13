@@ -989,6 +989,20 @@ def _save_client_record(
     global _FIRESTORE_LAST_ERROR
     clean_cid = cid.upper()
     quota = _get_client_quota(entry)
+    db = _get_db()
+    try:
+        if db is None:
+            raise RuntimeError("Firestore is unavailable for file-storage usage verification")
+        customer_upload_bytes = _customer_upload_storage_bytes(db, clean_cid)
+    except Exception as exc:
+        print(f"Client file-storage usage check failed for {clean_cid}: {type(exc).__name__}: {exc}")
+        customer_upload_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
+    file_storage_used_bytes = quota["file_storage_mb"] * 1024 * 1024 + customer_upload_bytes
+    file_storage_limit_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
+    file_storage_available = bool(
+        file_storage_limit_bytes > 0 and file_storage_used_bytes < file_storage_limit_bytes
+    )
+    file_storage_used_mb = int(math.ceil(file_storage_used_bytes / (1024 * 1024))) if file_storage_used_bytes else 0
     widget_opts = _normalize_widget_options(entry.get("widget_options"))
     dash_lang = _normalize_dashboard_lang(entry.get("dashboard_lang"))
     embed_key = (
@@ -1088,7 +1102,6 @@ def _save_client_record(
         local_map[clean_cid] = merged_local
         _save_json(CLIENTS_FILE, local_map)
 
-    db = _get_db()
     if db:
         try:
             db.collection("clients").document(clean_cid).set(payload, merge=True)
