@@ -807,41 +807,56 @@
       }
     }
 
-    function openProofModal(order) {
-      if (!order) return;
-      const proofUrl = extractProofUrl(order.payment_proof);
-      if (!proofUrl) return;
-
-      activeProofItem = {
-        url: proofUrl,
-        order: order
-      };
-
-      const safeId = String(order.order_id || "order").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-      const ext = guessFileExtension(proofUrl, "", order);
-
-      proofModalTitle.textContent = "Bank Transfer Proof — " + String(order.order_id || "-");
-      proofModalSub.textContent = "Download filename: " + safeId + ext;
-
-      const isPdf =
-        proofUrl.startsWith("data:application/pdf") ||
-        ext === ".pdf" ||
-        proofUrl.toLowerCase().split("?")[0].endsWith(".pdf");
-
-      if (isPdf) {
-        proofModalBody.innerHTML =
-          '<iframe src="' + escapeHtml(proofUrl) + '" title="Payment Proof PDF"></iframe>';
-      } else {
-        proofModalBody.innerHTML =
-          '<img src="' + escapeHtml(proofUrl) + '" alt="Bank Transfer Proof" />';
+    async function getOrderProofUrl(order) {
+      const directUrl = extractProofUrl(order && order.payment_proof);
+      if (directUrl) return { url: directUrl, objectUrl: false };
+      if (!order || !order.order_id || !order.payment_proof_upload_id) {
+        throw new Error("Payment proof is not attached to this order.");
       }
+      const endpoint = API_BASE + "/api/my/orders/" + encodeURIComponent(order.order_id) +
+        "/payment-proof?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+      const response = await fetch(endpoint, {
+        headers: { "Authorization": "Bearer " + TOKEN },
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Payment proof is expired or unavailable.");
+      }
+      const objectUrl = URL.createObjectURL(await response.blob());
+      return { url: objectUrl, objectUrl: true };
+    }
 
+    async function openProofModal(order) {
+      if (!order) return;
+      proofModalTitle.textContent = "Bank Transfer Proof — " + String(order.order_id || "-");
+      proofModalSub.textContent = "Loading private payment proof…";
+      proofModalBody.textContent = "Loading…";
       proofModalBackdrop.classList.add("open");
+      try {
+        const loaded = await getOrderProofUrl(order);
+        if (activeProofItem && activeProofItem.objectUrl) URL.revokeObjectURL(activeProofItem.url);
+        activeProofItem = { url: loaded.url, objectUrl: loaded.objectUrl, order: order };
+        const safeId = String(order.order_id || "order").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+        const ext = guessFileExtension(loaded.url, "", order);
+        proofModalSub.textContent = "Download filename: " + safeId + ext;
+        const isPdf = ext === ".pdf" || loaded.url.toLowerCase().split("?")[0].endsWith(".pdf");
+        if (isPdf) {
+          proofModalBody.innerHTML = '<iframe src="' + escapeHtml(loaded.url) + '" title="Payment Proof PDF"></iframe>';
+        } else {
+          proofModalBody.innerHTML = '<img src="' + escapeHtml(loaded.url) + '" alt="Bank Transfer Proof" />';
+        }
+      } catch (error) {
+        activeProofItem = null;
+        proofModalSub.textContent = "Private file access";
+        proofModalBody.textContent = error.message || "Payment proof could not be loaded.";
+      }
     }
 
     function closeProofModal() {
       proofModalBackdrop.classList.remove("open");
       proofModalBody.innerHTML = "";
+      if (activeProofItem && activeProofItem.objectUrl) URL.revokeObjectURL(activeProofItem.url);
       activeProofItem = null;
     }
 
@@ -887,6 +902,7 @@
         '<div class="detail-box"><span>Date</span><strong>' + escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : "-") + '</strong></div>';
 
       const proofUrl = extractProofUrl(order.payment_proof);
+      const proofAvailable = Boolean(order.payment_proof_available || order.payment_proof_upload_id || proofUrl);
 
       proofBox.innerHTML = "";
       const wrapper = document.createElement("div");
@@ -901,10 +917,10 @@
         codEl.className = "cod-pill";
         codEl.textContent = "Cash on Delivery (COD) — Payment Proof Not Required";
         wrapper.appendChild(codEl);
-      } else if (!proofUrl) {
+      } else if (!proofAvailable) {
         const noneEl = document.createElement("div");
         noneEl.className = "proof-expired-msg";
-        noneEl.textContent = "No Bank Transfer Proof attached";
+        noneEl.textContent = order.payment_proof_expired ? "Payment Proof expired after 30 days" : "No Bank Transfer Proof attached";
         wrapper.appendChild(noneEl);
       } else {
         const actionsEl = document.createElement("div");
@@ -920,7 +936,15 @@
         dlBtn.type = "button";
         dlBtn.className = "btn-ghost";
         dlBtn.textContent = "⬇ Download";
-        dlBtn.addEventListener("click", () => downloadProofFile(proofUrl, order));
+        dlBtn.addEventListener("click", async () => {
+          try {
+            const loaded = await getOrderProofUrl(order);
+            await downloadProofFile(loaded.url, order);
+            if (loaded.objectUrl) setTimeout(() => URL.revokeObjectURL(loaded.url), 5000);
+          } catch (error) {
+            alert(error.message || "Payment proof download failed.");
+          }
+        });
 
         const safeId = String(order.order_id || "order").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
         const ext = guessFileExtension(proofUrl, "", order);
@@ -978,7 +1002,7 @@
         : "Last " + Number(daysFilter.value || 7) + " days: " + scoped.length;
 
       if (scoped.length === 0) {
-        const msg = isSearchResult ? "No matching order found within 30 days." : "No orders found in the selected date range.";
+        const msg = isSearchResult ? "No matching order found in order history." : "No orders found in the selected date range.";
         ordersTbody.innerHTML = '<tr><td colspan="8" class="empty-row">' + msg + "</td></tr>";
         return;
       }
@@ -1039,7 +1063,8 @@
         paymentLabel.textContent = payMethod;
         tdPayment.appendChild(paymentLabel);
         const proofUrl = extractProofUrl(o.payment_proof);
-        if (!isCodOrder(o) && proofUrl) {
+        const proofAvailable = Boolean(o.payment_proof_available || o.payment_proof_upload_id || proofUrl);
+        if (!isCodOrder(o) && proofAvailable) {
           const viewBtn = document.createElement("button");
           viewBtn.type = "button";
           viewBtn.className = "proof-view-btn";
@@ -1070,7 +1095,7 @@
       const payment = String(paymentFilter.value || "").toLowerCase();
       const matches = allOrders.filter(order => {
         if (String(order.client_id || "").trim().toUpperCase() !== ACTIVE_CLIENT_ID) return false;
-        if (q && !isWithin30Days(order)) return false;
+        // Search spans the retained order history; only the default board is date-filtered.
         const created = getOrderTimestampMs(order);
         if (!q && created !== null && Date.now() - created > days * 86400000) return false;
         const currentStatus = String(order.status || "Pending").toLowerCase();
