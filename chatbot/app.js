@@ -923,10 +923,19 @@
   }
 
   function handleOrderConversationInput(value) {
-    if (!orderConversation || orderConversation.step === "bank_receipt") return false;
+    if (!orderConversation) return false;
+    if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට ගෙන යාමට කරුණාකර ඉහත Receipt Attach button එක භාවිතා කරන්න." : "Please use the Attach Receipt button above to continue."); return true; }
     const answer = String(value || "").trim();
     if (!answer) return true;
     const step = orderConversation.step;
+    if (step === "payment") {
+      const normalized = answer.toLowerCase();
+      if (/cash|cod|delivery|අතට|ලැබුණු පසු/.test(normalized)) { chooseOrderPayment("COD"); return true; }
+      if (/bank|transfer|බැංකු/.test(normalized)) { chooseOrderPayment("Bank Transfer"); return true; }
+      pushOrderTurn("assistant", lang === "si" ? "Cash on Delivery හෝ Bank Transfer යන ක්‍රම දෙකෙන් එකක් තෝරන්න." : "Please choose Cash on Delivery or Bank Transfer.");
+      showOrderPaymentChoices();
+      return true;
+    }
     if (step === "quantity") {
       const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3560));
       const qty = Number((digits.match(/\d+/) || [])[0]);
