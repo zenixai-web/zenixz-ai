@@ -258,7 +258,7 @@ def _normalize_widget_options(raw: Any) -> Dict[str, Any]:
                 continue
             if k == "quick_card_count":
                 try:
-                    opts[k] = max(1, min(3, int(raw[k])))
+                    opts[k] = max(0, min(3, int(raw[k])))
                 except (TypeError, ValueError):
                     opts[k] = 2
             else:
@@ -4864,7 +4864,8 @@ async def customer_upload(
                     raise HTTPException(status_code=409, detail="This payment receipt has already been uploaded. Please use the original receipt only once.")
         except HTTPException:
             raise
-        except Exception:
+        except Exception as exc:
+            print(f"Customer payment-proof duplicate-check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
             raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
     try:
         bucket = firebase_storage.bucket()
@@ -4891,7 +4892,8 @@ async def customer_upload(
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=503, detail="Firebase Storage upload failed; check FIREBASE_STORAGE_BUCKET and service-account permissions") from exc
+        print(f"Customer upload failed for {resolved_cid} ({upload_purpose}): {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Payment Proof upload failed. Please check Firebase Storage bucket configuration and service-account permissions.") from exc
 
 
 @app.get("/api/my/uploads")
