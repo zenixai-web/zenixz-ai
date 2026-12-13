@@ -771,7 +771,7 @@
     orderLabels.forEach(([selector,key])=>{const el=ui.panel.querySelector(selector);if(el)el.textContent=t[key]||"";});
     const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
     const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;const codCard=ui.panel.querySelector('[data-zx-payment-choice="COD"]');if(codCard)codCard.textContent=t.orderCod;const bankCard=ui.panel.querySelector('[data-zx-payment-choice="Bank Transfer"]');if(bankCard)bankCard.textContent=t.orderBank;
-    const cardCount = Math.max(1, Math.min(3, Number(appearance.quickCardCount || widgetOptions.quick_card_count || 2)));
+    const cardCount = Math.max(0, Math.min(3, Number(appearance.quickCardCount ?? widgetOptions.quick_card_count ?? 2)));
     if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
     if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
     if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
