@@ -1210,6 +1210,11 @@ function doPost(e) {
         sheet.getRange(i+1, qtyCol+1).setValue(remaining);
         return jsonOut({ok:true,product,remaining,price,description,sku});
       }
+      if (action === "restore") {
+        const restored = available + qty;
+        sheet.getRange(i+1, qtyCol+1).setValue(restored);
+        return jsonOut({ok:true,product,remaining:restored,price,description,sku});
+      }
       return jsonOut({ok:false,error:"Unsupported action"});
     }
     return jsonOut({ok:false,error:"Product not found"});
@@ -1677,11 +1682,9 @@ def _update_order_status(
             previous_status_for_notification = old_status
             o["status"] = new_status
             o["updated_at"] = _utc_now_iso()
-            if new_status == "Confirmed" and old_status != "Confirmed" and not o.get("stock_deducted"):
-                db = _get_db()
-                _, client_rec = _resolve_client(db, client_id=clean_cid)
-                if client_rec:
-                    o["stock_deducted"] = _deduct_stock_for_order(client_rec, clean_cid, str(o.get("item") or ""), int(o.get("quantity") or 1))
+            _, client_rec = _resolve_client(db, client_id=clean_cid)
+            if client_rec:
+                _apply_order_stock_transition(client_rec, clean_cid, o, new_status)
             updated_order = dict(o)
             break
 
@@ -1696,10 +1699,9 @@ def _update_order_status(
                     previous_status_for_notification = old_status
                     stored["status"] = new_status
                     stored["updated_at"] = _utc_now_iso()
-                    if new_status == "Confirmed" and old_status != "Confirmed" and not stored.get("stock_deducted"):
-                        _, client_rec = _resolve_client(db, client_id=clean_cid)
-                        if client_rec:
-                            stored["stock_deducted"] = _deduct_stock_for_order(client_rec, clean_cid, str(stored.get("item") or ""), int(stored.get("quantity") or 1))
+                    _, client_rec = _resolve_client(db, client_id=clean_cid)
+                    if client_rec:
+                        _apply_order_stock_transition(client_rec, clean_cid, stored, new_status)
                     updated_order = dict(stored)
                     orders.append(updated_order)
             except Exception:
@@ -1780,6 +1782,112 @@ def _deduct_stock_for_order(entry: Dict[str, Any], cid: str, item_name: str, qty
         return bool(isinstance(result, dict) and result.get("ok"))
     except Exception:
         return False
+
+
+def _google_inventory_restore(entry: Dict[str, Any], cid: str, item_name: str, qty: int) -> bool:
+    try:
+        values, indexes, access_token = _google_inventory_rows(entry, cid)
+        if not values or "name" not in indexes or "quantity" not in indexes:
+            return False
+        header_row = max(1, min(20, int(_google_inventory_config(entry).get("header_row") or 1))) - 1
+        wanted = str(item_name or "").strip().casefold()
+        for row_index in range(header_row + 1, len(values)):
+            row = values[row_index]
+            name = str(row[indexes["name"]] if len(row) > indexes["name"] else "").strip()
+            if name.casefold() != wanted:
+                continue
+            raw_qty = row[indexes["quantity"]] if len(row) > indexes["quantity"] else 0
+            current = int(float(str(raw_qty or "0").replace(",", "")))
+            restored = current + max(1, int(qty or 1))
+            col_index = indexes["quantity"]
+            letters = ""
+            n = col_index + 1
+            while n:
+                n, rem = divmod(n - 1, 26)
+                letters = chr(65 + rem) + letters
+            sheet_id = str(_google_inventory_config(entry).get("spreadsheet_id") or "").strip()
+            tab = str(_google_inventory_config(entry).get("worksheet") or "").replace("'", "''")
+            cell_range = "'" + tab + "'!" + letters + str(row_index + 1)
+            url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:'") + "?valueInputOption=USER_ENTERED"
+            _google_sheets_api_call(access_token, url, "PUT", {"range": cell_range, "majorDimension": "ROWS", "values": [[restored]]})
+            return True
+        return False
+    except Exception as exc:
+        print(f"Google inventory restore failed for {cid}/{item_name}: {type(exc).__name__}: {exc}")
+        return False
+
+
+def _restore_stock_if_present(entry: Dict[str, Any], cid: str, item_name: str, qty: int) -> bool:
+    plan_name = str(entry.get("plan") or "normal").strip().lower()
+    if "premium" not in plan_name or not item_name:
+        return False
+    stock_map = entry.get("stock_json")
+    if not isinstance(stock_map, dict) or not stock_map:
+        return False
+    for key in list(stock_map.keys()):
+        if str(key).strip().casefold() != item_name.strip().casefold():
+            continue
+        try:
+            current = stock_map[key]
+            amount = max(1, int(qty or 1))
+            if isinstance(current, dict):
+                current_qty = int(float(current.get("quantity", current.get("qty", 0)) or 0))
+                current["quantity"] = current_qty + amount
+                stock_map[key] = current
+            else:
+                stock_map[key] = int(float(current or 0)) + amount
+            entry["stock_json"] = stock_map
+            _save_client_record(cid, entry)
+            return True
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
+def _restore_stock_for_order(entry: Dict[str, Any], cid: str, item_name: str, qty: int) -> bool:
+    google_cfg = _google_inventory_config(entry)
+    if google_cfg.get("spreadsheet_id") and google_cfg.get("worksheet"):
+        return _google_inventory_restore(entry, cid, item_name, qty)
+    stock_map = entry.get("stock_json") if isinstance(entry.get("stock_json"), dict) else {}
+    if stock_map:
+        return _restore_stock_if_present(entry, cid, item_name, qty)
+    webapp_url = str(entry.get("stock_webapp_url") or "").strip()
+    secret = str(entry.get("sheet_secret_key") or "").strip()
+    if not webapp_url or not secret:
+        return False
+    try:
+        parsed = urllib.parse.urlparse(webapp_url)
+        if parsed.scheme != "https" or (parsed.hostname or "").lower() != "script.google.com":
+            return False
+        payload = json.dumps({"client_id": cid.upper(), "secret_key": secret, "action": "restore", "item": item_name, "quantity": max(1, int(qty))}).encode("utf-8")
+        req = urllib.request.Request(webapp_url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=8) as response:
+            result = json.loads(response.read(65536).decode("utf-8", errors="replace"))
+        return bool(isinstance(result, dict) and result.get("ok"))
+    except Exception as exc:
+        print(f"Stock restore failed for {cid}/{item_name}: {type(exc).__name__}: {exc}")
+        return False
+
+
+def _apply_order_stock_transition(entry: Dict[str, Any], cid: str, order: Dict[str, Any], new_status: str) -> None:
+    if entry.get("stock_deduction_enabled", True) is False:
+        return
+    item_name = str(order.get("item") or "").strip()
+    qty = max(1, int(order.get("quantity") or 1))
+    if not item_name:
+        return
+    status = str(new_status or "").strip().casefold()
+    deducted = bool(order.get("stock_deducted"))
+    restored = bool(order.get("stock_restored"))
+    if status == "cancelled":
+        if deducted and not restored:
+            if _restore_stock_for_order(entry, cid, item_name, qty):
+                order["stock_restored"] = True
+        return
+    if status in ("pending", "confirmed", "completed") and (not deducted or restored):
+        if _deduct_stock_for_order(entry, cid, item_name, qty):
+            order["stock_deducted"] = True
+            order["stock_restored"] = False
 
 
 def _has_order_submission(order_obj: Optional[Dict[str, Any]]) -> bool:
@@ -2025,11 +2133,10 @@ def _process_order_submission(
             "customer_ip": customer_ip,
         },
     )
-    if str(saved_order.get("status") or "").lower() == "confirmed" and entry.get("stock_deduction_enabled", True) is not False:
-        deducted = _deduct_stock_for_order(entry, cid, item_name, qty)
-        if deducted:
-            saved_order["stock_deducted"] = True
-            _save_client_order(cid, saved_order)
+    if entry.get("stock_deduction_enabled", True) is not False and not saved_order.get("stock_deducted"):
+        _apply_order_stock_transition(entry, cid, saved_order, str(saved_order.get("status") or "Pending"))
+        if saved_order.get("stock_deducted") or saved_order.get("stock_restored"):
+            saved_order = _save_client_order(cid, saved_order)
     # Notify the configured business inbox and send the customer an Order ID receipt.
     _send_order_owner_notification(entry, cid, saved_order)
     _send_order_customer_status_notification(saved_order, str(saved_order.get("status") or "Pending"))
