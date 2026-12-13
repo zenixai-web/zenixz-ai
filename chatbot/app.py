@@ -340,6 +340,28 @@ def _init_firestore():
         raise
 
 
+def _get_storage_bucket():
+    """Return the explicitly configured Firebase Storage bucket.
+
+    FIREBASE_STORAGE_BUCKET is required when the Firebase Admin app was
+    initialized without storageBucket. Passing the name to bucket() also
+    handles an already-initialized default app whose options lack the bucket.
+    """
+    bucket_name = os.environ.get("FIREBASE_STORAGE_BUCKET", "").strip()
+    if not bucket_name and firebase_admin._apps:
+        try:
+            app_options = firebase_admin.get_app().options or {}
+            bucket_name = str(app_options.get("storageBucket") or "").strip()
+        except Exception:
+            bucket_name = ""
+    if not bucket_name:
+        raise RuntimeError(
+            "FIREBASE_STORAGE_BUCKET is missing. Set it to the exact bucket "
+            "name shown in Firebase Console > Storage."
+        )
+    return firebase_storage.bucket(bucket_name)
+
+
 UPLOAD_MAX_BYTES = 5 * 1024 * 1024
 UPLOAD_ALLOWED_TYPES = {
     "application/pdf": ".pdf",
@@ -4864,7 +4886,7 @@ async def customer_upload(
             raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
     upload_stage = "storage_bucket"
     try:
-        bucket = firebase_storage.bucket()
+        bucket = _get_storage_bucket()
         if not bucket.name:
             raise RuntimeError("Firebase Storage bucket is not configured")
         upload_id = "UP-" + secrets.token_hex(10).upper()
@@ -4924,7 +4946,7 @@ def my_customer_uploads(
         if q and q not in str(row.get("file_name", "")).lower() and q not in str(row.get("session_id", "")).lower():
             continue
         try:
-            blob = firebase_storage.bucket().blob(row.get("storage_path", ""))
+            blob = _get_storage_bucket().blob(row.get("storage_path", ""))
             row["download_url"] = _signed_upload_url(blob, 24)
         except Exception:
             row["download_url"] = ""
@@ -6057,7 +6079,7 @@ def my_order_payment_proof(
     if not storage_path:
         raise HTTPException(status_code=404, detail="Payment Proof file is unavailable")
     try:
-        blob = firebase_storage.bucket().blob(storage_path)
+        blob = _get_storage_bucket().blob(storage_path)
         content = blob.download_as_bytes()
     except Exception as exc:
         print(f"Payment proof download failed for {target_cid}/{upload_id}: {type(exc).__name__}: {exc}")
