@@ -2425,11 +2425,25 @@
     @media (max-width:520px) { .usage-popover { width:min(302px,calc(100vw - 18px)); } }
 </style>
     <div class="google-readonly-hub" style="margin-top:14px;margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
-<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><svg width="25" height="25" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg><div style="flex:1"><strong style="display:block;font-size:14px;">Connect Google Account</strong><span style="font-size:11.5px;color:var(--muted);">Connect services to use in your Knowledge Base</span></div></div>
-<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Connect only the Google services you want to use with your Knowledge Base.</p>
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><svg width="25" height="25" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg><div style="flex:1"><strong style="display:block;font-size:14px;">Connect Google Account</strong><span style="font-size:11.5px;color:var(--muted);">Connect each Google service separately. Sheets and Docs can be edited; Gmail sends order updates.</span></div></div>
+<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Each service can use a different Google account. Gmail sends order received, confirmed and cancelled emails to the customer from the connected Gmail account.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;">
 <div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Drive"><path fill="#0066DA" d="M16 6h11l15 26H31z"/><path fill="#00AC47" d="M16 6 2 32l6 10 15-26z"/><path fill="#FFBA00" d="M8 42h30l6-10H14z"/></svg></span><div class="google-service-info"><strong>Google Drive</strong><small data-google-status="drive">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="drive">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Sheets"><path fill="#0F9D58" d="M10 4h20l10 10v29H10z"/><path fill="#87CEAC" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v17H16z"/><path fill="#0F9D58" d="M22 20h2v17h-2zm-6 5h18v2H16zm0 6h18v2H16z"/></svg></span><div class="google-service-info"><strong>Google Sheets</strong><small data-google-status="sheets">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="sheets">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Docs"><path fill="#4285F4" d="M10 4h20l10 10v29H10z"/><path fill="#A1C2FA" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v2H16zm0 6h18v2H16zm0 6h14v2H16z"/></svg></span><div class="google-service-info"><strong>Google Docs</strong><small data-google-status="docs">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="docs">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Gmail"><path fill="#4285F4" d="M5 13v25h8V20z"/><path fill="#34A853" d="M35 20v18h8V13z"/><path fill="#EA4335" d="M5 13l19 15 19-15v-2a5 5 0 0 0-8-4L24 17 13 7a5 5 0 0 0-8 4z"/></svg></span><div class="google-service-info"><strong>Gmail</strong><small data-google-status="gmail">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="gmail">Connect</button></div>
-</div><div data-google-hub-message style="font-size:11px;color:var(--muted);margin-top:10px;" aria-live="polite">Connections stay saved until you disconnect. Inactive connections are disconnected after 90 days.</div></div>
+</div><div data-google-hub-message style="font-size:11px;color:var(--muted);margin-top:10px;" aria-live="polite">Connections stay saved until you disconnect. Inactive connections are disconnected after 90 days.</div>
+<div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
+ <strong style="font-size:13px;">Google Docs — Create & Edit</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Docs first. To edit an existing document, paste its document ID from the Google Docs URL. New documents can be created here.</p>
+ <label for="googleDocId">Google Docs Document ID</label>
+ <input id="googleDocId" type="text" placeholder="Paste document ID from docs.google.com/document/d/..." style="width:100%;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+  <button type="button" class="btn-ghost" data-google-doc-load>Load document</button>
+  <button type="button" class="btn-ghost" data-google-doc-create>Create new document</button>
+  <button type="button" class="btn" data-google-doc-save disabled>Save changes</button>
+ </div>
+ <label for="googleDocContent" style="margin-top:12px;">Document content</label>
+ <textarea id="googleDocContent" rows="10" placeholder="Load a document or create a new one to edit its text..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+ <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to create or edit documents.</div>
+</div></div>
 
 <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
       <h3 style="margin-bottom: 6px; font-size: 16px;" id="kbSectionTitle">Private Knowledge Base, Widget Toggles, Stock Sync & Webhook</h3>
@@ -7542,6 +7556,97 @@ pickers.forEach(p=>{
  });
 });
 window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,true));
+})();
+(function initGoogleDocsEditor(){
+ const panel=document.querySelector("[data-google-doc-editor]");
+ if(!panel)return;
+ const idInput=panel.querySelector("#googleDocId");
+ const area=panel.querySelector("#googleDocContent");
+ const loadButton=panel.querySelector("[data-google-doc-load]");
+ const createButton=panel.querySelector("[data-google-doc-create]");
+ const saveButton=panel.querySelector("[data-google-doc-save]");
+ const status=panel.querySelector("[data-google-doc-message]");
+ const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
+ function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
+ async function api(url,options={}){
+  let token=tokenStore()&&tokenStore().accessToken;
+  if(!token)throw new Error("Connect Google Docs first.");
+  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+  let response=await request();
+  if(response.status===401){
+   const refresh=await fetch(API_BASE+"/api/my/google/token/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
+   const refreshed=await refresh.json().catch(()=>({}));
+   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Docs permission expired. Disconnect and reconnect Google Docs.");
+   token=refreshed.access_token;
+   window.__zenixGoogleReadOnlyTokens.docs={accessToken:token};
+   response=await request();
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error&&data.error.message||data.detail||"Google Docs request failed ("+response.status+").");
+  fetch(API_BASE+"/api/my/google/activity/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+  return data;
+ }
+ function documentText(doc){
+  const parts=[];
+  function walk(value){
+   if(!value||typeof value!=="object")return;
+   if(value.textRun&&typeof value.textRun.content==="string")parts.push(value.textRun.content);
+   for(const [key,child] of Object.entries(value)){
+    if(key==="textRun")continue;
+    if(Array.isArray(child))child.forEach(walk);
+    else if(child&&typeof child==="object")walk(child);
+   }
+  }
+  walk(doc.body||{});
+  return parts.join("");
+ }
+ function cleanId(raw){
+  const value=String(raw||"").trim();
+  const match=value.match(/\/document\/d\/([a-zA-Z0-9_-]+)/);
+  return match?match[1]:value;
+ }
+ loadButton.addEventListener("click",async()=>{
+  const id=cleanId(idInput.value);
+  if(!id){note("Enter a Google Docs document ID or URL.",true);return;}
+  loadButton.disabled=true;note("Loading Google document…");
+  try{
+   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
+   idInput.value=doc.documentId||id;
+   area.value=documentText(doc);
+   saveButton.disabled=false;
+   note("Document loaded. Edit the text and select Save changes.");
+  }catch(error){note(error.message||"Could not load Google document.",true);}
+  finally{loadButton.disabled=false;}
+ });
+ createButton.addEventListener("click",async()=>{
+  const title=window.prompt("Name your new Google document","New Zenix Document");
+  if(!title||!title.trim())return;
+  createButton.disabled=true;note("Creating Google document…");
+  try{
+   const doc=await api("https://docs.googleapis.com/v1/documents",{method:"POST",body:JSON.stringify({title:title.trim()})});
+   if(!doc.documentId)throw new Error("Google did not return a document ID.");
+   idInput.value=doc.documentId;
+   area.value="";
+   saveButton.disabled=false;
+   note("Document created. You can now enter text and save it.");
+  }catch(error){note(error.message||"Could not create Google document.",true);}
+  finally{createButton.disabled=false;}
+ });
+ saveButton.addEventListener("click",async()=>{
+  const id=cleanId(idInput.value);
+  if(!id){note("Document ID is missing.",true);return;}
+  saveButton.disabled=true;note("Saving Google document…");
+  try{
+   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
+   const end=doc.body&&doc.body.content&&doc.body.content.length?Number(doc.body.content[doc.body.content.length-1].endIndex||1)-1:1;
+   const requests=[];
+   if(end>1)requests.push({deleteContentRange:{range:{startIndex:1,endIndex:end}}});
+   if(area.value)requests.push({insertText:{location:{index:1},text:area.value}});
+   if(requests.length)await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id)+":batchUpdate",{method:"POST",body:JSON.stringify({requests})});
+   note("Google Doc saved successfully.");
+  }catch(error){note(error.message||"Could not save Google document.",true);}
+  finally{saveButton.disabled=false;}
+ });
 })();
   </script>
 </body>
