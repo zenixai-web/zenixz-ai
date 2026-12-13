@@ -3381,15 +3381,15 @@ def admin_portal_security_events(
         raise HTTPException(status_code=503, detail="Firebase / Firestore is required for Admin Portal security events")
     try:
         events = []
-        for doc in db.collection("admin_security_events").stream():
+        query = db.collection("admin_security_events").order_by("created_at", direction="DESCENDING").limit(limit)
+        for doc in query.stream():
             row = doc.to_dict() or {}
             row["id"] = doc.id
             row.setdefault("event_id", doc.id)
             row.setdefault("acknowledged", False)
             events.append(row)
-        events.sort(key=lambda item: str(item.get("created_at") or ""), reverse=True)
         unacknowledged = sum(1 for item in events if not item.get("acknowledged"))
-        return {"ok": True, "events": events[:limit], "unacknowledged": unacknowledged}
+        return {"ok": True, "events": events, "unacknowledged": unacknowledged}
     except HTTPException:
         raise
     except Exception as exc:
