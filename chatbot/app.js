@@ -32,6 +32,8 @@
   let isBlockedByStatus = false;
   let isSuspendedAccount = false;
   let orderWorkflowEnabled = false;
+  let aiCreditsAvailable = true;
+  let fileStorageAvailable = true;
   let stockDeductionEnabled = true;
   let orderBankAccounts = [];
   let orderBankInstructions = "";
@@ -443,7 +445,7 @@
         transform: translateY(-1px);
       }
       .zx-choice-title { font-size:12.5px;font-weight:600; }
-      .zx-order-wrap{padding:0 14px 10px;flex-shrink:0}.zx-order-open{width:100%;border:1px solid #2563eb;border-radius:12px;padding:11px 13px;background:linear-gradient(110deg,#2563eb,#4f7cff);color:#fff;font-size:13px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px rgba(37,99,235,.18)}
+      .zx-order-wrap{padding:0 14px 10px;flex-shrink:0}.zx-order-open{width:100%;border:1px solid #2563eb;border-radius:12px;padding:11px 13px;background:linear-gradient(110deg,#2563eb,#4f7cff);color:#fff;font-size:13px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px rgba(37,99,235,.18)}.zx-order-open:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.35);box-shadow:none}
       .zx-order-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px;padding:12px;border:1px solid rgba(59,130,246,.35);border-radius:13px;background:rgba(37,99,235,.07)}.zx-order-form label{display:flex;flex-direction:column;gap:5px;min-width:0;color:inherit;font-size:11.5px;font-weight:650}.zx-order-form label.full{grid-column:1/-1}.zx-order-form input,.zx-order-form select{width:100%;min-width:0;border:1px solid rgba(148,163,184,.4);border-radius:9px;padding:9px;background:var(--bg-input,#1e293b);color:inherit;font-size:12px}.zx-order-form input[type=file]{padding:7px}.zx-order-form-actions{grid-column:1/-1;display:flex;gap:8px}.zx-order-form-actions button{flex:1;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700;cursor:pointer}.zx-order-submit{background:#2563eb;color:#fff}.zx-order-cancel{background:rgba(148,163,184,.18);color:inherit}.light .zx-order-form{background:#eff6ff}.light .zx-order-form input,.light .zx-order-form select{background:#fff;color:#0f172a}@media(max-width:380px){.zx-order-form{grid-template-columns:1fr}.zx-order-form label.full,.zx-order-form-actions{grid-column:1}}
       .zx-footer {
         padding: 10px 12px;
@@ -820,8 +822,19 @@
     ui.sendBtn.disabled = lockInput;
     ui.attachBtn.disabled = lockInput;
     if (ui.micBtn) ui.micBtn.disabled = lockInput;
-    if (ui.orderOpen) ui.orderOpen.disabled = lockInput;
-    if (ui.orderSubmit) ui.orderSubmit.disabled = lockInput;
+    if (ui.orderOpen) {
+      ui.orderOpen.disabled = lockInput || !aiCreditsAvailable;
+      ui.orderOpen.title = !aiCreditsAvailable ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.") : "";
+      ui.orderOpen.setAttribute("aria-disabled", String(ui.orderOpen.disabled));
+    }
+    if (ui.orderSubmit) ui.orderSubmit.disabled = lockInput || !aiCreditsAvailable;
+    const bankOption = ui.orderPayment && ui.orderPayment.querySelector('option[value="Bank Transfer"]');
+    if (bankOption) {
+      bankOption.disabled = !fileStorageAvailable;
+      bankOption.textContent = !fileStorageAvailable
+        ? (lang === "si" ? "Bank Transfer (File Storage පිරී ඇත)" : "Bank Transfer (File storage full)")
+        : (lang === "si" ? "Bank Transfer" : "Bank Transfer");
+    }
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
   }
 
@@ -1028,9 +1041,14 @@
     const wrap = document.createElement("div");
     wrap.className = "zx-choices";
     wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
-    const choices = [["COD", "Cash on Delivery"]];
+    const choices = [["COD", lang === "si" ? "භාණ්ඩය ලැබුණු පසු මුදල් ගෙවන්න (Cash on Delivery)" : "Cash on Delivery (pay when goods arrive)"]];
     const bankReady = Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim());
-    if (bankReady) choices.push(["Bank Transfer", "Bank Transfer"]);
+    if (bankReady && fileStorageAvailable) choices.push(["Bank Transfer", "Bank Transfer"]);
+    if (bankReady && !fileStorageAvailable) {
+      pushOrderTurn("assistant", lang === "si"
+        ? "දැනට File Storage සීමාව පිරී ඇති නිසා Bank Transfer Payment Slip එක ආරක්ෂිතව save කරන්න බැහැ. ඒ නිසා මේ වෙලාවේ Bank Transfer ලබාගත නොහැකියි. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවීමේ Cash on Delivery ක්‍රමය පමණක් තෝරන්න."
+        : "File storage is full, so we cannot securely save a Bank Transfer receipt right now. Bank Transfer is temporarily unavailable. Please choose Cash on Delivery and pay when the goods arrive.");
+    }
     choices.forEach(([value,label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1050,6 +1068,13 @@
   }
 
   function showOrderBankDetails() {
+    if (!fileStorageAvailable) {
+      pushOrderTurn("assistant", lang === "si"
+        ? "File Storage පිරී ඇති නිසා Bank Transfer receipt එක save කළ නොහැකියි. කරුණාකර Cash on Delivery තෝරන්න."
+        : "Bank Transfer is unavailable because file storage is full. Please choose Cash on Delivery.");
+      showOrderPaymentChoices();
+      return;
+    }
     const accounts = Array.isArray(orderBankAccounts) ? orderBankAccounts : [];
     const lines = accounts.map(account => {
       if (!account || typeof account !== "object") return "";
@@ -1090,6 +1115,13 @@
 
   function chooseOrderPayment(method) {
     if (!orderConversation) return;
+    if (method === "Bank Transfer" && !fileStorageAvailable) {
+      pushOrderTurn("assistant", lang === "si"
+        ? "දැනට File Storage සීමාව පිරී ඇති නිසා Bank Transfer කරන්න බැහැ. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවීමට Cash on Delivery තෝරන්න."
+        : "File storage is full. Bank Transfer is unavailable; please choose Cash on Delivery.");
+      showOrderPaymentChoices();
+      return;
+    }
     if (method === "Bank Transfer" && !(Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim()))) {
       pushOrderTurn("assistant", lang === "si" ? "දැනට Bank Transfer පහසුකම සකස් කර නැහැ. Cash on Delivery තෝරන්න." : "Bank Transfer is not configured. Please choose Cash on Delivery.");
       showOrderPaymentChoices();
@@ -1283,7 +1315,7 @@
   }
 
   function startOrderConversation() {
-    if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
+    if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable) return;
     if (ui.orderForm) ui.orderForm.hidden = true;
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
@@ -1416,6 +1448,8 @@
       if (data && (data.suspended || data.reason === "suspended")) {
         isSuspendedAccount = true;
         isBlockedByStatus = true;
+      } else if (data && data.reason === "no_ai_credits") {
+        aiCreditsAvailable = false;
       } else if (data && data.maintenance_mode) {
         isBlockedByStatus = true;
       }
@@ -1509,6 +1543,12 @@
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
       orderWorkflowEnabled = Boolean(st && st.order_workflow_enabled === true);
+      aiCreditsAvailable = st && typeof st.ai_credits_available === "boolean"
+        ? st.ai_credits_available
+        : Number(st && (st.ai_credits_usd ?? st.ai_credits) || 0) > 0;
+      fileStorageAvailable = st && typeof st.file_storage_available === "boolean"
+        ? st.file_storage_available
+        : Number(st && st.file_storage_limit_mb || 0) > Number(st && st.file_storage_mb || 0);
       stockDeductionEnabled = !(st && st.stock_deduction_enabled === false);
       orderBankAccounts = st && Array.isArray(st.bank_accounts) ? st.bank_accounts : [];
       orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
