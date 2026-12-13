@@ -891,7 +891,7 @@
   }
 
   function appendRepeatOrderButton(replaceExisting = false) {
-    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || !orderWorkflowEnabled) return;
+    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
     if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) {
       if (!replaceExisting) return;
       lastOrderRepeatButton.remove();
@@ -1073,6 +1073,7 @@
     pushOrderTurn("assistant", lang === "si"
       ? "Order eka cancel kala. Passe order karanna one nam mata kiyanna."
       : "Your order has been cancelled. Let me know if you would like to order later.");
+    if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) ui.messagesEl.appendChild(lastOrderRepeatButton);
   }
 
   function showOrderPaymentChoices() {
@@ -1202,7 +1203,7 @@
     }
     const answer = String(value || "").trim();
     if (!answer) return true;
-    if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false; syncOrderWrapVisibility(); pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); return true; }
+    if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false; syncOrderWrapVisibility(); pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) ui.messagesEl.appendChild(lastOrderRepeatButton); return true; }
     const step = orderConversation.step;
     if (step === "payment") {
       const normalized = answer.toLowerCase();
@@ -1710,8 +1711,18 @@
       orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
       if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
-      if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
+      if (st && (st.maintenance_mode || st.reason === "limit_reached")) {
         isBlockedByStatus = true;
+        if (!chatHistory.length && st.message) {
+          chatHistory.push({
+            role: "assistant",
+            content: cleanDisplayText(String(st.message)),
+          });
+          renderAllMessages();
+        }
+      } else if (st && st.reason === "no_ai_credits") {
+        isBlockedByStatus = false;
+        aiCreditsAvailable = false;
         if (!chatHistory.length && st.message) {
           chatHistory.push({
             role: "assistant",
