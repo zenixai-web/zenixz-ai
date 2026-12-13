@@ -527,7 +527,7 @@
       }
     `;
     style.textContent += "\n.zx-attach-btn{background:linear-gradient(145deg,rgba(51,65,85,.72),rgba(15,23,42,.9));border-color:rgba(148,163,184,.42);box-shadow:0 2px 8px rgba(0,0,0,.16)}.zx-attach-btn{width:42px;height:42px;min-width:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;border:1px solid rgba(148,163,184,.55);background:linear-gradient(145deg,rgba(51,65,85,.82),rgba(15,23,42,.96));color:#f8fafc;box-shadow:0 3px 10px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent}.zx-attach-btn svg{width:21px;height:21px;display:block;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round;opacity:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}.zx-attach-btn:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}.zx-attach-btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(37,99,235,.2)}" + "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;height:auto;line-height:1.45;padding:12px 14px;white-space:normal;text-align:center;overflow-wrap:anywhere}.zx-proof-attach-action::first-letter{font-size:1.15em}.zx-payment-recovery-message{line-height:1.65;overflow-wrap:anywhere}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}" + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block;padding:13px 16px;border-radius:14px;font-size:14px;letter-spacing:.1px;box-shadow:0 8px 20px rgba(37,99,235,.24);background:linear-gradient(115deg,#1d4ed8,#4f7cff)}.zx-order-open:hover{filter:brightness(1.08);transform:translateY(-1px)}.zx-order-wrap{padding:0 14px 12px}.zx-payment-recovery-message{border-color:rgba(245,158,11,.35)!important}.zx-payment-recovery{width:100%;margin-top:8px;min-height:48px;background:linear-gradient(120deg,#172554,#1e3a8a);border-color:#3b82f6}.dark .zx-msg.bot.zx-order-bank-account{background:#101c32!important;border:1px solid rgba(96,165,250,.24)!important;line-height:1.8;overflow-wrap:anywhere}.light .zx-msg.bot.zx-order-bank-account{background:#f8fafc!important;border:1px solid rgba(37,99,235,.2)!important;color:#0f172a!important;line-height:1.8;overflow-wrap:anywhere}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
-    style.textContent += "\n.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:100%;min-height:52px;padding:13px 16px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;line-height:1.45;font-size:14px;background:linear-gradient(135deg,#0f766e,#0d9488);border:1px solid rgba(94,234,212,.55);color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.2)}.zx-proof-attach-action:hover{background:linear-gradient(135deg,#115e59,#0f766e)}.zx-product-confirm-card{display:flex;flex-direction:column;gap:9px;margin:10px 0 14px;padding:14px;border:1px solid rgba(45,212,191,.45);border-radius:14px;background:linear-gradient(145deg,#102b35,#142238);color:#f8fafc;max-width:100%;box-sizing:border-box}.zx-product-confirm-card strong{font-size:14px;line-height:1.45}.zx-product-confirm-name{padding:10px 12px;border:1px solid rgba(148,163,184,.38);border-radius:10px;background:#26374c;font-weight:750;overflow-wrap:anywhere}.zx-product-confirm-card p{margin:0;color:#dbeafe;font-size:13px;line-height:1.5}.zx-product-confirm-primary{background:#0f766e!important;border-color:#5eead4!important;color:#fff!important;white-space:normal;line-height:1.4}.zx-order-open{display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 20px);min-height:48px;margin:10px auto 12px;padding:12px 16px;border:1px solid rgba(45,212,191,.42);border-radius:14px;background:linear-gradient(120deg,#0f766e,#0d9488);color:#fff;font-weight:700;line-height:1.35;box-shadow:0 7px 18px rgba(13,148,136,.24)}.zx-order-open:hover{background:linear-gradient(120deg,#115e59,#0f766e)}.zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.dark .zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.light .zx-choice-card{background:#e7f0f8;color:#10243a;border-color:#9bb4cc}@media(max-width:360px){#zenix-chat-panel{width:100vw;max-width:100vw;right:0;bottom:0;border-radius:14px 14px 0 0}.zx-header{gap:4px;padding:9px 10px}.zx-header-actions{gap:3px}.zx-icon-btn{min-width:26px;padding:0 5px}.zx-messages{padding:12px 10px;gap:10px}.zx-msg{max-width:92%;font-size:13px;padding:9px 11px}.zx-footer{gap:6px;padding-left:8px;padding-right:8px}.zx-attach-btn,.zx-mic-btn,.zx-send-btn{width:36px;min-width:36px;height:36px}}@media(max-height:520px){#zenix-chat-panel{height:100dvh;max-height:100dvh;bottom:0}.zx-messages{min-height:0}}";
+    style.textContent += "\n.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:100%;min-height:52px;padding:13px 16px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;line-height:1.45;font-size:14px;background:linear-gradient(135deg,#0f766e,#0d9488);border:1px solid rgba(94,234,212,.55);color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.2)}.zx-proof-attach-action:hover{background:linear-gradient(135deg,#115e59,#0f766e)}.zx-product-confirm-card{display:flex;flex-direction:column;gap:9px;margin:10px 0 14px;padding:14px;border:1px solid rgba(45,212,191,.45);border-radius:14px;background:linear-gradient(145deg,#102b35,#142238);color:#f8fafc;max-width:100%;box-sizing:border-box}.zx-product-confirm-card strong{font-size:14px;line-height:1.45}.zx-product-confirm-name{padding:10px 12px;border:1px solid rgba(148,163,184,.38);border-radius:10px;background:#26374c;font-weight:750;overflow-wrap:anywhere}.zx-product-confirm-card p{margin:0;color:#dbeafe;font-size:13px;line-height:1.5}.zx-product-confirm-primary{background:#0f766e!important;border-color:#5eead4!important;color:#fff!important;white-space:normal;line-height:1.4}.zx-order-open{display:flex;align-items:center;justify-content:center;gap:11px;width:calc(100% - 20px);min-height:50px;margin:10px auto 12px;padding:12px 16px;border:1px solid rgba(129,140,248,.58);border-radius:14px;background:linear-gradient(120deg,#312e81,#4f46e5);color:#fff;font-weight:750;line-height:1.35;box-shadow:0 7px 18px rgba(49,46,129,.28)}.zx-order-open:hover{background:linear-gradient(120deg,#3730a3,#4338ca)}.zx-order-open svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.zx-order-open span{display:inline-block}.zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.dark .zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.light .zx-choice-card{background:#e7f0f8;color:#10243a;border-color:#9bb4cc}@media(max-width:360px){#zenix-chat-panel{width:100vw;max-width:100vw;right:0;bottom:0;border-radius:14px 14px 0 0}.zx-header{gap:4px;padding:9px 10px}.zx-header-actions{gap:3px}.zx-icon-btn{min-width:26px;padding:0 5px}.zx-messages{padding:12px 10px;gap:10px}.zx-msg{max-width:92%;font-size:13px;padding:9px 11px}.zx-footer{gap:6px;padding-left:8px;padding-right:8px}.zx-attach-btn,.zx-mic-btn,.zx-send-btn{width:36px;min-width:36px;height:36px}}@media(max-height:520px){#zenix-chat-panel{height:100dvh;max-height:100dvh;bottom:0}.zx-messages{min-height:0}}";
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -583,7 +583,7 @@
         </button>
       </div>
       <div class="zx-order-wrap" data-zx-order-wrap hidden>
-        <button type="button" class="zx-order-open" data-zx-order-open>🛒 Place an order</button>
+        <button type="button" class="zx-order-open" data-zx-order-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Place an order</span></button>
         <input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
       </div>
       <form class="zx-footer" data-zx-form>
@@ -859,9 +859,32 @@
     if (typeof value === "number" && Number.isFinite(value)) return value;
     const raw = String(value ?? "").trim();
     if (!raw) return 0;
-    const cleaned = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\d{3}(?:\D|$))/g, "").replace(/,/g, "");
-    const parsed = Number(cleaned);
+    const cleaned = raw.replace(/[^0-9,.-]/g, "");
+    if (!cleaned || !/\d/.test(cleaned)) return 0;
+    const comma = cleaned.lastIndexOf(",");
+    const dot = cleaned.lastIndexOf(".");
+    let normalized = cleaned;
+    if (comma >= 0 && dot >= 0) {
+      const decimalSeparator = comma > dot ? "," : ".";
+      const groupingSeparator = decimalSeparator === "," ? "." : ",";
+      normalized = cleaned.split(groupingSeparator).join("").replace(decimalSeparator, ".");
+    } else if (comma >= 0 || dot >= 0) {
+      const separator = comma >= 0 ? "," : ".";
+      const parts = cleaned.split(separator);
+      normalized = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0])
+        ? parts.join("")
+        : parts.join(".");
+    }
+    const parsed = Number(normalized);
     return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function formatOrderMoney(amount, sourceValue) {
+    const number = Number(amount);
+    if (!Number.isFinite(number)) return "Rs. 0";
+    const raw = String(sourceValue ?? "");
+    const currency = (raw.match(/^\s*(Rs\.?|LKR|රු\.?|₹|\$)\s*/i) || [])[1] || "Rs.";
+    return currency + " " + number.toLocaleString("en-LK", { maximumFractionDigits: 2 });
   }
 
     function getOrderStockInfo(productName) {
@@ -927,7 +950,7 @@
       button.type = "button";
       button.className = "zx-payment-choice";
       const quantity = Number(info.quantity ?? info.stock ?? 0);
-      const price = parseOrderMoney(info.price);
+      const price = parseOrderMoney(info.price_amount ?? info.price);
       const priceLabel = String(info.price ?? "").trim() || (price > 0 ? price.toLocaleString() : "");
       const description = String(info.description || info.details || "").trim();
       const details = [
@@ -1160,13 +1183,14 @@
     const next = {customer_name:"phone",phone:"email",email:"item",quantity:orderConversation.order.customer_city ? (orderConversation.order.address ? (orderConversation.order.postal_code ? "payment" : "postal_code") : "address") : "customer_city",customer_city:orderConversation.order.address ? (orderConversation.order.postal_code ? "payment" : "postal_code") : "address",address:orderConversation.order.postal_code ? "payment" : "postal_code",postal_code:"payment"};
     if (step === "quantity") {
       const info = getOrderStockInfo(orderConversation.order.item) || {};
-      const unitPrice = parseOrderMoney(info.price);
-      const total = unitPrice * Number(orderConversation.order.quantity || 0);
-      const money = amount => amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
-      const unitPriceLabel = String(info.price ?? "").trim() || money(unitPrice);
+      const unitPrice = parseOrderMoney(info.price_amount ?? info.price);
+      const quantity = Math.max(1, Number(orderConversation.order.quantity || 1));
+      const total = Math.round((unitPrice * quantity + Number.EPSILON) * 100) / 100;
+      const unitPriceLabel = String(info.price ?? "").trim() || formatOrderMoney(unitPrice, info.price);
+      const totalLabel = formatOrderMoney(total, info.price);
       pushOrderTurn("assistant", lang === "si"
-        ? "ඔබ තෝරාගත් " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. එක් Unit එකක මිල: " + unitPriceLabel + ". ඔබ ගෙවිය යුතු මුළු මුදල: " + money(total) + "."
-        : "Selected: " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. Unit price: " + unitPriceLabel + ". Total payable: " + money(total) + ".");
+        ? "ඔබ තෝරාගත් " + orderConversation.order.item + " — " + quantity.toLocaleString("en-LK") + " units. එක් Unit එකක මිල: " + unitPriceLabel + ". ඔබ ගෙවිය යුතු මුළු මුදල: " + totalLabel + "."
+        : "Selected: " + orderConversation.order.item + " — " + quantity.toLocaleString("en-LK") + " units. Unit price: " + unitPriceLabel + ". Total payable: " + totalLabel + ".");
     }
     if (next[step]) askOrderStep(next[step]);
     return true;
@@ -1212,7 +1236,7 @@
     const info = getOrderStockInfo(productName) || {};
     const details = document.createElement("p");
     const available = Number(info.quantity ?? info.stock ?? 0);
-    const unitPrice = parseOrderMoney(info.price);
+    const unitPrice = parseOrderMoney(info.price_amount ?? info.price);
     const unitPriceLabel = String(info.price ?? "").trim() || (unitPrice > 0 ? unitPrice.toLocaleString() : "");
     details.textContent = lang === "si"
       ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
@@ -1402,7 +1426,7 @@
         const again = document.createElement("button");
         again.type = "button";
         again.className = "zx-order-open";
-        again.textContent = lang === "si" ? "🛍️ තවත් Order එකක් දාන්න" : "🛍️ Place another order";
+        again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
         again.addEventListener("click", () => {
           startOrderConversation();
           if (ui.orderWrap) ui.orderWrap.hidden = false;
