@@ -1486,14 +1486,15 @@ def _load_client_orders_from_store(client_id: str) -> List[Dict[str, Any]]:
             merged[oid] = dict(row)
     db = _get_db()
     if db and cid:
-        try:
-            for doc in db.collection("orders").where("client_id", "==", cid).stream():
-                row = doc.to_dict() or {}
-                oid = str(row.get("order_id") or doc.id or "").strip()
-                if oid:
-                    merged[oid] = {**merged.get(oid, {}), **row, "order_id": oid, "client_id": cid}
-        except Exception:
-            pass
+        for collection_name in ("orders", "customer_orders"):
+            try:
+                for doc in db.collection(collection_name).where("client_id", "==", cid).stream():
+                    row = doc.to_dict() or {}
+                    oid = str(row.get("order_id") or doc.id or "").strip()
+                    if oid:
+                        merged[oid] = {**merged.get(oid, {}), **row, "order_id": oid, "client_id": cid}
+            except Exception as exc:
+                print(f"Order history read failed for {cid} in {collection_name}: {type(exc).__name__}: {exc}")
     rows = list(merged.values())
     rows.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
     return rows
@@ -5020,7 +5021,8 @@ async def customer_upload(
         try:
             for existing in db.collection("customer_uploads").where("client_id", "==", resolved_cid).stream():
                 old = existing.to_dict() or {}
-                old_expiry = _parse_iso_dt(old.get("expires_at"))
+                old_created = _parse_iso_dt(old.get("created_at"))
+                old_expiry = old_created + timedelta(days=30) if old_created else _parse_iso_dt(old.get("expires_at"))
                 still_retained = old_expiry is None or old_expiry > _utc_now()
                 if old.get("purpose") == "payment_proof" and still_retained and old.get("sha256") == content_sha256:
                     raise HTTPException(status_code=409, detail="This payment receipt has already been uploaded. Please use the original receipt only once.")
