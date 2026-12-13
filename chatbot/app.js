@@ -35,6 +35,7 @@
   let stockDeductionEnabled = true;
   let orderBankAccounts = [];
   let orderBankInstructions = "";
+  let orderStockInventory = {};
   let orderConversation = null;
   let attachedFile = null;
   let appearance = {};
@@ -844,23 +845,23 @@
     orderConversation.step = step;
     const prompts = {
       si: {
-        item: "ඔබට ඇණවුම් කිරීමට අවශ්‍ය භාණ්ඩයේ නම කියන්න.",
-        quantity: "මේ භාණ්ඩයෙන් කීයක් අවශ්‍යද?",
-        customer_name: "Order එක සඳහා ඔබගේ සම්පූර්ණ නම කියන්න.",
-        phone: "ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය දෙන්න.",
-        customer_city: "ඔබගේ නගරය හෝ ප්‍රදේශය සඳහන් කරන්න.",
-        address: "Delivery සඳහා සම්පූර්ණ ලිපිනය දෙන්න.",
-        email: "Order එක සම්පූර්ණ කිරීමට ඔබගේ Email address එක දෙන්න.",
+        customer_name: "Order එක සම්පූර්ණ කිරීමට කරුණාකර ඔබගේ සම්පූර්ණ නම සඳහන් කරන්න.",
+        phone: "ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය සඳහන් කරන්න.",
+        email: "Order එකට අදාළ Email address එක සඳහන් කරන්න.",
+        item: "Stock List එකේ ඇති ඔබට අවශ්‍ය භාණ්ඩයේ නම සඳහන් කරන්න.",
+        quantity: "මෙම භාණ්ඩයෙන් ඔබට අවශ්‍ය ප්‍රමාණය සඳහන් කරන්න.",
+        customer_city: "Delivery සඳහා ඔබගේ නගරය හෝ ප්‍රදේශය සඳහන් කරන්න.",
+        address: "Delivery සඳහා සම්පූර්ණ ලිපිනය සඳහන් කරන්න.",
         payment: "ඔබට ගෙවීමට අවශ්‍ය ක්‍රමය තෝරන්න."
       },
       en: {
-        item: "Which product would you like to order?",
-        quantity: "How many would you like?",
-        customer_name: "May I have your full name for the order?",
-        phone: "What phone number can we use to contact you?",
+        customer_name: "Please provide your full name to complete the order.",
+        phone: "Please provide a phone number we can use to contact you.",
+        email: "Please provide your email address for this order.",
+        item: "Please enter the name of the product you would like to order from our stock list.",
+        quantity: "How many units would you like to order?",
         customer_city: "Which city or town should we deliver to?",
-        address: "Please enter your full delivery address.",
-        email: "Please provide your email address to complete the order.",
+        address: "Please provide your complete delivery address.",
         payment: "Please choose your payment method."
       }
     };
@@ -973,9 +974,44 @@
       if (keys[step]) orderConversation.order[keys[step]] = answer;
     }
     pushOrderTurn("user", answer);
-    const next = {item:"quantity",quantity:"customer_name",customer_name:"phone",phone:"customer_city",customer_city:"address",address:"email",email:"payment"};
+    const next = {customer_name:"phone",phone:"email",email:"item",item:"quantity",quantity:"customer_city",customer_city:"address",address:"payment"};
     if (next[step]) askOrderStep(next[step]);
     return true;
+  }
+
+  function findRecentStockProduct() {
+    const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
+    const productNames = Object.keys(inventory).filter(name => String(name || "").trim());
+    if (!productNames.length) return "";
+    const recentCustomerText = chatHistory
+      .filter(message => message && message.role === "user")
+      .slice(-30)
+      .map(message => String(message.content || "").toLowerCase())
+      .join(" ");
+    if (!recentCustomerText) return "";
+    const normalize = value => String(value || "").toLowerCase()
+      .replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim();
+    const messageText = normalize(recentCustomerText);
+    const exactMatches = productNames
+      .filter(name => {
+        const normalizedName = normalize(name);
+        return normalizedName.length >= 2 && messageText.includes(normalizedName);
+      })
+      .sort((a, b) => normalize(b).length - normalize(a).length);
+    if (exactMatches.length) {
+      const longest = normalize(exactMatches[0]).length;
+      const best = exactMatches.filter(name => normalize(name).length === longest);
+      return best.length === 1 ? best[0] : "";
+    }
+    const stopWords = new Set(["the","and","for","with","this","that","want","need","buy","order","please","product","products","item","items","මට","මගේ","අවශ්‍ය","එකක්","ගන්න","ඕන"]);
+    const tokens = messageText.split(" ").filter(token => token.length > 1 && !stopWords.has(token));
+    const ranked = productNames.map(name => {
+      const nameTokens = normalize(name).split(" ").filter(token => token.length > 1);
+      const score = nameTokens.filter(token => tokens.includes(token)).length;
+      return {name, score};
+    }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
+    if (!ranked.length || (ranked.length > 1 && ranked[0].score === ranked[1].score)) return "";
+    return ranked[0].name;
   }
 
   function startOrderConversation() {
@@ -983,8 +1019,10 @@
     if (ui.orderForm) ui.orderForm.hidden = true;
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
-    orderConversation = { step: "item", order: { quantity: 1 } };
-    askOrderStep("item");
+    const detectedProduct = findRecentStockProduct();
+    orderConversation = { step: "customer_name", order: { quantity: 1 } };
+    if (detectedProduct) orderConversation.order.item = detectedProduct;
+    askOrderStep("customer_name");
   }
 
   function renderAllMessages() {
@@ -1143,6 +1181,7 @@
       stockDeductionEnabled = !(st && st.stock_deduction_enabled === false);
       orderBankAccounts = st && Array.isArray(st.bank_accounts) ? st.bank_accounts : [];
       orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
+      orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
       if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
