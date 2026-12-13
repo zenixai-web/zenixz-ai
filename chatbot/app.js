@@ -65,7 +65,7 @@
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
-        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment Proof (PDF / JPG / PNG) එක Upload කරන්න",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා Payment Proof එක Attach කරන්න.",
+        orderButton:"ඇණවුමක් ලබාදෙන්න",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment Proof (PDF / JPG / PNG) එක Upload කරන්න",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා Payment Proof එක Attach කරන්න.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -82,7 +82,7 @@
         productChoiceTitle: "Explore Our Products",
         productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
-        orderButton:"🛒 Place an order",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
+        orderButton:"Place an order",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
       },
     };
   }
