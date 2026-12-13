@@ -1777,6 +1777,10 @@ def _clean_sinhala_and_markdown(text: str) -> str:
         return ""
     cleaned = str(text).replace("**", "").replace("__", "")
     word_fixes = {
+        "අප විශේෂයෙන් විවිධ Smartwatches රීති ගණනාවක් ඔබට ලබා දෙනවා.": "අප සතුව විවිධ මාදිලිවල Smartwatches තිබේ.",
+        "ඉතාම විශේෂ සේවා:": "අපගේ ප්‍රධාන නිෂ්පාදන:",
+        "අපි ඔබට පැවරීමත් සහ මෙන්ම වඩාත්ම ලාභ කළ හැකි සේවාවන් සම්බන්ධව විශේෂ විස්තර දැනුවත් කරගන්න කැමති නම්, කරුණාකර අපට කියන්න.": "ඔබට Smartwatch හෝ Accessories පිළිබඳ වැඩි විස්තර අවශ්‍ය නම්, අපෙන් විමසන්න.",
+        "Smartwatch සම්බන්ධිත අනෙක් භාණ්ඩ හා උපකරණ": "Smartwatch සඳහා අවශ්‍ය අමතර උපාංග",
         "නරියාන්": "පිරිමි",
         "සීර්මම්": "විශේෂාංග",
         "රීති ගණනාවක්": "වර්ග ගණනාවක්",
@@ -4681,6 +4685,7 @@ def generate_knowledge_base_draft(
     )
     if not draft or (err and not used):
         raise HTTPException(status_code=502, detail=f"Knowledge Base generation failed: {err or 'AI did not return a draft'}")
+    draft = _clean_sinhala_and_markdown(draft)
     return {"ok": True, "draft": draft, "ai_credits_usd": usage.get("remaining_credits_usd", _get_client_quota(rec)["ai_credits_usd"]), "usage": usage}
 
 
