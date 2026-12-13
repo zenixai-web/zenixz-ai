@@ -1077,7 +1077,8 @@
     pushOrderTurn("user", method);
     if (method === "COD") {
       const payload = { ...orderConversation.order };
-      orderConversation = null;
+      orderConversation.step = "order_submit_retry";
+      saveLocalCache();
       pushOrderTurn("assistant", lang === "si" ? "හරි. ඔබ ලබාදුන් විස්තර අනුව Order එක යොමු කරනවා." : "Thank you. I’m submitting your order details now.");
       sendMessage(lang === "si" ? "කරුණාකර මගේ Order එක submit කරන්න." : "Please submit my order.", null, payload, null);
     } else {
@@ -1357,7 +1358,17 @@
         const upData = await upRes.json().catch(() => ({}));
         if (!upRes.ok || !upData.upload) throw new Error(upData.detail || "File upload failed");
         uploaded = upData.upload;
-        if (outgoingOrder) { outgoingOrder.payment_proof=uploaded.upload_id; outgoingOrder.payment_proof_upload_id=uploaded.upload_id; outgoingOrder.payment_proof_name=uploaded.file_name; }
+        if (outgoingOrder) {
+          outgoingOrder.payment_proof=uploaded.upload_id;
+          outgoingOrder.payment_proof_upload_id=uploaded.upload_id;
+          outgoingOrder.payment_proof_name=uploaded.file_name;
+          if (orderConversation && orderConversation.order && orderConversation.order.order_id === outgoingOrder.order_id) {
+            orderConversation.order.payment_proof = uploaded.upload_id;
+            orderConversation.order.payment_proof_upload_id = uploaded.upload_id;
+            orderConversation.order.payment_proof_name = uploaded.file_name;
+            saveLocalCache();
+          }
+        }
       }
       const finalMessage = [combined, uploaded ? `Customer attached file: ${uploaded.file_name}. Secure file reference: ${uploaded.upload_id}` : ""].filter(Boolean).join("\n");
       const chatController = new AbortController();
