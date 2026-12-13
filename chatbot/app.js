@@ -848,6 +848,72 @@
     saveLocalCache();
   }
 
+  function getOrderStockInfo(productName) {
+    const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
+    const key = Object.keys(inventory).find(name => String(name).toLowerCase() === String(productName || "").toLowerCase());
+    return key ? { name: key, ...(inventory[key] || {}) } : null;
+  }
+
+  function findPreviousAnswer(promptPattern) {
+    for (let i = chatHistory.length - 2; i >= 0; i--) {
+      const a = chatHistory[i], u = chatHistory[i + 1];
+      if (a && a.role === "assistant" && promptPattern.test(String(a.content || "")) && u && u.role === "user") {
+        const answer = String(u.content || "").trim();
+        if (answer) return answer;
+      }
+    }
+    return "";
+  }
+
+  function findOrderProductMatches(query) {
+    const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
+    const names = Object.keys(inventory).filter(name => String(name || "").trim());
+    const normalize = value => String(value || "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim();
+    const q = normalize(query);
+    if (!q) return [];
+    const exact = names.filter(name => normalize(name) === q);
+    if (exact.length) return exact;
+    const contained = names.filter(name => normalize(name).includes(q) || q.includes(normalize(name)));
+    if (contained.length) return contained.sort((a,b) => normalize(a).length - normalize(b).length);
+    const tokens = q.split(" ").filter(token => token.length > 1);
+    const ranked = names.map(name => {
+      const productTokens = normalize(name).split(" ").filter(token => token.length > 1);
+      const score = productTokens.filter(token => tokens.includes(token)).length;
+      return { name, score, ratio: score / Math.max(productTokens.length, 1) };
+    }).filter(row => row.score > 0 && (row.ratio >= 0.5 || row.score >= 2))
+      .sort((a,b) => b.ratio - a.ratio || b.score - a.score);
+    if (!ranked.length) return [];
+    return ranked.filter(row => row.ratio === ranked[0].ratio && row.score === ranked[0].score).map(row => row.name);
+  }
+
+  function showProductMatchChoices(matches) {
+    if (!ui.messagesEl || !orderConversation) return;
+    orderConversation.step = "item_confirm";
+    const card = document.createElement("div");
+    card.className = "zx-product-confirm-card";
+    const title = document.createElement("strong");
+    title.textContent = lang === "si" ? "ඔයා අදහස් කළ Product එක මොකක්ද? නිවැරදි නම තෝරන්න." : "Which product did you mean? Select the exact product.";
+    card.appendChild(title);
+    matches.forEach(productName => {
+      const info = getOrderStockInfo(productName) || {};
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "zx-payment-choice";
+      const price = Number(info.price || 0);
+      button.textContent = productName + (price > 0 ? " — " + price.toLocaleString() + " / unit" : "");
+      button.addEventListener("click", () => showProductConfirmationCard(productName));
+      card.appendChild(button);
+    });
+    const other = document.createElement("button");
+    other.type = "button";
+    other.className = "zx-payment-choice";
+    other.textContent = lang === "si" ? "වෙනත් Product නමක් ඇතුළත් කරන්න" : "Enter another product name";
+    other.addEventListener("click", () => askOrderStep("item"));
+    card.appendChild(other);
+    ui.messagesEl.appendChild(card);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
   function askOrderStep(step) {
     if (!orderConversation) return;
     orderConversation.step = step;
@@ -995,6 +1061,17 @@
       showOrderPaymentChoices();
       return true;
     }
+    if (step === "item") {
+      const matches = findOrderProductMatches(answer);
+      if (!matches.length) {
+        pushOrderTurn("assistant", lang === "si" ? "ඔයා ඇතුළත් කළ නම Stock Spreadsheet එකේ හමු වුණේ නැහැ. කරුණාකර Product එකේ නිවැරදි නම ඇතුළත් කරන්න." : "That product was not found in the stock spreadsheet. Please enter its exact name.");
+        return true;
+      }
+      pushOrderTurn("user", answer);
+      if (matches.length > 1) showProductMatchChoices(matches);
+      else showProductConfirmationCard(matches[0]);
+      return true;
+    }
     if (step === "quantity") {
       const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3558));
       const words = {"එකක්":1,"එක":1,"දෙකක්":2,"දෙක":2,"තුනක්":3,"තුන":3,"හතරක්":4,"පහක්":5,"one":1,"two":2,"three":3};
@@ -1027,7 +1104,16 @@
       showProductConfirmationCard(orderConversation.pendingDetectedProduct);
       return true;
     }
-    const next = {customer_name:"phone",phone:"email",email:orderConversation.order.item ? "quantity" : "item",item:"quantity",quantity:"customer_city",customer_city:"address",address:"postal_code",postal_code:"payment"};
+    const next = {customer_name:"phone",phone:"email",email:"item",quantity:"customer_city",customer_city:"address",address:"postal_code",postal_code:"payment"};
+    if (step === "quantity") {
+      const info = getOrderStockInfo(orderConversation.order.item) || {};
+      const unitPrice = Number(info.price || 0);
+      const total = unitPrice * Number(orderConversation.order.quantity || 0);
+      const money = amount => amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      pushOrderTurn("assistant", lang === "si"
+        ? "ඔබ තෝරාගත් " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. එක් Unit එකක මිල: " + money(unitPrice) + ". ඔබ ගෙවිය යුතු මුළු මුදල: " + money(total) + "."
+        : "Selected: " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. Unit price: " + money(unitPrice) + ". Total payable: " + money(total) + ".");
+    }
     if (next[step]) askOrderStep(next[step]);
     return true;
   }
@@ -1082,10 +1168,17 @@
     const name = document.createElement("div");
     name.className = "zx-product-confirm-name";
     name.textContent = productName;
+    const info = getOrderStockInfo(productName) || {};
+    const details = document.createElement("p");
+    const available = Number(info.quantity ?? info.stock ?? 0);
+    const unitPrice = Number(info.price || 0);
+    details.textContent = lang === "si"
+      ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPrice > 0 ? " | එක් Unit එකක මිල: " + unitPrice.toLocaleString() : "")
+      : "Available stock: " + available.toLocaleString() + " units" + (unitPrice > 0 ? " | Unit price: " + unitPrice.toLocaleString() : "");
     const note = document.createElement("p");
     note.textContent = lang === "si"
-      ? "මේ Product එකම නම් පහළ බොත්තම ඔබන්න. එවිට Order එක නිවැරදිව තහවුරු කරන්න පුළුවන්."
-      : "If this is the product you want, click Confirm so we can process the correct order.";
+      ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
+      : "Confirm if this is correct, or choose Change Product.";
     const confirm = document.createElement("button");
     confirm.type = "button";
     confirm.className = "zx-payment-choice zx-product-confirm-primary";
@@ -1107,7 +1200,7 @@
       orderConversation.order.item = "";
       askOrderStep("item");
     });
-    card.append(title,name,note,confirm,change);
+    card.append(title,name,details,note,confirm,change);
     ui.messagesEl.appendChild(card);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
@@ -1118,8 +1211,16 @@
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
     const detectedProduct = findRecentStockProduct();
-    orderConversation = { step: "customer_name", order: { quantity: 1 }, pendingDetectedProduct: detectedProduct || "" };
-    askOrderStep("customer_name");
+    const previousName = findPreviousAnswer(/name|full name|ඔබගේ නම|සම්පූර්ණ නම|නම ඇතුළත්/i);
+    const previousPhone = findPreviousAnswer(/phone|contact number|දුරකථන අංක|phone number/i);
+    const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
+    const order = { quantity: 1 };
+    if (previousName && previousName.length > 1) order.customer_name = previousName;
+    if (previousPhone && previousPhone.replace(/\\D/g, "").length >= 9) order.phone = previousPhone;
+    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(previousEmail)) order.email = previousEmail;
+    orderConversation = { step: "", order, pendingDetectedProduct: detectedProduct || "" };
+    const firstMissing = !order.customer_name ? "customer_name" : !order.phone ? "phone" : !order.email ? "email" : "item";
+    askOrderStep(firstMissing);
   }
 
   function renderAllMessages() {
