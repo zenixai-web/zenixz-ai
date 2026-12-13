@@ -4819,7 +4819,8 @@ if (optimizeKbBtn && kbInput) {
                     if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
                     activeObjectUrl = URL.createObjectURL(blob);
                     body.replaceChildren();
-                    if (blob.type.toLowerCase().includes("pdf")) {
+                    const isPdfReceipt = blob.type.toLowerCase().includes("pdf") || /\.pdf(?:$|\?)/i.test(String(order.payment_proof_name || ""));
+                    if (isPdfReceipt) {
                       const frame = document.createElement("iframe");
                       frame.src = activeObjectUrl;
                       frame.title = "Payment Receipt PDF";
