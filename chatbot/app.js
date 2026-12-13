@@ -59,7 +59,7 @@
         typing: "ටයිප් කරමින්...",
         attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
         resetTitle: "අලුත් චැට් එකක් (Reset)",
-        welcome: `ආයුබෝවන්! මම ${clientName} සහායක. ඔබට අවශ්‍ය දේ ගැන මගෙන් අහන්න.`,
+        welcome: `ආයුබෝවන්! මම ${clientName} වෙනුවෙන් Zenix AI සහායක ලෙස ඔබට උදව් කරන්න සූදානම්. ඔබට අවශ්‍ය දේ මගෙන් අහන්න.`,
         choiceTitle: "සේවා විස්තර දැනගන්න",
         choiceMsg: "සේවා විස්තර දැනගන්න",
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
@@ -76,7 +76,7 @@
         typing: "Typing...",
         attachTitle: "Attach file",
         resetTitle: "Reset chat",
-        welcome: `Hello! I'm the ${clientName} assistant. How can I help you today?`,
+        welcome: `Hello! I’m the Zenix AI assistant for ${clientName}. How can I help you today?`,
         choiceTitle: "Learn About Our Services",
         choiceMsg: "Learn About Our Services",
         productChoiceTitle: "Explore Our Products",
@@ -648,6 +648,7 @@
       guideTabs: Array.from(guidePanel.querySelectorAll("[data-zx-guide-tab]")),
     };
 
+    if (ui.form && ui.micBtn && ui.sendBtn) ui.form.insertBefore(ui.micBtn, ui.sendBtn);
     applyTexts();
     applyAppearance();
     if (ui.guideBtn) ui.guideBtn.addEventListener("click", () => ui.guidePanel.classList.toggle("open"));
@@ -845,14 +846,14 @@
     orderConversation.step = step;
     const prompts = {
       si: {
-        customer_name: "Oyage full name eka mokakda?",
-        phone: "Contact karaganna puluwan oyage phone number eka denna.",
-        email: "Order details walata use karanna oyage Email address eka denna.",
-        item: "Order karanna one product eke exact name eka mokakda?",
-        quantity: "Me product eken oyata kiyak order karanna oneda?",
-        customer_city: "Delivery eka yomu karanna oyage City / Town eka mokakda? (උදා: Wellawatta)",
-        address: "Hari, dan oyage complete Delivery Address eka denna. House No, Street, Area wage details ekath ekka denna.",
-        payment: "Payment method eka select karanna."
+        customer_name: "Order එක confirm කරන්න ඔයාගේ full name එක දෙන්න.",
+        phone: "Contact කරන්න පුළුවන් phone number එක දෙන්න.",
+        email: "Order details සඳහා භාවිතා කරන Email address එක දෙන්න.",
+        item: "ඔයාට order කරන්න අවශ්‍ය Product එකේ exact name එක මොකක්ද?",
+        quantity: "මේ Product එකෙන් units කීයක් අවශ්‍යද?",
+        customer_city: "Delivery කරන්න ඕන City / Town එක මොකක්ද? (උදා: Wellawatta)",
+        address: "ඔයාගේ complete Delivery Address එක දෙන්න. House No, Street සහ Area එකත් ඇතුළත් කරන්න.",
+        payment: "Payment method එක තෝරන්න."
       },
       en: {
         customer_name: "What is your full name?",
@@ -1060,7 +1061,7 @@
     orderConversation = { step: "customer_name", order: { quantity: 1 } };
     if (detectedProduct) orderConversation.order.item = detectedProduct;
     pushOrderTurn("assistant", lang === "si"
-      ? "Order eka confirm karanna customer details tikak denna. Mulin oyage full name eka mokakda?"
+      ? "Order එක confirm කරන්න customer details කිහිපයක් අවශ්‍යයි. මුලින්ම ඔයාගේ full name එක දෙන්න."
       : "To confirm your order, I’ll need a few customer details. What is your full name?");
     askOrderStep("customer_name");
   }
