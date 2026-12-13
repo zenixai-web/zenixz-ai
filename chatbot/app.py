@@ -436,7 +436,8 @@ def _cleanup_expired_payment_proofs_once() -> int:
         docs = db.collection("customer_uploads").where("purpose", "==", "payment_proof").stream()
         for doc in docs:
             row = doc.to_dict() or {}
-            expires = _parse_iso_dt(row.get("expires_at"))
+            created = _parse_iso_dt(row.get("created_at"))
+            expires = created + timedelta(days=30) if created else _parse_iso_dt(row.get("expires_at"))
             storage_path = str(row.get("storage_path") or "").strip()
             if not expires or expires > now or not storage_path:
                 continue
@@ -5405,6 +5406,22 @@ def chat_endpoint(payload: ChatIn, request: Request):
     saved_order = None
     if has_order:
         order_payload = payload.order or {}
+        requested_order_id = str(order_payload.get("order_id") or "").strip()
+        if requested_order_id:
+            order_db = _get_db()
+            if not order_db:
+                raise HTTPException(status_code=503, detail="Order database is unavailable. Please retry the same order.")
+            existing_snap = order_db.collection("orders").document(requested_order_id).get()
+            existing_order = existing_snap.to_dict() if existing_snap.exists else None
+            if existing_order:
+                if str(existing_order.get("client_id") or "").strip().upper() != resolved_cid:
+                    raise HTTPException(status_code=409, detail="Order ID conflict")
+                return {
+                    "ok": True,
+                    "blocked": False,
+                    "order": existing_order,
+                    "reply": "මෙම Order එක දැනටමත් සාර්ථකව save කර තිබෙනවා. Order ID: " + requested_order_id,
+                }
         pay_choice = str(order_payload.get("payment_method") or "COD").strip().lower()
         proof_value = str(order_payload.get("payment_proof") or "").strip()
         if ("bank" in pay_choice or "transfer" in pay_choice):
@@ -5431,7 +5448,7 @@ def chat_endpoint(payload: ChatIn, request: Request):
         matched_stock = None
         if inventory and requested_item:
             for stock_name, stock_info in inventory.items():
-                if requested_item.lower() == str(stock_name).lower() or requested_item.lower() in str(stock_name).lower() or str(stock_name).lower() in requested_item.lower():
+                if requested_item.strip().casefold() == str(stock_name).strip().casefold():
                     matched_stock = (stock_name, stock_info)
                     break
             if not matched_stock:
@@ -6176,7 +6193,8 @@ def _refresh_order_payment_proofs(orders: List[Dict[str, Any]], client_id: str) 
             try:
                 doc = db.collection("customer_uploads").document(upload_id).get()
                 upload = doc.to_dict() if doc.exists else None
-                expires = _parse_iso_dt(upload.get("expires_at")) if upload else None
+                created = _parse_iso_dt(upload.get("created_at")) if upload else None
+                expires = created + timedelta(days=30) if created else (_parse_iso_dt(upload.get("expires_at")) if upload else None)
                 valid = bool(
                     upload
                     and str(upload.get("client_id") or "").upper() == client_id.upper()
@@ -6226,11 +6244,13 @@ def my_order_payment_proof(
         raise HTTPException(status_code=404, detail="No Payment Proof is attached to this order")
     doc = db.collection("customer_uploads").document(upload_id).get()
     upload = doc.to_dict() if doc.exists else None
+    upload_created = _parse_iso_dt(upload.get("created_at")) if upload else None
+    upload_expires = upload_created + timedelta(days=30) if upload_created else (_parse_iso_dt(upload.get("expires_at")) if upload else None)
     if (
         not upload
         or str(upload.get("client_id") or "").upper() != target_cid
         or upload.get("purpose") != "payment_proof"
-        or (_parse_iso_dt(upload.get("expires_at")) is not None and _parse_iso_dt(upload.get("expires_at")) <= _utc_now())
+        or (upload_expires is not None and upload_expires <= _utc_now())
     ):
         raise HTTPException(status_code=404, detail="Payment Proof not found")
     storage_path = str(upload.get("storage_path") or "").strip()
