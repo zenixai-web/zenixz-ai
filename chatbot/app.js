@@ -519,7 +519,7 @@
         cursor: not-allowed;
       }
     `;
-    style.textContent += "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}";
+    style.textContent += "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}} + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block}.zx-order-wrap{padding:0 14px 12px}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -576,19 +576,7 @@
       </div>
       <div class="zx-order-wrap" data-zx-order-wrap hidden>
         <button type="button" class="zx-order-open" data-zx-order-open>🛒 Place an order</button>
-        <form class="zx-order-form" data-zx-order-form hidden>
-          <label class="full"><span data-zx-order-item-label>Product / Item name</span><input data-zx-order-item required maxlength="160" /></label>
-          <label><span data-zx-order-qty-label>Quantity</span><input data-zx-order-qty type="number" min="1" max="999" value="1" required /></label>
-          <label><span data-zx-order-name-label>Your name</span><input data-zx-order-name required maxlength="100" autocomplete="name" /></label>
-          <label><span data-zx-order-phone-label>Phone number</span><input data-zx-order-phone type="tel" required maxlength="30" autocomplete="tel" /></label>
-          <label><span>Email address</span><input data-zx-order-email type="email" required maxlength="254" autocomplete="email" /></label>
-          <label><span data-zx-order-city-label>Village / City / Town</span><input data-zx-order-city required maxlength="120" autocomplete="address-level2" /></label>
-          <label class="full"><span data-zx-order-address-label>Delivery address</span><input data-zx-order-address required maxlength="400" autocomplete="street-address" /></label>
-          <div class="full"><span data-zx-order-payment-label>Payment method</span><div class="zx-payment-choices"><button type="button" class="zx-payment-choice active" data-zx-payment-choice="COD">Cash on Delivery</button><button type="button" class="zx-payment-choice" data-zx-payment-choice="Bank Transfer">Bank Transfer</button></div><select data-zx-order-payment aria-label="Payment method" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select></div>
-          <div class="full zx-order-bank-info" data-zx-order-bank-info hidden></div>
-          <label class="full" data-zx-order-proof-row hidden><span data-zx-order-proof-label>Attach payment receipt (PDF / JPG / PNG)</span><button type="button" class="zx-payment-choice" data-zx-proof-pick>📎 Attach receipt</button><input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" /><div class="zx-order-proof-preview" data-zx-order-proof-preview hidden></div></label>
-          <div class="zx-order-form-actions"><button type="submit" class="zx-order-submit" data-zx-order-submit>Submit order</button><button type="button" class="zx-order-cancel" data-zx-order-cancel>Cancel</button></div>
-        </form>
+        <input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
       </div>
       <form class="zx-footer" data-zx-form>
         <input type="file" data-zx-file accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
@@ -602,7 +590,7 @@
         </button>
         <div class="zx-voice-wave" data-zx-wave hidden aria-live="polite"><i></i><i></i><i></i><i></i><i></i><span>Listening…</span></div>
         <input type="text" class="zx-input" data-zx-input autocomplete="off" />
-        <button type="submit" class="zx-send-btn" data-zx-send></button>
+        <button type="submit" class="zx-send-btn" data-zx-send aria-label="Send message" title="Send message" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg></button>
       </form>
       <div class="zx-powered-by" data-zx-powered-by>Powered by <strong>Zenix AI</strong></div>
     `;
@@ -747,19 +735,31 @@
     return String((si ? (appearance.quickCardSi || appearance.quickCard) : appearance.quickCardEn) || (si ? "සේවා විස්තර දැනගන්න" : "Learn About Our Services"));
   }
 
+  function updateComposerControls() {
+    if (!ui.input || !ui.sendBtn || !ui.micBtn) return;
+    const hasText = Boolean(String(ui.input.value || "").trim());
+    const voiceEnabled = widgetOptions.show_microphone_button === true;
+    ui.micBtn.hidden = hasText || !voiceEnabled;
+    ui.micBtn.style.display = hasText || !voiceEnabled ? "none" : "inline-flex";
+    ui.sendBtn.hidden = !hasText;
+    ui.sendBtn.style.display = hasText ? "inline-flex" : "none";
+    ui.sendBtn.setAttribute("aria-label", lang === "si" ? "පණිවිඩය යවන්න" : "Send message");
+    ui.sendBtn.title = lang === "si" ? "පණිවිඩය යවන්න" : "Send message";
+  }
+
   function applyTexts() {
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
     if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
     ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
     ui.input.placeholder = t.placeholder;
-    ui.sendBtn.textContent = t.send;
+    updateComposerControls();
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
     ui.attachBtn.setAttribute("aria-label", t.attachTitle);
     ui.attachBtn.style.display = widgetOptions.show_attachment_button === true ? "inline-flex" : "none";
     if (ui.fileInput) ui.fileInput.disabled = widgetOptions.show_attachment_button !== true;
-    if (ui.micBtn) ui.micBtn.style.display = widgetOptions.show_microphone_button === true ? "inline-flex" : "none";
+    updateComposerControls();
     if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
     if (ui.resetBtn) ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
@@ -1313,6 +1313,7 @@
       }
       const saveDraft = () => {
         draftText = ui.input.value || "";
+        updateComposerControls();
         draftCaret = Number.isInteger(ui.input.selectionStart) ? ui.input.selectionStart : draftText.length;
         saveLocalCache();
       };
@@ -1455,6 +1456,7 @@
           const after = voiceSessionBase.slice(voiceInsertEnd);
           applyingVoiceText = true;
           ui.input.value = before + inserted + after;
+          updateComposerControls();
           const caret = before.length + inserted.length;
           try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
           applyingVoiceText = false;
@@ -1544,7 +1546,7 @@
       widgetOptions.show_choice_cards = message.appearance.showChoiceCards;
     }
     if (Number.isFinite(Number(message.appearance.quickCardCount))) {
-      widgetOptions.quick_card_count = Math.max(1, Math.min(3, Number(message.appearance.quickCardCount)));
+      widgetOptions.quick_card_count = Math.max(0, Math.min(3, Number(message.appearance.quickCardCount)));
     }
     if (typeof message.appearance.hideBranding === "boolean") {
       widgetOptions.hide_branding = message.appearance.hideBranding;
