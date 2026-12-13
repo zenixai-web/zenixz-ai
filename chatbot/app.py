@@ -1077,7 +1077,7 @@ def _save_client_record(
         "ai_fallback_contact": str(entry.get("ai_fallback_contact") or entry.get("contact_phone") or ""),
         "quota_alerts_sent": entry.get("quota_alerts_sent") if isinstance(entry.get("quota_alerts_sent"), dict) else {},
         "total_tokens_used": quota["total_tokens_used"],
-        "file_storage_mb": file_storage_used_mb,
+        "file_storage_mb": quota["file_storage_mb"],
         "file_storage_limit_mb": quota["file_storage_limit_mb"],
         "file_storage_used_bytes": file_storage_used_bytes,
         "file_storage_available": file_storage_available,
