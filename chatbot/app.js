@@ -816,11 +816,11 @@
     }
     if (ui.choicesEl) {
       ui.choicesEl.style.display =
-        widgetOptions.show_choice_cards === false || cardCount === 0 || isBlockedByStatus || isSuspendedAccount
+        widgetOptions.show_choice_cards === false || cardCount === 0 || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable
           ? "none"
           : "flex";
     }
-    const lockInput = isBlockedByStatus || isSuspendedAccount || isSending;
+    const lockInput = isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable || isSending;
     ui.input.disabled = lockInput;
     ui.sendBtn.disabled = lockInput;
     ui.attachBtn.disabled = lockInput;
