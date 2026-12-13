@@ -994,9 +994,11 @@
           throw new Error(err.detail || "Status update failed");
         }
         await fetchOrders();
+        return true;
       } catch (error) {
         alert("Status update failed: " + (error.message || "Please try again."));
         await fetchOrders();
+        return false;
       }
     }
 
@@ -1048,18 +1050,38 @@
         const currentStatus = String(o.status || "Pending");
         const normalizedStatus = currentStatus === "Confirmed" ? "Confirm"
           : currentStatus === "Cancelled" ? "Cancel" : currentStatus;
-        ["Confirm", "Pending", "Cancel"].forEach((st) => {
+        ["Confirm", "Pending", "Cancel", "Completed"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
           if (normalizedStatus === st) opt.selected = true;
           sel.appendChild(opt);
         });
-        sel.addEventListener("change", () => {
-          o.status = sel.value;
-          updateStatusBackend(String(o.order_id || ""), sel.value);
+        const statusActions = document.createElement("div");
+        statusActions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "btn-ghost";
+        saveBtn.textContent = "Save";
+        saveBtn.addEventListener("click", async () => {
+          saveBtn.disabled = true;
+          const ok = await updateStatusBackend(String(o.order_id || ""), sel.value);
+          saveBtn.disabled = false;
+          if (ok) o.status = sel.value;
         });
-        tdStatus.appendChild(sel);
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn-ghost";
+        cancelBtn.textContent = "Cancel order";
+        cancelBtn.addEventListener("click", async () => {
+          sel.value = "Cancel";
+          cancelBtn.disabled = true;
+          const ok = await updateStatusBackend(String(o.order_id || ""), "Cancel");
+          cancelBtn.disabled = false;
+          if (ok) o.status = "Cancelled";
+        });
+        statusActions.append(saveBtn, cancelBtn);
+        tdStatus.append(sel, statusActions);
 
         const dateDisp = o.created_at
           ? new Date(o.created_at).toLocaleString()
