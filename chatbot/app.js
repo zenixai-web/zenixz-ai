@@ -65,7 +65,7 @@
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
-        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Please attach your payment receipt for Bank Transfer.",
+        orderButton:"🛒 ඇණවුමක් ලබාදෙන්න",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment Proof (PDF / JPG / PNG) එක Upload කරන්න",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා Payment Proof එක Attach කරන්න.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -519,7 +519,7 @@
         cursor: not-allowed;
       }
     `;
-    style.textContent += "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}" + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block}.zx-order-wrap{padding:0 14px 12px}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
+    style.textContent += "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}" + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block;padding:13px 16px;border-radius:14px;font-size:14px;letter-spacing:.1px;box-shadow:0 8px 20px rgba(37,99,235,.24);background:linear-gradient(115deg,#1d4ed8,#4f7cff)}.zx-order-open:hover{filter:brightness(1.08);transform:translateY(-1px)}.zx-order-wrap{padding:0 14px 12px}.zx-payment-recovery-message{border-color:rgba(245,158,11,.35)!important}.zx-payment-recovery{width:100%;margin-top:8px;min-height:48px;background:linear-gradient(120deg,#172554,#1e3a8a);border-color:#3b82f6}.zx-order-bank-account{background:rgba(15,23,42,.62);line-height:1.7;overflow-wrap:anywhere}.light .zx-order-bank-account{background:#f8fafc}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -852,7 +852,7 @@
     orderConversation.step = step;
     const prompts = {
       si: {
-        customer_name: "Order එක confirm කරන්න ඔයාගේ full name එක දෙන්න.",
+        customer_name: "ඔයාගේ සම්පූර්ණ නම මොකක්ද?",
         phone: "Contact කරන්න පුළුවන් phone number එක දෙන්න.",
         email: "Order details සඳහා භාවිතා කරන Email address එක දෙන්න.",
         item: "ඔයාට order කරන්න අවශ්‍ය Product එකේ exact name එක මොකක්ද?",
@@ -915,18 +915,21 @@
     const accounts = Array.isArray(orderBankAccounts) ? orderBankAccounts : [];
     const lines = accounts.map(account => {
       if (!account || typeof account !== "object") return "";
-      return [["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]]
-        .filter(([,v]) => String(v || "").trim()).map(([k,v]) => k + ": " + v).join("\n");
+      const labels = lang === "si"
+        ? [["බැංකුව",account.bank],["ශාඛාව",account.branch],["ගිණුම් හිමියා",account.account_name],["ගිණුම් අංකය",account.account_number]]
+        : [["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]];
+      return labels.filter(([,v]) => String(v || "").trim()).map(([k,v]) => k + ": " + v).join("\n");
     }).filter(Boolean);
     const message = lang === "si"
-      ? (lines.length ? "ඔබ Bank Transfer තෝරාගෙන තිබෙනවා. Order eka confirm කරන්න පහත Bank Details අනුව මුදල් transfer කරලා, Payment Proof එක පහළින් Attach කරලා Send කරන්න.\\n\\nBank Details:\\n" + lines.join("\\n\\n") : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර Business එක අමතන්න.")
-      : (lines.length ? "You selected Bank Transfer. To confirm your order, transfer the payment using the Bank Details below, then attach and send your Payment Proof.\\n\\nBank Details:\\n" + lines.join("\\n\\n") : "Bank account details are not configured yet. Please contact the business.");
+      ? (lines.length ? "ඔබ Bank Transfer තෝරාගෙන තිබෙනවා. පහත Bank Details අනුව මුදල් transfer කරලා, Payment Proof එක Attach කරන්න. ඉන්පසු Order එක යවන්න.\n\nBank Details:\n" + lines.join("\n\n") : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර Business එක අමතන්න.")
+      : (lines.length ? "You selected Bank Transfer. Transfer the payment using the Bank Details below, then attach your Payment Proof and submit the order.\n\nBank Details:\n" + lines.join("\n\n") : "Bank account details are not configured yet. Please contact the business.");
     pushOrderTurn("assistant", message);
+    if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-order-bank-account");
     if (!lines.length) { orderConversation = null; return; }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "zx-payment-choice";
-    btn.textContent = lang === "si" ? "📎 Payment Proof එක Attach කරන්න" : "📎 Attach Payment Proof";
+    btn.textContent = lang === "si" ? "📎 Payment Proof එක Attach කරලා යවන්න" : "📎 Attach Payment Proof";
     btn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
     ui.messagesEl.appendChild(btn);
     const codBtn = document.createElement("button");
@@ -966,7 +969,7 @@
 
   function handleOrderConversationInput(value) {
     if (!orderConversation) return false;
-    if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order eka continue karanna uda thiyena Payment Proof Attach button eka use karanna." : "Please use the Payment Proof button above to continue."); return true; }
+    if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට කරගෙන යන්න ඉහළ තියෙන Payment Proof එක Attach කරන්න button එක භාවිතා කරන්න." : "Please use the Payment Proof button above to continue."); return true; }
     if (orderConversation.step === "bank_submit_retry") {
       const retryPayload = { ...orderConversation.order };
       orderConversation = null;
@@ -1066,9 +1069,6 @@
     const detectedProduct = findRecentStockProduct();
     orderConversation = { step: "customer_name", order: { quantity: 1 } };
     if (detectedProduct) orderConversation.order.item = detectedProduct;
-    pushOrderTurn("assistant", lang === "si"
-      ? "Order එක confirm කරන්න customer details කිහිපයක් අවශ්‍යයි. මුලින්ම ඔයාගේ full name එක දෙන්න."
-      : "To confirm your order, I’ll need a few customer details. What is your full name?");
     askOrderStep("customer_name");
   }
 
@@ -1204,14 +1204,16 @@
       if (outgoingOrder && String(outgoingOrder.payment_method || "").toLowerCase().includes("bank")) {
         const proofAlreadyUploaded = Boolean(outgoingOrder.payment_proof_upload_id || outgoingOrder.payment_proof);
         orderConversation = { step: proofAlreadyUploaded ? "bank_submit_retry" : "bank_receipt", order: outgoingOrder };
+        ui.messagesEl.querySelectorAll(".zx-payment-recovery-message,.zx-payment-recovery").forEach(el => el.remove());
         const recoveryText = proofAlreadyUploaded
-          ? (lang === "si" ? "Payment Proof eka upload wela. Namuth Order submit karaddi connection error ekak una. Pahatha button eka click karala Order eka nawatha submit karanna." : "Your Payment Proof was uploaded, but the order submission did not finish. Use the button below to retry.")
-          : (lang === "si" ? "Payment Proof eka upload karanna bari una. Order details tika nawatha type karanna one naha. Aye Payment Proof eka attach karala try karanna." : "The Payment Proof could not be uploaded. Your order details are saved in this chat. Please attach the Payment Proof and try again.");
+          ? (lang === "si" ? "Payment Proof එක upload වුණා. නමුත් Order එක submit කිරීමේදී ගැටලුවක් ඇති වුණා. පහත button එක ඔබලා Order එක නැවත යවන්න." : "Your Payment Proof was uploaded, but the order submission did not finish. Use the button below to retry.")
+          : (lang === "si" ? "Payment Proof එක upload කරන්න බැරි වුණා. ඔයා ලබාදුන් Order details නැවත ඇතුළත් කරන්න අවශ්‍ය නැහැ. Payment Proof එක නැවත Attach කරලා උත්සාහ කරන්න." : "The Payment Proof could not be uploaded. Your order details are saved in this chat. Please attach the Payment Proof and try again.");
         pushOrderTurn("assistant", recoveryText);
+        if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-payment-recovery-message");
         if (ui.orderProof) ui.orderProof.value = "";
         const retryBtn = document.createElement("button");
         retryBtn.type = "button";
-        retryBtn.className = "zx-payment-choice";
+        retryBtn.className = "zx-payment-choice zx-payment-recovery";
         if (proofAlreadyUploaded) {
           retryBtn.textContent = lang === "si" ? "Order eka nawatha submit karanna" : "Retry order submission";
           retryBtn.addEventListener("click", () => {
@@ -1220,7 +1222,7 @@
             sendMessage(lang === "si" ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order with the uploaded Payment Proof.", null, retryPayload, null);
           });
         } else {
-          retryBtn.textContent = lang === "si" ? "📎 Payment Proof eka aye Attach karanna" : "📎 Attach Payment Proof again";
+          retryBtn.textContent = lang === "si" ? "📎 Payment Proof එක නැවත Attach කරන්න" : "📎 Attach Payment Proof again";
           retryBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
         }
         ui.messagesEl.appendChild(retryBtn);
@@ -1404,8 +1406,8 @@
         if (orderConversation && orderConversation.step === "bank_receipt") {
           const payload = { ...orderConversation.order };
           orderConversation = null;
-          pushOrderTurn("user", (lang === "si" ? "Payment receipt එක attach කළා: " : "Attached payment receipt: ") + file.name);
-          pushOrderTurn("assistant", lang === "si" ? "Receipt එක යොමු කරමින් Order එක submit කරනවා." : "I’m submitting the receipt and your order now.");
+          pushOrderTurn("user", (lang === "si" ? "Payment Proof එක Attach කළා: " : "Attached Payment Proof: ") + file.name);
+          pushOrderTurn("assistant", lang === "si" ? "Payment Proof එක යොමු කරලා Order එක submit කරනවා." : "I’m submitting your Payment Proof and order now.");
           sendMessage(lang === "si" ? "කරුණාකර මගේ Bank Transfer Order එක submit කරන්න." : "Please submit my bank transfer order.", null, payload, file);
         }
       });
