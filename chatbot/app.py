@@ -846,6 +846,28 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
         _save_client_record(cid, entry)
 
 
+def _google_inventory_plan_limits(entry: Dict[str, Any]) -> tuple[int, int]:
+    """Starter accounts are limited to a 100 x 100 inventory; higher plans use configured quotas."""
+    plan_text = " ".join(
+        str(entry.get(key) or "")
+        for key in ("plan", "tier", "plan_tier", "subscription_plan")
+    ).lower()
+    extended = bool(entry.get("is_premium")) or any(
+        marker in plan_text for marker in ("premium", "pro", "business", "enterprise")
+    )
+    if not extended:
+        return 100, 100
+    try:
+        row_limit = max(100, int(float(entry.get("table_rows_limit") or 1000)))
+    except (TypeError, ValueError):
+        row_limit = 1000
+    try:
+        column_limit = max(100, int(float(entry.get("table_columns_limit") or 1000)))
+    except (TypeError, ValueError):
+        column_limit = 1000
+    return min(row_limit, 100000), min(column_limit, 1000)
+
+
 def _get_client_quota(entry: Dict[str, Any]) -> Dict[str, Any]:
     def _safe_int(val: Any, default: int = 0) -> int:
         try:
@@ -882,7 +904,7 @@ def _get_client_quota(entry: Dict[str, Any]) -> Dict[str, Any]:
         "vector_db_mb": _safe_int(entry.get("vector_db_mb"), 0),
         "vector_db_limit_mb": _safe_int(entry.get("vector_db_limit_mb"), 0),
         "table_rows_used": _safe_int(entry.get("table_rows_used"), 0),
-        "table_rows_limit": _safe_int(entry.get("table_rows_limit"), 0),
+        "table_rows_limit": _google_inventory_plan_limits(entry)[0],
     }
 
 
@@ -2345,6 +2367,13 @@ def _google_sheets_api_call(access_token: str, url: str, method: str = "GET", pa
         except Exception:
             detail = {}
         message = str((detail.get("error") or {}).get("message") or detail.get("error_description") or "Google Sheets API request failed")
+        if exc.code == 403 or "caller does not have permission" in message.lower() or "insufficientpermissions" in message.lower():
+            raise RuntimeError(
+                "GOOGLE_SHEETS_PERMISSION_DENIED: "
+                + message
+                + " — the Google account connected to Zenix AI must have Editor access to this spreadsheet. "
+                "Share the sheet with that Google account as Editor, then retry."
+            )
         raise RuntimeError(message)
     except Exception as exc:
         raise RuntimeError("Could not reach Google Sheets: " + str(exc))
@@ -2380,7 +2409,9 @@ def _google_inventory_rows(entry: Dict[str, Any], cid: str) -> tuple[list, Dict[
         return [], {}, ""
     access_token = _google_sheets_access_for_client(cid)
     escaped_tab = tab.replace("'", "''")
-    range_name = "'" + escaped_tab + "'!A:ZZ"
+    _, column_limit = _google_inventory_plan_limits(entry)
+    end_column = "CV" if column_limit <= 100 else "ALL"
+    range_name = "'" + escaped_tab + "'!A:" + end_column
     url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:'")
     result = _google_sheets_api_call(access_token, url)
     values = result.get("values") if isinstance(result.get("values"), list) else []
@@ -2437,7 +2468,9 @@ def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str,
                 return row[idx] if idx >= 0 and len(row) > idx else default
             try: quantity = int(float(str(cell("quantity", "0") or "0").replace(",", "")))
             except Exception: quantity = 0
-            price = _parse_currency_amount(cell("price", "0"))
+            # Keep the exact formatted value returned by Google Sheets for customer display.
+            # Arithmetic paths parse this string separately with _parse_currency_amount().
+            price = str(cell("price", "0") or "").strip()
             out[name] = {"quantity": max(0, quantity), "price": price, "sku": str(cell("sku", "")), "description": str(cell("description", ""))}
         return out
     except Exception:
@@ -6025,15 +6058,37 @@ def my_google_sheets_rows(
     if not cid:
         raise HTTPException(status_code=401, detail="Client login required")
     _, entry = _resolve_client(_get_db(), client_id=cid)
-    cfg = _google_inventory_config(entry or {})
+    entry = entry or {}
+    cfg = _google_inventory_config(entry)
     if not cfg.get("spreadsheet_id") or not cfg.get("worksheet"):
         raise HTTPException(status_code=404, detail="No Google inventory spreadsheet selected")
     try:
         values, indexes, _ = _google_inventory_rows(entry, cid)
-        header_row = max(1, min(20, int(cfg.get("header_row") or 1))) - 1
-        return {"ok": True, "config": cfg, "headers": values[header_row] if len(values) > header_row else [], "rows": values[header_row + 1:] if len(values) > header_row else [], "column_indexes": indexes}
+        header_index = max(1, min(20, int(cfg.get("header_row") or 1))) - 1
+        headers = values[header_index] if len(values) > header_index else []
+        raw_rows = values[header_index + 1:] if len(values) > header_index else []
+        rows = [row for row in raw_rows if any(str(cell or "").strip() for cell in row)]
+        row_limit, column_limit = _google_inventory_plan_limits(entry)
+        rows_used = len(rows)
+        if int(entry.get("table_rows_used") or 0) != rows_used:
+            entry["table_rows_used"] = rows_used
+            _save_client_record(cid, entry)
+        return {
+            "ok": True,
+            "config": cfg,
+            "headers": headers,
+            "rows": rows,
+            "column_indexes": indexes,
+            "rows_used": rows_used,
+            "row_limit": row_limit,
+            "column_limit": column_limit,
+            "upgrade_required": rows_used > row_limit or len(headers) > column_limit,
+        }
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        message = str(exc)
+        if "GOOGLE_SHEETS_PERMISSION_DENIED:" in message:
+            raise HTTPException(status_code=403, detail=message.replace("GOOGLE_SHEETS_PERMISSION_DENIED: ", ""))
+        raise HTTPException(status_code=502, detail=message)
 
 
 @app.put("/api/my/google/sheets/rows")
@@ -6046,26 +6101,88 @@ def my_google_sheets_rows_save(
     if not cid:
         raise HTTPException(status_code=401, detail="Client login required")
     _, entry = _resolve_client(_get_db(), client_id=cid)
-    cfg = _google_inventory_config(entry or {})
-    values = payload.get("rows")
+    entry = entry or {}
+    cfg = _google_inventory_config(entry)
+    submitted_rows = payload.get("rows")
     if not cfg.get("spreadsheet_id") or not cfg.get("worksheet"):
         raise HTTPException(status_code=404, detail="No Google inventory spreadsheet selected")
-    if not isinstance(values, list) or len(values) > 5000 or any(not isinstance(row, list) for row in values):
+    if not isinstance(submitted_rows, list) or any(not isinstance(row, list) for row in submitted_rows):
         raise HTTPException(status_code=400, detail="Invalid spreadsheet rows")
+
+    row_limit, column_limit = _google_inventory_plan_limits(entry)
+    rows = [row for row in submitted_rows if any(str(cell or "").strip() for cell in row)]
+    if len(rows) > row_limit:
+        raise HTTPException(
+            status_code=403,
+            detail=f"This plan supports up to {row_limit} product rows. Upgrade your plan to add more rows.",
+        )
+
     try:
-        access_token = _google_sheets_access_for_client(cid)
-        tab = str(cfg["worksheet"]).replace("'", "''")
+        existing_values, indexes, access_token = _google_inventory_rows(entry, cid)
         header_row = max(1, min(20, int(cfg.get("header_row") or 1)))
-        clear_range = "'" + tab + "'!A" + str(header_row + 1) + ":ZZ"
-        base_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(cfg["spreadsheet_id"]), safe="") + "/values/"
-        clear_url = base_url + urllib.parse.quote(clear_range, safe="!:'") + ":clear"
-        _google_sheets_api_call(access_token, clear_url, "POST", {})
-        if values:
-            write_url = base_url + urllib.parse.quote(clear_range, safe="!:'") + "?valueInputOption=USER_ENTERED"
-            _google_sheets_api_call(access_token, write_url, "PUT", {"range": clear_range, "majorDimension": "ROWS", "values": values})
-        return {"ok": True, "saved_rows": len(values)}
+        header_index = header_row - 1
+        headers = existing_values[header_index] if len(existing_values) > header_index else []
+        existing_data = existing_values[header_index + 1:] if len(existing_values) > header_index else []
+        width = max(
+            [len(headers)]
+            + [len(row) for row in existing_data]
+            + [len(row) for row in rows]
+        )
+        if width > column_limit:
+            raise HTTPException(
+                status_code=403,
+                detail=f"This plan supports up to {column_limit} columns. Upgrade your plan to use more columns.",
+            )
+        if width < 1 and rows:
+            raise HTTPException(status_code=400, detail="The selected worksheet has no header columns.")
+        if width:
+            padded_rows = [list(row) + [""] * (width - len(row)) for row in rows]
+            letters = ""
+            n = width
+            while n:
+                n, rem = divmod(n - 1, 26)
+                letters = chr(65 + rem) + letters
+            tab = str(cfg["worksheet"]).replace("'", "''")
+            base_url = (
+                "https://sheets.googleapis.com/v4/spreadsheets/"
+                + urllib.parse.quote(str(cfg["spreadsheet_id"]), safe="")
+                + "/values/"
+            )
+            first_data_row = header_row + 1
+            if padded_rows:
+                last_data_row = first_data_row + len(padded_rows) - 1
+                write_range = f"'{tab}'!A{first_data_row}:{letters}{last_data_row}"
+                write_url = base_url + urllib.parse.quote(write_range, safe="!:'") + "?valueInputOption=USER_ENTERED"
+                _google_sheets_api_call(
+                    access_token,
+                    write_url,
+                    "PUT",
+                    {"range": write_range, "majorDimension": "ROWS", "values": padded_rows},
+                )
+            old_last_row = first_data_row + len(existing_data) - 1
+            new_last_row = first_data_row + len(padded_rows) - 1
+            if old_last_row > new_last_row:
+                clear_range = f"'{tab}'!A{max(first_data_row, new_last_row + 1)}:{letters}{old_last_row}"
+                clear_url = base_url + urllib.parse.quote(clear_range, safe="!:'") + ":clear"
+                _google_sheets_api_call(access_token, clear_url, "POST", {})
+
+        rows_used = len(rows)
+        entry["table_rows_used"] = rows_used
+        _save_client_record(cid, entry)
+        return {
+            "ok": True,
+            "saved_rows": rows_used,
+            "rows_used": rows_used,
+            "row_limit": row_limit,
+            "column_limit": column_limit,
+        }
+    except HTTPException:
+        raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+        message = str(exc)
+        if "GOOGLE_SHEETS_PERMISSION_DENIED:" in message:
+            raise HTTPException(status_code=403, detail=message.replace("GOOGLE_SHEETS_PERMISSION_DENIED: ", ""))
+        raise HTTPException(status_code=502, detail="Google Sheets save failed: " + message)
 
 
 @app.get("/api/my/dashboard")
@@ -6162,6 +6279,7 @@ def my_dashboard(
         "vector_db_limit_mb": quota["vector_db_limit_mb"],
         "table_rows_used": quota["table_rows_used"],
         "table_rows_limit": quota["table_rows_limit"],
+        "table_columns_limit": _google_inventory_plan_limits(rec)[1],
         "knowledge_base": rec.get("knowledge_base") or "",
         "widget_options": widget_opts,
         "appearance": rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {},
