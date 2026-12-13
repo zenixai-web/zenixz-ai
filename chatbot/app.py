@@ -1601,6 +1601,7 @@ def _send_order_owner_notification(entry: Dict[str, Any], cid: str, order: Dict[
         ("Quantity", order.get("quantity") or ""),
         ("City / Town", order.get("customer_city") or ""),
         ("Delivery Address", order.get("address") or ""),
+        ("Postal Code", order.get("postal_code") or ""),
         ("Payment Method", order.get("payment_method") or ""),
         ("Status", order.get("status") or ""),
         ("Total", order.get("total_amount") or 0),
@@ -1679,6 +1680,7 @@ def _process_order_submission(
             "email": str(order_obj.get("email") or "").strip().lower(),
             "customer_city": str(order_obj.get("customer_city") or "").strip(),
             "address": str(order_obj.get("address") or "").strip(),
+            "postal_code": str(order_obj.get("postal_code") or "").strip(),
             "customer_city": str(order_obj.get("customer_city") or "").strip(),
             "item": item_name,
             "quantity": qty,
@@ -4860,6 +4862,7 @@ async def customer_upload(
         except Exception as exc:
             print(f"Customer payment-proof duplicate-check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
             raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
+    upload_stage = "storage_bucket"
     try:
         bucket = firebase_storage.bucket()
         if not bucket.name:
@@ -4868,7 +4871,9 @@ async def customer_upload(
         safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(file.filename or "upload").name)[:100]
         object_name = f"customer_uploads/{resolved_cid}/{upload_id}_{safe_name}"
         blob = bucket.blob(object_name)
+        upload_stage = "storage_object_upload"
         blob.upload_from_string(raw, content_type=content_type)
+        upload_stage = "firestore_upload_record"
         now = _utc_now()
         record = {
             "upload_id": upload_id, "client_id": resolved_cid,
@@ -4889,7 +4894,7 @@ async def customer_upload(
     except HTTPException:
         raise
     except Exception as exc:
-        print(f"Customer upload failed for {resolved_cid} ({upload_purpose}): {type(exc).__name__}: {exc}")
+        print(f"Customer upload failed for {resolved_cid} ({upload_purpose}) at stage={upload_stage}: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=503, detail="Payment Proof upload failed. Please check Firebase Storage bucket configuration and service-account permissions.") from exc
 
 
