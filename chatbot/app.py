@@ -342,6 +342,10 @@ def _init_firestore():
 
 def _supabase_storage_config():
     base_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    # Remove an accidentally included API prefix; this helper adds /storage/v1 below.
+    for suffix in ("/storage/v1", "/rest/v1", "/auth/v1"):
+        if base_url.lower().endswith(suffix):
+            base_url = base_url[:-len(suffix)].rstrip("/")
     api_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     bucket_name = os.environ.get("SUPABASE_STORAGE_BUCKET", "").strip()
     if not base_url or not api_key or not bucket_name:
@@ -351,8 +355,12 @@ def _supabase_storage_config():
 
 def _supabase_storage_request(method: str, storage_path: str, body: Optional[bytes] = None, content_type: str = "", signed_url: bool = False):
     base_url, api_key, bucket_name = _supabase_storage_config()
+    if not base_url.startswith(("https://", "http://")):
+        raise RuntimeError("SUPABASE_URL must be the HTTPS project URL")
     encoded_bucket = urllib.parse.quote(bucket_name, safe="")
     encoded_path = "/".join(urllib.parse.quote(part, safe="") for part in storage_path.split("/") if part)
+    if not encoded_path:
+        raise RuntimeError("Supabase Storage object path is empty")
     if signed_url:
         endpoint = f"{base_url}/storage/v1/object/sign/{encoded_bucket}/{encoded_path}"
         payload = json.dumps({"expiresIn": 86400}).encode("utf-8")
