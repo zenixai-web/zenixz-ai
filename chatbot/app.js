@@ -989,9 +989,10 @@
         : [["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]];
       return labels.filter(([,v]) => String(v || "").trim()).map(([k,v]) => k + ": " + v).join("\n");
     }).filter(Boolean);
+    const extraInstructions = String(orderBankInstructions || "").trim();
     const message = lang === "si"
-      ? (lines.length ? "ඔබ Bank Transfer තෝරාගෙන තිබෙනවා. පහත Bank Details අනුව මුදල් transfer කරලා, Payment Proof එක Attach කරන්න. ඉන්පසු Order එක යවන්න.\n\nBank Details:\n" + lines.join("\n\n") : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර Business එක අමතන්න.")
-      : (lines.length ? "You selected Bank Transfer. Transfer the payment using the Bank Details below, then attach your Payment Proof and submit the order.\n\nBank Details:\n" + lines.join("\n\n") : "Bank account details are not configured yet. Please contact the business.");
+      ? (lines.length ? "ඔබ Bank Transfer තෝරාගෙන තිබෙනවා. පහත Bank Details අනුව මුදල් transfer කරලා, Payment Proof එක Attach කරන්න. ඉන්පසු Order එක යවන්න.\n\nBank Details:\n" + lines.join("\n\n") + (extraInstructions ? "\n\nඅමතර උපදෙස්:\n" + extraInstructions : "") : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර Business එක අමතන්න.")
+      : (lines.length ? "You selected Bank Transfer. Transfer the payment using the Bank Details below, then attach your Payment Proof and submit the order.\n\nBank Details:\n" + lines.join("\n\n") + (extraInstructions ? "\n\nAdditional instructions:\n" + extraInstructions : "") : "Bank account details are not configured yet. Please contact the business.");
     pushOrderTurn("assistant", message);
     if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-order-bank-account");
     if (!lines.length) { orderConversation = null; return; }
@@ -1078,6 +1079,14 @@
       const qty = words[answer.toLowerCase()] || Number((digits.match(/\d+/) || [])[0]);
       if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
         pushOrderTurn("assistant", lang === "si" ? "කරුණාකර 1 සිට 999 දක්වා නිවැරදි ප්‍රමාණයක් සඳහන් කරන්න." : "Please enter a quantity from 1 to 999.");
+        return true;
+      }
+      const stockInfo = getOrderStockInfo(orderConversation.order.item) || {};
+      const availableUnits = Number(stockInfo.quantity ?? stockInfo.stock ?? 0);
+      if (availableUnits > 0 && qty > availableUnits) {
+        pushOrderTurn("assistant", lang === "si"
+          ? "කණගාටුයි. " + orderConversation.order.item + " දැනට units " + availableUnits + "ක් පමණයි තිබෙන්නේ. කරුණාකර එම ප්‍රමාණයට සමාන හෝ අඩු quantity එකක් දෙන්න."
+          : "Sorry, only " + availableUnits + " units of " + orderConversation.order.item + " are currently available. Please enter that quantity or less.");
         return true;
       }
       orderConversation.order.quantity = qty;
