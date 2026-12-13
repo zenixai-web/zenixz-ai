@@ -902,7 +902,8 @@
         '<div class="detail-box"><span>Date</span><strong>' + escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : "-") + '</strong></div>';
 
       const proofUrl = extractProofUrl(order.payment_proof);
-      const proofAvailable = Boolean(order.payment_proof_available || order.payment_proof_upload_id || proofUrl);
+      const proofAvailable = order.payment_proof_available === true ||
+        (typeof order.payment_proof_available === "undefined" && Boolean(order.payment_proof_upload_id || proofUrl));
 
       proofBox.innerHTML = "";
       const wrapper = document.createElement("div");
@@ -1063,7 +1064,8 @@
         paymentLabel.textContent = payMethod;
         tdPayment.appendChild(paymentLabel);
         const proofUrl = extractProofUrl(o.payment_proof);
-        const proofAvailable = Boolean(o.payment_proof_available || o.payment_proof_upload_id || proofUrl);
+        const proofAvailable = o.payment_proof_available === true ||
+          (typeof o.payment_proof_available === "undefined" && Boolean(o.payment_proof_upload_id || proofUrl));
         if (!isCodOrder(o) && proofAvailable) {
           const viewBtn = document.createElement("button");
           viewBtn.type = "button";
