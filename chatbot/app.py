@@ -2448,6 +2448,8 @@ def _parse_currency_amount(value: Any) -> float:
     if not raw:
         return 0.0
     cleaned = re.sub(r"[^0-9,.-]", "", raw)
+    if re.match(r"^\s*(?:rs\.?|lkr|රු\.?)\s*", raw, flags=re.IGNORECASE):
+        cleaned = cleaned.lstrip(".")
     if not cleaned or not re.search(r"\d", cleaned):
         return 0.0
     comma = cleaned.rfind(",")
