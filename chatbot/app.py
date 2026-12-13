@@ -2808,6 +2808,16 @@ class ClientLimitUpdate(BaseModel):
     dashboard_lang: Optional[str] = None
     order_workflow_enabled: Optional[bool] = None
     stock_deduction_enabled: Optional[bool] = None
+    feature_permissions: Optional[Dict[str, str]] = None
+    staff_link_limit: Optional[int] = Field(default=None, ge=1, le=100)
+    staff_order_access_enabled: Optional[bool] = None
+    public_preview_enabled: Optional[bool] = None
+    chat_icon_scheme: Optional[str] = None
+    user_guide: Optional[str] = None
+    usage_rules: Optional[str] = None
+    ai_fallback_message: Optional[str] = None
+    ai_fallback_contact: Optional[str] = None
+    bank_accounts: Optional[List[Dict[str, str]]] = None
 
 
 class ClientQuotasUpdate(BaseModel):
@@ -3369,6 +3379,17 @@ def admin_portal_list_clients(
             "order_workflow_enabled": bool(rec.get("order_workflow_enabled", False)),
             "otp_limit_mode": str(rec.get("otp_limit_mode") or "no_limit"),
             "widget_options": _normalize_widget_options(rec.get("widget_options")),
+            "feature_permissions": rec.get("feature_permissions") if isinstance(rec.get("feature_permissions"), dict) else {},
+            "staff_link_limit": int(rec.get("staff_link_limit") or 5),
+            "staff_order_access_enabled": bool(rec.get("staff_order_access_enabled", False)),
+            "public_preview_enabled": bool(rec.get("public_preview_enabled", False)),
+            "chat_icon_scheme": str(rec.get("chat_icon_scheme") or "gradient"),
+            "user_guide": str(rec.get("user_guide") or ""),
+            "usage_rules": str(rec.get("usage_rules") or ""),
+            "ai_fallback_message": str(rec.get("ai_fallback_message") or ""),
+            "ai_fallback_contact": str(rec.get("ai_fallback_contact") or ""),
+            "bank_accounts": rec.get("bank_accounts") if isinstance(rec.get("bank_accounts"), list) else [],
+            "stock_deduction_enabled": bool(rec.get("stock_deduction_enabled", True)),
         })
     rows.sort(key=lambda x: (x["store_name"].lower(), x["client_id"]))
     return {"ok": True, "clients": rows, "storage": "firestore" if db else "local-fallback"}
@@ -3485,6 +3506,43 @@ def admin_update_client(
         if payload.order_workflow_enabled and not bool(entry.get("order_automation_access")):
             raise HTTPException(status_code=400, detail="Enable Order Automation Access before enabling its workflow")
         entry["order_workflow_enabled"] = bool(payload.order_workflow_enabled)
+    if payload.stock_deduction_enabled is not None:
+        entry["stock_deduction_enabled"] = bool(payload.stock_deduction_enabled)
+    if payload.feature_permissions is not None:
+        allowed_permission_values = {"inherit", "allow", "deny"}
+        cleaned_permissions = {}
+        for key, value in payload.feature_permissions.items():
+            clean_key = str(key).strip()[:80]
+            clean_value = str(value or "inherit").strip().lower()
+            if clean_key and clean_value in allowed_permission_values:
+                cleaned_permissions[clean_key] = clean_value
+        entry["feature_permissions"] = cleaned_permissions
+    if payload.staff_link_limit is not None:
+        entry["staff_link_limit"] = max(1, min(100, int(payload.staff_link_limit)))
+    if payload.staff_order_access_enabled is not None:
+        entry["staff_order_access_enabled"] = bool(payload.staff_order_access_enabled)
+    if payload.public_preview_enabled is not None:
+        entry["public_preview_enabled"] = bool(payload.public_preview_enabled)
+    if payload.chat_icon_scheme is not None:
+        scheme = payload.chat_icon_scheme.strip().lower()
+        if scheme not in ("gradient", "bubble", "outline", "minimal"):
+            raise HTTPException(status_code=400, detail="Invalid chat icon scheme")
+        entry["chat_icon_scheme"] = scheme
+    for field_name in ("user_guide", "usage_rules", "ai_fallback_message"):
+        value = getattr(payload, field_name)
+        if value is not None:
+            entry[field_name] = str(value).strip()[:4000 if field_name != "ai_fallback_message" else 2000]
+    if payload.ai_fallback_contact is not None:
+        entry["ai_fallback_contact"] = str(payload.ai_fallback_contact).strip()[:100]
+    if payload.bank_accounts is not None:
+        clean_accounts = []
+        for account in payload.bank_accounts[:3]:
+            if not isinstance(account, dict):
+                continue
+            clean = {k: str(account.get(k) or "").strip()[:160] for k in ("bank", "branch", "account_name", "account_number")}
+            if any(clean.values()):
+                clean_accounts.append(clean)
+        entry["bank_accounts"] = clean_accounts
 
     widget_options = _normalize_widget_options(entry.get("widget_options"))
     for api_name, stored_name in (
@@ -3515,7 +3573,10 @@ def admin_update_client(
         "stock_csv_url", "widget_options", "appearance", "suspended",
         "order_automation_access", "order_workflow_enabled", "contact_phone",
         "business_area", "delivery_info", "bank_details", "basic_info",
-        "knowledge_base", "dashboard_lang", "otp_limit_mode"
+        "knowledge_base", "dashboard_lang", "otp_limit_mode", "feature_permissions",
+        "staff_link_limit", "staff_order_access_enabled", "public_preview_enabled",
+        "chat_icon_scheme", "user_guide", "usage_rules", "ai_fallback_message",
+        "ai_fallback_contact", "bank_accounts", "stock_deduction_enabled"
     )
     return {"ok": True, "client_id": resolved_cid, "client": {k: saved_entry.get(k) for k in safe_fields}}
 
