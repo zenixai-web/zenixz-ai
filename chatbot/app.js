@@ -884,28 +884,18 @@
   function findOrderProductMatches(query) {
     const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
     const names = Object.keys(inventory).filter(name => String(name || "").trim());
-    const normalize = value => String(value || "").toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim();
+    const normalize = value => String(value || "").toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
     const q = normalize(query);
     if (!q) return [];
-    const exact = names.filter(name => normalize(name) === q);
-    if (exact.length) return exact;
-    if (!q.includes(" ")) {
-      const tokenMatches = names.filter(name => normalize(name).split(" ").includes(q));
-      if (tokenMatches.length) return tokenMatches;
-    }
-    const contained = names.filter(name => normalize(name).includes(q) || q.includes(normalize(name)));
-    if (contained.length) return contained.sort((a,b) => normalize(a).length - normalize(b).length);
-    const tokens = q.split(" ").filter(token => token.length > 1);
-    const ranked = names.map(name => {
-      const productTokens = normalize(name).split(" ").filter(token => token.length > 1);
-      const score = productTokens.filter(token => tokens.includes(token)).length;
-      return { name, score, ratio: score / Math.max(productTokens.length, 1) };
-    }).filter(row => row.score > 0 && (row.ratio >= 0.5 || row.score >= 2))
-      .sort((a,b) => b.ratio - a.ratio || b.score - a.score);
-    if (ranked.length) {
-      return ranked.filter(row => row.ratio === ranked[0].ratio && row.score === ranked[0].score).map(row => row.name);
-    }
-    return [];
+    const paddedQuery = " " + q + " ";
+    const exactPhraseMatches = names.filter(name => {
+      const normalizedName = normalize(name);
+      return normalizedName && paddedQuery.includes(" " + normalizedName + " ");
+    });
+    if (!exactPhraseMatches.length) return [];
+    const longest = Math.max(...exactPhraseMatches.map(name => normalize(name).length));
+    return exactPhraseMatches.filter(name => normalize(name).length === longest);
   }
 
   function showProductMatchChoices(matches, options = {}) {
@@ -938,10 +928,11 @@
       button.className = "zx-payment-choice";
       const quantity = Number(info.quantity ?? info.stock ?? 0);
       const price = parseOrderMoney(info.price);
+      const priceLabel = String(info.price ?? "").trim() || (price > 0 ? price.toLocaleString() : "");
       const description = String(info.description || info.details || "").trim();
       const details = [
         Number.isFinite(quantity) ? (lang === "si" ? "තොගයේ: " + quantity.toLocaleString() : "Stock: " + quantity.toLocaleString()) : "",
-        price > 0 ? (lang === "si" ? "එකක මිල: " + price.toLocaleString() : "Unit price: " + price.toLocaleString()) : ""
+        priceLabel ? (lang === "si" ? "එකක මිල: " + priceLabel : "Unit price: " + priceLabel) : ""
       ].filter(Boolean).join(" • ");
       button.textContent = productName + (details ? "\n" + details : "") + (description ? "\n" + description.slice(0, 120) : "");
       button.style.whiteSpace = "pre-line";
@@ -1172,9 +1163,10 @@
       const unitPrice = parseOrderMoney(info.price);
       const total = unitPrice * Number(orderConversation.order.quantity || 0);
       const money = amount => amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
+      const unitPriceLabel = String(info.price ?? "").trim() || money(unitPrice);
       pushOrderTurn("assistant", lang === "si"
-        ? "ඔබ තෝරාගත් " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. එක් Unit එකක මිල: " + money(unitPrice) + ". ඔබ ගෙවිය යුතු මුළු මුදල: " + money(total) + "."
-        : "Selected: " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. Unit price: " + money(unitPrice) + ". Total payable: " + money(total) + ".");
+        ? "ඔබ තෝරාගත් " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. එක් Unit එකක මිල: " + unitPriceLabel + ". ඔබ ගෙවිය යුතු මුළු මුදල: " + money(total) + "."
+        : "Selected: " + orderConversation.order.item + " — " + orderConversation.order.quantity + " units. Unit price: " + unitPriceLabel + ". Total payable: " + money(total) + ".");
     }
     if (next[step]) askOrderStep(next[step]);
     return true;
@@ -1185,36 +1177,23 @@
     const productNames = Object.keys(inventory).filter(name => String(name || "").trim());
     if (!productNames.length) return "";
     const recentCustomerMessages = chatHistory
-      .filter(message => message && (message.role === "user" || message.role === "assistant"))
+      .filter(message => message && message.role === "user")
       .slice(-30)
       .reverse()
       .map(message => String(message.content || ""));
     const normalize = value => String(value || "").toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
-    const stopWords = new Set(["the","and","for","with","this","that","want","need","buy","order","please","product","products","item","items","මට","මගේ","අවශ්‍ය","එකක්","ගන්න","ඕන"]);
     for (const customerMessage of recentCustomerMessages) {
-      const messageText = normalize(customerMessage);
-      if (!messageText) continue;
-      const exactMatches = productNames
-        .filter(name => {
-          const normalizedName = normalize(name);
-          return normalizedName.length >= 2 && messageText.includes(normalizedName);
-        })
-        .sort((a, b) => normalize(b).length - normalize(a).length);
+      const messageText = " " + normalize(customerMessage) + " ";
+      if (messageText.trim().length < 2) continue;
+      const exactMatches = productNames.filter(name => {
+        const normalizedName = normalize(name);
+        return normalizedName && messageText.includes(" " + normalizedName + " ");
+      });
       if (exactMatches.length) {
-        const longest = normalize(exactMatches[0]).length;
+        const longest = Math.max(...exactMatches.map(name => normalize(name).length));
         const best = exactMatches.filter(name => normalize(name).length === longest);
         return best.length === 1 ? best[0] : "";
-      }
-      const tokens = messageText.split(" ").filter(token => token.length > 1 && !stopWords.has(token));
-      const ranked = productNames.map(name => {
-        const nameTokens = normalize(name).split(" ").filter(token => token.length > 1);
-        const score = nameTokens.filter(token => tokens.includes(token)).length;
-        return {name, score};
-      }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
-      if (ranked.length) {
-        if (ranked.length > 1 && ranked[0].score === ranked[1].score) return "";
-        return ranked[0].name;
       }
     }
     return "";
@@ -1233,10 +1212,11 @@
     const info = getOrderStockInfo(productName) || {};
     const details = document.createElement("p");
     const available = Number(info.quantity ?? info.stock ?? 0);
-    const unitPrice = Number(info.price || 0);
+    const unitPrice = parseOrderMoney(info.price);
+    const unitPriceLabel = String(info.price ?? "").trim() || (unitPrice > 0 ? unitPrice.toLocaleString() : "");
     details.textContent = lang === "si"
-      ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPrice > 0 ? " | එක් Unit එකක මිල: " + unitPrice.toLocaleString() : "")
-      : "Available stock: " + available.toLocaleString() + " units" + (unitPrice > 0 ? " | Unit price: " + unitPrice.toLocaleString() : "");
+      ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
+      : "Available stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | Unit price: " + unitPriceLabel : "");
     const note = document.createElement("p");
     note.textContent = lang === "si"
       ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
