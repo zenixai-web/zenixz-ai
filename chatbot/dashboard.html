@@ -4384,6 +4384,7 @@ if (optimizeKbBtn && kbInput) {
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailCustomerName")) + '</span><strong>' + escapeHtml(order.customer_name || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailPhone")) + '</span><strong>' + escapeHtml(order.phone || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailAddress")) + '</span><strong>' + escapeHtml(order.address || "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Postal Code</span><strong>' + escapeHtml(order.postal_code || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailItem")) + '</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailQty")) + '</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
         '<div class="detail-box"><span>Unit Price / Total</span><strong>' + escapeHtml(order.unit_price ?? "-") + ' / ' + escapeHtml(order.total_amount ?? "-") + '</strong></div>' +
