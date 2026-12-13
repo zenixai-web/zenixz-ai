@@ -4353,7 +4353,6 @@ def save_knowledge(
             if any(clean.values()):
                 clean_accounts.append(clean)
         entry["bank_accounts"] = clean_accounts
-        if clean_accounts:
     if payload.basic_info is not None:
         entry["basic_info"] = payload.basic_info.strip()
     if payload.workflow_rules is not None:
