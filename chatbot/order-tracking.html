@@ -971,6 +971,7 @@
 
       proofBox.appendChild(wrapper);
       detailCard.style.display = "block";
+      requestAnimationFrame(() => detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     }
 
     async function updateStatusBackend(orderId, newStatus) {
