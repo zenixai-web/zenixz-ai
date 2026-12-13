@@ -1060,6 +1060,7 @@
     ui.messagesEl.appendChild(cancelBtn);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
     orderConversation.step = "bank_receipt";
+    saveLocalCache();
   }
 
   function chooseOrderPayment(method) {
