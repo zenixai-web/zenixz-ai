@@ -100,7 +100,7 @@ SEEN_CONV_SESSIONS = set()
 
 CUSTOMER_WINDOW_MINUTES = int(os.environ.get("CUSTOMER_ORDER_WINDOW_MINUTES", "15"))
 BOARD_WINDOW_HOURS = 24
-ORDER_RETENTION_DAYS = 30
+ORDER_RETENTION_DAYS = 36500
 CHAT_RETENTION_DAYS = int(os.environ.get("CHAT_RETENTION_DAYS", "30"))
 
 _FIRESTORE_LAST_ERROR = ""
@@ -1392,37 +1392,13 @@ def _load_client_customer_chats(
 
 
 def _cleanup_expired_orders(cid_filter: Optional[str] = None) -> List[Dict[str, Any]]:
-    cutoff_30d = _utc_now() - timedelta(days=ORDER_RETENTION_DAYS)
+    """Keep order records as history; the 7/30-day filters affect display only."""
     raw_orders = _load_json(ORDERS_FILE, [])
     if not isinstance(raw_orders, list):
         raw_orders = []
-
-    kept: List[Dict[str, Any]] = []
-    expired_ids: List[str] = []
-
-    for o in raw_orders:
-        if not isinstance(o, dict):
-            continue
-        dt = _parse_iso_dt(o.get("created_at"))
-        oid = str(o.get("order_id") or "").strip()
-        if dt and dt < cutoff_30d:
-            if oid:
-                expired_ids.append(oid)
-            continue
-        kept.append(o)
-
+    kept = [o for o in raw_orders if isinstance(o, dict)]
     if len(kept) != len(raw_orders):
         _save_json(ORDERS_FILE, kept[:5000])
-
-    db = _get_db()
-    if db and expired_ids:
-        for oid in expired_ids[:100]:
-            try:
-                db.collection("orders").document(oid).delete()
-                db.collection("customer_orders").document(oid).delete()
-            except Exception:
-                pass
-
     if cid_filter:
         c_up = cid_filter.strip().upper()
         return [
@@ -1461,13 +1437,8 @@ def _filter_orders_24h_or_30d_search(
     """Return recent orders for the selected day window, or searchable 30-day history."""
     q = (search_query or "").strip().lower()
     q_digits = "".join(ch for ch in q if ch.isdigit())
-    cutoff_30d = _utc_now() - timedelta(days=ORDER_RETENTION_DAYS)
-    within_30d: List[Dict[str, Any]] = []
-    for order in orders:
-        dt = _parse_iso_dt(order.get("created_at"))
-        if dt and dt < cutoff_30d:
-            continue
-        within_30d.append(order)
+    # Search covers the full retained order history, not only the recent board window.
+    within_30d: List[Dict[str, Any]] = list(orders)
     if q:
         matched: List[Dict[str, Any]] = []
         for order in within_30d:
@@ -1526,20 +1497,25 @@ def _save_client_order(cid: str, order_obj: Dict[str, Any]) -> Dict[str, Any]:
         now_dt + timedelta(minutes=CUSTOMER_WINDOW_MINUTES)
     ).isoformat()
 
-    orders = _cleanup_expired_orders()
     oid = str(record["order_id"]).strip()
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Order database is unavailable. Your order was not confirmed; please retry.")
+    try:
+        db.collection("orders").document(oid).set(record, merge=True)
+        db.collection("customer_orders").document(oid).set(record, merge=True)
+        verify = db.collection("orders").document(oid).get()
+        stored = verify.to_dict() if verify.exists else None
+        if not stored or str(stored.get("client_id") or "").upper() != clean_cid:
+            raise RuntimeError("Order write could not be verified")
+    except Exception as exc:
+        print(f"Order persistence failed for {clean_cid}/{oid}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Order could not be safely saved. Please retry; your order ID can be reused.") from exc
+
+    orders = _cleanup_expired_orders()
     orders = [o for o in orders if str(o.get("order_id") or "").strip() != oid]
     orders.insert(0, record)
     _save_json(ORDERS_FILE, orders[:5000])
-
-    db = _get_db()
-    if db:
-        try:
-            db.collection("orders").document(oid).set(record, merge=True)
-            db.collection("customer_orders").document(oid).set(record, merge=True)
-        except Exception:
-            pass
-
     return record
 
 
@@ -1548,6 +1524,9 @@ def _update_order_status(
 ) -> Optional[Dict[str, Any]]:
     clean_cid = cid.strip().upper()
     clean_oid = order_id.strip()
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Order database is unavailable; status was not changed.")
     orders = _cleanup_expired_orders()
     updated_order = None
 
@@ -1589,16 +1568,18 @@ def _update_order_status(
         return None
 
     _save_json(ORDERS_FILE, orders[:5000])
-    db = _get_db()
-    if db:
-        try:
-            db.collection("orders").document(clean_oid).set(updated_order, merge=True)
-            db.collection("customer_orders").document(clean_oid).set(
-                updated_order, merge=True
-            )
-        except Exception:
-            pass
+    try:
+        db.collection("orders").document(clean_oid).set(updated_order, merge=True)
+        db.collection("customer_orders").document(clean_oid).set(updated_order, merge=True)
+        verify = db.collection("orders").document(clean_oid).get()
+        stored = verify.to_dict() if verify.exists else None
+        if not stored or str(stored.get("client_id") or "").upper() != clean_cid or str(stored.get("status") or "") != new_status:
+            raise RuntimeError("Order status write could not be verified")
+    except Exception as exc:
+        print(f"Order status persistence failed for {clean_cid}/{clean_oid}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Order status could not be saved. Please retry.") from exc
 
+    _save_json(ORDERS_FILE, orders[:5000])
     return updated_order
 
 
@@ -1738,19 +1719,30 @@ def _process_order_submission(
     qty = max(1, int(order_obj.get("quantity", 1) or 1))
     item_name = str(order_obj.get("item") or "").strip()
     pay_method = str(order_obj.get("payment_method") or "COD").strip()
-    default_status = (
-        "Confirmed"
-        if "cod" in pay_method.lower() or "cash" in pay_method.lower()
-        else "Pending"
-    )
+    default_status = "Pending"
     req_status = str(order_obj.get("status") or default_status).strip()
     if req_status not in ("Pending", "Confirmed", "Cancelled", "Close"):
         req_status = default_status
 
+    # Reuse the same order ID on retries. If the first request reached the
+    # database but its response was lost, return that saved order without
+    # creating a second order, sending duplicate notifications, or deducting stock twice.
+    requested_oid = str(order_obj.get("order_id") or "").strip()
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Order database is unavailable. Please retry when the connection is restored.")
+    if requested_oid:
+        snap = db.collection("orders").document(requested_oid).get()
+        existing = snap.to_dict() if snap.exists else None
+        if existing:
+            if str(existing.get("client_id") or "").strip().upper() != cid.strip().upper():
+                raise HTTPException(status_code=409, detail="Order ID conflict")
+            return existing
+
     inventory = _get_stock_inventory(entry)
     unit_price = 0.0
     for stock_name, stock_info in inventory.items():
-        if item_name and (item_name.lower() == str(stock_name).lower() or item_name.lower() in str(stock_name).lower() or str(stock_name).lower() in item_name.lower()):
+        if item_name and item_name.strip().casefold() == str(stock_name).strip().casefold():
             if isinstance(stock_info, dict):
                 unit_price = _parse_currency_amount(stock_info.get("price"))
             break
@@ -4975,7 +4967,7 @@ async def customer_upload(
             "content_type": content_type, "size_bytes": len(raw),
             "sha256": content_sha256,
             "storage_path": object_name, "created_at": now.isoformat(),
-            "expires_at": (now + timedelta(hours=24)).isoformat(),
+            "expires_at": (now + timedelta(days=30)).isoformat(),
         }
         db.collection("customer_uploads").document(upload_id).set(record)
         # Do not make successful storage uploads depend on generating a
@@ -5347,7 +5339,12 @@ def chat_endpoint(payload: ChatIn, request: Request):
             proof_record = proof_doc.to_dict() if proof_doc and proof_doc.exists else None
             if not proof_record or str(proof_record.get("client_id") or "").upper() != resolved_cid or proof_record.get("purpose") != "payment_proof" or str(proof_record.get("session_id") or "") != session_id:
                 raise HTTPException(status_code=400, detail="Payment receipt upload is invalid, expired, or does not belong to this order session. Please upload it again.")
-            if any(str(o.get("payment_proof_upload_id") or "") == proof_upload_id for o in _load_client_orders_from_store(resolved_cid)):
+            existing_order_id = str(order_payload.get("order_id") or "").strip()
+            existing_order = None
+            if existing_order_id:
+                existing_snap = proof_db.collection("orders").document(existing_order_id).get() if proof_db else None
+                existing_order = existing_snap.to_dict() if existing_snap and existing_snap.exists else None
+            if not existing_order and any(str(o.get("payment_proof_upload_id") or "") == proof_upload_id for o in _load_client_orders_from_store(resolved_cid)):
                 raise HTTPException(status_code=409, detail="This payment receipt has already been used for another order.")
         requested_item = str(order_payload.get("item") or "").strip()
         requested_qty = max(1, int(order_payload.get("quantity", 1) or 1))
@@ -6102,11 +6099,13 @@ def _refresh_order_payment_proofs(orders: List[Dict[str, Any]], client_id: str) 
             try:
                 doc = db.collection("customer_uploads").document(upload_id).get()
                 upload = doc.to_dict() if doc.exists else None
+                expires = _parse_iso_dt(upload.get("expires_at")) if upload else None
                 valid = bool(
                     upload
                     and str(upload.get("client_id") or "").upper() == client_id.upper()
                     and upload.get("purpose") == "payment_proof"
                     and str(upload.get("storage_path") or "").strip()
+                    and (expires is None or expires > _utc_now())
                 )
                 row["payment_proof_available"] = valid
                 if valid:
@@ -6153,6 +6152,7 @@ def my_order_payment_proof(
         not upload
         or str(upload.get("client_id") or "").upper() != target_cid
         or upload.get("purpose") != "payment_proof"
+        or (_parse_iso_dt(upload.get("expires_at")) is not None and _parse_iso_dt(upload.get("expires_at")) <= _utc_now())
     ):
         raise HTTPException(status_code=404, detail="Payment Proof not found")
     storage_path = str(upload.get("storage_path") or "").strip()
@@ -6231,8 +6231,8 @@ def my_order_status(
     st = payload.status.strip()
     # Keep compatibility with older dashboard clients while using the three
     # exact labels shown in the Order Tracking interface.
-    st = {"Confirmed": "Confirm", "Cancelled": "Cancel"}.get(st, st)
-    if st not in ("Confirm", "Pending", "Cancel"):
+    st = {"Confirm": "Confirmed", "Cancel": "Cancelled"}.get(st, st)
+    if st not in ("Confirmed", "Pending", "Cancelled"):
         raise HTTPException(
             status_code=400, detail="Status must be Confirm, Pending, or Cancel"
         )
