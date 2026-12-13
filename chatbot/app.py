@@ -2409,9 +2409,9 @@ def _google_inventory_rows(entry: Dict[str, Any], cid: str) -> tuple[list, Dict[
         return [], {}, ""
     access_token = _google_sheets_access_for_client(cid)
     escaped_tab = tab.replace("'", "''")
-    _, column_limit = _google_inventory_plan_limits(entry)
-    end_column = "CV" if column_limit <= 100 else "ALL"
-    range_name = "'" + escaped_tab + "'!A:" + end_column
+    # Read the full supported sheet width so the server can detect over-plan columns
+    # instead of hiding columns beyond the Starter plan's 100-column editor limit.
+    range_name = "'" + escaped_tab + "'!A:ALL"
     url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:'")
     result = _google_sheets_api_call(access_token, url)
     values = result.get("values") if isinstance(result.get("values"), list) else []
@@ -6070,6 +6070,7 @@ def my_google_sheets_rows(
         rows = [row for row in raw_rows if any(str(cell or "").strip() for cell in row)]
         row_limit, column_limit = _google_inventory_plan_limits(entry)
         rows_used = len(rows)
+        columns_used = max([len(headers)] + [len(row) for row in rows], default=0)
         if int(entry.get("table_rows_used") or 0) != rows_used:
             entry["table_rows_used"] = rows_used
             _save_client_record(cid, entry)
@@ -6082,7 +6083,8 @@ def my_google_sheets_rows(
             "rows_used": rows_used,
             "row_limit": row_limit,
             "column_limit": column_limit,
-            "upgrade_required": rows_used > row_limit or len(headers) > column_limit,
+            "columns_used": columns_used,
+            "upgrade_required": rows_used > row_limit or columns_used > column_limit,
         }
     except Exception as exc:
         message = str(exc)
