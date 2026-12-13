@@ -783,7 +783,17 @@
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
     if (ui.orderWrap) ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
     const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
-    orderLabels.forEach(([selector,key])=>{const el=ui.panel.querySelector(selector);if(el)el.textContent=t[key]||"";});
+    orderLabels.forEach(([selector,key])=>{
+      const el=ui.panel.querySelector(selector);
+      if(!el)return;
+      if(key==="orderButton"){
+        const label=el.querySelector("span");
+        if(label)label.textContent=t[key]||"";
+        else el.textContent=t[key]||"";
+      }else{
+        el.textContent=t[key]||"";
+      }
+    });
     const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
     const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;const codCard=ui.panel.querySelector('[data-zx-payment-choice="COD"]');if(codCard)codCard.textContent=t.orderCod;const bankCard=ui.panel.querySelector('[data-zx-payment-choice="Bank Transfer"]');if(bankCard)bankCard.textContent=t.orderBank;
     const cardCount = Math.max(0, Math.min(3, Number(appearance.quickCardCount ?? widgetOptions.quick_card_count ?? 2)));
