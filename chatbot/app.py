@@ -1486,7 +1486,7 @@ def _load_client_orders_from_store(client_id: str) -> List[Dict[str, Any]]:
             merged[oid] = dict(row)
     db = _get_db()
     if db and cid:
-        for collection_name in ("orders", "customer_orders"):
+        for collection_name in ("customer_orders", "orders"):
             try:
                 for doc in db.collection(collection_name).where("client_id", "==", cid).stream():
                     row = doc.to_dict() or {}
