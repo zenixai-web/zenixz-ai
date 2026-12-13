@@ -858,13 +858,15 @@ def _google_inventory_plan_limits(entry: Dict[str, Any]) -> tuple[int, int]:
     if not extended:
         return 100, 100
     try:
-        row_limit = max(100, int(float(entry.get("table_rows_limit") or 1000)))
+        configured_rows = int(float(entry.get("table_rows_limit") or 0))
     except (TypeError, ValueError):
-        row_limit = 1000
+        configured_rows = 0
+    row_limit = configured_rows if configured_rows > 100 else 1000
     try:
-        column_limit = max(100, int(float(entry.get("table_columns_limit") or 1000)))
+        configured_columns = int(float(entry.get("table_columns_limit") or 0))
     except (TypeError, ValueError):
-        column_limit = 1000
+        configured_columns = 0
+    column_limit = configured_columns if configured_columns > 100 else 1000
     return min(row_limit, 100000), min(column_limit, 1000)
 
 
