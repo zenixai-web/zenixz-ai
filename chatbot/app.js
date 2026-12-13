@@ -737,7 +737,7 @@
 
   function updateComposerControls() {
     if (!ui.input || !ui.sendBtn || !ui.micBtn) return;
-    const hasText = Boolean(String(ui.input.value || "").trim());
+    const hasText = Boolean(String(ui.input.value || "").trim()) || Boolean(attachedFile);
     const voiceEnabled = widgetOptions.show_microphone_button === true;
     ui.micBtn.hidden = hasText || !voiceEnabled;
     ui.micBtn.style.display = hasText || !voiceEnabled ? "none" : "inline-flex";
@@ -1374,6 +1374,7 @@
       attachedFile = f;
       ui.attachName.textContent = `📎 ${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)`;
       ui.attachBar.classList.add("active");
+      updateComposerControls();
     });
 
     ui.attachClear.addEventListener("click", () => {
