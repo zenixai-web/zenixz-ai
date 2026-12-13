@@ -874,7 +874,10 @@
     const wrap = document.createElement("div");
     wrap.className = "zx-choices";
     wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
-    [["COD", "Cash on Delivery"], ["Bank Transfer", "Bank Transfer"]].forEach(([value,label]) => {
+    const choices = [["COD", "Cash on Delivery"]];
+    const bankReady = Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim());
+    if (bankReady) choices.push(["Bank Transfer", "Bank Transfer"]);
+    choices.forEach(([value,label]) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "zx-payment-choice";
@@ -910,6 +913,11 @@
 
   function chooseOrderPayment(method) {
     if (!orderConversation) return;
+    if (method === "Bank Transfer" && !(Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim()))) {
+      pushOrderTurn("assistant", lang === "si" ? "දැනට Bank Transfer පහසුකම සකස් කර නැහැ. Cash on Delivery තෝරන්න." : "Bank Transfer is not configured. Please choose Cash on Delivery.");
+      showOrderPaymentChoices();
+      return;
+    }
     orderConversation.order.payment_method = method;
     pushOrderTurn("user", method);
     if (method === "COD") {
@@ -973,6 +981,7 @@
   function startOrderConversation() {
     if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
     if (ui.orderForm) ui.orderForm.hidden = true;
+    clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
     orderConversation = { step: "item", order: { quantity: 1 } };
     askOrderStep("item");
