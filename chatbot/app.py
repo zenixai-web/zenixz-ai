@@ -4893,7 +4893,6 @@ async def customer_upload(
 def my_customer_uploads(
     client_id: Optional[str] = Query(default=None),
     search: Optional[str] = Query(default=None),
-    days: int = Query(default=7, ge=1, le=30),
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
@@ -6007,6 +6006,7 @@ def my_orders(
     customer_ip: Optional[str] = Query(default=None),
     window_15m: bool = Query(default=False),
     search: Optional[str] = Query(default=None),
+    days: int = Query(default=7, ge=1, le=30),
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
