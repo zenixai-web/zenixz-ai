@@ -1220,7 +1220,7 @@
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
     const detectedProduct = findRecentStockProduct();
-    const previousName = findPreviousAnswer(/name|full name|ඔබගේ නම|සම්පූර්ණ නම|නම ඇතුළත්/i);
+    const previousName = findPreviousAnswer(/name|full name|ඔබගේ නම|ඔබේ නම|සම්පූර්ණ නම|නම ඇතුළත්/i);
     const previousPhone = findPreviousAnswer(/phone|contact number|දුරකථන අංක|phone number/i);
     const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
     const order = { quantity: 1 };
@@ -1229,7 +1229,8 @@
     if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(previousEmail)) order.email = previousEmail;
     orderConversation = { step: "", order, pendingDetectedProduct: detectedProduct || "" };
     const firstMissing = !order.customer_name ? "customer_name" : !order.phone ? "phone" : !order.email ? "email" : "item";
-    askOrderStep(firstMissing);
+    if (firstMissing === "item" && detectedProduct) showProductConfirmationCard(detectedProduct);
+    else askOrderStep(firstMissing);
   }
 
   function renderAllMessages() {
