@@ -886,32 +886,56 @@
       return { name, score, ratio: score / Math.max(productTokens.length, 1) };
     }).filter(row => row.score > 0 && (row.ratio >= 0.5 || row.score >= 2))
       .sort((a,b) => b.ratio - a.ratio || b.score - a.score);
-    if (!ranked.length) return [];
-    return ranked.filter(row => row.ratio === ranked[0].ratio && row.score === ranked[0].score).map(row => row.name);
+    if (ranked.length) {
+      return ranked.filter(row => row.ratio === ranked[0].ratio && row.score === ranked[0].score).map(row => row.name);
+    }
+    return [];
   }
 
-  function showProductMatchChoices(matches) {
+  function showProductMatchChoices(matches, options = {}) {
     if (!ui.messagesEl || !orderConversation) return;
+    const inventoryNames = Object.keys(orderStockInventory || {}).filter(name => String(name || "").trim());
+    const choices = (Array.isArray(matches) && matches.length ? matches : inventoryNames).slice(0, 6);
+    if (!choices.length) {
+      orderConversation.step = "item";
+      pushOrderTurn("assistant", lang === "si"
+        ? "ඔබ ඇතුළත් කළ නිෂ්පාදනයේ නම අපගේ තොග ලැයිස්තුවේ හමු වුණේ නැහැ. කරුණාකර නිවැරදි නිෂ්පාදන නම ඇතුළත් කරන්න."
+        : "The product name you entered was not found in our stock list. Please enter the correct product name.");
+      return;
+    }
     orderConversation.step = "item_confirm";
     const card = document.createElement("div");
     card.className = "zx-product-confirm-card";
     const title = document.createElement("strong");
-    title.textContent = lang === "si" ? "ඔයා අදහස් කළ Product එක මොකක්ද? නිවැරදි නම තෝරන්න." : "Which product did you mean? Select the exact product.";
+    title.textContent = lang === "si"
+      ? (options.fallback
+          ? "අපගේ තොගයේ ඇති පහත නිෂ්පාදන අතරින් ඔබට අවශ්‍ය නිෂ්පාදනය තෝරන්න."
+          : "ඔබ අදහස් කළේ පහත නිෂ්පාදනවලින් එකක්ද? නිවැරදි නිෂ්පාදනය තෝරන්න.")
+      : (options.fallback
+          ? "Choose the product you need from the items currently in our stock."
+          : "Did you mean one of these products? Please select the correct one.");
     card.appendChild(title);
-    matches.forEach(productName => {
+    choices.forEach(productName => {
       const info = getOrderStockInfo(productName) || {};
       const button = document.createElement("button");
       button.type = "button";
       button.className = "zx-payment-choice";
+      const quantity = Number(info.quantity ?? info.stock ?? 0);
       const price = Number(info.price || 0);
-      button.textContent = productName + (price > 0 ? " — " + price.toLocaleString() + " / unit" : "");
+      const description = String(info.description || info.details || "").trim();
+      const details = [
+        Number.isFinite(quantity) ? (lang === "si" ? "තොගයේ: " + quantity.toLocaleString() : "Stock: " + quantity.toLocaleString()) : "",
+        price > 0 ? (lang === "si" ? "එකක මිල: " + price.toLocaleString() : "Unit price: " + price.toLocaleString()) : ""
+      ].filter(Boolean).join(" • ");
+      button.textContent = productName + (details ? "\\n" + details : "") + (description ? "\\n" + description.slice(0, 120) : "");
+      button.style.whiteSpace = "pre-line";
       button.addEventListener("click", () => showProductConfirmationCard(productName));
       card.appendChild(button);
     });
     const other = document.createElement("button");
     other.type = "button";
     other.className = "zx-payment-choice";
-    other.textContent = lang === "si" ? "වෙනත් Product නමක් ඇතුළත් කරන්න" : "Enter another product name";
+    other.textContent = lang === "si" ? "වෙනත් නිෂ්පාදන නමක් ඇතුළත් කරන්න" : "Enter another product name";
     other.addEventListener("click", () => askOrderStep("item"));
     card.appendChild(other);
     ui.messagesEl.appendChild(card);
@@ -1068,11 +1092,14 @@
     }
     if (step === "item") {
       const matches = findOrderProductMatches(answer);
+      pushOrderTurn("user", answer);
       if (!matches.length) {
-        pushOrderTurn("assistant", lang === "si" ? "ඔයා ඇතුළත් කළ නම Stock Spreadsheet එකේ හමු වුණේ නැහැ. කරුණාකර Product එකේ නිවැරදි නම ඇතුළත් කරන්න." : "That product was not found in the stock spreadsheet. Please enter its exact name.");
+        pushOrderTurn("assistant", lang === "si"
+          ? "ඔබ ඇතුළත් කළ නිෂ්පාදනයේ නම අපගේ තොග ලැයිස්තුවේ හමු වුණේ නැහැ. කරුණාකර නිවැරදි නිෂ්පාදන නම ඇතුළත් කරන්න. නැතිනම් පහත පෙන්වා ඇති නිෂ්පාදන අතරින් ඔබ අදහස් කළ නිෂ්පාදනය තෝරන්න."
+          : "The product name you entered was not found in our stock list. Please enter the correct product name, or choose the product you meant from the suggestions below.");
+        showProductMatchChoices([], { fallback: true });
         return true;
       }
-      pushOrderTurn("user", answer);
       if (matches.length > 1) showProductMatchChoices(matches);
       else showProductConfirmationCard(matches[0]);
       return true;
