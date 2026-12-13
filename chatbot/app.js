@@ -546,6 +546,17 @@
       .zx-order-payment-choices .zx-payment-cancel { border-color:rgba(239,68,68,.34)!important; }
       .zx-product-confirm-card { animation:zxOrderChoicesIn .26s cubic-bezier(.2,.75,.25,1) both; }
       .zx-product-confirm-card .zx-payment-choice { width:100%; margin-top:7px; text-align:left; }
+      .zx-product-confirm-card .zx-stock-product-option { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:unset; padding:13px 14px; border:1px solid rgba(45,212,191,.28); border-radius:13px; background:linear-gradient(135deg,rgba(30,64,75,.92),rgba(30,41,59,.96)); color:#f8fafc; box-shadow:0 3px 10px rgba(2,8,23,.12); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+      .zx-product-confirm-card .zx-stock-product-option:hover:not(:disabled) { transform:translateY(-2px); border-color:rgba(45,212,191,.72); box-shadow:0 8px 18px rgba(13,148,136,.16); }
+      .zx-stock-product-title { display:block; width:100%; font-size:14px; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+      .zx-stock-product-meta { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+      .zx-stock-product-tag { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,.28); background:rgba(15,23,42,.36); color:#dbeafe; font-size:11px; font-weight:600; }
+      .zx-stock-product-price { border-color:rgba(45,212,191,.35); color:#99f6e4; }
+      .zx-stock-product-description { display:block; color:#dbeafe; font-size:12px; line-height:1.5; font-weight:450; white-space:normal; overflow-wrap:anywhere; }
+      .light .zx-product-confirm-card .zx-stock-product-option { background:linear-gradient(135deg,#f0fdfa,#f8fafc); color:#10243a; border-color:rgba(13,148,136,.28); }
+      .light .zx-stock-product-tag { color:#334155; background:rgba(255,255,255,.82); border-color:rgba(71,85,105,.2); }
+      .light .zx-stock-product-price { color:#0f766e; }
+      .light .zx-stock-product-description { color:#475569; }
       .zx-proof-attach-action { text-align:center!important; justify-content:center!important; }
       #zenix-chat-panel.open { animation:zxChatPanelEnter .28s cubic-bezier(.2,.75,.25,1) both; }
       .zx-icon-btn svg { width:17px; height:17px; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -1034,17 +1045,40 @@
       const info = getOrderStockInfo(productName) || {};
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "zx-payment-choice";
+      button.className = "zx-payment-choice zx-stock-product-option";
       const quantity = Number(info.quantity ?? info.stock ?? 0);
       const price = parseOrderMoney(info.price_amount ?? info.price);
       const priceLabel = String(info.price ?? "").trim() || (price > 0 ? price.toLocaleString() : "");
       const description = String(info.description || info.details || "").trim();
-      const details = [
-        Number.isFinite(quantity) ? (lang === "si" ? "තොගයේ: " + quantity.toLocaleString() : "Stock: " + quantity.toLocaleString()) : "",
-        priceLabel ? (lang === "si" ? "එකක මිල: " + priceLabel : "Unit price: " + priceLabel) : ""
-      ].filter(Boolean).join(" • ");
-      button.textContent = productName + (details ? "\n" + details : "") + (description ? "\n" + description.slice(0, 120) : "");
-      button.style.whiteSpace = "pre-line";
+      const sku = String(info.sku || info.code || "").trim();
+      const productTitle = document.createElement("span");
+      productTitle.className = "zx-stock-product-title";
+      productTitle.textContent = productName;
+      const meta = document.createElement("span");
+      meta.className = "zx-stock-product-meta";
+      const stockTag = document.createElement("span");
+      stockTag.className = "zx-stock-product-tag";
+      stockTag.textContent = lang === "si" ? "තොගය: " + quantity.toLocaleString() : "Stock: " + quantity.toLocaleString();
+      meta.appendChild(stockTag);
+      if (priceLabel) {
+        const priceTag = document.createElement("span");
+        priceTag.className = "zx-stock-product-tag zx-stock-product-price";
+        priceTag.textContent = (lang === "si" ? "එකක මිල " : "Unit price ") + priceLabel;
+        meta.appendChild(priceTag);
+      }
+      if (sku) {
+        const skuTag = document.createElement("span");
+        skuTag.className = "zx-stock-product-tag zx-stock-product-sku";
+        skuTag.textContent = "SKU: " + sku;
+        meta.appendChild(skuTag);
+      }
+      button.append(productTitle, meta);
+      if (description) {
+        const descriptionText = document.createElement("span");
+        descriptionText.className = "zx-stock-product-description";
+        descriptionText.textContent = description.slice(0, 140);
+        button.appendChild(descriptionText);
+      }
       button.addEventListener("click", () => {
         if (!dismissChoiceGroup(button)) return;
         window.setTimeout(() => showProductConfirmationCard(productName), 185);
