@@ -4613,7 +4613,7 @@ if (optimizeKbBtn && kbInput) {
         basicBrInput.placeholder = brValue ? "Verified business registration number" : "No BR number found in account record";
         basicPhoneInput.value = clientData.contact_phone || "";
         basicLocationInput.value = clientData.delivery_info || "";
-        if (orderNotificationEmailInput) orderNotificationEmailInput.value = clientData.order_notification_email || "";
+        if (orderNotificationEmailInput) orderNotificationEmailInput.value = clientData.order_notification_email || clientData.email || "";
         basicBankInput.value = clientData.bank_details || "";
         const firstBank = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[0] || {}) : {};
         bankNameField.value = firstBank.bank || "";
