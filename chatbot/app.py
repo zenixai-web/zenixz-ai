@@ -2338,6 +2338,20 @@ def _google_inventory_rows(entry: Dict[str, Any], cid: str) -> tuple[list, Dict[
     return values, indexes, access_token
 
 
+def _parse_currency_amount(value: Any) -> float:
+    """Parse client-entered spreadsheet prices such as 1250, 1,250, Rs. 1,250 or LKR 1,250."""
+    if isinstance(value, (int, float)):
+        return float(value)
+    raw = str(value or "").strip()
+    if not raw:
+        return 0.0
+    cleaned = re.sub(r"[^0-9,.-]", "", raw).replace(",", "")
+    try:
+        return float(cleaned) if cleaned else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str, Any]:
     try:
         values, indexes, _ = _google_inventory_rows(entry, cid)
