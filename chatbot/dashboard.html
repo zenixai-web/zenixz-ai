@@ -2430,6 +2430,24 @@
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;">
 <div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Drive"><path fill="#0066DA" d="M16 6h11l15 26H31z"/><path fill="#00AC47" d="M16 6 2 32l6 10 15-26z"/><path fill="#FFBA00" d="M8 42h30l6-10H14z"/></svg></span><div class="google-service-info"><strong>Google Drive</strong><small data-google-status="drive">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="drive">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Sheets"><path fill="#0F9D58" d="M10 4h20l10 10v29H10z"/><path fill="#87CEAC" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v17H16z"/><path fill="#0F9D58" d="M22 20h2v17h-2zm-6 5h18v2H16zm0 6h18v2H16z"/></svg></span><div class="google-service-info"><strong>Google Sheets</strong><small data-google-status="sheets">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="sheets">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Docs"><path fill="#4285F4" d="M10 4h20l10 10v29H10z"/><path fill="#A1C2FA" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v2H16zm0 6h18v2H16zm0 6h14v2H16z"/></svg></span><div class="google-service-info"><strong>Google Docs</strong><small data-google-status="docs">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="docs">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Gmail"><path fill="#4285F4" d="M5 13v25h8V20z"/><path fill="#34A853" d="M35 20v18h8V13z"/><path fill="#EA4335" d="M5 13l19 15 19-15v-2a5 5 0 0 0-8-4L24 17 13 7a5 5 0 0 0-8 4z"/></svg></span><div class="google-service-info"><strong>Gmail</strong><small data-google-status="gmail">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="gmail">Connect</button></div>
 </div><div data-google-hub-message style="font-size:11px;color:var(--muted);margin-top:10px;" aria-live="polite">Connections stay saved until you disconnect. Inactive connections are disconnected after 90 days.</div>
+<div class="google-sheet-picker" data-google-sheet-picker>
+ <strong style="font-size:13px;">Google Sheets — Read & Edit</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Sheets first. Select a spreadsheet and worksheet to edit the original Google Sheet.</p>
+ <label for="googleSpreadsheetSelect">Spreadsheet</label>
+ <select id="googleSpreadsheetSelect" data-google-spreadsheet><option value="">Connect Google Sheets to load spreadsheets</option></select>
+ <label for="googleWorksheetSelect">Worksheet</label>
+ <select id="googleWorksheetSelect" data-google-worksheet disabled><option value="">Choose spreadsheet first</option></select>
+ <div data-google-sheet-editor hidden style="margin-top:10px;">
+  <label for="googleSheetValues">Worksheet values (tab-separated columns)</label>
+  <textarea id="googleSheetValues" data-google-sheet-values rows="10" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+   <button type="button" class="btn-ghost" data-google-open-sheet target="_blank" rel="noopener">Open original Sheet</button>
+   <button type="button" class="btn" data-google-save-sheet disabled>Save changes to Google Sheets</button>
+  </div>
+ </div>
+ <button type="button" class="btn-ghost" data-google-create-sheet style="margin-top:10px;">Create spreadsheet</button>
+ <div data-google-sheet-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Sheets to load or create spreadsheets.</div>
+</div>
 <div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
  <strong style="font-size:13px;">Google Docs — Create & Edit</strong>
  <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Docs first. To edit an existing document, paste its document ID from the Google Docs URL. New documents can be created here.</p>
