@@ -1744,8 +1744,7 @@ def _process_order_submission(
     for stock_name, stock_info in inventory.items():
         if item_name and (item_name.lower() == str(stock_name).lower() or item_name.lower() in str(stock_name).lower() or str(stock_name).lower() in item_name.lower()):
             if isinstance(stock_info, dict):
-                try: unit_price = float(stock_info.get("price") or 0)
-                except Exception: unit_price = 0.0
+                unit_price = _parse_currency_amount(stock_info.get("price"))
             break
     saved_order = _save_client_order(
         cid,
@@ -2368,8 +2367,7 @@ def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str,
                 return row[idx] if idx >= 0 and len(row) > idx else default
             try: quantity = int(float(str(cell("quantity", "0") or "0").replace(",", "")))
             except Exception: quantity = 0
-            try: price = float(str(cell("price", "0") or "0").replace(",", ""))
-            except Exception: price = 0.0
+            price = _parse_currency_amount(cell("price", "0"))
             out[name] = {"quantity": max(0, quantity), "price": price, "sku": str(cell("sku", "")), "description": str(cell("description", ""))}
         return out
     except Exception:
