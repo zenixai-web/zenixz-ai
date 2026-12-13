@@ -769,8 +769,9 @@
 
   function syncOrderWrapVisibility() {
     if (!ui || !ui.orderWrap) return;
-    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
-    if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation);
+    const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id);
+    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || Boolean(orderConversation) || orderAlreadyCompleted;
+    if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation) || orderAlreadyCompleted;
   }
 
   function applyTexts() {
@@ -1466,6 +1467,7 @@
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
     renderAllMessages();
+    syncOrderWrapVisibility();
   }
 
   async function sendMessage(text, quickAction, orderPayload = null, fileOverride = null) {
@@ -1544,6 +1546,7 @@
       if (outgoingOrder) { orderConversation = null; syncOrderWrapVisibility(); }
       if (data && data.order && data.order.order_id) {
         lastCompletedOrder = { ...data.order };
+        syncOrderWrapVisibility();
       }
       setTyping(false);
 
@@ -1579,6 +1582,9 @@
         again.title = !aiCreditsAvailable ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.") : "";
         again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
         again.addEventListener("click", () => {
+          const label = lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order";
+          again.remove();
+          pushOrderTurn("user", label);
           startOrderConversation(true);
         });
         ui.messagesEl.appendChild(again);
@@ -1817,7 +1823,11 @@
     });
 
     if (ui.orderOpen) {
-      ui.orderOpen.addEventListener("click", () => startOrderConversation(false));
+      ui.orderOpen.addEventListener("click", () => {
+        const label = lang === "si" ? "ඇණවුමක් ලබාදෙන්න" : "Place an order";
+        pushOrderTurn("user", label);
+        startOrderConversation(false);
+      });
       if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; syncOrderWrapVisibility(); if (ui.orderForm) ui.orderForm.hidden = true; });
       const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
       if (proofPick && ui.orderProof) proofPick.addEventListener("click", () => ui.orderProof.click());
