@@ -983,35 +983,40 @@
     const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
     const productNames = Object.keys(inventory).filter(name => String(name || "").trim());
     if (!productNames.length) return "";
-    const recentCustomerText = chatHistory
+    const recentCustomerMessages = chatHistory
       .filter(message => message && message.role === "user")
       .slice(-30)
-      .map(message => String(message.content || "").toLowerCase())
-      .join(" ");
-    if (!recentCustomerText) return "";
+      .reverse()
+      .map(message => String(message.content || ""));
     const normalize = value => String(value || "").toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
-    const messageText = normalize(recentCustomerText);
-    const exactMatches = productNames
-      .filter(name => {
-        const normalizedName = normalize(name);
-        return normalizedName.length >= 2 && messageText.includes(normalizedName);
-      })
-      .sort((a, b) => normalize(b).length - normalize(a).length);
-    if (exactMatches.length) {
-      const longest = normalize(exactMatches[0]).length;
-      const best = exactMatches.filter(name => normalize(name).length === longest);
-      return best.length === 1 ? best[0] : "";
-    }
     const stopWords = new Set(["the","and","for","with","this","that","want","need","buy","order","please","product","products","item","items","මට","මගේ","අවශ්‍ය","එකක්","ගන්න","ඕන"]);
-    const tokens = messageText.split(" ").filter(token => token.length > 1 && !stopWords.has(token));
-    const ranked = productNames.map(name => {
-      const nameTokens = normalize(name).split(" ").filter(token => token.length > 1);
-      const score = nameTokens.filter(token => tokens.includes(token)).length;
-      return {name, score};
-    }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
-    if (!ranked.length || (ranked.length > 1 && ranked[0].score === ranked[1].score)) return "";
-    return ranked[0].name;
+    for (const customerMessage of recentCustomerMessages) {
+      const messageText = normalize(customerMessage);
+      if (!messageText) continue;
+      const exactMatches = productNames
+        .filter(name => {
+          const normalizedName = normalize(name);
+          return normalizedName.length >= 2 && messageText.includes(normalizedName);
+        })
+        .sort((a, b) => normalize(b).length - normalize(a).length);
+      if (exactMatches.length) {
+        const longest = normalize(exactMatches[0]).length;
+        const best = exactMatches.filter(name => normalize(name).length === longest);
+        return best.length === 1 ? best[0] : "";
+      }
+      const tokens = messageText.split(" ").filter(token => token.length > 1 && !stopWords.has(token));
+      const ranked = productNames.map(name => {
+        const nameTokens = normalize(name).split(" ").filter(token => token.length > 1);
+        const score = nameTokens.filter(token => tokens.includes(token)).length;
+        return {name, score};
+      }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
+      if (ranked.length) {
+        if (ranked.length > 1 && ranked[0].score === ranked[1].score) return "";
+        return ranked[0].name;
+      }
+    }
+    return "";
   }
 
   function startOrderConversation() {
