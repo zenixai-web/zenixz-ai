@@ -6024,7 +6024,7 @@ if (optimizeKbBtn && kbInput) {
         const bQuick = String(previewIsSi ? (cfg.quickCardSi || cfg.quickCard || defaultAppearance.quickCardSi) : (cfg.quickCardEn || defaultAppearance.quickCardEn)).trim();
         const bProduct = String(previewIsSi ? (cfg.productCardSi || defaultAppearance.productCardSi) : (cfg.productCardEn || defaultAppearance.productCardEn)).trim();
         const bExtra = String(previewIsSi ? (cfg.extraCardSi || defaultAppearance.extraCardSi) : (cfg.extraCardEn || defaultAppearance.extraCardEn)).trim();
-        const cardCount = Math.max(1, Math.min(3, Number(cfg.quickCardCount || 2)));
+        const cardCount = Math.max(0, Math.min(3, Number(cfg.quickCardCount ?? 2)));
         const cardsEnabled = cfg.showChoiceCards !== false;
         const fSize = cfg.fontSize || "13.5px";
         // Resolve elements each time: setRightPaneView can recreate these nodes.
@@ -6056,7 +6056,7 @@ if (optimizeKbBtn && kbInput) {
           el.style.color = fontColor;
           el.style.display = cardsEnabled && index < cardCount ? "block" : "none";
         });
-        if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled ? "flex" : "none";
+        if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled && cardCount > 0 ? "flex" : "none";
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
 
@@ -6583,7 +6583,7 @@ if (optimizeKbBtn && kbInput) {
             setValue("appProductCardEnInput", savedAppearance.productCardEn);
             setValue("appExtraCardSiInput", savedAppearance.extraCardSi);
             setValue("appExtraCardEnInput", savedAppearance.extraCardEn);
-            setValue("appearanceQuickCardCount", Math.max(1, Math.min(3, Number(savedAppearance.quickCardCount || 2))));
+            setValue("appearanceQuickCardCount", Math.max(0, Math.min(3, Number(savedAppearance.quickCardCount ?? 2))));
             setValue("appFontSizeSelect", savedAppearance.fontSize);
             setValue("appWidgetShapeSelect", savedAppearance.shape);
             setValue("appHeaderBgInput", savedAppearance.headerBg);
