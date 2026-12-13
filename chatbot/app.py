@@ -1857,45 +1857,78 @@ def _send_order_owner_notification(entry: Dict[str, Any], cid: str, order: Dict[
 
 
 def _send_order_customer_status_notification(order: Dict[str, Any], status: str) -> bool:
-    """Email the customer whenever an order is first submitted or its status changes."""
-    if not BREVO_API_KEY or not SENDER_EMAIL:
-        return False
+    """Send order updates from the business owner's separately connected Gmail account."""
     recipient = str(order.get("email") or "").strip().lower()
     order_id = str(order.get("order_id") or order.get("oid") or "").strip()
-    if not recipient or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", recipient) or not order_id:
+    client_id = str(order.get("client_id") or "").strip().upper()
+    if not client_id or not recipient or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", recipient) or not order_id:
         return False
-    labels = {
-        "Pending": "being processed",
-        "Confirmed": "confirmed",
-        "Cancelled": "cancelled",
-        "Completed": "completed",
-    }
-    description = labels.get(status, status.lower())
-    payload = {
-        "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
-        "to": [{"email": recipient}],
-        "subject": f"Order update — {order_id}",
-        "htmlContent": (
-            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
-            f"<h2>Your order is {html.escape(description)}</h2>"
-            f"<p>Order ID: <strong>{html.escape(order_id)}</strong></p>"
-            f"<p>Product: <strong>{html.escape(str(order.get('item') or '-'))}</strong></p>"
-            f"<p>Quantity: <strong>{html.escape(str(order.get('quantity') or '-'))}</strong></p>"
-            f"<p>Current status: <strong>{html.escape(status)}</strong></p>"
-            "<p>Thank you for your order.</p></div>"
-        ),
-    }
-    req = urllib.request.Request(
-        "https://api.brevo.com/v3/smtp/email",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
-        method="POST",
-    )
+    db = _get_db()
+    if not db:
+        print(f"Order customer email skipped for {order_id}: Google connection storage unavailable")
+        return False
     try:
-        with urllib.request.urlopen(req, timeout=12) as response:
-            return response.status in (200, 201, 202)
+        connection = _google_connection_doc(db, client_id, "gmail").get()
+        connection_data = connection.to_dict() if connection.exists else {}
+        encrypted = str((connection_data or {}).get("refresh_token_encrypted") or "")
+        if not encrypted:
+            print(f"Order customer email skipped for {order_id}: client Gmail is not connected")
+            return False
+        refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+        token_data = _google_refresh_access_token(refresh_token)
+        access_token = str(token_data.get("access_token") or "")
+        if not access_token:
+            print(f"Order customer email failed for {order_id}: Google returned no access token")
+            return False
+
+        labels = {
+            "Pending": "received and is being processed",
+            "Confirmed": "confirmed",
+            "Cancelled": "cancelled",
+            "Completed": "completed",
+        }
+        description = labels.get(status, status.lower())
+        safe_name = html.escape(str(order.get("customer_name") or "Customer"))
+        safe_product = html.escape(str(order.get("item") or "-"))
+        safe_order_id = html.escape(order_id)
+        safe_status = html.escape(status)
+        safe_quantity = html.escape(str(order.get("quantity") or "-"))
+        safe_total = html.escape(str(order.get("total_amount") or "-"))
+        safe_payment = html.escape(str(order.get("payment_method") or "-"))
+        html_body = (
+            "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+            f"<h2>Hello {safe_name},</h2>"
+            f"<p>Your order has been {html.escape(description)}.</p>"
+            f"<p>Order ID: <strong>{safe_order_id}</strong></p>"
+            f"<p>Product: <strong>{safe_product}</strong></p>"
+            f"<p>Quantity: <strong>{safe_quantity}</strong></p>"
+            f"<p>Total: <strong>{safe_total}</strong></p>"
+            f"<p>Payment method: <strong>{safe_payment}</strong></p>"
+            f"<p>Current status: <strong>{safe_status}</strong></p>"
+            "<p>Thank you for your order.</p></div>"
+        )
+        mime = (
+            f"To: {recipient}\r\n"
+            f"Subject: Order update - {order_id}\r\n"
+            "MIME-Version: 1.0\r\n"
+            "Content-Type: text/html; charset=UTF-8\r\n"
+            "Content-Transfer-Encoding: base64\r\n\r\n"
+            + base64.b64encode(html_body.encode("utf-8")).decode("ascii")
+        )
+        raw_message = base64.urlsafe_b64encode(mime.encode("utf-8")).decode("ascii").rstrip("=")
+        req = urllib.request.Request(
+            "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+            data=json.dumps({"raw": raw_message}).encode("utf-8"),
+            headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as response:
+            if response.status not in (200, 201):
+                return False
+        connection.reference.update({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()})
+        return True
     except Exception as exc:
-        print(f"Order customer status email failed for {order_id}: {type(exc).__name__}: {exc}")
+        print(f"Order customer Gmail notification failed for {order_id}: {type(exc).__name__}: {exc}")
         return False
 
 
@@ -5791,10 +5824,12 @@ def customer_orders_15m_by_ip(
 
 
 GOOGLE_CONNECTION_SERVICES = {
-    "drive": "https://www.googleapis.com/auth/drive.readonly",
-    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly",
-    "docs": "https://www.googleapis.com/auth/documents.readonly",
-    "gmail": "https://www.googleapis.com/auth/gmail.readonly",
+    # Each service is authorized independently so clients may use different Google accounts.
+    # Drive read access is retained; drive.file adds write access to files opened/created by Zenix.
+    "drive": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+    "docs": "https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+    "gmail": "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
 }
 GOOGLE_CONNECTION_IDLE_DAYS = 90
 
