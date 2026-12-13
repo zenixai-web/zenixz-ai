@@ -2443,6 +2443,22 @@
  <label for="googleDocContent" style="margin-top:12px;">Document content</label>
  <textarea id="googleDocContent" rows="10" placeholder="Load a document or create a new one to edit its text..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
  <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to create or edit documents.</div>
+</div>
+<div class="google-sheet-picker" data-google-drive-editor style="margin-top:12px;">
+ <strong style="font-size:13px;">Google Drive — Files & Folders</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Drive first. You can view files, create folders and rename files that Zenix AI is authorized to manage.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <input data-google-drive-folder-name type="text" placeholder="New folder name" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+  <button type="button" class="btn-ghost" data-google-drive-create-folder>Create folder</button>
+  <button type="button" class="btn-ghost" data-google-drive-refresh>Refresh files</button>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+  <input data-google-drive-file-id type="text" placeholder="File ID to rename" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+  <input data-google-drive-new-name type="text" placeholder="New file name" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+  <button type="button" class="btn-ghost" data-google-drive-rename>Rename file</button>
+ </div>
+ <div data-google-drive-files style="margin-top:10px;max-height:180px;overflow:auto;font-size:11px;color:var(--muted);">Connect Google Drive and select Refresh files.</div>
+ <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Drive file listing and folder creation are available after connecting.</div>
 </div></div>
 
 <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
@@ -7648,6 +7664,77 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   finally{saveButton.disabled=false;}
  });
 })();
+(function initGoogleDriveEditor(){
+ const panel=document.querySelector("[data-google-drive-editor]");
+ if(!panel)return;
+ const folderName=panel.querySelector("[data-google-drive-folder-name]");
+ const fileId=panel.querySelector("[data-google-drive-file-id]");
+ const newName=panel.querySelector("[data-google-drive-new-name]");
+ const list=panel.querySelector("[data-google-drive-files]");
+ const status=panel.querySelector("[data-google-drive-message]");
+ const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.drive;
+ function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
+ async function api(url,options={}){
+  let token=tokenStore()&&tokenStore().accessToken;
+  if(!token)throw new Error("Connect Google Drive first.");
+  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+  let response=await request();
+  if(response.status===401){
+   const refresh=await fetch(API_BASE+"/api/my/google/token/drive",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
+   const refreshed=await refresh.json().catch(()=>({}));
+   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Drive permission expired. Disconnect and reconnect Google Drive.");
+   token=refreshed.access_token;
+   window.__zenixGoogleReadOnlyTokens.drive={accessToken:token};
+   response=await request();
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error&&data.error.message||data.detail||"Google Drive request failed ("+response.status+").");
+  fetch(API_BASE+"/api/my/google/activity/drive",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+  return data;
+ }
+ async function refreshFiles(){
+  list.textContent="Loading Google Drive files…";
+  const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:"trashed=false",pageSize:"50",orderBy:"modifiedTime desc",fields:"files(id,name,mimeType,modifiedTime,webViewLink)"}));
+  const files=data.files||[];
+  list.innerHTML="";
+  if(!files.length){list.textContent="No files returned by Google Drive.";return;}
+  files.forEach(file=>{
+   const row=document.createElement("div");
+   row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);";
+   const label=document.createElement("span");
+   label.textContent=(file.name||"Untitled")+" · "+(file.mimeType||"Google file");
+   label.style.cssText="min-width:0;overflow-wrap:anywhere;";
+   const id=document.createElement("button");
+   id.type="button";id.className="btn-ghost";id.textContent="Use ID";
+   id.addEventListener("click",()=>{fileId.value=file.id||"";newName.value=file.name||"";});
+   row.append(label,id);list.appendChild(row);
+  });
+  note(files.length+" Drive file(s) loaded. Select Use ID to prepare a rename.");
+ }
+ panel.querySelector("[data-google-drive-refresh]").addEventListener("click",async()=>{
+  try{await refreshFiles();}catch(error){note(error.message||"Could not list Drive files.",true);list.textContent="Unable to load files.";}
+ });
+ panel.querySelector("[data-google-drive-create-folder]").addEventListener("click",async()=>{
+  const name=folderName.value.trim();if(!name){note("Enter a folder name first.",true);return;}
+  const button=panel.querySelector("[data-google-drive-create-folder]");button.disabled=true;
+  try{
+   const created=await api("https://www.googleapis.com/drive/v3/files",{method:"POST",body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder"})});
+   folderName.value="";note("Folder created: "+(created.name||name)+" · "+(created.id||""));
+   await refreshFiles();
+  }catch(error){note(error.message||"Could not create folder.",true);}
+  finally{button.disabled=false;}
+ });
+ panel.querySelector("[data-google-drive-rename]").addEventListener("click",async()=>{
+  const id=fileId.value.trim(),name=newName.value.trim();if(!id||!name){note("Enter a file ID and a new name.",true);return;}
+  const button=panel.querySelector("[data-google-drive-rename]");button.disabled=true;
+  try{
+   const updated=await api("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({name})});
+   note("File renamed successfully: "+(updated.name||name));
+   await refreshFiles();
+  }catch(error){note(error.message||"Could not rename file. The file may not be authorized for this app.",true);}
+  finally{button.disabled=false;}
+ });
+})(); 
   </script>
 </body>
 </html>
