@@ -852,7 +852,7 @@
     orderConversation.step = step;
     const prompts = {
       si: {
-        customer_name: "ඔයාගේ සම්පූර්ණ නම මොකක්ද?",
+        customer_name: "ඇණවුම තහවුරු කිරීම සඳහා අවශ්‍ය විස්තර ලබාගැනීමට, කරුණාකර ඔබගේ සම්පූර්ණ නම ඇතුළත් කරන්න.",
         phone: "Contact කරන්න පුළුවන් phone number එක දෙන්න.",
         email: "Order details සඳහා භාවිතා කරන Email address එක දෙන්න.",
         item: "ඔයාට order කරන්න අවශ්‍ය Product එකේ exact name එක මොකක්ද?",
@@ -862,7 +862,7 @@
         payment: "Payment method එක තෝරන්න."
       },
       en: {
-        customer_name: "What is your full name?",
+        customer_name: "To confirm your order, please enter your full name.",
         phone: "Please provide your contact phone number.",
         email: "Please provide your email address for the order.",
         item: "What is the exact product name you would like to order?",
