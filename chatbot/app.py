@@ -1440,6 +1440,8 @@ def _save_client_order(cid: str, order_obj: Dict[str, Any]) -> Dict[str, Any]:
     record.setdefault(
         "order_id", f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}"
     )
+    # OID is an alias of the single generated order ID, never a second ID.
+    record["oid"] = str(record.get("order_id") or "").strip()
     record.setdefault("created_at", now_dt.isoformat())
     record["expires_at_15m"] = (
         now_dt + timedelta(minutes=CUSTOMER_WINDOW_MINUTES)
