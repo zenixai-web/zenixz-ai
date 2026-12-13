@@ -4153,7 +4153,7 @@ def save_client_appearance(
             clean[key] = value.lower() in ("true", "1", "yes")
         elif key == "quickCardCount":
             try:
-                clean[key] = max(1, min(3, int(value)))
+                clean[key] = max(0, min(3, int(value)))
             except (TypeError, ValueError):
                 clean[key] = 2
         else:
@@ -4181,7 +4181,7 @@ def save_client_appearance(
     if "showChoiceCards" in clean:
         widget_opts["show_choice_cards"] = bool(clean["showChoiceCards"])
     if "quickCardCount" in clean:
-        widget_opts["quick_card_count"] = max(1, min(3, int(clean["quickCardCount"])))
+        widget_opts["quick_card_count"] = max(0, min(3, int(clean["quickCardCount"])))
     if "hideBranding" in clean:
         plan_active, _, _ = _is_client_active(rec)
         can_hide_branding = bool(plan_active and rec.get("is_premium") is True)
