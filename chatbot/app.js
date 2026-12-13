@@ -547,6 +547,9 @@
       .zx-product-confirm-card { animation:zxOrderChoicesIn .26s cubic-bezier(.2,.75,.25,1) both; }
       .zx-product-confirm-card .zx-payment-choice { width:100%; margin-top:7px; text-align:left; }
       .zx-proof-attach-action { text-align:center!important; justify-content:center!important; }
+      #zenix-chat-panel.open { animation:zxChatPanelEnter .28s cubic-bezier(.2,.75,.25,1) both; }
+      .zx-icon-btn svg { width:17px; height:17px; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      @keyframes zxChatPanelEnter { from { opacity:0; transform:translateY(10px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
       @keyframes zxOrderChoicesIn { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
       @media(prefers-reduced-motion:reduce) { .zx-order-payment-choices,.zx-product-confirm-card { animation:none!important; } .zx-order-payment-choices .zx-payment-choice { transition:none!important; } }
     `;
@@ -830,7 +833,13 @@
     if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
     if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
     if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
-    ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
+    if (ui.themeBtn) {
+      ui.themeBtn.innerHTML = isDark
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"></path></svg>';
+      ui.themeBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      ui.themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+    }
     if (ui.langBtn) {
       ui.langBtn.style.display =
         widgetOptions.show_language_switcher === false ? "none" : "inline-flex";
