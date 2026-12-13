@@ -859,7 +859,8 @@
     if (typeof value === "number" && Number.isFinite(value)) return value;
     const raw = String(value ?? "").trim();
     if (!raw) return 0;
-    const cleaned = raw.replace(/[^0-9,.-]/g, "");
+    let cleaned = raw.replace(/[^0-9,.-]/g, "");
+    if (/^\s*(?:Rs\.?|LKR|රු\.?)\s*/i.test(raw)) cleaned = cleaned.replace(/^\./, "");
     if (!cleaned || !/\d/.test(cleaned)) return 0;
     const comma = cleaned.lastIndexOf(",");
     const dot = cleaned.lastIndexOf(".");
