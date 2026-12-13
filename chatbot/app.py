@@ -501,6 +501,25 @@ UPLOAD_ALLOWED_TYPES = {
     "image/png": ".png",
 }
 
+
+def _customer_upload_storage_bytes(db, client_id: str) -> int:
+    """Count customer files that still have a live object in private Supabase Storage."""
+    total = 0
+    try:
+        docs = db.collection("customer_uploads").where("client_id", "==", client_id.upper()).stream()
+        for doc in docs:
+            row = doc.to_dict() or {}
+            if not str(row.get("storage_path") or "").strip():
+                continue
+            try:
+                total += max(0, int(row.get("size_bytes") or 0))
+            except (TypeError, ValueError):
+                continue
+    except Exception as exc:
+        raise RuntimeError("Could not verify current customer file-storage usage") from exc
+    return total
+
+
 def _signed_upload_url(blob, hours: int = 24) -> str:
     return blob.generate_signed_url(
         version="v4", expiration=timedelta(hours=hours), method="GET"
@@ -5078,6 +5097,24 @@ async def customer_upload(
     if not valid:
         raise HTTPException(status_code=415, detail="File content does not match PDF/JPG/PNG format")
     content_sha256 = hashlib.sha256(raw).hexdigest()
+    quota = _get_client_quota(rec)
+    if upload_purpose == "payment_proof" and quota["ai_credits_usd"] <= 0:
+        raise HTTPException(status_code=402, detail="AI credits are exhausted. New orders and payment receipt uploads are temporarily unavailable. Please contact the business or add AI credits.")
+    try:
+        current_upload_bytes = _customer_upload_storage_bytes(db, resolved_cid)
+    except Exception as exc:
+        print(f"Customer upload quota check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Could not verify available file storage. Please try again later.")
+    # file_storage_mb is the Admin-managed baseline; customer_uploads adds the
+    # exact bytes currently held in the private customer-upload bucket.
+    used_storage_bytes = quota["file_storage_mb"] * 1024 * 1024 + current_upload_bytes
+    storage_limit_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
+    if storage_limit_bytes <= 0 or used_storage_bytes + len(raw) > storage_limit_bytes:
+        if upload_purpose == "payment_proof":
+            detail = "File storage is full. Bank Transfer cannot be completed because the payment receipt cannot be saved right now. Please choose Cash on Delivery (pay when the goods arrive), or contact the business."
+        else:
+            detail = "File storage is full. This file cannot be saved right now. Please contact the business."
+        raise HTTPException(status_code=507, detail=detail)
     if upload_purpose == "payment_proof":
         try:
             for existing in db.collection("customer_uploads").where("client_id", "==", resolved_cid).stream():
@@ -5196,6 +5233,15 @@ def widget_status(client_id: str = Query(...)):
 
     _maybe_send_quota_alerts(resolved_cid, rec)
     ai_chat_paused = bool(active and quota["ai_credits_usd"] <= 0)
+    try:
+        customer_upload_bytes = _customer_upload_storage_bytes(db, resolved_cid)
+    except Exception as exc:
+        print(f"Widget file-storage usage check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
+        customer_upload_bytes = 0
+    file_storage_used_bytes = quota["file_storage_mb"] * 1024 * 1024 + customer_upload_bytes
+    file_storage_limit_bytes = quota["file_storage_limit_mb"] * 1024 * 1024
+    file_storage_available = bool(file_storage_limit_bytes > 0 and file_storage_used_bytes < file_storage_limit_bytes)
+    file_storage_used_mb = int(math.ceil(file_storage_used_bytes / (1024 * 1024))) if file_storage_used_bytes else 0
 
     if is_susp:
         return {
@@ -5237,6 +5283,11 @@ def widget_status(client_id: str = Query(...)):
         "plan": (rec.get("plan") or "normal").strip().lower(),
         "plan_active": bool(active),
         "ai_chat_paused": ai_chat_paused,
+        "ai_credits_available": bool(quota["ai_credits_usd"] > 0),
+        "file_storage_mb": file_storage_used_mb,
+        "file_storage_limit_mb": quota["file_storage_limit_mb"],
+        "file_storage_used_bytes": file_storage_used_bytes,
+        "file_storage_available": file_storage_available,
         "ai_fallback_message": str(rec.get("ai_fallback_message") or ""),
         "ai_fallback_contact": str(rec.get("ai_fallback_contact") or rec.get("contact_phone") or rec.get("whatsapp_number") or ""),
         "widget_options": widget_opts,
@@ -5397,6 +5448,14 @@ def chat_endpoint(payload: ChatIn, request: Request):
 
     widget_opts = _normalize_widget_options(entry.get("widget_options"))
     if has_order:
+        if quota["ai_credits_usd"] <= 0:
+            return {
+                "ok": True,
+                "blocked": True,
+                "reason": "no_ai_credits",
+                "reply": "දැනට AI Credits අවසන් වී ඇති නිසා අලුත් Order භාරගැනීම තාවකාලිකව නවතා ඇත. කරුණාකර ව්‍යාපාරිකයා අමතන්න හෝ Credits නැවත එකතු කරන තුරු රැඳී සිටින්න.",
+                "order": None,
+            }
         order_feature_enabled = _has_order_automation_access(entry, active)
         if not order_feature_enabled:
             raise HTTPException(status_code=403, detail="Customer order checkout is not enabled for this account. Please contact the administrator.")
