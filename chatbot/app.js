@@ -35,6 +35,7 @@
   let stockDeductionEnabled = true;
   let orderBankAccounts = [];
   let orderBankInstructions = "";
+  let orderConversation = null;
   let attachedFile = null;
   let appearance = {};
   let widgetOptions = {
@@ -832,6 +833,139 @@
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
 
+  function pushOrderTurn(role, message) {
+    appendBubble(role, message);
+    chatHistory.push({ role: role === "user" ? "user" : "assistant", content: message });
+    saveLocalCache();
+  }
+
+  function askOrderStep(step) {
+    if (!orderConversation) return;
+    orderConversation.step = step;
+    const prompts = {
+      si: {
+        item: "ඔබට ඇණවුම් කිරීමට අවශ්‍ය භාණ්ඩයේ නම කියන්න.",
+        quantity: "මේ භාණ්ඩයෙන් කීයක් අවශ්‍යද?",
+        customer_name: "Order එක සඳහා ඔබගේ සම්පූර්ණ නම කියන්න.",
+        phone: "ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය දෙන්න.",
+        customer_city: "ඔබගේ නගරය හෝ ප්‍රදේශය සඳහන් කරන්න.",
+        address: "Delivery සඳහා සම්පූර්ණ ලිපිනය දෙන්න.",
+        email: "Email address එක දෙන්න. Email එකක් නැත්නම් 'නැහැ' කියන්න.",
+        payment: "ඔබට ගෙවීමට අවශ්‍ය ක්‍රමය තෝරන්න."
+      },
+      en: {
+        item: "Which product would you like to order?",
+        quantity: "How many would you like?",
+        customer_name: "May I have your full name for the order?",
+        phone: "What phone number can we use to contact you?",
+        customer_city: "Which city or town should we deliver to?",
+        address: "Please enter your full delivery address.",
+        email: "What is your email address? If you do not have one, type 'No'.",
+        payment: "Please choose your payment method."
+      }
+    };
+    pushOrderTurn("assistant", (prompts[lang] || prompts.si)[step]);
+    if (step === "payment") showOrderPaymentChoices();
+    ui.input.focus();
+  }
+
+  function showOrderPaymentChoices() {
+    if (!ui.messagesEl || !orderConversation) return;
+    const wrap = document.createElement("div");
+    wrap.className = "zx-choices";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
+    [["COD", "Cash on Delivery"], ["Bank Transfer", "Bank Transfer"]].forEach(([value,label]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "zx-payment-choice";
+      btn.textContent = label;
+      btn.addEventListener("click", () => chooseOrderPayment(value));
+      wrap.appendChild(btn);
+    });
+    ui.messagesEl.appendChild(wrap);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
+  function showOrderBankDetails() {
+    const accounts = Array.isArray(orderBankAccounts) ? orderBankAccounts : [];
+    const lines = accounts.map(account => {
+      if (!account || typeof account !== "object") return "";
+      return [["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]]
+        .filter(([,v]) => String(v || "").trim()).map(([k,v]) => k + ": " + v).join("\n");
+    }).filter(Boolean);
+    const message = lang === "si"
+      ? (lines.length ? "Bank Transfer සඳහා ගිණුම් විස්තර:\n" + lines.join("\n\n") + "\n\nමුදල් transfer කළ පසු payment receipt එක attach කරන්න." : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර ව්‍යාපාරය අමතන්න.")
+      : (lines.length ? "Bank transfer details:\n" + lines.join("\n\n") + "\n\nAfter transferring, please attach your payment receipt." : "Bank account details are not configured yet. Please contact the business.");
+    pushOrderTurn("assistant", message);
+    if (!lines.length) { orderConversation = null; return; }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "zx-payment-choice";
+    btn.textContent = lang === "si" ? "📎 Receipt එක Attach කරන්න" : "📎 Attach payment receipt";
+    btn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+    ui.messagesEl.appendChild(btn);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    orderConversation.step = "bank_receipt";
+  }
+
+  function chooseOrderPayment(method) {
+    if (!orderConversation) return;
+    orderConversation.order.payment_method = method;
+    pushOrderTurn("user", method);
+    if (method === "COD") {
+      const payload = { ...orderConversation.order };
+      orderConversation = null;
+      pushOrderTurn("assistant", lang === "si" ? "හරි. ඔබ ලබාදුන් විස්තර අනුව Order එක යොමු කරනවා." : "Thank you. I’m submitting your order details now.");
+      sendMessage(lang === "si" ? "කරුණාකර මගේ Order එක submit කරන්න." : "Please submit my order.", null, payload, null);
+    } else {
+      showOrderBankDetails();
+    }
+  }
+
+  function handleOrderConversationInput(value) {
+    if (!orderConversation || orderConversation.step === "bank_receipt") return false;
+    const answer = String(value || "").trim();
+    if (!answer) return true;
+    const step = orderConversation.step;
+    if (step === "quantity") {
+      const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3560));
+      const qty = Number((digits.match(/\d+/) || [])[0]);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
+        pushOrderTurn("assistant", lang === "si" ? "කරුණාකර 1 සිට 999 දක්වා නිවැරදි ප්‍රමාණයක් සඳහන් කරන්න." : "Please enter a quantity from 1 to 999.");
+        return true;
+      }
+      orderConversation.order.quantity = qty;
+    } else if (step === "phone") {
+      const digits = answer.replace(/[^0-9+]/g, "");
+      if (digits.replace(/\D/g, "").length < 9) {
+        pushOrderTurn("assistant", lang === "si" ? "කරුණාකර නිවැරදි දුරකථන අංකයක් දෙන්න." : "Please enter a valid phone number.");
+        return true;
+      }
+      orderConversation.order.phone = answer;
+    } else if (step === "email") {
+      if (!/^(no|නැහැ|නෑ|නොමැත)$/i.test(answer) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)) {
+        pushOrderTurn("assistant", lang === "si" ? "Email address එක නිවැරදිව දෙන්න, නැත්නම් 'නැහැ' කියන්න." : "Please enter a valid email address, or type 'No'.");
+        return true;
+      }
+      orderConversation.order.email = /^(no|නැහැ|නෑ|නොමැත)$/i.test(answer) ? "" : answer;
+    } else {
+      const keys = {item:"item",customer_name:"customer_name",customer_city:"customer_city",address:"address"};
+      if (keys[step]) orderConversation.order[keys[step]] = answer;
+    }
+    pushOrderTurn("user", answer);
+    const next = {item:"quantity",quantity:"customer_name",customer_name:"phone",phone:"customer_city",customer_city:"address",address:"email",email:"payment"};
+    if (next[step]) askOrderStep(next[step]);
+    return true;
+  }
+
+  function startOrderConversation() {
+    if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
+    if (ui.orderForm) ui.orderForm.hidden = true;
+    if (ui.orderProof) ui.orderProof.value = "";
+    orderConversation = { step: "item", order: { quantity: 1 } };
+    askOrderStep("item");
+  }
+
   function renderAllMessages() {
     if (!ui.messagesEl) return;
     ui.messagesEl.innerHTML = "";
@@ -864,6 +998,7 @@
   async function sendMessage(text, quickAction, orderPayload = null, fileOverride = null) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
+    if (!orderPayload && orderConversation && handleOrderConversationInput(rawText)) { if (ui.input) ui.input.value = ""; return; }
     const combined = rawText;
     const fileToUpload = fileOverride || attachedFile;
     const outgoingOrder = orderPayload && typeof orderPayload === "object" ? { ...orderPayload } : null;
@@ -948,7 +1083,7 @@
         again.className = "zx-order-open";
         again.textContent = lang === "si" ? "🛍️ තවත් Order එකක් දාන්න" : "🛍️ Place another order";
         again.addEventListener("click", () => {
-          if (ui.orderForm) { ui.orderForm.reset(); ui.orderForm.hidden = false; if (ui.orderPayment) ui.orderPayment.value = "COD"; if (ui.orderProofPreview) { ui.orderProofPreview.replaceChildren(); ui.orderProofPreview.hidden = true; } if (ui.orderSubmit) ui.orderSubmit.textContent = getI18N()[lang].orderSubmit; if (ui.orderItem) ui.orderItem.focus(); }
+          startOrderConversation();
           if (ui.orderWrap) ui.orderWrap.hidden = false;
         });
         ui.messagesEl.appendChild(again);
@@ -1117,12 +1252,26 @@
     });
 
     if (ui.orderOpen && ui.orderForm) {
-      ui.orderOpen.addEventListener("click",()=>{ui.orderForm.hidden=!ui.orderForm.hidden;if(!ui.orderForm.hidden&&ui.orderItem)ui.orderItem.focus();});
-      if(ui.orderCancel)ui.orderCancel.addEventListener("click",()=>{ui.orderForm.reset();ui.orderForm.hidden=true;});
-      const updateProof=()=>{const bank=String(ui.orderPayment&&ui.orderPayment.value||"").toLowerCase().includes("bank");if(ui.orderSubmit&&!bank)ui.orderSubmit.textContent=getI18N()[lang].orderSubmit;if(ui.orderProofRow)ui.orderProofRow.hidden=!bank;if(ui.orderProof)ui.orderProof.required=bank;if(ui.orderBankInfo){ui.orderBankInfo.hidden=!bank;ui.orderBankInfo.replaceChildren();if(bank){const heading=document.createElement("strong");heading.textContent=lang==="si"?"Bank Transfer සඳහා ගිණුම් විස්තර":"Bank account details for transfer";ui.orderBankInfo.appendChild(heading);const accounts=Array.isArray(orderBankAccounts)?orderBankAccounts:[];accounts.forEach(account=>{if(!account||typeof account!=="object")return;const parts=[["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]].filter(([,v])=>String(v||"").trim());if(!parts.length)return;const block=document.createElement("div");block.className="zx-order-bank-account";block.textContent=parts.map(([k,v])=>k+": "+v).join("\n");ui.orderBankInfo.appendChild(block);});if(!accounts.length){const empty=document.createElement("div");empty.textContent=lang==="si"?"Bank account details තවම එකතු කර නැහැ. කරුණාකර Business එක අමතන්න.":"Bank account details have not been added yet. Please contact the business.";ui.orderBankInfo.appendChild(empty);}}}};
-      if(ui.orderPayment)ui.orderPayment.addEventListener("change",updateProof);const proofPick=ui.panel.querySelector("[data-zx-proof-pick]");if(proofPick&&ui.orderProof)proofPick.addEventListener("click",()=>ui.orderProof.click());if(ui.orderProof)ui.orderProof.addEventListener("change",()=>{const file=ui.orderProof.files&&ui.orderProof.files[0];if(!ui.orderProofPreview)return;ui.orderProofPreview.replaceChildren();if(!file){ui.orderProofPreview.hidden=true;return;}if(file.size>5*1024*1024){alert("Receipt must be 5 MB or smaller.");ui.orderProof.value="";ui.orderProofPreview.hidden=true;return;}ui.orderProofPreview.hidden=false;if(file.type==="image/jpeg"||file.type==="image/png"){const img=document.createElement("img");img.src=URL.createObjectURL(file);img.alt="Selected payment receipt preview";ui.orderProofPreview.appendChild(img);}const name=document.createElement("span");name.textContent=file.name+" · Ready to send";ui.orderProofPreview.appendChild(name);if(ui.orderSubmit)ui.orderSubmit.textContent="Send receipt & place order";});
-      ui.panel.querySelectorAll("[data-zx-payment-choice]").forEach(button=>button.addEventListener("click",()=>{if(!ui.orderPayment)return;ui.orderPayment.value=button.getAttribute("data-zx-payment-choice")||"COD";ui.panel.querySelectorAll("[data-zx-payment-choice]").forEach(x=>x.classList.toggle("active",x===button));updateProof();}));
-      ui.orderForm.addEventListener("submit",(event)=>{event.preventDefault();if(!ui.orderForm.reportValidity())return;const method=String(ui.orderPayment.value||"COD");const proof=ui.orderProof&&ui.orderProof.files&&ui.orderProof.files[0]||null;if(method.toLowerCase().includes("bank")&&!proof){appendBubble("bot",getI18N()[lang].orderProofRequired);return;}const order={item:String(ui.orderItem.value||"").trim(),quantity:Math.max(1,Number(ui.orderQty.value||1)),customer_name:String(ui.orderName.value||"").trim(),phone:String(ui.orderPhone.value||"").trim(),address:String(ui.orderAddress.value||"").trim(),email:String(ui.orderEmail&&ui.orderEmail.value||"").trim(),customer_city:String(ui.orderCity&&ui.orderCity.value||"").trim(),payment_method:method};ui.orderForm.hidden=true;sendMessage(lang==="si"?"මගේ ඇණවුම ලබාගන්න.":"Please place my order.",null,order,proof);});
+      ui.orderOpen.addEventListener("click", startOrderConversation);
+      if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; ui.orderForm.hidden = true; });
+      const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
+      if (proofPick && ui.orderProof) proofPick.addEventListener("click", () => ui.orderProof.click());
+      if (ui.orderProof) ui.orderProof.addEventListener("change", () => {
+        const file = ui.orderProof.files && ui.orderProof.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024 || !/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) {
+          alert(lang === "si" ? "PDF, JPG හෝ PNG receipt එකක් (5 MB හෝ ඊට අඩු) තෝරන්න." : "Choose a PDF, JPG or PNG receipt (5 MB or smaller).");
+          ui.orderProof.value = "";
+          return;
+        }
+        if (orderConversation && orderConversation.step === "bank_receipt") {
+          const payload = { ...orderConversation.order };
+          orderConversation = null;
+          pushOrderTurn("user", (lang === "si" ? "Payment receipt එක attach කළා: " : "Attached payment receipt: ") + file.name);
+          pushOrderTurn("assistant", lang === "si" ? "Receipt එක යොමු කරමින් Order එක submit කරනවා." : "I’m submitting the receipt and your order now.");
+          sendMessage(lang === "si" ? "කරුණාකර මගේ Bank Transfer Order එක submit කරන්න." : "Please submit my bank transfer order.", null, payload, file);
+        }
+      });
     }
     ui.c1Btn.addEventListener("click", () => {
       sendMessage(getQuickCardLabel("services"), "services");
