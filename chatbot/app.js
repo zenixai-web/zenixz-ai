@@ -786,7 +786,7 @@
     }
     if (ui.choicesEl) {
       ui.choicesEl.style.display =
-        widgetOptions.show_choice_cards === false || isBlockedByStatus || isSuspendedAccount
+        widgetOptions.show_choice_cards === false || cardCount === 0 || isBlockedByStatus || isSuspendedAccount
           ? "none"
           : "flex";
     }
