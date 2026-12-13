@@ -1078,8 +1078,14 @@
 
   function showOrderPaymentChoices() {
     if (!ui.messagesEl || !orderConversation) return;
+    if (!document.getElementById("zx-order-choice-motion-style")) {
+      const style = document.createElement("style");
+      style.id = "zx-order-choice-motion-style";
+      style.textContent = ".zx-order-payment-choices{overflow:hidden;animation:zxOrderChoicesIn .24s ease-out both}.zx-order-payment-choices .zx-payment-choice{border-radius:14px;transition:transform .18s ease,background .18s ease,border-color .18s ease;box-shadow:0 3px 12px rgba(15,23,42,.10)}.zx-order-payment-choices .zx-payment-choice:hover{transform:translateY(-2px);border-color:rgba(99,102,241,.75);background:rgba(99,102,241,.10)}@keyframes zxOrderChoicesIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.zx-order-payment-choices{animation:none}.zx-order-payment-choices .zx-payment-choice{transition:none}}";
+      document.head.appendChild(style);
+    }
     const wrap = document.createElement("div");
-    wrap.className = "zx-choices";
+    wrap.className = "zx-choices zx-order-payment-choices";
     wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
     const choices = [["COD", lang === "si" ? "භාණ්ඩය ලැබුණු පසු මුදල් ගෙවන්න (Cash on Delivery)" : "Cash on Delivery (pay when goods arrive)"]];
     const bankReady = Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim());
@@ -1094,7 +1100,21 @@
       btn.type = "button";
       btn.className = "zx-payment-choice";
       btn.textContent = label;
-      btn.addEventListener("click", () => chooseOrderPayment(value));
+      btn.addEventListener("click", () => {
+        if (wrap.dataset.choiceLocked === "1") return;
+        wrap.dataset.choiceLocked = "1";
+        wrap.querySelectorAll("button").forEach(choice => { choice.disabled = true; });
+        if (typeof wrap.animate === "function") {
+          wrap.animate(
+            [{ opacity: 1, transform: "translateY(0) scale(1)" }, { opacity: 0, transform: "translateY(-5px) scale(.985)" }],
+            { duration: 180, easing: "ease-in", fill: "forwards" }
+          );
+        }
+        window.setTimeout(() => {
+          wrap.remove();
+          chooseOrderPayment(value);
+        }, 180);
+      });
       wrap.appendChild(btn);
     });
     const cancelBtn = document.createElement("button");
@@ -1597,9 +1617,17 @@
         data && typeof data.reply === "string" && data.reply.trim()
           ? cleanDisplayText(data.reply.trim())
           : t.errNet;
-      if (uploaded) reply = (lang === "si"
-        ? (outgoingOrder ? `Payment Proof එක upload කළා: ${uploaded.file_name}.\n` : `File එක ලැබුණා: ${uploaded.file_name}.\n`)
-        : `File received: ${uploaded.file_name}.\n`) + reply;
+      if (uploaded) {
+        const orderWasSaved = Boolean(outgoingOrder && data && data.order && data.order.order_id);
+        const uploadNotice = lang === "si"
+          ? (orderWasSaved
+              ? `ස්තූතියි! Payment Proof එක සාර්ථකව ලැබුණා. ඔබගේ Order එකත් යොමු කර තිබෙනවා.\\n`
+              : `Payment Proof එක සාර්ථකව upload වුණා: ${uploaded.file_name}.\\n`)
+          : (orderWasSaved
+              ? "Thank you! Your Payment Proof was received successfully and your order was submitted.\\n"
+              : `Payment Proof uploaded successfully: ${uploaded.file_name}.\\n`);
+        reply = uploadNotice + reply;
+      }
 
       if (data && data.order && data.order.order_id) {
         reply += `\n\nOrder ID: ${data.order.order_id}`;
