@@ -848,7 +848,16 @@
     saveLocalCache();
   }
 
-  function getOrderStockInfo(productName) {
+  function parseOrderMoney(value) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    const raw = String(value ?? "").trim();
+    if (!raw) return 0;
+    const cleaned = raw.replace(/[^0-9,.-]/g, "").replace(/,(?=\\d{3}(?:\\D|$))/g, "").replace(/,/g, "");
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+    function getOrderStockInfo(productName) {
     const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
     const key = Object.keys(inventory).find(name => String(name).toLowerCase() === String(productName || "").toLowerCase());
     return key ? { name: key, ...(inventory[key] || {}) } : null;
@@ -921,7 +930,7 @@
       button.type = "button";
       button.className = "zx-payment-choice";
       const quantity = Number(info.quantity ?? info.stock ?? 0);
-      const price = Number(info.price || 0);
+      const price = parseOrderMoney(info.price);
       const description = String(info.description || info.details || "").trim();
       const details = [
         Number.isFinite(quantity) ? (lang === "si" ? "තොගයේ: " + quantity.toLocaleString() : "Stock: " + quantity.toLocaleString()) : "",
@@ -948,12 +957,12 @@
     const prompts = {
       si: {
         customer_name: "ඇණවුම තහවුරු කිරීම සඳහා අවශ්‍ය විස්තර ලබාගැනීමට, කරුණාකර ඔබගේ සම්පූර්ණ නම ඇතුළත් කරන්න.",
-        phone: "Contact කරන්න පුළුවන් phone number එක දෙන්න.",
+        phone: "ඇණවුම සම්බන්ධයෙන් ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය ලබා දෙන්න.",
         email: "Order details සඳහා භාවිතා කරන Email address එක දෙන්න.",
         item: "ඔයාට order කරන්න අවශ්‍ය Product එකේ exact name එක මොකක්ද?",
         quantity: "මේ Product එකෙන් units කීයක් අවශ්‍යද?",
         customer_city: "Delivery කරන්න ඕන City / Town එක මොකක්ද? (උදා: Wellawatta)",
-        address: "ඔයාගේ complete Delivery Address එක දෙන්න. House No, Street සහ Area එකත් ඇතුළත් කරන්න.",
+        address: "භාණ්ඩය ඔබට ලබාදිය හැකි සම්පූර්ණ ලිපිනය ලබා දෙන්න. නිවසේ අංකය, වීථිය සහ ප්‍රදේශය ඇතුළත් කරන්න.",
         postal_code: "Delivery සඳහා Postal Code එකත් දෙන්න.",
         payment: "Payment method එක තෝරන්න."
       },
@@ -964,7 +973,7 @@
         item: "What is the exact product name you would like to order?",
         quantity: "How many units would you like to order?",
         customer_city: "Which City / Town should we deliver to? (e.g. Wellawatta)",
-        address: "Please provide your complete Delivery Address, including house number, street and area.",
+        address: "Please provide the complete address where the items can be delivered, including house number, street and area.",
         postal_code: "Please enter the delivery Postal Code.",
         payment: "Please select your payment method."
       }
@@ -1144,10 +1153,10 @@
       showProductConfirmationCard(orderConversation.pendingDetectedProduct);
       return true;
     }
-    const next = {customer_name:"phone",phone:"email",email:"item",quantity:"customer_city",customer_city:"address",address:"postal_code",postal_code:"payment"};
+    const next = {customer_name:"phone",phone:"email",email:"item",quantity:orderConversation.order.customer_city ? (orderConversation.order.address ? (orderConversation.order.postal_code ? "payment" : "postal_code") : "address") : "customer_city",customer_city:orderConversation.order.address ? (orderConversation.order.postal_code ? "payment" : "postal_code") : "address",address:orderConversation.order.postal_code ? "payment" : "postal_code",postal_code:"payment"};
     if (step === "quantity") {
       const info = getOrderStockInfo(orderConversation.order.item) || {};
-      const unitPrice = Number(info.price || 0);
+      const unitPrice = parseOrderMoney(info.price);
       const total = unitPrice * Number(orderConversation.order.quantity || 0);
       const money = amount => amount.toLocaleString(undefined, { maximumFractionDigits: 2 });
       pushOrderTurn("assistant", lang === "si"
@@ -1251,13 +1260,13 @@
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
     const detectedProduct = findRecentStockProduct();
-    const previousName = findPreviousAnswer(/name|full name|ඔබගේ නම|ඔබේ නම|සම්පූර්ණ නම|නම ඇතුළත්/i);
-    const previousPhone = findPreviousAnswer(/phone|contact number|දුරකථන අංක|phone number/i);
+    const previousName = findPreviousAnswer(/name|full name|නම/i);
+    const previousPhone = findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i);
     const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
-    const order = { quantity: 1 };
+    const previousCity = findPreviousAnswer(/city|town|නගරය/i);\n    const previousAddress = findPreviousAnswer(/address|ලිපිනය/i);\n    const previousPostal = findPreviousAnswer(/postal|zip|තැපැල් කේතය/i);\n    const order = { quantity: 1 };
     if (previousName && previousName.length > 1) order.customer_name = previousName;
     if (previousPhone && previousPhone.replace(/\\D/g, "").length >= 9) order.phone = previousPhone;
-    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(previousEmail)) order.email = previousEmail;
+    if (/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(previousEmail)) order.email = previousEmail;\n    if (previousCity) order.customer_city = previousCity;\n    if (previousAddress) order.address = previousAddress;\n    if (previousPostal) order.postal_code = previousPostal;
     orderConversation = { step: "", order, pendingDetectedProduct: detectedProduct || "" };
     const firstMissing = !order.customer_name ? "customer_name" : !order.phone ? "phone" : !order.email ? "email" : "item";
     if (firstMissing === "item" && detectedProduct) showProductConfirmationCard(detectedProduct);
