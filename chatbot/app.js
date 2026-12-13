@@ -845,29 +845,37 @@
     orderConversation.step = step;
     const prompts = {
       si: {
-        customer_name: "Order එක සම්පූර්ණ කිරීමට කරුණාකර ඔබගේ සම්පූර්ණ නම සඳහන් කරන්න.",
-        phone: "ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය සඳහන් කරන්න.",
-        email: "Order එකට අදාළ Email address එක සඳහන් කරන්න.",
-        item: "Stock List එකේ ඇති ඔබට අවශ්‍ය භාණ්ඩයේ නම සඳහන් කරන්න.",
-        quantity: "මෙම භාණ්ඩයෙන් ඔබට අවශ්‍ය ප්‍රමාණය සඳහන් කරන්න.",
-        customer_city: "Delivery සඳහා ඔබගේ නගරය හෝ ප්‍රදේශය සඳහන් කරන්න.",
-        address: "Delivery සඳහා සම්පූර්ණ ලිපිනය සඳහන් කරන්න.",
-        payment: "ඔබට ගෙවීමට අවශ්‍ය ක්‍රමය තෝරන්න."
+        customer_name: "Oyage full name eka mokakda?",
+        phone: "Contact karaganna puluwan oyage phone number eka denna.",
+        email: "Order details walata use karanna oyage Email address eka denna.",
+        item: "Order karanna one product eke exact name eka mokakda?",
+        quantity: "Me product eken oyata kiyak order karanna oneda?",
+        customer_city: "Delivery eka yomu karanna oyage City / Town eka mokakda? (උදා: Wellawatta)",
+        address: "Hari, dan oyage complete Delivery Address eka denna. House No, Street, Area wage details ekath ekka denna.",
+        payment: "Payment method eka select karanna."
       },
       en: {
-        customer_name: "Please provide your full name to complete the order.",
-        phone: "Please provide a phone number we can use to contact you.",
-        email: "Please provide your email address for this order.",
-        item: "Please enter the name of the product you would like to order from our stock list.",
+        customer_name: "What is your full name?",
+        phone: "Please provide your contact phone number.",
+        email: "Please provide your email address for the order.",
+        item: "What is the exact product name you would like to order?",
         quantity: "How many units would you like to order?",
-        customer_city: "Which city or town should we deliver to?",
-        address: "Please provide your complete delivery address.",
-        payment: "Please choose your payment method."
+        customer_city: "Which City / Town should we deliver to? (e.g. Wellawatta)",
+        address: "Please provide your complete Delivery Address, including house number, street and area.",
+        payment: "Please select your payment method."
       }
     };
     pushOrderTurn("assistant", (prompts[lang] || prompts.si)[step]);
     if (step === "payment") showOrderPaymentChoices();
     ui.input.focus();
+  }
+
+  function cancelOrderConversation() {
+    if (!orderConversation) return;
+    orderConversation = null;
+    pushOrderTurn("assistant", lang === "si"
+      ? "Order eka cancel kala. Passe order karanna one nam mata kiyanna."
+      : "Your order has been cancelled. Let me know if you would like to order later.");
   }
 
   function showOrderPaymentChoices() {
@@ -886,6 +894,12 @@
       btn.addEventListener("click", () => chooseOrderPayment(value));
       wrap.appendChild(btn);
     });
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "zx-payment-choice zx-payment-cancel";
+    cancelBtn.textContent = lang === "si" ? "Order eka cancel karanna" : "Cancel this order";
+    cancelBtn.addEventListener("click", cancelOrderConversation);
+    wrap.appendChild(cancelBtn);
     ui.messagesEl.appendChild(wrap);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
@@ -898,16 +912,28 @@
         .filter(([,v]) => String(v || "").trim()).map(([k,v]) => k + ": " + v).join("\n");
     }).filter(Boolean);
     const message = lang === "si"
-      ? (lines.length ? "Bank Transfer සඳහා ගිණුම් විස්තර:\n" + lines.join("\n\n") + "\n\nමුදල් transfer කළ පසු payment receipt එක attach කරන්න." : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර ව්‍යාපාරය අමතන්න.")
-      : (lines.length ? "Bank transfer details:\n" + lines.join("\n\n") + "\n\nAfter transferring, please attach your payment receipt." : "Bank account details are not configured yet. Please contact the business.");
+      ? (lines.length ? "ඔබ Bank Transfer තෝරාගෙන තිබෙනවා. Order eka confirm කරන්න පහත Bank Details අනුව මුදල් transfer කරලා, Payment Proof එක පහළින් Attach කරලා Send කරන්න.\\n\\nBank Details:\\n" + lines.join("\\n\\n") : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර Business එක අමතන්න.")
+      : (lines.length ? "You selected Bank Transfer. To confirm your order, transfer the payment using the Bank Details below, then attach and send your Payment Proof.\\n\\nBank Details:\\n" + lines.join("\\n\\n") : "Bank account details are not configured yet. Please contact the business.");
     pushOrderTurn("assistant", message);
     if (!lines.length) { orderConversation = null; return; }
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "zx-payment-choice";
-    btn.textContent = lang === "si" ? "📎 Receipt එක Attach කරන්න" : "📎 Attach payment receipt";
+    btn.textContent = lang === "si" ? "📎 Payment Proof එක Attach කරන්න" : "📎 Attach Payment Proof";
     btn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
     ui.messagesEl.appendChild(btn);
+    const codBtn = document.createElement("button");
+    codBtn.type = "button";
+    codBtn.className = "zx-payment-choice";
+    codBtn.textContent = lang === "si" ? "Cash on Delivery තෝරන්න" : "Switch to Cash on Delivery";
+    codBtn.addEventListener("click", () => chooseOrderPayment("COD"));
+    ui.messagesEl.appendChild(codBtn);
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "zx-payment-choice zx-payment-cancel";
+    cancelBtn.textContent = lang === "si" ? "Order eka cancel karanna" : "Cancel this order";
+    cancelBtn.addEventListener("click", cancelOrderConversation);
+    ui.messagesEl.appendChild(cancelBtn);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
     orderConversation.step = "bank_receipt";
   }
@@ -933,7 +959,13 @@
 
   function handleOrderConversationInput(value) {
     if (!orderConversation) return false;
-    if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට ගෙන යාමට කරුණාකර ඉහත Receipt Attach button එක භාවිතා කරන්න." : "Please use the Attach Receipt button above to continue."); return true; }
+    if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order eka continue karanna uda thiyena Payment Proof Attach button eka use karanna." : "Please use the Payment Proof button above to continue."); return true; }
+    if (orderConversation.step === "bank_submit_retry") {
+      const retryPayload = { ...orderConversation.order };
+      orderConversation = null;
+      sendMessage(lang === "si" ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order with the uploaded Payment Proof.", null, retryPayload, null);
+      return true;
+    }
     const answer = String(value || "").trim();
     if (!answer) return true;
     if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); return true; }
@@ -1027,6 +1059,9 @@
     const detectedProduct = findRecentStockProduct();
     orderConversation = { step: "customer_name", order: { quantity: 1 } };
     if (detectedProduct) orderConversation.order.item = detectedProduct;
+    pushOrderTurn("assistant", lang === "si"
+      ? "Order eka confirm karanna customer details tikak denna. Mulin oyage full name eka mokakda?"
+      : "To confirm your order, I’ll need a few customer details. What is your full name?");
     askOrderStep("customer_name");
   }
 
@@ -1122,6 +1157,7 @@
         clearTimeout(chatTimeout);
       }
       const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Order submission failed");
       setTyping(false);
 
       if (data && (data.suspended || data.reason === "suspended")) {
@@ -1156,11 +1192,37 @@
       }
       chatHistory.push({ role: "assistant", content: reply });
       saveLocalCache();
-    } catch (_) {
+    } catch (error) {
       setTyping(false);
-      if (outgoingOrder) orderConversation = null;
-      appendBubble("bot", t.errNet);
-      chatHistory.push({ role: "assistant", content: t.errNet });
+      if (outgoingOrder && String(outgoingOrder.payment_method || "").toLowerCase().includes("bank")) {
+        const proofAlreadyUploaded = Boolean(outgoingOrder.payment_proof_upload_id || outgoingOrder.payment_proof);
+        orderConversation = { step: proofAlreadyUploaded ? "bank_submit_retry" : "bank_receipt", order: outgoingOrder };
+        const recoveryText = proofAlreadyUploaded
+          ? (lang === "si" ? "Payment Proof eka upload wela. Namuth Order submit karaddi connection error ekak una. Pahatha button eka click karala Order eka nawatha submit karanna." : "Your Payment Proof was uploaded, but the order submission did not finish. Use the button below to retry.")
+          : (lang === "si" ? "Payment Proof eka upload karanna bari una. Order details tika nawatha type karanna one naha. Aye Payment Proof eka attach karala try karanna." : "The Payment Proof could not be uploaded. Your order details are saved in this chat. Please attach the Payment Proof and try again.");
+        pushOrderTurn("assistant", recoveryText);
+        if (ui.orderProof) ui.orderProof.value = "";
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "zx-payment-choice";
+        if (proofAlreadyUploaded) {
+          retryBtn.textContent = lang === "si" ? "Order eka nawatha submit karanna" : "Retry order submission";
+          retryBtn.addEventListener("click", () => {
+            const retryPayload = { ...orderConversation.order };
+            orderConversation = null;
+            sendMessage(lang === "si" ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order with the uploaded Payment Proof.", null, retryPayload, null);
+          });
+        } else {
+          retryBtn.textContent = lang === "si" ? "📎 Payment Proof eka aye Attach karanna" : "📎 Attach Payment Proof again";
+          retryBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+        }
+        ui.messagesEl.appendChild(retryBtn);
+        ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+      } else {
+        if (outgoingOrder) orderConversation = null;
+        appendBubble("bot", t.errNet);
+        chatHistory.push({ role: "assistant", content: t.errNet });
+      }
       saveLocalCache();
     } finally {
       isSending = false;
