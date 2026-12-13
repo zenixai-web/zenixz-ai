@@ -2374,7 +2374,7 @@ def _google_sheets_api_call(access_token: str, url: str, method: str = "GET", pa
                 "GOOGLE_SHEETS_PERMISSION_DENIED: "
                 + message
                 + " — the Google account connected to Zenix AI must have Editor access to this spreadsheet. "
-                "Share the sheet with that Google account as Editor, then retry."
+                "Share the sheet with that Google account as Editor, then retry. If it already has Editor access, disconnect and reconnect Google Sheets in the dashboard to renew the write permission."
             )
         raise RuntimeError(message)
     except Exception as exc:
