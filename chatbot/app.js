@@ -534,6 +534,22 @@
     `;
     style.textContent += "\n.zx-attach-btn{background:linear-gradient(145deg,rgba(51,65,85,.72),rgba(15,23,42,.9));border-color:rgba(148,163,184,.42);box-shadow:0 2px 8px rgba(0,0,0,.16)}.zx-attach-btn{width:42px;height:42px;min-width:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;border:1px solid rgba(148,163,184,.55);background:linear-gradient(145deg,rgba(51,65,85,.82),rgba(15,23,42,.96));color:#f8fafc;box-shadow:0 3px 10px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent}.zx-attach-btn svg{width:21px;height:21px;display:block;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round;opacity:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}.zx-attach-btn:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}.zx-attach-btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(37,99,235,.2)}" + "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;height:auto;line-height:1.45;padding:12px 14px;white-space:normal;text-align:center;overflow-wrap:anywhere}.zx-proof-attach-action::first-letter{font-size:1.15em}.zx-payment-recovery-message{line-height:1.65;overflow-wrap:anywhere}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}" + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block;padding:13px 16px;border-radius:14px;font-size:14px;letter-spacing:.1px;box-shadow:0 8px 20px rgba(37,99,235,.24);background:linear-gradient(115deg,#1d4ed8,#4f7cff)}.zx-order-open:hover{filter:brightness(1.08);transform:translateY(-1px)}.zx-order-wrap{padding:0 14px 12px}.zx-payment-recovery-message{border-color:rgba(245,158,11,.35)!important}.zx-payment-recovery{width:100%;margin-top:8px;min-height:48px;background:linear-gradient(120deg,#172554,#1e3a8a);border-color:#3b82f6}.dark .zx-msg.bot.zx-order-bank-account{background:#101c32!important;border:1px solid rgba(96,165,250,.24)!important;line-height:1.8;overflow-wrap:anywhere}.light .zx-msg.bot.zx-order-bank-account{background:#f8fafc!important;border:1px solid rgba(37,99,235,.2)!important;color:#0f172a!important;line-height:1.8;overflow-wrap:anywhere}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
     style.textContent += "\n.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:100%;min-height:52px;padding:13px 16px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;line-height:1.45;font-size:14px;background:linear-gradient(135deg,#0f766e,#0d9488);border:1px solid rgba(94,234,212,.55);color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.2)}.zx-proof-attach-action:hover{background:linear-gradient(135deg,#115e59,#0f766e)}.zx-product-confirm-card{display:flex;flex-direction:column;gap:9px;margin:10px 0 14px;padding:14px;border:1px solid rgba(45,212,191,.45);border-radius:14px;background:linear-gradient(145deg,#102b35,#142238);color:#f8fafc;max-width:100%;box-sizing:border-box}.zx-product-confirm-card strong{font-size:14px;line-height:1.45}.zx-product-confirm-name{padding:10px 12px;border:1px solid rgba(148,163,184,.38);border-radius:10px;background:#26374c;font-weight:750;overflow-wrap:anywhere}.zx-product-confirm-card p{margin:0;color:#dbeafe;font-size:13px;line-height:1.5}.zx-product-confirm-primary{background:#0f766e!important;border-color:#5eead4!important;color:#fff!important;white-space:normal;line-height:1.4}.zx-order-open{display:flex;align-items:center;justify-content:center;gap:11px;width:calc(100% - 20px);min-height:50px;margin:10px auto 12px;padding:12px 16px;border:1px solid rgba(129,140,248,.58);border-radius:14px;background:linear-gradient(120deg,#312e81,#4f46e5);color:#fff;font-weight:750;line-height:1.35;box-shadow:0 7px 18px rgba(49,46,129,.28)}.zx-order-open:hover{background:linear-gradient(120deg,#3730a3,#4338ca)}.zx-order-open svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.zx-order-open span{display:inline-block}.zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.dark .zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.light .zx-choice-card{background:#e7f0f8;color:#10243a;border-color:#9bb4cc}@media(max-width:360px){#zenix-chat-panel{width:100vw;max-width:100vw;right:0;bottom:0;border-radius:14px 14px 0 0}.zx-header{gap:4px;padding:9px 10px}.zx-header-actions{gap:3px}.zx-icon-btn{min-width:26px;padding:0 5px}.zx-messages{padding:12px 10px;gap:10px}.zx-msg{max-width:92%;font-size:13px;padding:9px 11px}.zx-footer{gap:6px;padding-left:8px;padding-right:8px}.zx-attach-btn,.zx-mic-btn,.zx-send-btn{width:36px;min-width:36px;height:36px}}@media(max-height:520px){#zenix-chat-panel{height:100dvh;max-height:100dvh;bottom:0}.zx-messages{min-height:0}}";
+    style.textContent += `
+      .zx-order-payment-choices { display:grid; gap:9px; margin:10px 0 14px; padding:9px; border-radius:16px; border:1px solid rgba(100,116,139,.18); animation:zxOrderChoicesIn .26s cubic-bezier(.2,.75,.25,1) both; }
+      .zx-order-payment-choices .zx-payment-choice { width:100%; min-height:48px; padding:12px 15px; border-radius:13px; text-align:left; line-height:1.45; font-size:13px; font-weight:650; border:1px solid rgba(100,116,139,.28); transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease; }
+      .dark .zx-order-payment-choices { background:linear-gradient(145deg,rgba(30,41,59,.72),rgba(15,23,42,.86)); }
+      .light .zx-order-payment-choices { background:linear-gradient(145deg,#fff,#f1f5f9); border-color:rgba(71,85,105,.14); }
+      .dark .zx-order-payment-choices .zx-payment-choice { background:rgba(51,65,85,.58); color:#f8fafc; border-color:rgba(148,163,184,.22); }
+      .light .zx-order-payment-choices .zx-payment-choice { background:#fff; color:#172033; border-color:rgba(71,85,105,.18); }
+      .zx-order-payment-choices .zx-payment-choice:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 7px 18px rgba(37,99,235,.13); border-color:rgba(59,130,246,.6); }
+      .zx-order-payment-choices .zx-payment-choice:disabled { opacity:.62; cursor:default; }
+      .zx-order-payment-choices .zx-payment-cancel { border-color:rgba(239,68,68,.34)!important; }
+      .zx-product-confirm-card { animation:zxOrderChoicesIn .26s cubic-bezier(.2,.75,.25,1) both; }
+      .zx-product-confirm-card .zx-payment-choice { width:100%; margin-top:7px; text-align:left; }
+      .zx-proof-attach-action { text-align:center!important; justify-content:center!important; }
+      @keyframes zxOrderChoicesIn { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+      @media(prefers-reduced-motion:reduce) { .zx-order-payment-choices,.zx-product-confirm-card { animation:none!important; } .zx-order-payment-choices .zx-payment-choice { transition:none!important; } }
+    `;
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -1020,14 +1036,20 @@
       ].filter(Boolean).join(" • ");
       button.textContent = productName + (details ? "\n" + details : "") + (description ? "\n" + description.slice(0, 120) : "");
       button.style.whiteSpace = "pre-line";
-      button.addEventListener("click", () => showProductConfirmationCard(productName));
+      button.addEventListener("click", () => {
+        if (!dismissChoiceGroup(button)) return;
+        window.setTimeout(() => showProductConfirmationCard(productName), 185);
+      });
       card.appendChild(button);
     });
     const other = document.createElement("button");
     other.type = "button";
     other.className = "zx-payment-choice";
     other.textContent = lang === "si" ? "වෙනත් නිෂ්පාදන නමක් ඇතුළත් කරන්න" : "Enter another product name";
-    other.addEventListener("click", () => askOrderStep("item"));
+    other.addEventListener("click", () => {
+      if (!dismissChoiceGroup(other)) return;
+      window.setTimeout(() => askOrderStep("item"), 185);
+    });
     card.appendChild(other);
     ui.messagesEl.appendChild(card);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
@@ -1063,6 +1085,23 @@
     pushOrderTurn("assistant", (prompts[lang] || prompts.si)[step]);
     if (step === "payment") showOrderPaymentChoices();
     ui.input.focus();
+  }
+
+  function dismissChoiceGroup(button) {
+    const group = button && button.closest(".zx-order-payment-choices, .zx-product-confirm-card, .zx-choices");
+    if (!group || group.dataset.choiceLocked === "1") return false;
+    group.dataset.choiceLocked = "1";
+    group.querySelectorAll("button").forEach(choice => { choice.disabled = true; });
+    if (typeof group.animate === "function") {
+      group.animate(
+        [{ opacity: 1, transform: "translateY(0) scale(1)" }, { opacity: 0, transform: "translateY(-6px) scale(.985)" }],
+        { duration: 180, easing: "ease-in", fill: "forwards" }
+      );
+      window.setTimeout(() => group.remove(), 185);
+    } else {
+      group.remove();
+    }
+    return true;
   }
 
   function cancelOrderConversation() {
@@ -1121,7 +1160,10 @@
     cancelBtn.type = "button";
     cancelBtn.className = "zx-payment-choice zx-payment-cancel";
     cancelBtn.textContent = lang === "si" ? "Order eka cancel karanna" : "Cancel this order";
-    cancelBtn.addEventListener("click", cancelOrderConversation);
+    cancelBtn.addEventListener("click", () => {
+      if (!dismissChoiceGroup(cancelBtn)) return;
+      window.setTimeout(cancelOrderConversation, 185);
+    });
     wrap.appendChild(cancelBtn);
     ui.messagesEl.appendChild(wrap);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
@@ -1150,24 +1192,33 @@
     pushOrderTurn("assistant", message);
     if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-order-bank-account");
     if (!lines.length) { orderConversation = null; syncOrderWrapVisibility(); return; }
+    const actionGroup = document.createElement("div");
+    actionGroup.className = "zx-choices zx-order-payment-choices zx-bank-payment-actions";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "zx-payment-choice zx-proof-attach-action";
     btn.textContent = lang === "si" ? "📎 Payment Proof එක මෙතැනින් Attach කරලා යවන්න" : "📎 Attach Payment Proof and Send";
     btn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
-    ui.messagesEl.appendChild(btn);
+    actionGroup.appendChild(btn);
     const codBtn = document.createElement("button");
     codBtn.type = "button";
     codBtn.className = "zx-payment-choice";
     codBtn.textContent = lang === "si" ? "Cash on Delivery තෝරන්න" : "Switch to Cash on Delivery";
-    codBtn.addEventListener("click", () => chooseOrderPayment("COD"));
-    ui.messagesEl.appendChild(codBtn);
+    codBtn.addEventListener("click", () => {
+      if (!dismissChoiceGroup(codBtn)) return;
+      window.setTimeout(() => chooseOrderPayment("COD"), 185);
+    });
+    actionGroup.appendChild(codBtn);
     const cancelBtn = document.createElement("button");
     cancelBtn.type = "button";
     cancelBtn.className = "zx-payment-choice zx-payment-cancel";
     cancelBtn.textContent = lang === "si" ? "Order eka cancel karanna" : "Cancel this order";
-    cancelBtn.addEventListener("click", cancelOrderConversation);
-    ui.messagesEl.appendChild(cancelBtn);
+    cancelBtn.addEventListener("click", () => {
+      if (!dismissChoiceGroup(cancelBtn)) return;
+      window.setTimeout(cancelOrderConversation, 185);
+    });
+    actionGroup.appendChild(cancelBtn);
+    ui.messagesEl.appendChild(actionGroup);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
     orderConversation.step = "bank_receipt";
     saveLocalCache();
@@ -1357,7 +1408,7 @@
     confirm.className = "zx-payment-choice zx-product-confirm-primary";
     confirm.textContent = lang === "si" ? "ඔව්, මේ Product එකයි" : "Yes, confirm this product";
     confirm.addEventListener("click", () => {
-      if (!orderConversation) return;
+      if (!orderConversation || !dismissChoiceGroup(confirm)) return;
       orderConversation.order.item = productName;
       orderConversation.pendingDetectedProduct = "";
       pushOrderTurn("user", productName);
@@ -1368,7 +1419,7 @@
     change.className = "zx-payment-choice";
     change.textContent = lang === "si" ? "වෙනත් Product එකක් තෝරන්න" : "Choose another product";
     change.addEventListener("click", () => {
-      if (!orderConversation) return;
+      if (!orderConversation || !dismissChoiceGroup(change)) return;
       orderConversation.pendingDetectedProduct = "";
       orderConversation.order.item = "";
       askOrderStep("item");
@@ -1385,12 +1436,13 @@
       ? "කලින් Order කළ Product එකම නැවත ගන්නවාද, නැත්නම් වෙනත් Product එකක් තෝරනවාද?"
       : "Would you like to order the same product as last time, or choose a different product?");
     const wrap = document.createElement("div");
-    wrap.className = "zx-choices";
+    wrap.className = "zx-choices zx-order-payment-choices";
     wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
     const same = document.createElement("button");
     same.type = "button"; same.className = "zx-payment-choice";
     same.textContent = lang === "si" ? "කලින් Product එකම නැවත Order කරන්න" : "Order the same product";
     same.addEventListener("click", () => {
+      if (!dismissChoiceGroup(same)) return;
       orderConversation.order.item = String(orderConversation.pendingDetectedProduct || "");
       delete orderConversation.order.quantity;
       pushOrderTurn("user", same.textContent);
@@ -1400,6 +1452,7 @@
     different.type = "button"; different.className = "zx-payment-choice";
     different.textContent = lang === "si" ? "වෙනත් Product එකක් තෝරන්න" : "Choose a different product";
     different.addEventListener("click", () => {
+      if (!dismissChoiceGroup(different)) return;
       orderConversation.order.item = "";
       delete orderConversation.order.quantity;
       pushOrderTurn("user", different.textContent);
@@ -1418,12 +1471,13 @@
       ? "කලින් Order එකේ ලබාදුන් නම, දුරකථන අංකය, Email සහ Delivery ලිපිනය ඇතුළු විස්තරම නැවත භාවිතා කරන්නද? නැත්නම් අලුත් විස්තර ලබාදෙන්නද?"
       : "Would you like to reuse the name, phone, email and delivery details from your previous order, or enter new customer details?");
     const wrap = document.createElement("div");
-    wrap.className = "zx-choices";
+    wrap.className = "zx-choices zx-order-payment-choices";
     wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
     const same = document.createElement("button");
     same.type = "button"; same.className = "zx-payment-choice";
     same.textContent = lang === "si" ? "ඔව්, කලින් විස්තරම භාවිතා කරන්න" : "Yes, use the same details";
     same.addEventListener("click", () => {
+      if (!dismissChoiceGroup(same)) return;
       pushOrderTurn("user", same.textContent);
       showRepeatProductChoice();
     });
@@ -1431,6 +1485,7 @@
     different.type = "button"; different.className = "zx-payment-choice";
     different.textContent = lang === "si" ? "නැහැ, අලුත් විස්තර ලබාදෙන්නම්" : "No, enter new details";
     different.addEventListener("click", () => {
+      if (!dismissChoiceGroup(different)) return;
       pushOrderTurn("user", different.textContent);
       orderConversation.order = { quantity: 1 };
       orderConversation.pendingDetectedProduct = "";
@@ -1630,7 +1685,16 @@
       }
 
       if (data && data.order && data.order.order_id) {
+        const savedOrder = data.order || {};
+        const submittedOrder = outgoingOrder || {};
+        const customerPhone = String(savedOrder.phone || submittedOrder.phone || "").trim();
+        const customerEmail = String(savedOrder.email || submittedOrder.email || "").trim();
         reply += `\n\nOrder ID: ${data.order.order_id}`;
+        if (customerPhone) reply += `\nPhone: ${customerPhone}`;
+        if (customerEmail) reply += `\nEmail: ${customerEmail}`;
+        reply += lang === "si"
+          ? "\nOrder updates ඔබ ලබාදුන් Email address එකට එවනු ලැබේ. කරුණාකර ඔබගේ Email inbox එක පරීක්ෂා කරන්න."
+          : "\nFurther order updates will be sent to your email address. Please check your inbox.";
       }
 
       appendBubble("bot", reply);
@@ -1897,6 +1961,11 @@
           return;
         }
         if (orderConversation && orderConversation.step === "bank_receipt") {
+          const proofActions = ui.messagesEl && ui.messagesEl.querySelector(".zx-bank-payment-actions");
+          if (proofActions) {
+            proofActions.querySelectorAll("button").forEach(choice => { choice.disabled = true; });
+            proofActions.remove();
+          }
           const payload = { ...orderConversation.order };
           orderConversation = null;
           pushOrderTurn("user", (lang === "si" ? "Payment Proof එක Attach කළා: " : "Attached Payment Proof: ") + file.name);
