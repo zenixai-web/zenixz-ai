@@ -974,7 +974,7 @@
       if (keys[step]) orderConversation.order[keys[step]] = answer;
     }
     pushOrderTurn("user", answer);
-    const next = {customer_name:"phone",phone:"email",email:"item",item:"quantity",quantity:"customer_city",customer_city:"address",address:"payment"};
+    const next = {customer_name:"phone",phone:"email",email:orderConversation.order.item ? "quantity" : "item",item:"quantity",quantity:"customer_city",customer_city:"address",address:"payment"};
     if (next[step]) askOrderStep(next[step]);
     return true;
   }
@@ -990,7 +990,7 @@
       .join(" ");
     if (!recentCustomerText) return "";
     const normalize = value => String(value || "").toLowerCase()
-      .replace(/[^\\p{L}\\p{N}]+/gu, " ").replace(/\\s+/g, " ").trim();
+      .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
     const messageText = normalize(recentCustomerText);
     const exactMatches = productNames
       .filter(name => {
