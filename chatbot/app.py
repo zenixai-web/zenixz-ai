@@ -5979,6 +5979,7 @@ def my_dashboard(
 
 
 def _refresh_order_payment_proofs(orders: List[Dict[str, Any]], client_id: str) -> List[Dict[str, Any]]:
+    """Expose only a verified proof-availability flag; downloads use an authenticated endpoint."""
     db = _get_db()
     if not db:
         return orders
@@ -5990,13 +5991,79 @@ def _refresh_order_payment_proofs(orders: List[Dict[str, Any]], client_id: str) 
             try:
                 doc = db.collection("customer_uploads").document(upload_id).get()
                 upload = doc.to_dict() if doc.exists else None
-                if upload and str(upload.get("client_id") or "").upper() == client_id.upper() and upload.get("purpose") == "payment_proof":
-                    blob = firebase_storage.bucket().blob(upload.get("storage_path", ""))
-                    row["payment_proof"] = _signed_upload_url(blob, 24)
-            except Exception:
-                pass
+                valid = bool(
+                    upload
+                    and str(upload.get("client_id") or "").upper() == client_id.upper()
+                    and upload.get("purpose") == "payment_proof"
+                    and str(upload.get("storage_path") or "").strip()
+                )
+                row["payment_proof_available"] = valid
+                if valid:
+                    row["payment_proof_name"] = str(upload.get("file_name") or row.get("payment_proof_name") or "Payment Proof")
+            except Exception as exc:
+                print(f"Payment proof lookup failed for {client_id}/{upload_id}: {type(exc).__name__}: {exc}")
+                row["payment_proof_available"] = False
+        else:
+            row["payment_proof_available"] = bool(
+                str(row.get("payment_proof") or "").startswith(("https://", "http://", "data:"))
+            )
         refreshed.append(row)
     return refreshed
+
+
+@app.get("/api/my/orders/{order_id}/payment-proof")
+def my_order_payment_proof(
+    order_id: str,
+    client_id: Optional[str] = Query(default=None),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Stream a private payment proof only to the authenticated owning client."""
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target_cid = (client_id or authed_cid or "").strip().upper()
+    if not authed_cid or authed_cid != target_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    orders = _cleanup_expired_orders(cid_filter=target_cid)
+    order = next(
+        (row for row in orders if str(row.get("order_id") or "").strip() == str(order_id or "").strip()),
+        None,
+    )
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    upload_id = str(order.get("payment_proof_upload_id") or "").strip()
+    if not upload_id:
+        raise HTTPException(status_code=404, detail="No Payment Proof is attached to this order")
+    doc = db.collection("customer_uploads").document(upload_id).get()
+    upload = doc.to_dict() if doc.exists else None
+    if (
+        not upload
+        or str(upload.get("client_id") or "").upper() != target_cid
+        or upload.get("purpose") != "payment_proof"
+    ):
+        raise HTTPException(status_code=404, detail="Payment Proof not found")
+    storage_path = str(upload.get("storage_path") or "").strip()
+    if not storage_path:
+        raise HTTPException(status_code=404, detail="Payment Proof file is unavailable")
+    try:
+        blob = firebase_storage.bucket().blob(storage_path)
+        content = blob.download_as_bytes()
+    except Exception as exc:
+        print(f"Payment proof download failed for {target_cid}/{upload_id}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Payment Proof file could not be retrieved from storage")
+    file_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(str(upload.get("file_name") or "payment-proof")).name)[:100]
+    media_type = str(upload.get("content_type") or "application/octet-stream")
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{file_name}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @app.get("/api/my/orders")
