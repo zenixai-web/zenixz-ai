@@ -403,6 +403,74 @@ def _supabase_storage_signed_url(storage_path: str) -> str:
     return _supabase_storage_request("POST", storage_path, signed_url=True)
 
 
+def _supabase_storage_delete(storage_path: str) -> None:
+    base_url, api_key, bucket_name = _supabase_storage_config()
+    endpoint = f"{base_url}/storage/v1/object/{urllib.parse.quote(bucket_name, safe='')}"
+    payload = json.dumps({"prefixes": [storage_path]}).encode("utf-8")
+    headers = {
+        "apikey": api_key,
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+    request = urllib.request.Request(endpoint, data=payload, headers=headers, method="DELETE")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            response.read()
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return
+        detail = exc.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"Supabase Storage delete HTTP {exc.code}: {detail}") from exc
+
+
+_PAYMENT_PROOF_CLEANUP_STARTED = False
+
+
+def _cleanup_expired_payment_proofs_once() -> int:
+    db = _get_db()
+    if not db:
+        return 0
+    deleted = 0
+    now = _utc_now()
+    try:
+        docs = db.collection("customer_uploads").where("purpose", "==", "payment_proof").stream()
+        for doc in docs:
+            row = doc.to_dict() or {}
+            expires = _parse_iso_dt(row.get("expires_at"))
+            storage_path = str(row.get("storage_path") or "").strip()
+            if not expires or expires > now or not storage_path:
+                continue
+            try:
+                _supabase_storage_delete(storage_path)
+                doc.reference.set({
+                    "storage_path": "",
+                    "storage_deleted_at": now.isoformat(),
+                }, merge=True)
+                deleted += 1
+            except Exception as exc:
+                print(f"Expired payment proof cleanup failed for {doc.id}: {type(exc).__name__}: {exc}")
+    except Exception as exc:
+        print(f"Payment proof cleanup scan failed: {type(exc).__name__}: {exc}")
+    return deleted
+
+
+def _payment_proof_cleanup_loop() -> None:
+    while True:
+        try:
+            _cleanup_expired_payment_proofs_once()
+        except Exception as exc:
+            print(f"Payment proof cleanup worker error: {type(exc).__name__}: {exc}")
+        time.sleep(3600)
+
+
+def _start_payment_proof_cleanup_worker() -> None:
+    global _PAYMENT_PROOF_CLEANUP_STARTED
+    if _PAYMENT_PROOF_CLEANUP_STARTED:
+        return
+    _PAYMENT_PROOF_CLEANUP_STARTED = True
+    threading.Thread(target=_payment_proof_cleanup_loop, name="payment-proof-retention", daemon=True).start()
+
+
 def _get_storage_bucket():
     """Return the explicitly configured Firebase Storage bucket.
 
@@ -3131,6 +3199,13 @@ class OtpVerifyIn(BaseModel):
 
 
 app = FastAPI(title="Zenix AI Client Server", version="5.8.0")
+
+
+@app.on_event("startup")
+def _start_payment_proof_retention_worker():
+    _start_payment_proof_cleanup_worker()
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -4944,7 +5019,9 @@ async def customer_upload(
         try:
             for existing in db.collection("customer_uploads").where("client_id", "==", resolved_cid).stream():
                 old = existing.to_dict() or {}
-                if old.get("purpose") == "payment_proof" and old.get("sha256") == content_sha256:
+                old_expiry = _parse_iso_dt(old.get("expires_at"))
+                still_retained = old_expiry is None or old_expiry > _utc_now()
+                if old.get("purpose") == "payment_proof" and still_retained and old.get("sha256") == content_sha256:
                     raise HTTPException(status_code=409, detail="This payment receipt has already been uploaded. Please use the original receipt only once.")
         except HTTPException:
             raise
@@ -6108,6 +6185,7 @@ def _refresh_order_payment_proofs(orders: List[Dict[str, Any]], client_id: str) 
                     and (expires is None or expires > _utc_now())
                 )
                 row["payment_proof_available"] = valid
+                row["payment_proof_expired"] = bool(expires and expires <= _utc_now())
                 if valid:
                     row["payment_proof_name"] = str(upload.get("file_name") or row.get("payment_proof_name") or "Payment Proof")
             except Exception as exc:
