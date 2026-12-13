@@ -769,7 +769,8 @@
 
   function syncOrderWrapVisibility() {
     if (!ui || !ui.orderWrap) return;
-    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || Boolean(orderConversation);
+    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation);
   }
 
   function applyTexts() {
