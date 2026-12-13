@@ -1804,10 +1804,36 @@
     applyTexts();
   });
 
+  function restoreOrderRecoveryControls() {
+    if (!orderConversation || !ui.messagesEl) return;
+    if (ui.orderWrap) ui.orderWrap.hidden = false;
+    if (orderConversation.step === "bank_receipt") {
+      const attachBtn = document.createElement("button");
+      attachBtn.type = "button";
+      attachBtn.className = "zx-payment-choice zx-proof-attach-action";
+      attachBtn.textContent = lang === "si" ? "📎 Payment Proof එක නැවත Attach කරන්න" : "📎 Attach Payment Proof";
+      attachBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+      ui.messagesEl.appendChild(attachBtn);
+    } else if (orderConversation.step === "bank_submit_retry" || orderConversation.step === "order_submit_retry") {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "zx-payment-choice zx-payment-recovery";
+      retryBtn.textContent = lang === "si" ? "Order එක නැවත Submit කරන්න" : "Retry order submission";
+      retryBtn.addEventListener("click", () => {
+        const retryPayload = { ...orderConversation.order };
+        const isBank = String(retryPayload.payment_method || "").toLowerCase().includes("bank");
+        sendMessage(isBank ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order again.", null, retryPayload, null);
+      });
+      ui.messagesEl.appendChild(retryBtn);
+    }
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
   function init() {
     loadLocalCache();
     buildUI();
     renderAllMessages();
+    restoreOrderRecoveryControls();
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: "ZENIX_PREVIEW_WIDGET_READY" }, "*");
     }
