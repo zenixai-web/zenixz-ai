@@ -104,6 +104,8 @@
         STORAGE_KEY,
         JSON.stringify({
           savedAt: Date.now(),
+          orderSavedAt: orderConversation ? Date.now() : null,
+          orderConversation: orderConversation ? JSON.parse(JSON.stringify(orderConversation)) : null,
           sessionId,
           messages: chatHistory,
           lang,
@@ -122,7 +124,11 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
-      if (!parsed || Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS) {
+      const recoverableOrder = Boolean(
+        parsed && parsed.orderConversation &&
+        Date.now() - Number(parsed.orderSavedAt || parsed.savedAt || 0) <= 24 * 60 * 60 * 1000
+      );
+      if (!parsed || (Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS && !recoverableOrder)) {
         localStorage.removeItem(STORAGE_KEY);
         return false;
       }
@@ -132,6 +138,7 @@
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
+      orderConversation = recoverableOrder ? parsed.orderConversation : null;
       draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
       draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
       return true;
@@ -1063,6 +1070,10 @@
       return;
     }
     orderConversation.order.payment_method = method;
+    if (!orderConversation.order.order_id) {
+      orderConversation.order.order_id = "ORD-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    }
+    saveLocalCache();
     pushOrderTurn("user", method);
     if (method === "COD") {
       const payload = { ...orderConversation.order };
@@ -1081,7 +1092,7 @@
       return true;
     }
     if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට කරගෙන යන්න ඉහළ තියෙන Payment Proof එක Attach කරන්න button එක භාවිතා කරන්න." : "Please use the Payment Proof button above to continue."); return true; }
-    if (orderConversation.step === "bank_submit_retry") {
+    if (orderConversation.step === "bank_submit_retry" || orderConversation.step === "order_submit_retry") {
       const retryPayload = { ...orderConversation.order };
       orderConversation = null;
       sendMessage(lang === "si" ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order with the uploaded Payment Proof.", null, retryPayload, null);
@@ -1372,6 +1383,7 @@
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Order submission failed");
+      if (outgoingOrder) orderConversation = null;
       setTyping(false);
 
       if (data && (data.suspended || data.reason === "suspended")) {
@@ -1410,34 +1422,41 @@
       saveLocalCache();
     } catch (error) {
       setTyping(false);
-      if (outgoingOrder && String(outgoingOrder.payment_method || "").toLowerCase().includes("bank")) {
+      if (outgoingOrder) {
+        const isBankTransfer = String(outgoingOrder.payment_method || "").toLowerCase().includes("bank");
         const proofAlreadyUploaded = Boolean(outgoingOrder.payment_proof_upload_id || outgoingOrder.payment_proof);
-        orderConversation = { step: proofAlreadyUploaded ? "bank_submit_retry" : "bank_receipt", order: outgoingOrder };
+        orderConversation = {
+          step: isBankTransfer ? (proofAlreadyUploaded ? "bank_submit_retry" : "bank_receipt") : "order_submit_retry",
+          order: outgoingOrder
+        };
         ui.messagesEl.querySelectorAll(".zx-payment-recovery-message,.zx-payment-recovery").forEach(el => el.remove());
-        const recoveryText = proofAlreadyUploaded
-          ? (lang === "si" ? "Payment Proof එක upload වුණා. නමුත් Order එක submit කිරීමේදී ගැටලුවක් ඇති වුණා. පහත button එක ඔබලා Order එක නැවත යවන්න." : "Your Payment Proof was uploaded, but the order submission did not finish. Use the button below to retry.")
-          : (lang === "si" ? "Payment Proof එක upload කරන්න බැරි වුණා. ඔයා ලබාදුන් Order details නැවත ඇතුළත් කරන්න අවශ්‍ය නැහැ. Payment Proof එක නැවත Attach කරලා උත්සාහ කරන්න." : "The Payment Proof could not be uploaded. Your order details are saved in this chat. Please attach the Payment Proof and try again.");
+        const recoveryText = isBankTransfer
+          ? (proofAlreadyUploaded
+              ? (lang === "si" ? "Payment Proof එක upload වුණා. නමුත් Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. Order details ආරක්ෂිතව තබාගෙන තියෙනවා. පහත button එක ඔබලා නැවත උත්සාහ කරන්න." : "The Payment Proof was uploaded, but the order save could not be confirmed. Your order details are preserved. Retry below.")
+              : (lang === "si" ? "Payment Proof එක upload කරන්න බැරි වුණා. ඔබගේ Order details ආරක්ෂිතව තබාගෙන තියෙනවා. නැවත Payment Proof එක Attach කරන්න." : "The Payment Proof upload failed. Your order details are preserved. Attach the proof again to retry."))
+          : (lang === "si" ? "Network ගැටලුවක් නිසා Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. ඔබගේ විස්තර මකා නැහැ. පහත button එක ඔබලා එම Order එකම නැවත යවන්න." : "A network issue prevented confirmation that your order was saved. Your details are preserved. Retry the same order below.");
         pushOrderTurn("assistant", recoveryText);
         if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-payment-recovery-message");
         if (ui.orderProof) ui.orderProof.value = "";
         const retryBtn = document.createElement("button");
         retryBtn.type = "button";
         retryBtn.className = "zx-payment-choice zx-payment-recovery";
-        if (proofAlreadyUploaded) {
-          retryBtn.textContent = lang === "si" ? "Order eka nawatha submit karanna" : "Retry order submission";
-          retryBtn.addEventListener("click", () => {
-            const retryPayload = { ...orderConversation.order };
-            orderConversation = null;
-            sendMessage(lang === "si" ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order with the uploaded Payment Proof.", null, retryPayload, null);
-          });
-        } else {
+        if (isBankTransfer && !proofAlreadyUploaded) {
           retryBtn.textContent = lang === "si" ? "📎 Payment Proof එක නැවත Attach කරන්න" : "📎 Attach Payment Proof again";
           retryBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+        } else {
+          retryBtn.textContent = lang === "si" ? "Order එක නැවත Submit කරන්න" : "Retry order submission";
+          retryBtn.addEventListener("click", () => {
+            const retryPayload = { ...orderConversation.order };
+            const retryText = isBankTransfer
+              ? "Payment Proof eka samaga mage Order eka submit karanna."
+              : "Please submit my order again.";
+            sendMessage(retryText, null, retryPayload, null);
+          });
         }
         ui.messagesEl.appendChild(retryBtn);
         ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
       } else {
-        if (outgoingOrder) orderConversation = null;
         appendBubble("bot", t.errNet);
         chatHistory.push({ role: "assistant", content: t.errNet });
       }
