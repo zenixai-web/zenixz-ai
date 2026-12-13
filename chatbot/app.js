@@ -927,6 +927,7 @@
     if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට ගෙන යාමට කරුණාකර ඉහත Receipt Attach button එක භාවිතා කරන්න." : "Please use the Attach Receipt button above to continue."); return true; }
     const answer = String(value || "").trim();
     if (!answer) return true;
+    if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); return true; }
     const step = orderConversation.step;
     if (step === "payment") {
       const normalized = answer.toLowerCase();
@@ -937,7 +938,7 @@
       return true;
     }
     if (step === "quantity") {
-      const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3560));
+      const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3558));
       const qty = Number((digits.match(/\d+/) || [])[0]);
       if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
         pushOrderTurn("assistant", lang === "si" ? "කරුණාකර 1 සිට 999 දක්වා නිවැරදි ප්‍රමාණයක් සඳහන් කරන්න." : "Please enter a quantity from 1 to 999.");
