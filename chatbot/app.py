@@ -5103,6 +5103,20 @@ async def customer_upload(
     quota = _get_client_quota(rec)
     if upload_purpose == "payment_proof" and quota["ai_credits_usd"] <= 0:
         raise HTTPException(status_code=402, detail="AI credits are exhausted. New orders and payment receipt uploads are temporarily unavailable. Please contact the business or add AI credits.")
+    if upload_purpose == "payment_proof":
+        try:
+            for existing in db.collection("customer_uploads").where("client_id", "==", resolved_cid).stream():
+                old = existing.to_dict() or {}
+                old_created = _parse_iso_dt(old.get("created_at"))
+                old_expiry = old_created + timedelta(days=30) if old_created else _parse_iso_dt(old.get("expires_at"))
+                still_retained = old_expiry is None or old_expiry > _utc_now()
+                if old.get("purpose") == "payment_proof" and still_retained and old.get("sha256") == content_sha256:
+                    raise HTTPException(status_code=409, detail="This payment receipt has already been uploaded. Please use the original receipt only once.")
+        except HTTPException:
+            raise
+        except Exception as exc:
+            print(f"Customer payment-proof duplicate-check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
+            raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
     try:
         current_upload_bytes = _customer_upload_storage_bytes(db, resolved_cid)
     except Exception as exc:
@@ -5118,20 +5132,6 @@ async def customer_upload(
         else:
             detail = "File storage is full. This file cannot be saved right now. Please contact the business."
         raise HTTPException(status_code=507, detail=detail)
-    if upload_purpose == "payment_proof":
-        try:
-            for existing in db.collection("customer_uploads").where("client_id", "==", resolved_cid).stream():
-                old = existing.to_dict() or {}
-                old_created = _parse_iso_dt(old.get("created_at"))
-                old_expiry = old_created + timedelta(days=30) if old_created else _parse_iso_dt(old.get("expires_at"))
-                still_retained = old_expiry is None or old_expiry > _utc_now()
-                if old.get("purpose") == "payment_proof" and still_retained and old.get("sha256") == content_sha256:
-                    raise HTTPException(status_code=409, detail="This payment receipt has already been uploaded. Please use the original receipt only once.")
-        except HTTPException:
-            raise
-        except Exception as exc:
-            print(f"Customer payment-proof duplicate-check failed for {resolved_cid}: {type(exc).__name__}: {exc}")
-            raise HTTPException(status_code=503, detail="Could not verify whether this payment receipt was uploaded before.")
     upload_stage = "storage_bucket"
     try:
         upload_id = "UP-" + secrets.token_hex(10).upper()
