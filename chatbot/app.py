@@ -1838,7 +1838,7 @@ def _process_order_submission(
     for stock_name, stock_info in inventory.items():
         if item_name and item_name.strip().casefold() == str(stock_name).strip().casefold():
             if isinstance(stock_info, dict):
-                unit_price = _parse_currency_amount(stock_info.get("price"))
+                unit_price = _parse_currency_amount(stock_info.get("price_amount", stock_info.get("price")))
             break
     saved_order = _save_client_order(
         cid,
