@@ -4512,12 +4512,11 @@ if (optimizeKbBtn && kbInput) {
         tdStatus.append(sel, statusActions);
 
         trEl.appendChild(tdId);
-        trEl.innerHTML +=
-          "<td>" + escapeHtml(o.customer_name || "-") + "</td>" +
-          "<td>" + escapeHtml(o.phone || "-") + "</td>" +
-          "<td>" + escapeHtml(o.item || "-") + "</td>" +
-          "<td>" + escapeHtml(o.quantity ?? 1) + "</td>" +
-          "<td>" + escapeHtml(o.payment_method || "-") + "</td>";
+        [o.customer_name || "-", o.phone || "-", o.item || "-", o.quantity ?? 1, o.payment_method || "-"].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          trEl.appendChild(cell);
+        });
         trEl.appendChild(tdStatus);
         trackingOrdersBody.appendChild(trEl);
       });
