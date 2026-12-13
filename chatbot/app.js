@@ -947,15 +947,16 @@
       }
       orderConversation.order.quantity = qty;
     } else if (step === "phone") {
-      const digits = answer.replace(/[^0-9+]/g, "");
+      const normalizedPhone = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3558));
+      const digits = normalizedPhone.replace(/[^0-9+]/g, "");
       if (digits.replace(/\D/g, "").length < 9) {
         pushOrderTurn("assistant", lang === "si" ? "කරුණාකර නිවැරදි දුරකථන අංකයක් දෙන්න." : "Please enter a valid phone number.");
         return true;
       }
       orderConversation.order.phone = answer;
     } else if (step === "email") {
-      if (!/^(no|නැහැ|නෑ|නොමැත)$/i.test(answer) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)) {
-        pushOrderTurn("assistant", lang === "si" ? "Email address එක නිවැරදිව දෙන්න, නැත්නම් 'නැහැ' කියන්න." : "Please enter a valid email address, or type 'No'.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)) {
+        pushOrderTurn("assistant", lang === "si" ? "කරුණාකර නිවැරදි Email address එකක් දෙන්න. Order එක සම්පූර්ණ කිරීමට එය අවශ්‍යයි." : "Please enter a valid email address. It is required to complete the order.");
         return true;
       }
       orderConversation.order.email = answer;
@@ -994,6 +995,7 @@
   }
 
   function resetConversation() {
+    orderConversation = null;
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
     draftText = "";
