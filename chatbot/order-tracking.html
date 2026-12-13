@@ -876,6 +876,13 @@
       downloadProofFile(activeProofItem.url, activeProofItem.order);
     });
 
+    function formatOrderAmount(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      const number = Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      return "Rs. " + number.toLocaleString("en-LK", { maximumFractionDigits: 2 });
+    }
+
     function openDetail(order) {
       if (!order) return;
       const cid = String(order.client_id || "").trim().toUpperCase();
@@ -896,7 +903,8 @@
         '<div class="detail-box"><span>Postal Code</span><strong>' + escapeHtml(order.postal_code || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Item</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Quantity</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
-        '<div class="detail-box"><span>Unit Price / Total</span><strong>' + escapeHtml(order.unit_price ?? "-") + ' / ' + escapeHtml(order.total_amount ?? "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Unit Price</span><strong>' + escapeHtml(formatOrderAmount(order.unit_price)) + '</strong></div>' +
+        '<div class="detail-box"><span>Total Amount</span><strong>' + escapeHtml(formatOrderAmount(order.total_amount)) + '</strong></div>' +
         '<div class="detail-box"><span>Payment Method</span><strong>' + escapeHtml(payMethod) + '</strong></div>' +
         '<div class="detail-box"><span>Status</span><strong>' + escapeHtml(order.status || "Pending") + '</strong></div>' +
         '<div class="detail-box"><span>Date</span><strong>' + escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : "-") + '</strong></div>';
@@ -1075,14 +1083,21 @@
           viewBtn.addEventListener("click", () => openProofModal(o));
           tdPayment.appendChild(viewBtn);
         }
-        tr.innerHTML +=
-          "<td>" + escapeHtml(o.customer_name || "-") + "</td>" +
-          "<td>" + escapeHtml(o.phone || "-") + "</td>" +
-          "<td>" + escapeHtml(o.item || "-") + "</td>" +
-          "<td>" + escapeHtml(o.quantity ?? 1) + "</td>";
+        [
+          o.customer_name || "-",
+          o.phone || "-",
+          o.item || "-",
+          o.quantity ?? 1
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          tr.appendChild(cell);
+        });
         tr.appendChild(tdPayment);
         tr.appendChild(tdStatus);
-        tr.innerHTML += "<td>" + escapeHtml(dateDisp) + "</td>";
+        const dateCell = document.createElement("td");
+        dateCell.textContent = dateDisp;
+        tr.appendChild(dateCell);
 
         ordersTbody.appendChild(tr);
       });
