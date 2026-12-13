@@ -771,7 +771,7 @@
   function syncOrderWrapVisibility() {
     if (!ui || !ui.orderWrap) return;
     const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id);
-    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || Boolean(orderConversation) || orderAlreadyCompleted;
+    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
     if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation) || orderAlreadyCompleted;
   }
 
