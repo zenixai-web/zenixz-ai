@@ -1380,7 +1380,7 @@
       clearAttachment();
     });
 
-    if (ui.orderOpen && ui.orderForm) {
+    if (ui.orderOpen) {
       ui.orderOpen.addEventListener("click", startOrderConversation);
       if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; ui.orderForm.hidden = true; });
       const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
