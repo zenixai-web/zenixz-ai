@@ -1971,10 +1971,7 @@
         }
         if (orderConversation && orderConversation.step === "bank_receipt") {
           const proofActions = ui.messagesEl && ui.messagesEl.querySelector(".zx-bank-payment-actions");
-          if (proofActions) {
-            proofActions.querySelectorAll("button").forEach(choice => { choice.disabled = true; });
-            proofActions.remove();
-          }
+          if (proofActions) dismissChoiceGroup(proofActions.querySelector("button"));
           const payload = { ...orderConversation.order };
           orderConversation = null;
           pushOrderTurn("user", (lang === "si" ? "Payment Proof එක Attach කළා: " : "Attached Payment Proof: ") + file.name);
