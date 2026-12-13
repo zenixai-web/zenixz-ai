@@ -3200,6 +3200,10 @@ class AdminPortalOtpVerifyIn(BaseModel):
     otp: str = Field(..., min_length=6, max_length=6)
 
 
+class AdminSecurityEventAckIn(BaseModel):
+    event_id: str = Field(..., min_length=1, max_length=160)
+
+
 def _admin_portal_email() -> str:
     return (os.environ.get("ZENIX_ADMIN_EMAIL") or os.environ.get("ADMIN_EMAIL") or "").strip().lower()
 
@@ -3238,7 +3242,7 @@ def _send_admin_portal_otp(to_email: str, otp_code: str) -> None:
 
 
 @app.post("/api/admin/portal/request-otp")
-def admin_portal_request_otp(payload: AdminPortalEmailIn):
+def admin_portal_request_otp(payload: AdminPortalEmailIn, request: Request):
     email = payload.email.strip().lower()
     allowed_email = _admin_portal_email()
     if not allowed_email:
@@ -3266,11 +3270,15 @@ def admin_portal_request_otp(payload: AdminPortalEmailIn):
     }
     doc_ref.set(row)
     _send_admin_portal_otp(email, code)
+    _record_admin_security_event(
+        db, event_type="admin_otp_requested", message="Admin OTP requested",
+        email=email, ip=_extract_client_ip(request), user_agent=request.headers.get("user-agent", ""),
+    )
     return {"ok": True, "message": "Admin OTP sent", "expires_in": 300}
 
 
 @app.post("/api/admin/portal/verify-otp")
-def admin_portal_verify_otp(payload: AdminPortalOtpVerifyIn):
+def admin_portal_verify_otp(payload: AdminPortalOtpVerifyIn, request: Request):
     email = payload.email.strip().lower()
     if not _admin_portal_email() or not secrets.compare_digest(email, _admin_portal_email()):
         raise HTTPException(status_code=403, detail="Admin email is not authorized")
@@ -3292,6 +3300,11 @@ def admin_portal_verify_otp(payload: AdminPortalOtpVerifyIn):
     supplied_hash = hashlib.sha256(payload.otp.strip().encode("utf-8")).hexdigest()
     if not secrets.compare_digest(supplied_hash, str(row.get("otp_hash") or "")):
         doc_ref.set({"attempts": attempts + 1}, merge=True)
+        _record_admin_security_event(
+            db, event_type="admin_otp_failed", severity="warning",
+            message="Incorrect Admin OTP entered", email=email,
+            ip=_extract_client_ip(request), user_agent=request.headers.get("user-agent", ""),
+        )
         raise HTTPException(status_code=400, detail="Incorrect Admin OTP")
     doc_ref.delete()
     session_token = secrets.token_urlsafe(40)
@@ -3301,6 +3314,10 @@ def admin_portal_verify_otp(payload: AdminPortalOtpVerifyIn):
         "created_at": _utc_now_iso(),
         "expires_at": time.time() + 8 * 60 * 60,
     })
+    _record_admin_security_event(
+        db, event_type="admin_otp_verified", message="Admin email verification successful",
+        email=email, ip=_extract_client_ip(request), user_agent=request.headers.get("user-agent", ""),
+    )
     return {"ok": True, "session_token": session_token, "expires_in": 8 * 60 * 60}
 
 
@@ -3319,6 +3336,88 @@ def _require_admin_portal(x_admin_secret: Optional[str], x_admin_portal_token: O
         raise HTTPException(status_code=401, detail="Admin Portal session expired. Sign in again")
     if not secrets.compare_digest(str(row.get("email") or "").lower(), _admin_portal_email()):
         raise HTTPException(status_code=403, detail="Admin Portal session is not authorized")
+
+
+def _record_admin_security_event(
+    db,
+    *,
+    event_type: str,
+    severity: str = "info",
+    message: str = "",
+    email: str = "",
+    ip: str = "",
+    user_agent: str = "",
+    client_id: str = "",
+) -> None:
+    """Best-effort audit record; an audit write must not break the main admin action."""
+    try:
+        doc_ref = db.collection("admin_security_events").document()
+        doc_ref.set({
+            "event_id": doc_ref.id,
+            "type": str(event_type or "admin_event")[:80],
+            "severity": severity if severity in ("info", "warning", "error", "critical") else "info",
+            "message": str(message or event_type or "Admin security event")[:500],
+            "email": str(email or "").strip().lower()[:254],
+            "ip": str(ip or "")[:100],
+            "user_agent": str(user_agent or "")[:500],
+            "client_id": str(client_id or "").strip().upper()[:100],
+            "acknowledged": False,
+            "created_at": _utc_now_iso(),
+        })
+    except Exception:
+        # Audit logging is deliberately non-blocking for login and admin operations.
+        return
+
+
+@app.get("/api/admin/portal/security-events")
+def admin_portal_security_events(
+    limit: int = Query(default=100, ge=1, le=500),
+    x_admin_secret: Optional[str] = Header(default=None),
+    x_admin_portal_token: Optional[str] = Header(default=None),
+):
+    _require_admin_portal(x_admin_secret, x_admin_portal_token)
+    db = _get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is required for Admin Portal security events")
+    try:
+        events = []
+        for doc in db.collection("admin_security_events").stream():
+            row = doc.to_dict() or {}
+            row["id"] = doc.id
+            row.setdefault("event_id", doc.id)
+            row.setdefault("acknowledged", False)
+            events.append(row)
+        events.sort(key=lambda item: str(item.get("created_at") or ""), reverse=True)
+        unacknowledged = sum(1 for item in events if not item.get("acknowledged"))
+        return {"ok": True, "events": events[:limit], "unacknowledged": unacknowledged}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Could not load Admin Portal security events: {exc}")
+
+
+@app.post("/api/admin/portal/security-events/acknowledge")
+def admin_portal_acknowledge_security_event(
+    payload: AdminSecurityEventAckIn,
+    x_admin_secret: Optional[str] = Header(default=None),
+    x_admin_portal_token: Optional[str] = Header(default=None),
+):
+    _require_admin_portal(x_admin_secret, x_admin_portal_token)
+    db = _get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Firebase / Firestore is required for Admin Portal security events")
+    event_id = payload.event_id.strip()
+    try:
+        doc_ref = db.collection("admin_security_events").document(event_id)
+        snap = doc_ref.get()
+        if not snap.exists:
+            raise HTTPException(status_code=404, detail="Security event not found")
+        doc_ref.set({"acknowledged": True, "acknowledged_at": _utc_now_iso()}, merge=True)
+        return {"ok": True, "event_id": event_id, "acknowledged": True}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Could not acknowledge security event: {exc}")
 
 
 @app.get("/api/admin/portal/clients")
@@ -3398,11 +3497,18 @@ def admin_portal_list_clients(
 @app.post("/api/admin/portal/client/update")
 def admin_portal_update_client(
     payload: ClientLimitUpdate,
+    request: Request,
     x_admin_secret: Optional[str] = Header(default=None),
     x_admin_portal_token: Optional[str] = Header(default=None),
 ):
     _require_admin_portal(x_admin_secret, x_admin_portal_token)
-    return admin_update_client(payload, x_admin_secret)
+    result = admin_update_client(payload, x_admin_secret)
+    _record_admin_security_event(
+        _get_db(), event_type="admin_client_updated", message="Client settings updated",
+        email=_admin_portal_email(), ip=_extract_client_ip(request),
+        user_agent=request.headers.get("user-agent", ""), client_id=payload.client_id,
+    )
+    return result
 
 
 @app.post("/api/admin/client/update")
