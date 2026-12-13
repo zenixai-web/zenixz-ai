@@ -2767,7 +2767,7 @@
     <section class="tracking-panel" id="orderTrackingPanel">
       <div class="tracking-head">
         <div>
-          <h3 style="font-size: 16px;" id="trackingHeading">Order Tracking (Recent Orders — Max 5)</h3>
+          <h3 style="font-size: 16px;" id="trackingHeading">Order Tracking (Recent Orders — Max 10)</h3>
           <div style="font-size: 12px; color: var(--muted);" id="trackingHint"></div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -3091,7 +3091,7 @@
         webhookInputLabel: "Optional Output Webhook URL (Order Variables Receiver)",
         saveKbBtn: "Save Knowledge Base & Toggles",
         trackingRecentHeadingPrefix: "Order Tracking (",
-        trackingRecentHeadingSuffix: " — Recent Orders Max 5)",
+        trackingRecentHeadingSuffix: " — Recent Orders Max 10)",
         trackingSearchHeadingPrefix: "Order Tracking — Search Results (",
         trackingHint: "Shows Orders for your Client Account (within 24 hours). You can update Status to Pending / Confirmed / Close.",
         trackSearchPlaceholder: "Order ID or Phone (e.g. ORD-101 / 077...)",
@@ -3252,7 +3252,7 @@
         webhookInputLabel: "Optional Output Webhook URL (Order Variables Receiver)",
         saveKbBtn: "Save Knowledge Base & Toggles",
         trackingRecentHeadingPrefix: "Order Tracking (",
-        trackingRecentHeadingSuffix: " — Recent Orders Max 5)",
+        trackingRecentHeadingSuffix: " — Recent Orders Max 10)",
         trackingSearchHeadingPrefix: "Order Tracking — Search Results (",
         trackingHint: "ඔබගේ Client Account එකට අදාළ පසුගිය පැය 24 තුළ ලැබුණු Orders මෙහි පෙන්වයි. අවසරය අනුව Order Status එක Pending, Confirmed හෝ Closed ලෙස වෙනස් කළ හැකියි.",
         trackSearchPlaceholder: "Order ID හෝ Phone Number (උදා: ORD-101 / 077...)",
@@ -4122,7 +4122,7 @@ if (optimizeKbBtn && kbInput) {
 
     function extractScopedClientOrders(clientObj) {
       if (!clientObj || typeof clientObj !== "object") {
-        return { todayTop5: [], allClientOrders: [] };
+        return { todayTop10: [], allClientOrders: [] };
       }
       const rawToday = Array.isArray(clientObj.orders_today) ? clientObj.orders_today : [];
       const rawAll = Array.isArray(clientObj.orders) ? clientObj.orders : rawToday;
@@ -4137,7 +4137,7 @@ if (optimizeKbBtn && kbInput) {
       });
 
       return {
-        todayTop5: scopedToday.slice(0, 5),
+        todayTop10: scopedToday.slice(0, 10),
         allClientOrders: scopedAll
       };
     }
@@ -4357,7 +4357,7 @@ if (optimizeKbBtn && kbInput) {
       if (!q) {
         trackingHeading.textContent =
           tr("trackingRecentHeadingPrefix") + ACTIVE_CLIENT_ID + tr("trackingRecentHeadingSuffix");
-        return clientTodayOrders.slice(0, 5);
+        return clientTodayOrders.slice(0, 10);
       }
 
       trackingHeading.textContent =
@@ -4530,9 +4530,9 @@ if (optimizeKbBtn && kbInput) {
 
       const scoped = isPlanActive
         ? extractScopedClientOrders(clientData)
-        : { todayTop5: [], allClientOrders: [] };
+        : { todayTop10: [], allClientOrders: [] };
 
-      clientTodayOrders = scoped.todayTop5;
+      clientTodayOrders = scoped.todayTop10;
       clientAllOrders = scoped.allClientOrders;
 
       if (clientData && !kbInitialized) {
@@ -4792,7 +4792,7 @@ if (optimizeKbBtn && kbInput) {
                     )
                   : [];
                 clientRecord.orders = scoped;
-                clientRecord.orders_today = scoped.slice(0, 5);
+                clientRecord.orders_today = scoped.slice(0, 10);
               }
             }
           }
@@ -5168,7 +5168,7 @@ if (optimizeKbBtn && kbInput) {
       activeOrderDetailRef = null;
       trackingHeading.textContent =
         tr("trackingRecentHeadingPrefix") + ACTIVE_CLIENT_ID + tr("trackingRecentHeadingSuffix");
-      renderOrdersTable(isPlanActive ? clientTodayOrders.slice(0, 5) : []);
+      renderOrdersTable(isPlanActive ? clientTodayOrders.slice(0, 10) : []);
     });
 
     document.getElementById("closeDetailBtn").addEventListener("click", () => {
