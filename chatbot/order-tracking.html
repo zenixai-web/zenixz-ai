@@ -1174,7 +1174,8 @@
     }
 
     document.getElementById("searchBtn").addEventListener("click", () => fetchOrders(searchInput.value));
-    [daysFilter,statusFilter,paymentFilter].forEach(control => control.addEventListener("change", () => { detailCard.style.display = "none"; applyFilter(); }));
+    daysFilter.addEventListener("change", () => { detailCard.style.display = "none"; fetchOrders(searchInput.value); });
+    [statusFilter,paymentFilter].forEach(control => control.addEventListener("change", () => { detailCard.style.display = "none"; applyFilter(); }));
     searchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
