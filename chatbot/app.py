@@ -2441,15 +2441,33 @@ def _google_inventory_rows(entry: Dict[str, Any], cid: str) -> tuple[list, Dict[
 
 
 def _parse_currency_amount(value: Any) -> float:
-    """Parse client-entered spreadsheet prices such as 1250, 1,250, Rs. 1,250 or LKR 1,250."""
+    """Parse spreadsheet money in common Sinhala/Sri Lankan and international formats."""
     if isinstance(value, (int, float)):
         return float(value)
     raw = str(value or "").strip()
     if not raw:
         return 0.0
-    cleaned = re.sub(r"[^0-9,.-]", "", raw).replace(",", "")
+    cleaned = re.sub(r"[^0-9,.-]", "", raw)
+    if not cleaned or not re.search(r"\d", cleaned):
+        return 0.0
+    comma = cleaned.rfind(",")
+    dot = cleaned.rfind(".")
+    if comma >= 0 and dot >= 0:
+        # The last separator is the decimal separator (e.g. 30,250.50 or 30.250,50).
+        decimal_sep = "," if comma > dot else "."
+        grouping_sep = "." if decimal_sep == "," else ","
+        normalized = cleaned.replace(grouping_sep, "").replace(decimal_sep, ".")
+    elif comma >= 0 or dot >= 0:
+        separator = "," if comma >= 0 else "."
+        parts = cleaned.split(separator)
+        if len(parts) > 2 or (len(parts) == 2 and len(parts[-1]) == 3 and parts[0]):
+            normalized = "".join(parts)
+        else:
+            normalized = ".".join(parts)
+    else:
+        normalized = cleaned
     try:
-        return float(cleaned) if cleaned else 0.0
+        return float(normalized)
     except (TypeError, ValueError):
         return 0.0
 
@@ -2473,7 +2491,13 @@ def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str,
             # Keep the exact formatted value returned by Google Sheets for customer display.
             # Arithmetic paths parse this string separately with _parse_currency_amount().
             price = str(cell("price", "0") or "").strip()
-            out[name] = {"quantity": max(0, quantity), "price": price, "sku": str(cell("sku", "")), "description": str(cell("description", ""))}
+            out[name] = {
+                "quantity": max(0, quantity),
+                "price": price,
+                "price_amount": _parse_currency_amount(price),
+                "sku": str(cell("sku", "")),
+                "description": str(cell("description", "")),
+            }
         return out
     except Exception:
         return {}
