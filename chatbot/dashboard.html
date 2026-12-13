@@ -6276,7 +6276,7 @@ if (optimizeKbBtn && kbInput) {
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showThemeToggle")) initCfg.showThemeToggle = initialWidgetOptions.show_theme_toggle !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showRefreshButton")) initCfg.showRefreshButton = initialWidgetOptions.show_refresh_button !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showChoiceCards")) initCfg.showChoiceCards = initialWidgetOptions.show_choice_cards !== false;
-      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "quickCardCount")) initCfg.quickCardCount = Number(initialWidgetOptions.quick_card_count || 2);
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "quickCardCount")) initCfg.quickCardCount = Number(initialWidgetOptions.quick_card_count ?? 2);
       currentAvatarData = String(initCfg.avatarSvgUrl || "");
       if (document.getElementById("appearanceShowLanguage")) document.getElementById("appearanceShowLanguage").checked = initCfg.showLanguageSwitcher !== false;
       if (document.getElementById("appearanceShowTheme")) document.getElementById("appearanceShowTheme").checked = initCfg.showThemeToggle !== false;
@@ -6570,7 +6570,7 @@ if (optimizeKbBtn && kbInput) {
           if (!window.__zenixAppearanceDirty && status.appearance && typeof status.appearance === "object") {
             const savedAppearance = { ...defaultAppearance, ...status.appearance };
             if (!Object.prototype.hasOwnProperty.call(status.appearance, "quickCardCount")) {
-              savedAppearance.quickCardCount = Number(status.widget_options.quick_card_count || 2);
+              savedAppearance.quickCardCount = Number(status.widget_options.quick_card_count ?? 2);
             }
             const setValue = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined && value !== null) el.value = String(value); };
             const setChecked = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined) el.checked = Boolean(value); };
