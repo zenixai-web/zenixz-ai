@@ -490,7 +490,12 @@
   
     #newOrderToast{position:fixed;right:20px;top:82px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:14px 16px;border:1px solid var(--accent);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 14px 40px #0006;display:none}
     #newOrderToast strong{display:block;margin-bottom:3px}#newOrderToast small{color:var(--muted)}
-  </style>
+  
+    .order-day-group td{background:rgba(37,99,235,.16);color:var(--text);font-weight:750;padding:11px 13px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .search-inputs select{min-height:42px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--panel-2);color:var(--text);font:inherit}
+    .search-inputs input{min-width:220px}
+    @media(max-width:720px){.search-inputs{display:grid;grid-template-columns:1fr 1fr}.search-inputs input{grid-column:1/-1;min-width:0}.search-inputs button{width:100%}}
+</style>
 </head>
 <body>
   <div id="newOrderToast" role="status" aria-live="polite"><strong>New order received</strong><small id="newOrderToastText"></small></div>
@@ -512,7 +517,7 @@
   <main class="container">
     <div class="info-banner">
       <strong>Client-Isolated Order Tracker:</strong>
-      Board එකේ පෙන්වන්නේ පැය 24කට (24 Hours) ඇතුළත orders පමණි. <strong>දින 30ක් (30 Days)</strong> ඇතුළත order එකක් නම්, <strong>Order ID</strong> හෝ <strong>Phone Number</strong> search කළ විට order විස්තර පෙන්වන අතර Bank Transfer නම් <strong>View</strong> ඔබා Payment Proof චෙක් කර <strong>Order ID</strong> නමින් download කළ හැක. (දින 31 වන විට orders ස්වයංක්‍රීයව delete වේ.)
+      පසුගිය දින 7 තුළ ලැබුණු සියලුම orders දින අනුව කාණ්ඩ කර පෙන්වයි. දින 30ක් ඇතුළත පැරණි orders ද සොයාගත හැකියි. Order ID, Customer, Phone, Email, Item, City, Address, Payment Method සහ Status ඇතුළු order details සියල්ල තුළ Search කළ හැකියි. Payment Proof තිබේ නම් View කර download කළ හැකියි.
     </div>
 
     <div class="blocked-box" id="blockedBox">
@@ -523,13 +528,11 @@
     <section class="card">
       <div class="search-bar">
         <div class="search-inputs">
-          <input
-            id="searchInput"
-            type="text"
-            placeholder="Order ID හෝ Phone Number search කරන්න (උදා: ORD-101 / 077...)"
-          />
-          <button class="btn" id="searchBtn" type="button">Search</button>
-          <button class="btn-ghost" id="resetBtn" type="button">Reset</button>
+          <input id="searchInput" type="text" placeholder="සියලු Order Details තුළ Search කරන්න..." />
+          <select id="daysFilter" aria-label="Date range"><option value="7" selected>පසුගිය දින 7</option><option value="30">පසුගිය දින 30</option></select>
+          <select id="statusFilter" aria-label="Order status"><option value="">සියලු Status</option><option value="Pending">Pending</option><option value="Confirm">Confirm</option><option value="Cancel">Cancel</option></select>
+          <select id="paymentFilter" aria-label="Payment method"><option value="">සියලු Payment Methods</option><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select>
+          <button class="btn" id="searchBtn" type="button">Search</button><button class="btn-ghost" id="resetBtn" type="button">Reset</button>
         </div>
       </div>
 
@@ -590,7 +593,7 @@
     const THEME_KEY = "zenix_dashboard_theme";
     const themeBtn = document.getElementById("themeBtn");
 
-    const BOARD_WINDOW_MS = 24 * 60 * 60 * 1000;          // 24 hours on board
+    const BOARD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;       // 7 days on board
     const ORDER_SEARCH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days searchable window
 
     function applyTheme(theme) {
@@ -657,7 +660,7 @@
 
     document.getElementById("clientBadge").textContent = "ID: " + ACTIVE_CLIENT_ID;
     document.getElementById("scopeText").textContent =
-      "Client Scope: " + ACTIVE_CLIENT_ID + " (24h Board • 30d Search)";
+      "Client Scope: " + ACTIVE_CLIENT_ID + " (7d Board • 30d Search)";
     document.getElementById("backDashboardLink").setAttribute(
       "href",
       "./dashboard.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID)
@@ -668,6 +671,9 @@
     const syncText = document.getElementById("syncText");
     const blockedBox = document.getElementById("blockedBox");
     const searchInput = document.getElementById("searchInput");
+    const daysFilter = document.getElementById("daysFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const paymentFilter = document.getElementById("paymentFilter");
     const detailCard = document.getElementById("detailCard");
     const detailGrid = document.getElementById("detailGrid");
     const proofBox = document.getElementById("proofBox");
@@ -968,17 +974,29 @@
 
       countBadge.textContent = isSearchResult
         ? "Found: " + scoped.length
-        : "24h Orders: " + scoped.length;
+        : "Last " + Number(daysFilter.value || 7) + " days: " + scoped.length;
 
       if (scoped.length === 0) {
-        const msg = isSearchResult
-          ? "No matching order found within 30 days for " + escapeHtml(ACTIVE_CLIENT_ID) + "."
-          : "No orders within the last 24 hours for " + escapeHtml(ACTIVE_CLIENT_ID) + ". Search by Order ID or Phone to view older orders (up to 30 days).";
+        const msg = isSearchResult ? "No matching order found within 30 days." : "No orders found in the selected date range.";
         ordersTbody.innerHTML = '<tr><td colspan="8" class="empty-row">' + msg + "</td></tr>";
         return;
       }
-
+      let lastDayKey = "";
       scoped.forEach((o) => {
+        const created = getOrderTimestampMs(o);
+        const dayKey = created === null ? "unknown" : new Date(created).toLocaleDateString();
+        if (dayKey !== lastDayKey) {
+          const groupRow = document.createElement("tr");
+          groupRow.className = "order-day-group";
+          const groupCell = document.createElement("td");
+          groupCell.colSpan = 8;
+          groupCell.textContent = dayKey === "unknown" ? "දිනය සඳහන් නැත" :
+            (new Date(created).toDateString() === new Date().toDateString() ? "Today · " : "") +
+            new Date(created).toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+          groupRow.appendChild(groupCell);
+          ordersTbody.appendChild(groupRow);
+          lastDayKey = dayKey;
+        }
         const tr = document.createElement("tr");
 
         const tdId = document.createElement("td");
@@ -1046,23 +1064,25 @@
       const q = String(searchInput.value || "").trim().toLowerCase();
       const qDigits = normalizeDigits(searchInput.value);
 
-      if (!q) {
-        const recent24h = allOrders.filter(isWithin24Hours);
-        renderRows(recent24h, false);
-        return;
-      }
-
-      const matches = allOrders.filter((o) => {
-        const cid = String((o && o.client_id) || "").trim().toUpperCase();
-        if (cid !== ACTIVE_CLIENT_ID) return false;
-        if (!isWithin30Days(o)) return false;
-        const oid = String((o && o.order_id) || "").toLowerCase();
-        const phone = String((o && o.phone) || "").toLowerCase();
-        const phoneDigits = normalizeDigits((o && o.phone) || "");
-        return oid.includes(q) || phone.includes(q) || (qDigits.length >= 3 && phoneDigits.includes(qDigits));
-      });
-
-      renderRows(matches, true);
+      const days = Math.max(1, Math.min(30, Number(daysFilter.value || 7)));
+      const status = String(statusFilter.value || "").toLowerCase();
+      const payment = String(paymentFilter.value || "").toLowerCase();
+      const matches = allOrders.filter(order => {
+        if (String(order.client_id || "").trim().toUpperCase() !== ACTIVE_CLIENT_ID) return false;
+        if (q && !isWithin30Days(order)) return false;
+        const created = getOrderTimestampMs(order);
+        if (!q && created !== null && Date.now() - created > days * 86400000) return false;
+        const currentStatus = String(order.status || "Pending").toLowerCase();
+        const currentPayment = String(order.payment_method || (isCodOrder(order) ? "COD" : "Bank Transfer")).toLowerCase();
+        if (status && currentStatus !== status && !(status === "confirm" && currentStatus === "confirmed") && !(status === "cancel" && currentStatus === "cancelled")) return false;
+        if (payment && !currentPayment.includes(payment)) return false;
+        if (q) {
+          const searchable = Object.entries(order).filter(([key,value]) => !["payment_proof","download_url","receipt_url"].includes(key) && ["string","number","boolean"].includes(typeof value)).map(([,value]) => String(value)).join(" ").toLowerCase();
+          if (!searchable.includes(q) && !(qDigits.length >= 3 && normalizeDigits(order.phone || "").includes(qDigits))) return false;
+        }
+        return true;
+      }).sort((a,b) => (getOrderTimestampMs(b) || 0) - (getOrderTimestampMs(a) || 0));
+      renderRows(matches, Boolean(q));
       if (matches.length === 1) {
         openDetail(matches[0]);
       } else if (matches.length === 0) {
@@ -1122,6 +1142,7 @@
 
         const qVal = queryOverride !== undefined ? String(queryOverride || "").trim() : String(searchInput.value || "").trim();
         const url = API_BASE + "/api/my/orders?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID) +
+          "&days=" + encodeURIComponent(daysFilter.value || "7") +
           (qVal ? "&search=" + encodeURIComponent(qVal) : "");
 
         const ordRes = await fetch(url, {
@@ -1153,6 +1174,7 @@
     }
 
     document.getElementById("searchBtn").addEventListener("click", () => fetchOrders(searchInput.value));
+    [daysFilter,statusFilter,paymentFilter].forEach(control => control.addEventListener("change", () => { detailCard.style.display = "none"; applyFilter(); }));
     searchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -1162,6 +1184,9 @@
 
     document.getElementById("resetBtn").addEventListener("click", () => {
       searchInput.value = "";
+      daysFilter.value = "7";
+      statusFilter.value = "";
+      paymentFilter.value = "";
       detailCard.style.display = "none";
       fetchOrders("");
     });
