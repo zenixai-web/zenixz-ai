@@ -2269,8 +2269,7 @@
           <label for="basicCatalogInput" id="lblBasicCatalog">Knowledge Base — Products, Prices, Services & Business Information</label>
           <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="ඔබගේ Products, Prices, Services, Delivery Rules සහ Business තොරතුරු මෙහි ලියන්න..."></textarea>
           <div class="inline-row" style="margin-top:8px;">
-            <button class="btn" id="saveBasicKbBtn" type="button">Save Knowledge Base</button>
-            <span id="basicKbSaveHint" class="ok-msg" aria-live="polite"></span>
+            <span id="basicKbSaveHint" class="ok-msg" aria-live="polite">Knowledge Base changes are drafts until you select Publish.</span>
           </div>
 
 <div class="google-readonly-hub" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
@@ -3584,7 +3583,6 @@
     const basicCatalogInput = document.getElementById("basicCatalogInput");
     const basicToggleAttachmentButton = document.getElementById("basicToggleAttachmentButton");
     const saveBasicBtn = document.getElementById("saveBasicBtn");
-    const saveBasicKbBtn = document.getElementById("saveBasicKbBtn");
     const requestCustomSetupBtn = document.getElementById("requestCustomSetupBtn");
     const basicStatus = document.getElementById("basicStatus");
     const basicError = document.getElementById("basicError");
@@ -4812,14 +4810,7 @@ if (optimizeKbBtn && kbInput) {
       renderDashboard();
     }
 
-    let basicKbSaveRequested = false;
     const basicForm = document.getElementById("basicForm");
-    if (saveBasicKbBtn && basicForm) saveBasicKbBtn.addEventListener("click", () => {
-      basicKbSaveRequested = true;
-      const hint = document.getElementById("basicKbSaveHint");
-      if (hint) hint.textContent = currentLang === "en" ? "Saving Knowledge Base..." : "Knowledge Base එක Save කරනවා...";
-      basicForm.requestSubmit();
-    });
 
     basicForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -4877,8 +4868,6 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
-              knowledge_base: combinedKb,
-              basic_info: bCatalog,
               bank_details: bBank,
               bank_accounts: bankAccounts,
               order_workflow_enabled: hasOrderAutomationAccess ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
@@ -4920,24 +4909,20 @@ if (optimizeKbBtn && kbInput) {
         botNameInput.value = bStore;
         document.getElementById("storeTitle").textContent = bStore;
         embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, bStore, activeClientKey);
-        basicStatus.textContent = basicKbSaveRequested
-          ? (currentLang === "en" ? "Knowledge Base and business details saved successfully." : "Knowledge Base සහ ව්‍යාපාරික තොරතුරු සාර්ථකව Save කළා.")
-          : tr("basicSavedPrefix") + bStore + tr("basicSavedSuffix");
+        basicStatus.textContent = currentLang === "en"
+          ? "Business settings updated. Knowledge Base content remains a draft until you click Publish."
+          : "Business settings update කළා. Knowledge Base වෙනස්කම් Publish කරන තුරු draft ලෙස පවතිනවා.";
         if (window.__zenixBasicSaveWarning) {
           basicError.textContent = window.__zenixBasicSaveWarning;
           window.__zenixBasicSaveWarning = "";
         }
         refreshPublishDirtyState();
-        const kbHint = document.getElementById("basicKbSaveHint");
-        if (kbHint) kbHint.textContent = basicKbSaveRequested ? (currentLang === "en" ? "Saved to your account." : "ඔබගේ Account එකේ Save කළා.") : "";
       } catch (err) {
         basicError.textContent = err.message || tr("errKbSave");
         const kbHint = document.getElementById("basicKbSaveHint");
         if (kbHint) kbHint.textContent = "";
       } finally {
         saveBasicBtn.disabled = !isPlanActive;
-        if (saveBasicKbBtn) saveBasicKbBtn.disabled = !isPlanActive;
-        basicKbSaveRequested = false;
       }
     });
 
