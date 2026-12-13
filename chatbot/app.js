@@ -901,7 +901,7 @@
   function showProductMatchChoices(matches, options = {}) {
     if (!ui.messagesEl || !orderConversation) return;
     const inventoryNames = Object.keys(orderStockInventory || {}).filter(name => String(name || "").trim());
-    const choices = (Array.isArray(matches) && matches.length ? matches : inventoryNames).slice(0, 6);
+    const choices = Array.isArray(matches) && matches.length ? matches : inventoryNames;
     if (!choices.length) {
       orderConversation.step = "item";
       pushOrderTurn("assistant", lang === "si"
