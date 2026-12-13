@@ -850,7 +850,7 @@
         phone: "ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය දෙන්න.",
         customer_city: "ඔබගේ නගරය හෝ ප්‍රදේශය සඳහන් කරන්න.",
         address: "Delivery සඳහා සම්පූර්ණ ලිපිනය දෙන්න.",
-        email: "Email address එක දෙන්න. Email එකක් නැත්නම් 'නැහැ' කියන්න.",
+        email: "Order එක සම්පූර්ණ කිරීමට ඔබගේ Email address එක දෙන්න.",
         payment: "ඔබට ගෙවීමට අවශ්‍ය ක්‍රමය තෝරන්න."
       },
       en: {
@@ -860,7 +860,7 @@
         phone: "What phone number can we use to contact you?",
         customer_city: "Which city or town should we deliver to?",
         address: "Please enter your full delivery address.",
-        email: "What is your email address? If you do not have one, type 'No'.",
+        email: "Please provide your email address to complete the order.",
         payment: "Please choose your payment method."
       }
     };
@@ -939,7 +939,8 @@
     }
     if (step === "quantity") {
       const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3558));
-      const qty = Number((digits.match(/\d+/) || [])[0]);
+      const words = {"එකක්":1,"එක":1,"දෙකක්":2,"දෙක":2,"තුනක්":3,"තුන":3,"හතරක්":4,"පහක්":5,"one":1,"two":2,"three":3};
+      const qty = words[answer.toLowerCase()] || Number((digits.match(/\d+/) || [])[0]);
       if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
         pushOrderTurn("assistant", lang === "si" ? "කරුණාකර 1 සිට 999 දක්වා නිවැරදි ප්‍රමාණයක් සඳහන් කරන්න." : "Please enter a quantity from 1 to 999.");
         return true;
@@ -957,7 +958,7 @@
         pushOrderTurn("assistant", lang === "si" ? "Email address එක නිවැරදිව දෙන්න, නැත්නම් 'නැහැ' කියන්න." : "Please enter a valid email address, or type 'No'.");
         return true;
       }
-      orderConversation.order.email = /^(no|නැහැ|නෑ|නොමැත)$/i.test(answer) ? "" : answer;
+      orderConversation.order.email = answer;
     } else {
       const keys = {item:"item",customer_name:"customer_name",customer_city:"customer_city",address:"address"};
       if (keys[step]) orderConversation.order[keys[step]] = answer;
@@ -1103,7 +1104,7 @@
       saveLocalCache();
     } catch (_) {
       setTyping(false);
-      if (outgoingOrder && ui.orderForm) ui.orderForm.hidden = false;
+      if (outgoingOrder) orderConversation = null;
       appendBubble("bot", t.errNet);
       chatHistory.push({ role: "assistant", content: t.errNet });
       saveLocalCache();
