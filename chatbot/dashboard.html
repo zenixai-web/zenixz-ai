@@ -2240,6 +2240,12 @@
         </div>
 
         <div class="field">
+          <label for="orderNotificationEmailInput">Order notification email</label>
+          <input id="orderNotificationEmailInput" type="email" autocomplete="email" placeholder="orders@yourbusiness.com" />
+          <small style="color:var(--muted);font-size:11px;">New orders and order status alerts for your business will be sent to this address. Leave blank to use your registered account email.</small>
+        </div>
+
+        <div class="field">
           <label for="bankNameField" id="lblBasicBank">Bank Accounts (shown to customers during Bank Transfer orders)</label>
           <div class="grid-2" style="gap:10px;margin-top:10px;">
             <div class="field"><label for="bankNameField">Bank Name</label><input id="bankNameField" type="text" placeholder="Commercial Bank" /></div>
@@ -3570,6 +3576,7 @@
     const basicBrInput = document.getElementById("basicBrInput");
     const basicPhoneInput = document.getElementById("basicPhoneInput");
     const basicLocationInput = document.getElementById("basicLocationInput");
+    const orderNotificationEmailInput = document.getElementById("orderNotificationEmailInput");
     const basicBankInput = document.getElementById("basicBankInput");
     const bankNameField = document.getElementById("bankNameField");
     const bankBranchField = document.getElementById("bankBranchField");
@@ -4428,9 +4435,9 @@ if (optimizeKbBtn && kbInput) {
 
     async function updateOrderStatusBackend(orderId, newStatus) {
       const token = String(authPass.token || "").trim();
-      if (!API_BASE || !token || !orderId) return;
+      if (!API_BASE || !token || !orderId) return false;
       try {
-        await fetch(API_BASE + "/api/my/orders/status", {
+        const response = await fetch(API_BASE + "/api/my/orders/status", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -4442,8 +4449,14 @@ if (optimizeKbBtn && kbInput) {
             status: newStatus
           })
         });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) throw new Error(result.detail || "Order status could not be saved.");
         await loadFirestoreClientData();
-      } catch {}
+        return true;
+      } catch (error) {
+        alert(error.message || "Order status could not be saved. Please try again.");
+        return false;
+      }
     }
 
     function renderOrdersTable(rows) {
@@ -4465,18 +4478,38 @@ if (optimizeKbBtn && kbInput) {
         const tdStatus = document.createElement("td");
         const sel = document.createElement("select");
         sel.className = "status-select";
-        ["Pending", "Confirmed", "Cancelled"].forEach((st) => {
+        ["Pending", "Confirmed", "Cancelled", "Completed"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
           if (String(o.status || "Pending") === st) opt.selected = true;
           sel.appendChild(opt);
         });
-        sel.addEventListener("change", () => {
-          o.status = sel.value;
-          updateOrderStatusBackend(String(o.order_id || ""), sel.value);
+        const statusActions = document.createElement("div");
+        statusActions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+        const saveStatusBtn = document.createElement("button");
+        saveStatusBtn.type = "button";
+        saveStatusBtn.className = "btn-ghost";
+        saveStatusBtn.textContent = "Save";
+        saveStatusBtn.addEventListener("click", async () => {
+          saveStatusBtn.disabled = true;
+          const ok = await updateOrderStatusBackend(String(o.order_id || ""), sel.value);
+          saveStatusBtn.disabled = false;
+          if (ok) o.status = sel.value;
         });
-        tdStatus.appendChild(sel);
+        const cancelStatusBtn = document.createElement("button");
+        cancelStatusBtn.type = "button";
+        cancelStatusBtn.className = "btn-ghost";
+        cancelStatusBtn.textContent = "Cancel order";
+        cancelStatusBtn.addEventListener("click", async () => {
+          sel.value = "Cancelled";
+          cancelStatusBtn.disabled = true;
+          const ok = await updateOrderStatusBackend(String(o.order_id || ""), "Cancelled");
+          cancelStatusBtn.disabled = false;
+          if (ok) o.status = "Cancelled";
+        });
+        statusActions.append(saveStatusBtn, cancelStatusBtn);
+        tdStatus.append(sel, statusActions);
 
         trEl.appendChild(tdId);
         trEl.innerHTML +=
@@ -4581,6 +4614,7 @@ if (optimizeKbBtn && kbInput) {
         basicBrInput.placeholder = brValue ? "Verified business registration number" : "No BR number found in account record";
         basicPhoneInput.value = clientData.contact_phone || "";
         basicLocationInput.value = clientData.delivery_info || "";
+        if (orderNotificationEmailInput) orderNotificationEmailInput.value = clientData.order_notification_email || "";
         basicBankInput.value = clientData.bank_details || "";
         const firstBank = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[0] || {}) : {};
         bankNameField.value = firstBank.bank || "";
@@ -4961,7 +4995,8 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
-              store_name: bStore
+              store_name: bStore,
+              order_notification_email: orderNotificationEmailInput ? orderNotificationEmailInput.value.trim() : ""
             })
           });
           const settingsData = await settingsRes.json().catch(() => ({}));
@@ -4998,6 +5033,7 @@ if (optimizeKbBtn && kbInput) {
 
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].store_name = bStore;
+          currentDataset.clients[ACTIVE_CLIENT_ID].order_notification_email = orderNotificationEmailInput ? orderNotificationEmailInput.value.trim() : "";
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = combinedKb;
           currentDataset.clients[ACTIVE_CLIENT_ID].basic_info = bCatalog;
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_details = bBank;
