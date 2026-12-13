@@ -1933,6 +1933,18 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
                 return False
         connection.reference.update({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()})
         return True
+    except urllib.error.HTTPError as exc:
+        try:
+            google_error = exc.read().decode("utf-8", errors="replace")
+        except Exception:
+            google_error = ""
+        # Google includes a machine-readable reason (for example insufficientPermissions
+        # or accessNotConfigured) in this response. Log it without exposing OAuth tokens.
+        print(
+            f"Order customer Gmail notification failed for {order_id}: "
+            f"HTTP {exc.code}; Google response: {google_error[:2000]}"
+        )
+        return False
     except Exception as exc:
         print(f"Order customer Gmail notification failed for {order_id}: {type(exc).__name__}: {exc}")
         return False
