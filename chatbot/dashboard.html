@@ -2918,7 +2918,7 @@
 
       <!-- View B: Real Support Bot Appearance Live View (Replaces Emulator when Bot Appearance is active) -->
       <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Customer Chatbot Live Preview">
-        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="lazy" sandbox="allow-scripts allow-forms allow-downloads" style="display:none;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
+        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="eager" sandbox="allow-scripts allow-forms allow-downloads" style="display:none;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
         <div class="real-bot-header" id="realBotHeader">
           <div class="real-bot-title-wrap">
             <div class="real-bot-avatar" id="realBotAvatar" aria-label="Bot profile picture">Z</div>
@@ -6428,9 +6428,18 @@ if (optimizeKbBtn && kbInput) {
 
       window.ZenixPublishAppearance = async function () {
         const cfg = collectCurrentAppearanceForm();
-        await savePublicAppearanceToServer(cfg);
-        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
-        applyLiveAppearanceToRealWidget(cfg);
+        const saved = await savePublicAppearanceToServer(cfg);
+        const savedCount = Number(saved?.appearance?.quickCardCount);
+        if (savedCount !== Number(cfg.quickCardCount)) {
+          throw new Error("The server did not confirm the selected Quick Action Cards count. Please publish again.");
+        }
+        const clientState = currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID];
+        if (clientState) {
+          clientState.appearance = saved.appearance;
+          clientState.widget_options = saved.widget_options;
+        }
+        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(saved.appearance || cfg));
+        applyLiveAppearanceToRealWidget(saved.appearance || cfg);
         await encryptAndSyncStateToDb(true);
         return true;
       };
@@ -6555,9 +6564,54 @@ if (optimizeKbBtn && kbInput) {
           const response = await fetch(API_BASE + "/api/widget/status?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID));
           if (!response.ok) return;
           const status = await response.json();
-          if (!status || !status.widget_options || typeof status.widget_options.hide_branding !== "boolean") return;
+          if (!status || !status.widget_options) return;
           const canHide = isPaidPlanActivated() && status.plan_active !== false;
-          localStorage.setItem(BRANDING_PREF_KEY, canHide && status.widget_options.hide_branding ? "true" : "false");
+          if (typeof status.widget_options.hide_branding === "boolean") {
+            localStorage.setItem(BRANDING_PREF_KEY, canHide && status.widget_options.hide_branding ? "true" : "false");
+          }
+          // Firestore is authoritative for published appearance settings. Hydrate the
+          // form from it on every login so the quick-card count cannot fall back to 2.
+          if (!window.__zenixAppearanceDirty && status.appearance && typeof status.appearance === "object") {
+            const savedAppearance = { ...defaultAppearance, ...status.appearance };
+            if (!Object.prototype.hasOwnProperty.call(status.appearance, "quickCardCount")) {
+              savedAppearance.quickCardCount = Number(status.widget_options.quick_card_count || 2);
+            }
+            const setValue = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined && value !== null) el.value = String(value); };
+            const setChecked = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined) el.checked = Boolean(value); };
+            setValue("appBotNameInput", savedAppearance.botName);
+            setValue("appSubTitleInput", savedAppearance.subTitle);
+            setValue("appWelcomeInput", savedAppearance.welcomeMsg);
+            setValue("appQuickCardInput", savedAppearance.quickCardSi || savedAppearance.quickCard);
+            setValue("appQuickCardEnInput", savedAppearance.quickCardEn);
+            setValue("appProductCardSiInput", savedAppearance.productCardSi);
+            setValue("appProductCardEnInput", savedAppearance.productCardEn);
+            setValue("appExtraCardSiInput", savedAppearance.extraCardSi);
+            setValue("appExtraCardEnInput", savedAppearance.extraCardEn);
+            setValue("appearanceQuickCardCount", Math.max(1, Math.min(3, Number(savedAppearance.quickCardCount || 2))));
+            setValue("appFontSizeSelect", savedAppearance.fontSize);
+            setValue("appWidgetShapeSelect", savedAppearance.shape);
+            setValue("appHeaderBgInput", savedAppearance.headerBg);
+            setValue("appCanvasBgInput", savedAppearance.canvasBg);
+            setValue("appBotBgInput", savedAppearance.botBg);
+            setValue("appFontColorInput", savedAppearance.fontColor);
+            setValue("appUserBgInput", savedAppearance.userBg);
+            setChecked("toggleAttachmentButton", savedAppearance.showAttachmentButton);
+            setChecked("appearanceShowLanguage", savedAppearance.showLanguageSwitcher);
+            setChecked("appearanceShowTheme", savedAppearance.showThemeToggle);
+            setChecked("appearanceShowRefresh", savedAppearance.showRefreshButton);
+            setChecked("appearanceShowMicrophone", savedAppearance.showMicrophoneButton);
+            setChecked("appearanceShowQuickCards", savedAppearance.showChoiceCards);
+            if (toggleChoiceCards) toggleChoiceCards.checked = savedAppearance.showChoiceCards !== false;
+            currentAvatarData = String(savedAppearance.avatarSvgUrl || "");
+            if (typeof paintAvatarEditor === "function") paintAvatarEditor(currentAvatarData);
+            const clientState = currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID];
+            if (clientState) {
+              clientState.appearance = savedAppearance;
+              clientState.widget_options = status.widget_options;
+            }
+            try { localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(savedAppearance)); } catch (_) {}
+            applyLiveAppearanceToRealWidget(savedAppearance);
+          }
           syncPoweredByBrandingUI();
           window.syncAppearanceToEmbedPreview();
         } catch (_) {}
@@ -6626,17 +6680,30 @@ if (optimizeKbBtn && kbInput) {
     }
   }
   let previewOpened = false;
+  let previewReadySent = false;
+  let previewObserver = null;
+  function signalPreviewReady() {
+    if (previewReadySent) return;
+    previewReadySent = true;
+    try { parent.postMessage({ type: 'ZENIX_PREVIEW_WIDGET_READY' }, '*'); } catch (_) {}
+  }
   function openCustomerChatPreview() {
     const panel = document.getElementById('zenix-chat-panel');
     const fab = document.getElementById('zenix-fab-btn');
-    if (!panel || !fab || previewOpened) return;
-    if (!panel.classList.contains('open')) fab.click();
-    ['position','inset','width','height','max-width','max-height','right','bottom','border-radius','box-shadow'].forEach((key,index)=>{
-      const values=['absolute','0','100%','100%','100%','100%','auto','auto','16px','none'];
-      panel.style.setProperty(key,values[index],'important');
-    });
-    fab.style.display = 'none';
-    previewOpened = true;
+    if (!panel || !fab) return false;
+    if (!previewOpened) {
+      if (!panel.classList.contains('open')) fab.click();
+      ['position','inset','width','height','max-width','max-height','right','bottom','border-radius','box-shadow'].forEach((key,index)=>{
+        const values=['absolute','0','100%','100%','100%','100%','auto','auto','16px','none'];
+        panel.style.setProperty(key,values[index],'important');
+      });
+      fab.style.display = 'none';
+      previewOpened = true;
+    }
+    applyPreviewAvatar();
+    signalPreviewReady();
+    if (previewObserver) previewObserver.disconnect();
+    return true;
   }
   window.addEventListener('message', function (event) {
     const message = event.data;
@@ -6644,8 +6711,9 @@ if (optimizeKbBtn && kbInput) {
     latestAppearance = message.appearance;
     applyPreviewAvatar();
   });
-  const observer = new MutationObserver(function () { applyPreviewAvatar(); openCustomerChatPreview(); });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  previewObserver = new MutationObserver(function () { openCustomerChatPreview(); });
+  previewObserver.observe(document.documentElement, { childList: true, subtree: true });
+  openCustomerChatPreview();
 })();
 </scr${"ipt"}>
 <scr${"ipt"} src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"></scr${"ipt"}></body></html>`;
@@ -6771,11 +6839,10 @@ if (optimizeKbBtn && kbInput) {
             return;
           }
 
+          // Keep the selected preview mode until another navigation item is chosen.
           if (targetId === "botAppearanceSection") {
-            holdAppearancePreviewDuringNavigation();
             setRightPaneView("appearance");
           } else {
-            appearanceNavOverrideUntil = 0;
             setRightPaneView("emulator");
           }
 
@@ -6793,67 +6860,9 @@ if (optimizeKbBtn && kbInput) {
         });
       });
 
-      // Default to Flow Emulator. While scrolling, switch to the real embed only
-      // when the Bot Appearance section reaches the active viewport threshold;
-      // scrolling above or below that section restores the Flow Emulator.
+      // Default to Flow Emulator. Preview mode is controlled by explicit navigation
+      // clicks, not scroll position, so the customer-facing preview stays visible. 
       setRightPaneView("emulator");
-      const appearanceSectionForScroll = document.getElementById("botAppearanceSection");
-      let scrollModeFrame = 0;
-      let appearanceNavOverrideUntil = 0;
-      let appearanceNavReleaseTimer = 0;
-      function releaseAppearanceNavigationHold() {
-        if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
-        appearanceNavReleaseTimer = 0;
-        appearanceNavOverrideUntil = 0;
-        updatePreviewModeFromScroll();
-      }
-      function holdAppearancePreviewDuringNavigation() {
-        appearanceNavOverrideUntil = Number.MAX_SAFE_INTEGER;
-        if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
-        // Fallback for browsers that do not dispatch scrollend.
-        appearanceNavReleaseTimer = setTimeout(releaseAppearanceNavigationHold, 5000);
-      }
-      function updatePreviewModeFromScroll() {
-        if (Date.now() < appearanceNavOverrideUntil) return;
-        if (scrollModeFrame) return;
-        scrollModeFrame = requestAnimationFrame(() => {
-          scrollModeFrame = 0;
-          if (!appearanceSectionForScroll) return;
-          const rect = appearanceSectionForScroll.getBoundingClientRect();
-          const topbar = document.querySelector(".topbar");
-          const threshold = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 28;
-          const isInsideAppearanceSection = rect.top <= threshold && rect.bottom > threshold;
-          const desired = isInsideAppearanceSection ? "appearance" : "emulator";
-          if (activePreviewType !== desired) {
-            setRightPaneView(desired);
-            railBtns.forEach(btn => {
-              const active = btn.getAttribute("data-jump") === (desired === "appearance" ? "botAppearanceSection" : "");
-              btn.classList.toggle("active", active);
-            });
-          }
-        });
-      }
-      window.addEventListener("scroll", () => {
-        if (appearanceNavOverrideUntil) {
-          if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
-          appearanceNavReleaseTimer = setTimeout(releaseAppearanceNavigationHold, 350);
-        }
-        updatePreviewModeFromScroll();
-      }, { passive: true });
-      window.addEventListener("scrollend", releaseAppearanceNavigationHold, { passive: true });
-      const centerScrollerForPreview = document.querySelector(".studio-center-scroll");
-      if (centerScrollerForPreview) {
-        centerScrollerForPreview.addEventListener("scroll", () => {
-          if (appearanceNavOverrideUntil) {
-            if (appearanceNavReleaseTimer) clearTimeout(appearanceNavReleaseTimer);
-            appearanceNavReleaseTimer = setTimeout(releaseAppearanceNavigationHold, 350);
-          }
-          updatePreviewModeFromScroll();
-        }, { passive: true });
-        centerScrollerForPreview.addEventListener("scrollend", releaseAppearanceNavigationHold, { passive: true });
-      }
-      window.addEventListener("resize", updatePreviewModeFromScroll, { passive: true });
-      updatePreviewModeFromScroll();
 
       const railSupportBtn = document.getElementById("railSupportJumpBtn");
       if (railSupportBtn) {
