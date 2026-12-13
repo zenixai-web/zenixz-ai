@@ -2591,9 +2591,9 @@ def _call_ai_with_credit_check(
         f"{combined_kb_context}"
     )
 
-    if not (_has_order_automation_access(entry, active) and bool(entry.get("order_workflow_enabled", False))):
+    if not _has_order_automation_access(entry):
         system_prompt += "\nORDER CHECKOUT IS DISABLED: Answer questions only from this business Knowledge Base and available documented business information. Do not start an order checkout, collect customer personal details or payment details, display order payment choices, accept receipts, or claim an order can be placed. If the customer asks to order, politely explain that online order collection is currently unavailable and answer any product questions normally.\n"
-    if _has_order_automation_access(entry, active) and bool(entry.get("order_workflow_enabled", False)):
+    if _has_order_automation_access(entry):
         system_prompt += (
             "\nORDER COLLECTION CONVERSATION — FOLLOW THIS SEQUENCE EXACTLY WHEN THE CUSTOMER WANTS TO BUY A PHYSICAL PRODUCT:\n"
             "A. If the customer says they want to order but has not named a product, briefly say what products are currently available using only actual catalog/stock/specification data, then ask them to name the product. Do not collect personal details yet. Never invent product models, features, stock quantities or prices.\n"
