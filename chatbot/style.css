@@ -274,17 +274,25 @@
 
 .zx-choices {
   display: flex;
-  padding: 0 14px 8px;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 10px 10px;
+  padding: 10px;
   flex-shrink: 0;
+  border-radius: 12px;
+  background: #0b1220;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
 }
 
 .zx-choice-card {
   width: 100%;
   text-align: left;
-  border-radius: 11px;
-  padding: 9px 12px;
+  border-radius: 10px;
+  padding: 11px 13px;
   cursor: pointer;
-  border: 1px solid rgba(59, 130, 246, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: #172033;
+  color: #f8fafc;
   transition: all 0.15s ease;
 }
 
@@ -300,12 +308,19 @@
 
 .zx-choice-card:hover {
   border-color: var(--zx-primary);
+  background: #24324a;
   transform: translateY(-1px);
 }
 
 .zx-choice-title {
   font-size: 12.5px;
   font-weight: 600;
+  color: #f8fafc;
+}
+
+.zx-payment-cancel {
+  border-color: rgba(248, 113, 113, 0.45) !important;
+  color: #fecaca !important;
 }
 
 .zx-terminal-box {
