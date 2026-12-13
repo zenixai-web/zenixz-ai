@@ -4370,7 +4370,7 @@ if (optimizeKbBtn && kbInput) {
       });
     }
 
-    function showOrderDetail(order) {
+    async function showOrderDetail(order) {
       if (!order || !isPlanActive) return;
       const cid = String((order.client_id ?? order.clientId) || "").trim().toUpperCase();
       if (cid && cid !== ACTIVE_CLIENT_ID) return;
@@ -4392,19 +4392,37 @@ if (optimizeKbBtn && kbInput) {
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailStatus")) + '</span><strong>' + escapeHtml(order.status || "Pending") + '</strong></div>';
 
       const proof = String(order.payment_proof || "").trim();
-      if (!proof) {
-        orderProofContainer.innerHTML =
-          '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><strong>' + escapeHtml(tr("noProofAttached")) + '</strong></div>';
-      } else if (proof.startsWith("http://") || proof.startsWith("https://") || proof.startsWith("data:image/")) {
-        const safeProof = escapeHtml(proof);
-        orderProofContainer.innerHTML =
-          '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><img src="' + safeProof + '" alt="Payment Proof" style="max-width:260px;border-radius:8px;" /></div>';
-      } else {
-        orderProofContainer.innerHTML =
-          '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><strong>' + escapeHtml(proof) + '</strong></div>';
-      }
-
+      const proofUploadId = String(order.payment_proof_upload_id || "").trim();
+      orderProofContainer.innerHTML =
+        '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><div id="orderProofContent"><strong>' +
+        (order.payment_proof_available || proof.startsWith("http") || proof.startsWith("data:")
+          ? escapeHtml(order.payment_proof_name || "Payment Proof attached")
+          : escapeHtml(tr("noProofAttached"))) + '</strong></div></div>';
       orderDetailPanel.style.display = "block";
+      const proofContent = document.getElementById("orderProofContent");
+      if (proofUploadId && order.payment_proof_available && proofContent) {
+        proofContent.innerHTML = '<span class="muted">Loading Payment Proof…</span>';
+        try {
+          const token = String(authPass.token || "").trim();
+          const proofRes = await fetch(
+            API_BASE + "/api/my/orders/" + encodeURIComponent(order.order_id) +
+            "/payment-proof?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
+            { headers: { "Authorization": "Bearer " + token }, cache: "no-store" }
+          );
+          if (!proofRes.ok) throw new Error("HTTP " + proofRes.status);
+          const proofBlob = await proofRes.blob();
+          const proofUrl = URL.createObjectURL(proofBlob);
+          const isImage = /^image\//i.test(proofBlob.type);
+          proofContent.innerHTML = isImage
+            ? '<img src="' + proofUrl + '" alt="Payment Proof" style="display:block;max-width:min(100%,420px);max-height:520px;object-fit:contain;border-radius:10px;" />'
+            : '<a href="' + proofUrl + '" target="_blank" rel="noopener">Open Payment Proof (PDF)</a>';
+        } catch (proofError) {
+          proofContent.innerHTML = '<span class="error-text">Payment Proof could not be loaded. Please try again.</span>';
+          console.error("Payment Proof retrieval failed:", proofError);
+        }
+      } else if (proof && (proof.startsWith("http://") || proof.startsWith("https://") || proof.startsWith("data:")) && proofContent) {
+        proofContent.innerHTML = '<a href="' + escapeHtml(proof) + '" target="_blank" rel="noopener">View Payment Proof</a>';
+      }
     }
 
     async function updateOrderStatusBackend(orderId, newStatus) {
