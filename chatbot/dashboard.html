@@ -2478,7 +2478,7 @@
           <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Customer Order Collection</div>
           <div id="orderAutomationPremiumToggleWrap">
             <label class="toggle-item" for="toggleOrderAutomation">
-              <span>Enable Chatbot Order Collection<small id="orderAutomationHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් product, quantity, payment method, receipt සහ delivery details collect කර order එකක් create කරනවා.</small></span>
+              <span>Enable Order Workflow (Premium)<small id="orderAutomationHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළ විට system-managed Order Workflow ක්‍රියාත්මක වී Advanced Workflow එක view-only ලෙස lock වේ. OFF කළ විට chatbot එක සාමාන්‍ය Knowledge Base එකෙන් පිළිතුරු දෙයි.</small></span>
               <input id="toggleOrderAutomation" type="checkbox" />
             </label>
           </div>
@@ -3679,7 +3679,7 @@ if (optimizeKbBtn && kbInput) {
         if (!el) return;
         el.classList.toggle("workflow-locked", locked);
       });
-      if (workflowLockOverlay) workflowLockOverlay.hidden = true;
+      if (workflowLockOverlay) workflowLockOverlay.hidden = !locked;
       const flowTitle = document.getElementById("flowBuilderTitle");
       const flowDesc = document.getElementById("flowBuilderDesc");
       const flowSummary = document.getElementById("visualWorkflowSummary");
@@ -5386,11 +5386,6 @@ if (optimizeKbBtn && kbInput) {
     if (launchVisualWorkflowBtn) {
       launchVisualWorkflowBtn.addEventListener("click", () => {
         if (!isPlanActive) { if (kbError) kbError.textContent = tr("errPlanKb"); return; }
-        if (isOrderCollectionEnabled()) {
-          applyCustomWorkflowLock();
-          window.alert(currentLang === "en" ? "Your custom workflow is currently locked. Turn Zenix Order Collection OFF to edit it." : "Workflow Locked: Custom Workflow එක edit කිරීමට Zenix Order Collection OFF කරන්න.");
-          return;
-        }
         window.location.href = "./workflow-editor.html";
       });
     }
