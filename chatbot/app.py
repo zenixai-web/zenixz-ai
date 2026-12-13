@@ -1895,6 +1895,10 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
         safe_quantity = html.escape(str(order.get("quantity") or "-"))
         safe_total = html.escape(str(order.get("total_amount") or "-"))
         safe_payment = html.escape(str(order.get("payment_method") or "-"))
+        safe_phone = html.escape(str(order.get("phone") or "-"))
+        safe_address = html.escape(str(order.get("address") or "-"))
+        safe_city = html.escape(str(order.get("customer_city") or ""))
+        delivery_address = safe_address + (", " + safe_city if safe_city else "")
         html_body = (
             "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
             f"<h2>Hello {safe_name},</h2>"
@@ -1904,6 +1908,8 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
             f"<p>Quantity: <strong>{safe_quantity}</strong></p>"
             f"<p>Total: <strong>{safe_total}</strong></p>"
             f"<p>Payment method: <strong>{safe_payment}</strong></p>"
+            f"<p>Contact number: <strong>{safe_phone}</strong></p>"
+            f"<p>Delivery address: <strong>{delivery_address}</strong></p>"
             f"<p>Current status: <strong>{safe_status}</strong></p>"
             "<p>Thank you for your order.</p></div>"
         )
