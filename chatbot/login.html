@@ -124,6 +124,9 @@
       align-items: center;
       justify-content: flex-end;
       padding: 96px clamp(18px, 7vw, 90px) 32px;
+      line-height: 1.5;
+      position: relative;
+      overflow-x: hidden;
     }
     @media (max-width: 700px) {
       body { justify-content: center; padding: 88px 14px 20px; }
@@ -136,16 +139,7 @@
       box-shadow: 0 8px 24px rgba(0,0,0,.28); font: 600 13px/1.55 system-ui,sans-serif;
     }
     .platform-maintenance-banner.is-active { background: linear-gradient(110deg,#49251f,#673327); border-bottom-color:rgba(255,180,140,.4); }
-    body.platform-maintenance-active .login-shell .mode-tabs,
-    body.platform-maintenance-active .login-shell #signInSection,
-    body.platform-maintenance-active .login-shell #registerSection,
-    body.platform-maintenance-active .login-shell .footer-nav { display:none !important; }
-    body.platform-maintenance-active .login-shell { max-width:460px; }
-      line-height: 1.5;
-      position: relative;
-      overflow-x: hidden;
-    }
-
+    body.platform-maintenance-active .login-shell { display:none !important; }
     .bg-art {
       position: fixed;
       inset: 0;
