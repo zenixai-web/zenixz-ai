@@ -107,73 +107,59 @@ CHAT_RETENTION_DAYS = int(os.environ.get("CHAT_RETENTION_DAYS", "30"))
 _FIRESTORE_LAST_ERROR = ""
 
 COMMON_SINHALA_SERVICES_REPLY = (
-    "අපි businesses වලට දෙන main services මෙන්න:\n\n"
-    "1. AI Chatbot: ඔයාගේ website එකට හෝ business එකට ගැළපෙන විදිහට customers ලට "
-    "24/7 ඉක්මනින් reply කරන්න සහ orders ගන්න පුළුවන් AI assistant කෙනෙක් හදලා දෙනවා.\n\n"
-    "2. Fast Business Website: ඔයාගේ business එකට ගැළපෙන, ඉක්මනින් load වෙන, mobile-friendly "
-    "modern websites හදලා දෙනවා.\n\n"
-    "3. Domain & Business Email: ඔයාගේ brand name එකෙන් custom domain (.com, .online, .lk) "
-    "සහ professional business email setup කරලා දෙනවා.\n\n"
-    "4. Orders, Payments & Integrations: Cash on Delivery, bank slip check, "
-    "සහ WhatsApp / order updates පහසුවෙන් set කරලා දෙනවා.\n\n"
-    "මේ services වලින් ඔයාට වැඩිපුරම දැනගන්න ඕනේ මොන service එක ගැනද?"
+    "Zenix AI වෙතින් ඔබේ business එක digital විදිහට දියුණු කරගන්න අවශ්‍ය AI සහ web solutions එකම තැනකින් ලබාගන්න පුළුවන්. අපි ලබාදෙන ප්‍රධාන services මෙන්න:\\n\\n"
+    "1. AI Chatbot Development: ඔබේ website එකට හෝ business එකට ගැළපෙන custom AI chatbot එකක් නිර්මාණය කරලා, customer questions වලට 24/7 පිළිතුරු ලබාදීමට, product/service details පැහැදිලි කිරීමට සහ අවශ්‍ය තැන්වල customer enquiries හා orders handle කිරීමට සකස් කරලා දෙනවා.\\n\\n"
+    "2. Website Development: ඔබේ brand එකට ගැළපෙන professional, modern, mobile-friendly සහ fast-loading business website හෝ e-commerce website එකක් සැලසුම් කරලා develop කරලා දෙනවා.\\n\\n"
+    "3. Custom Domain Registration & Setup: ඔබේ business name එකට හෝ brand identity එකට ගැළපෙන custom domain එකක් (.com, .online වැනි) තෝරාගෙන configure කරගැනීමට සහාය දෙනවා.\\n\\n"
+    "4. Professional Business Email: ඔබේම domain එක භාවිතා කරලා hello@yourbusiness.com වගේ professional business email address එකක් setup කරගැනීමට සහාය දෙනවා. Google Workspace / Titan email routing වැනි options website එකේ සඳහන් කරලා තියෙනවා.\\n\\n"
+    "5. Custom AI Models & Business Knowledge: ඔබේ business data සහ proprietary information අනුව custom AI model / LLM solutions සහ business-specific knowledge setup සකස් කිරීම.\\n\\n"
+    "6. Payment & Checkout Integrations: Website එකට secure payment gateway / checkout integrations සම්බන්ධ කිරීම. Payment provider, bank approval සහ supported methods අනුව හැකියාව වෙනස් විය හැකියි.\\n\\n"
+    "7. WhatsApp & Telegram Integrations: COD orders, bank deposit slip notifications සහ customer/order updates වැනි workflows WhatsApp හෝ Telegram channels වෙත සම්බන්ධ කිරීම.\\n\\n"
+    "8. Workflow Automation & AI Agents: Google Sheets, databases, CRM tools සහ Make.com webhooks වැනි systems සම්බන්ධ කරලා නැවත නැවත සිදුකරන business processes automate කිරීම.\\n\\n"
+    "ඔබට අවශ්‍ය service එක තනිවම තෝරාගන්නත්, services කිහිපයක් එකට combine කරලා solution එකක් සැලසුම් කරගන්නත් පුළුවන්. ඔබගේ business එක මොන වගේ එකක්ද, ඔබට මුලින්ම අවශ්‍ය වෙන්නේ AI chatbot එකක්ද, website එකක්ද, නැත්නම් domain සහ business email setup එකද?"
 )
 
 COMMON_ENGLISH_SERVICES_REPLY = (
-    "Here are the main services we offer for businesses:\n\n"
-    "1. AI Chatbots: Custom AI assistants for your website that answer customer questions "
-    "24/7 and help capture orders smoothly.\n\n"
-    "2. Fast Business Websites: Clean, fast-loading, mobile-friendly websites designed to "
-    "present your business clearly and convert visitors.\n\n"
-    "3. Domain & Business Email: Custom domains and professional business email setup "
-    "tailored to your brand.\n\n"
-    "4. Orders, Payments & Integrations: Smooth order handling, bank transfer / COD flows, "
-    "and automation integrations.\n\n"
-    "Which of these would you like to know more about?"
+    "Zenix AI helps businesses build a stronger digital presence with AI and web solutions. Our services include:\\n\\n"
+    "1. AI Chatbot Development: Custom AI assistants for websites and businesses that answer customer questions, explain products or services, and support enquiries and order workflows where enabled.\\n\\n"
+    "2. Website Development: Professional, modern, mobile-friendly and fast-loading business websites and e-commerce experiences.\\n\\n"
+    "3. Custom Domain Setup: Assistance choosing and configuring a brand-aligned domain such as .com or .online.\\n\\n"
+    "4. Professional Business Email: Setup guidance for branded email addresses using your own domain, with Google Workspace / Titan routing options referenced on our website.\\n\\n"
+    "5. Custom AI Models: Business-focused custom LLM and AI solutions using relevant proprietary business information.\\n\\n"
+    "6. Payment & Checkout Integrations: Secure payment gateway and checkout integrations, subject to provider support and approval.\\n\\n"
+    "7. WhatsApp & Telegram Integrations: Connect COD order notifications, bank deposit slip notifications and customer/order updates to supported messaging channels.\\n\\n"
+    "8. Workflow Automation & AI Agents: Connect databases, Google Sheets, CRM tools and Make.com webhooks to automate repetitive business processes.\\n\\n"
+    "You can enquire about one service or combine several into a solution. What type of business do you run, and which service would you like to explore first?"
 )
 
 SINGLISH_WORD_MAP: Dict[str, str] = {
-    "hi": "හෙලෝ",
-    "hello": "හෙලෝ",
-    "hey": "හේයි",
-    "kohomada": "කොහොමද",
-    "mokada": "මොකද",
-    "monada": "මොනවද",
-    "monawada": "මොනවද",
-    "gana": "ගාණ",
-    "ganan": "ගණන්",
-    "kiyada": "කීයද",
-    "keeyada": "කීයද",
-    "price": "price එක",
-    "prices": "prices",
-    "package": "package එක",
-    "packages": "packages",
-    "plan": "plan එක",
-    "payment": "payment එක",
-    "bank": "bank",
-    "slip": "slip එක",
-    "chatbot": "chatbot එක",
-    "bot": "bot එක",
-    "web": "web",
-    "website": "website එක",
-    "domain": "domain එක",
-    "email": "email එක",
-    "whatsapp": "WhatsApp",
-    "contact": "contact",
-    "number": "number එක",
-    "hours": "working hours",
-    "time": "time එක",
-    "order": "order එක",
-    "orders": "orders",
-    "delivery": "delivery",
-    "track": "track කරන්න",
-    "help": "help",
-    "support": "support",
-    "thanks": "ස්තූතියි",
-    "thank you": "බොහොම ස්තූතියි",
-    "ok": "හරි",
-    "okay": "හරි",
-    "hari": "හරි",
+    "hi": "හෙලෝ", "hello": "හෙලෝ", "helo": "හෙලෝ", "hallo": "හෙලෝ", "hey": "හේයි",
+    "kohomada": "කොහොමද", "kohomadha": "කොහොමද", "komada": "කොහොමද",
+    "mokada": "මොකද", "mokakda": "මොකක්ද", "mokak": "මොකක්", "monada": "මොනවද",
+    "monawada": "මොනවද", "monavada": "මොනවද", "monawage": "මොන වගේ", "monawada thiyenne": "මොනවද තියෙන්නේ",
+    "oyala": "ඔයාලා", "oyaala": "ඔයාලා", "oyage": "ඔයාගේ", "mage": "මගේ", "apita": "අපිට",
+    "api": "අපි", "oya": "ඔයා", "obata": "ඔබට", "mata": "මට", "thiyenawada": "තියෙනවද",
+    "thiyenawa": "තියෙනවා", "puluwanda": "පුළුවන්ද", "puluwan": "පුළුවන්", "ba": "බෑ",
+    "ona": "ඕන", "one": "ඕන", "oone": "ඕන", "awashyai": "අවශ්‍යයි", "awashya": "අවශ්‍ය",
+    "karanna": "කරන්න", "karala": "කරලා", "hadanna": "හදන්න", "hadala": "හදලා",
+    "denawada": "දෙනවද", "denna": "දෙන්න", "ganna": "ගන්න", "ganna puluwanda": "ගන්න පුළුවන්ද",
+    "kiyanna": "කියන්න", "danna": "දන්න", "danne": "දන්නේ", "kiyada": "කීයද", "keeyada": "කීයද",
+    "gana": "ගාණ", "ganan": "ගණන්", "price": "price එක", "prices": "prices", "cost": "cost එක",
+    "package": "package එක", "packages": "packages", "plan": "plan එක", "plans": "plans",
+    "service": "service එක", "services": "services", "sewa": "සේවා", "sewaya": "සේවාව",
+    "chatbot": "chatbot එක", "chatbots": "chatbots", "bot": "bot එක", "ai": "AI",
+    "website": "website එක", "web": "web", "web eka": "website එක", "site": "site එක",
+    "develop": "develop", "development": "development", "design": "design", "hadaganna": "හදාගන්න",
+    "domain": "domain එක", "email": "email එක", "mail": "mail එක", "business mail": "business email",
+    "company mail": "company email", "custom domain": "custom domain", "whatsapp": "WhatsApp",
+    "telegram": "Telegram", "payment": "payment එක", "gateway": "gateway", "checkout": "checkout",
+    "bank": "bank", "slip": "slip එක", "order": "order එක", "orders": "orders",
+    "automation": "automation", "workflow": "workflow", "crm": "CRM", "google sheet": "Google Sheet",
+    "google sheets": "Google Sheets", "database": "database", "integration": "integration",
+    "integrations": "integrations", "contact": "contact", "number": "number එක",
+    "phone": "phone", "call": "call කරන්න", "support": "support", "help": "help",
+    "kohomada karanne": "කොහොමද කරන්නේ", "mokakda karanne": "මොකක්ද කරන්නේ",
+    "thanks": "ස්තූතියි", "thank you": "බොහොම ස්තූතියි", "ok": "හරි", "okay": "හරි", "hari": "හරි",
 }
 
 BAD_SINHALA_PHRASE_FIXES: List[Tuple[str, str]] = [
@@ -214,19 +200,84 @@ BAD_SINHALA_PHRASE_FIXES: List[Tuple[str, str]] = [
 ]
 
 NATURAL_SINHALA_EXAMPLES_BLOCK = """
-NATURAL CONVERSATION EXAMPLES (STYLE GUIDE):
-- User (Sinhala): "හෙලෝ, ඔයාලා මොනවද කරන්නේ?"
-  Reply: "හෙලෝ! 😊 අපි businesses වලට AI chatbot, fast website, custom domain සහ business email services හදලා දෙනවා. ඔයාගේ business එකට මොන වගේ help එකක්ද ඕනේ?"
-- User (Singlish): "contact number eka mokakda? wada karana welawa?"
-  Reply: "අපිව contact කරගන්න පුළුවන් details මෙන්න:
-  • Phone / WhatsApp: +94 71 795 3018
-  • Email: support@zenixai.online
-  • Working hours: සඳුදා - සෙනසුරාදා, 9.00 AM - 8.00 PM
-  තව මොනවා හරි දැනගන්න ඕනේද?"
-- User (English): "What services do you provide?"
-  Reply: "We build custom AI chatbots, business websites, domain and custom email setups, and order/workflow integrations. How can we help your business today?"
-"""
+ZENIX AI OFFICIAL BUSINESS KNOWLEDGE — SOURCE-GROUNDED:
+Zenix AI is a Sri Lanka-based AI and web engineering service brand. The official website describes the company as building software and AI solutions for businesses.
 
+OFFICIAL SERVICE CATALOGUE:
+1) AI Chatbot Development / AI chatbot / chatbot / chat bot / virtual assistant / AI assistant / customer support bot / sales bot:
+Custom AI chatbot solutions for business websites and customer communication. The chatbot can be configured around a business's own knowledge, products, services and workflows. Explain that exact capabilities depend on the agreed scope and configuration; do not promise every integration or feature automatically.
+
+2) Website Development / web design / website creation / business website / company website / corporate website / online shop / e-commerce:
+Professional, modern, mobile-friendly and fast-loading websites for businesses. The official website describes high-speed business websites and e-commerce architectures. Do not promise an exact delivery time, price or number of pages unless confirmed separately.
+
+3) Custom Domain / domain registration / domain name / website address / .com / .online:
+Help with selecting and configuring a domain aligned with the customer's business or brand name. Examples of extensions shown on the official website include .online and .com. Do not claim a domain is free, available, already registered or included in a package unless verified.
+
+4) Business Email / professional email / custom email / company email / domain email / Google Workspace / Titan:
+Professional email identity using the customer's own domain, such as info@companyname.com or hello@companyname.com. The official website mentions Google Workspace / Titan email routing options. Do not promise a mailbox, storage quota, subscription price or free email unless confirmed.
+
+5) Fine-Tuned AI Models / custom AI models / custom LLM / language model:
+The official website advertises custom-trained and fine-tuned LLM models specialized using a business's proprietary database. Explain this as a custom AI model solution; never guarantee a specific accuracy percentage or outcome.
+
+6) Secure Payment Gateways / payment gateway / online payment / card checkout / payment integration:
+The official website advertises secure payment gateway and card checkout integrations connected to a business's bank account. Actual provider availability, approval, supported cards, fees and implementation scope must be confirmed for each project. Never guarantee bank approval or zero fees.
+
+7) WhatsApp & Telegram Integration / WhatsApp sync / Telegram sync / messaging integration:
+The official website describes automating Cash-on-Delivery (COD) order notifications and bank deposit slip notifications to business admin WhatsApp / Telegram channels. Confirm the required platform, account and workflow before promising a specific setup.
+
+8) Autonomous Workflow Agents / workflow automation / business automation / CRM integration / Google Sheets integration / database automation / Make.com webhook:
+The official website describes connecting databases, Google Sheets, Make.com webhooks and CRM tools to automate repetitive sales and business processes. Describe only the integration that is confirmed as supported for the customer's project.
+
+OFFICIAL CONTACT DETAILS (from the Zenix AI website):
+Phone / Direct Line / Call / Telephone / Contact Number / WhatsApp enquiry: +94 71 795 3018
+Support Email / Email Address: support@zenixai.online
+Official Website: https://zenixai.online
+Official Login: https://zenixai.online/chatbot/login
+Facebook: Zenix AI Official (official Facebook link is available from the website contact section).
+
+LANGUAGE AND INTENT UNDERSTANDING:
+Understand Sinhala script, English, Singlish written in Latin letters, spelling mistakes, phonetic spellings, abbreviations, code-switching and everyday Sri Lankan spoken expressions. Examples of equivalent service enquiries:
+- "ඔයාලා මොනවද කරන්නේ?", "මොන services ද තියෙන්නේ?", "ඔයාලගේ සේවාවන් මොනවාද?", "business එකකට මොනවද කරලා දෙන්නේ?"
+- "oyaala monawada karanne", "oyala mona services da denne", "business ekakata mokakda karaganna puluwan", "service tika kiyanna"
+- "AI bot ekak hadala denawada", "chatbot ekak one", "website ekak hadaganna one", "web ekak develop karanawada"
+- "domain ekak ganna puluwanda", "mage business name eken domain ekak one", "business mail ekak hadala denawada", "company email ekak hadanna one"
+- "WhatsApp ekata order enna hadanna puluwanda", "Telegram notification set karanawada", "payment gateway ekak connect karanawada"
+- "Google sheet ekata connect karanna", "CRM ekata link karanna", "workflow automate karanna puluwanda"
+Treat these as intent examples, not as proof that every requested feature is included in every package.
+
+NATURAL SRI LANKAN SINHALA STYLE:
+- Use correct, ordinary Sri Lankan Sinhala with familiar English technical/business terms where natural.
+- Prefer "හදලා දෙනවා", "සකස් කරලා දෙනවා", "සම්බන්ධ කරලා දෙනවා", "වෙබ් අඩවිය", "ව්‍යාපාරික email", "ඔබගේ business එක" over stiff machine-translated phrases.
+- Be polite and professional. Do not overuse slang, emojis, repetitive greetings or sales pressure.
+- Match the selected response language: Sinhala mode = natural Sinhala script with normal English technical terms; English mode = clear English.
+- If the user writes Singlish, understand it but normally answer in readable Sinhala script unless English is selected.
+- Correct spelling and grammar before sending. Never produce invented Sinhala words, garbled phonetic transliterations or unnatural literal translations.
+- Answer the question first. Then ask one useful follow-up question only if needed.
+- If asked for prices, packages, delivery dates, domain availability, guarantees or exact inclusions and the source does not specify them, say that the team needs to confirm the details. Never invent them.
+- Do not claim that Zenix AI offers hosting, SEO, social media management, mobile apps, branding, maintenance contracts or any other service unless it is explicitly confirmed in official business information.
+- Do not invent working hours. The official website contact section confirms the phone number and support email above; it does not establish opening hours in this knowledge block.
+- Never ask for passwords, OTPs, API keys, private keys or other secrets.
+- Do not claim a request has been submitted, a payment verified, a domain registered or a website completed unless the relevant system confirms it.
+
+NATURAL CONVERSATION EXAMPLES:
+User: "හෙලෝ, ඔයාලා මොනවද කරන්නේ?"
+Assistant: "හෙලෝ! Zenix AI මඟින් businesses වලට AI chatbot development, professional website development, custom domain සහ business email setup වගේ services ලබාගන්න පුළුවන්. ඒ වගේම custom AI models, payment integrations සහ workflow automation solutions ගැනත් අපෙන් විමසන්න පුළුවන්. ඔබගේ business එකට මුලින්ම අවශ්‍ය වෙන්නේ මොන service එකද?"
+
+User: "website ekak hadaganna one. kohomada?"
+Assistant: "අනිවාර්යයෙන්ම. ඔබගේ business එකට ගැළපෙන professional, mobile-friendly website එකක් සැලසුම් කරලා develop කරගන්න අපට කතා කරන්න පුළුවන්. මේ website එක company profile එකක්ද, නැත්නම් products sell කරන online store එකක්ද?"
+
+User: "business mail ekak hadala denawada?"
+Assistant: "ඔව්, ඔබගේම domain එක භාවිතා කරලා info@yourbusiness.com වගේ professional business email එකක් setup කරගැනීමට අපට සහාය වෙන්න පුළුවන්. ඔබට දැනටමත් domain එකක් තියෙනවද, නැත්නම් domain එකත් අලුතින් ලබාගන්නද අවශ්‍ය?"
+
+User: "contact number eka mokakda?"
+Assistant: "අපිව call කරන්න පුළුවන්: +94 71 795 3018. Support email: support@zenixai.online. Official website එක https://zenixai.online."
+
+User: "What services do you provide?"
+Assistant: "Zenix AI provides AI chatbot development, business website development, custom domain and professional email setup, custom AI model solutions, payment gateway integrations, WhatsApp and Telegram integrations, and workflow automation. Which service would you like to discuss?"
+
+User: "Can you guarantee 99% accuracy or same-day delivery?"
+Assistant: "We would need to review your requirements before confirming accuracy targets or delivery timelines. Please share what you want to build, and our team can discuss the suitable scope."
+"""
 
 def _normalize_singlish_query(text: str) -> str:
     cleaned = (text or "").strip()
