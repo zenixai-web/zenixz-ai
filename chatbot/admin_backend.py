@@ -160,6 +160,7 @@ class SystemMaintenanceUpdate(BaseModel):
     maintenance_message: str = Field(default="", max_length=500)
     maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
     maintenance_scheduled_at: str = Field(default="", max_length=64)
+    maintenance_duration_hours: int = Field(default=3, ge=1, le=24)
     maintenance_notice: str = Field(default="", max_length=500)
 
 
@@ -173,21 +174,37 @@ def get_system_maintenance(
     raw = snap.to_dict() if snap.exists else {}
     ids = raw.get("maintenance_exempt_client_ids") if isinstance(raw.get("maintenance_exempt_client_ids"), list) else []
     scheduled_at = str(raw.get("maintenance_scheduled_at") or "").strip()
-    scheduled_due = False
+    duration_hours = max(1, min(24, int(raw.get("maintenance_duration_hours") or 3)))
+    now = datetime.now(timezone.utc)
+    scheduled_active = False
     if scheduled_at:
         try:
             scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
             if scheduled_dt.tzinfo is None:
                 scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
-            scheduled_due = datetime.now(timezone.utc) >= scheduled_dt.astimezone(timezone.utc)
+            start = scheduled_dt.astimezone(timezone.utc)
+            scheduled_active = start <= now < start + timedelta(hours=duration_hours)
         except (TypeError, ValueError):
-            scheduled_due = False
+            scheduled_active = False
+    started_at = str(raw.get("maintenance_started_at") or "").strip()
+    manual_active = bool(raw.get("maintenance_mode", False))
+    if manual_active and started_at:
+        try:
+            started_dt = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+            if started_dt.tzinfo is None:
+                started_dt = started_dt.replace(tzinfo=timezone.utc)
+            manual_active = now < started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+        except (TypeError, ValueError):
+            pass
     return {
         "ok": True,
-        "maintenance_mode": bool(raw.get("maintenance_mode", False)) or scheduled_due,
+        "maintenance_mode": manual_active or scheduled_active,
+        "maintenance_scheduled_active": scheduled_active,
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
-        "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or "")[:64],
+        "maintenance_scheduled_at": scheduled_at[:64],
+        "maintenance_duration_hours": duration_hours,
+        "maintenance_started_at": str(raw.get("maintenance_started_at") or "")[:64],
         "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
     }
@@ -208,9 +225,11 @@ def save_system_maintenance(
     })
     state = {
         "maintenance_mode": bool(payload.maintenance_mode),
+        "maintenance_started_at": _utc_iso() if payload.maintenance_mode else "",
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
         "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64],
+        "maintenance_duration_hours": payload.maintenance_duration_hours,
         "maintenance_notice": payload.maintenance_notice.strip()[:500],
         "updated_at": _utc_iso(),
     }
