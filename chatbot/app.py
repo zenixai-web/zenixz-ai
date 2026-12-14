@@ -161,6 +161,33 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
     "kohomada karanne": "කොහොමද කරන්නේ", "mokakda karanne": "මොකක්ද කරන්නේ",
     "thanks": "ස්තූතියි", "thank you": "බොහොම ස්තූතියි", "ok": "හරි", "okay": "හරි", "hari": "හරි",
 }
+
+# Additional natural Sri Lankan Sinhala transliterations and common typing variants.
+SINGLISH_WORD_MAP.update({
+    "mama": "මම", "mam": "මම", "mn": "මම", "mge": "මගේ",
+    "mata": "මට", "mta": "මට", "mt": "මට", "apita": "අපිට", "api": "අපි",
+    "oyata": "ඔයාට", "oyage": "ඔයාගේ", "oyala": "ඔයාලා",
+    "kohomd": "කොහොමද", "kohmd": "කොහොමද", "kohomadha": "කොහොමද",
+    "mokd": "මොකද", "mokakda": "මොකක්ද", "monwd": "මොනවද",
+    "monawada": "මොනවද", "monada": "මොනවද", "monawage": "මොන වගේ",
+    "pulwnd": "පුළුවන්ද", "puluwnd": "පුළුවන්ද", "plwn": "පුළුවන්",
+    "puluwan": "පුළුවන්", "puluwanda": "පුළුවන්ද", "bari": "බැරි",
+    "thiyenwd": "තියෙනවද", "thiyenawada": "තියෙනවද", "thiyenawa": "තියෙනවා",
+    "thiyenne": "තියෙන්නේ", "thiyenawa": "තියෙනවා", "thiyeda": "තියෙද",
+    "kiyd": "කීයද", "kiyada": "කීයද", "keeyada": "කීයද",
+    "ganak": "ගාණක්", "ganeda": "ගානේද", "wadi": "වැඩි", "adui": "අඩුයි",
+    "poddak": "පොඩ්ඩක්", "poddk": "පොඩ්ඩක්", "tikak": "ටිකක්",
+    "kiyannako": "කියන්නකෝ", "kiynnko": "කියන්නකෝ", "denko": "දෙන්නකෝ",
+    "balannako": "බලන්නකෝ", "hadagnn": "හදාගන්න", "hadaganna": "හදාගන්න",
+    "hdnna": "හදන්න", "karanna": "කරන්න", "krnna": "කරන්න",
+    "karanne": "කරන්නේ", "krnne": "කරන්නේ", "denawada": "දෙනවද",
+    "denne": "දෙන්නේ", "gannada": "ගන්නද", "ganna": "ගන්න",
+    "ona": "ඕනේ", "oni": "ඕනේ", "onee": "ඕනේ", "oone": "ඕනේ",
+    "ehema": "එහෙම", "mehema": "මෙහෙම", "meka": "මේක", "thawa": "තව",
+    "dan": "දැන්", "ada": "අද", "heta": "හෙට", "hari": "හරි",
+    "hri": "හරි", "ela": "එළ", "epa": "එපා", "thnx": "ස්තූතියි",
+    "tnx": "ස්තූතියි", "thanks": "ස්තූතියි",
+})
 # Common everyday spellings, abbreviations and phonetic variants used in Sri Lankan chats.
 SINGLISH_WORD_MAP.update({
     "mn": "මම", "mama": "මම", "mam": "මම", "mge": "මගේ", "mage": "මගේ",
@@ -310,7 +337,7 @@ Assistant: "We would need to review your requirements before confirming accuracy
 """
 
 def _normalize_singlish_query(text: str) -> str:
-    """Create a conservative intent hint for Sinhala/Singlish without changing the original customer text."""
+    """Build a helper copy for intent understanding; never replace the customer's original message."""
     import unicodedata
 
     cleaned = unicodedata.normalize("NFC", str(text or "")).strip()
@@ -319,20 +346,23 @@ def _normalize_singlish_query(text: str) -> str:
     cleaned = re.sub(r"[\u200b\ufeff]", "", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned)
 
-    # Normalize common whole-message / phrase patterns before individual words.
+    # Common complete phrases are handled before individual words to preserve their meaning.
     phrase_map = {
         "oyaala monawada karanne": "ඔයාලා මොනවද කරන්නේ",
         "oyala monawada karanne": "ඔයාලා මොනවද කරන්නේ",
         "oyala mona services da denne": "ඔයාලා මොන services ද දෙන්නේ",
         "business ekakata mokakda karaganna puluwan": "business එකකට මොනවද කරගන්න පුළුවන්",
         "service tika kiyanna": "services ටික කියන්න",
-        "website ekak hadaganna one": "website එකක් හදාගන්න ඕන",
+        "website ekak hadaganna one": "website එකක් හදාගන්න ඕනේ",
+        "web ekak hadanna puluwanda": "web එකක් හදන්න පුළුවන්ද",
         "business mail ekak hadala denawada": "business email එකක් හදලා දෙනවද",
         "domain ekak ganna puluwanda": "domain එකක් ගන්න පුළුවන්ද",
-        "mata order ekak danna one": "මට order එකක් දාන්න ඕන",
+        "mata order ekak danna one": "මට order එකක් දාන්න ඕනේ",
+        "mata wisthara tikak kiyannako": "මට විස්තර ටිකක් කියන්නකෝ",
         "kohomada karanne": "කොහොමද කරන්නේ",
         "mokakda karanne": "මොකක්ද කරන්නේ",
         "ganna puluwanda": "ගන්න පුළුවන්ද",
+        "keeyak yanawada": "කීයක් යනවද",
     }
     lowered = cleaned.lower()
     for phrase in sorted(phrase_map, key=len, reverse=True):
@@ -343,12 +373,12 @@ def _normalize_singlish_query(text: str) -> str:
             flags=re.IGNORECASE,
         )
 
-    # Split on real whitespace/punctuation (not the literal characters backslash+s).
-    # This is important: the previous over-escaped pattern prevented word-map lookup.
+    # Split on actual whitespace/punctuation. Keep English technical words untouched
+    # unless they are an exact, explicitly listed Singlish alias.
     tokens = re.split(r"(\s+|[.,!?;:/()\[\]{}]+)", lowered)
     mapped = [
-        SINGLISH_WORD_MAP.get(tok.lower(), tok) if tok.strip() else tok
-        for tok in tokens
+        SINGLISH_WORD_MAP.get(token.lower(), token) if token.strip() else token
+        for token in tokens
     ]
     return unicodedata.normalize("NFC", "".join(mapped)).strip()
 
