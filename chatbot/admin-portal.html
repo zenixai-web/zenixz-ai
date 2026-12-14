@@ -27,6 +27,8 @@
  <div class="fields">
   <label class="check field wide"><input id="globalMaintenanceMode" type="checkbox"> Enable maintenance for the whole platform</label>
   <div class="field wide"><label for="globalMaintenanceMessage">Message shown to blocked users</label><textarea id="globalMaintenanceMessage" maxlength="500" placeholder="Zenix AI is temporarily unavailable for scheduled maintenance. Please try again later."></textarea></div>
+  <div class="field"><label for="maintenanceScheduledAt">Planned maintenance date & time</label><input id="maintenanceScheduledAt" type="datetime-local"><small class="muted">Set this in Sri Lanka local time. Users will see an advance notice before maintenance starts.</small></div>
+  <div class="field"><label for="maintenanceNotice">Advance notice shown to users</label><textarea id="maintenanceNotice" maxlength="500" placeholder="Scheduled maintenance starts at the selected time. Please save your work."></textarea></div>
   <div class="field wide"><label for="maintenanceExemptIds">Accounts allowed during global maintenance (Client IDs)</label><textarea id="maintenanceExemptIds" placeholder="CLT-9452&#10;CLT-1234"></textarea><small class="muted">Enter one Client ID per line or separate them with commas. These accounts can continue using the platform unless their own account maintenance is enabled.</small></div>
  </div>
  <div class="row"><button id="saveMaintenanceBtn" class="btn green" type="button">Save platform maintenance</button><span id="globalMaintenanceStatus" class="status" aria-live="polite"></span></div>
