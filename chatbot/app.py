@@ -138,9 +138,9 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
     "mokada": "මොකද", "mokakda": "මොකක්ද", "mokak": "මොකක්", "monada": "මොනවද",
     "monawada": "මොනවද", "monavada": "මොනවද", "monawage": "මොන වගේ", "monawada thiyenne": "මොනවද තියෙන්නේ",
     "oyala": "ඔයාලා", "oyaala": "ඔයාලා", "oyage": "ඔයාගේ", "mage": "මගේ", "apita": "අපිට",
-    "api": "අපි", "oya": "ඔයා", "obata": "ඔබට", "mata": "මට", "thiyenawada": "තියෙනවද",
+     "oya": "ඔයා", "obata": "ඔබට", "mata": "මට", "thiyenawada": "තියෙනවද",
     "thiyenawa": "තියෙනවා", "puluwanda": "පුළුවන්ද", "puluwan": "පුළුවන්", "ba": "බෑ",
-    "ona": "ඕන", "one": "ඕන", "oone": "ඕන", "awashyai": "අවශ්‍යයි", "awashya": "අවශ්‍ය",
+    "ona": "ඕන",  "oone": "ඕන", "awashyai": "අවශ්‍යයි", "awashya": "අවශ්‍ය",
     "karanna": "කරන්න", "karala": "කරලා", "hadanna": "හදන්න", "hadala": "හදලා",
     "denawada": "දෙනවද", "denna": "දෙන්න", "ganna": "ගන්න", "ganna puluwanda": "ගන්න පුළුවන්ද",
     "kiyanna": "කියන්න", "danna": "දන්න", "danne": "දන්නේ", "kiyada": "කීයද", "keeyada": "කීයද",
@@ -165,7 +165,7 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
 # Additional natural Sri Lankan Sinhala transliterations and common typing variants.
 SINGLISH_WORD_MAP.update({
     "mama": "මම", "mam": "මම", "mn": "මම", "mge": "මගේ",
-    "mata": "මට", "mta": "මට", "mt": "මට", "apita": "අපිට", "api": "අපි",
+    "mata": "මට", "mta": "මට", "mt": "මට", "apita": "අපිට", 
     "oyata": "ඔයාට", "oyage": "ඔයාගේ", "oyala": "ඔයාලා",
     "kohomd": "කොහොමද", "kohmd": "කොහොමද", "kohomadha": "කොහොමද",
     "mokd": "මොකද", "mokakda": "මොකක්ද", "monwd": "මොනවද",
@@ -191,7 +191,7 @@ SINGLISH_WORD_MAP.update({
 # Common everyday spellings, abbreviations and phonetic variants used in Sri Lankan chats.
 SINGLISH_WORD_MAP.update({
     "mn": "මම", "mama": "මම", "mam": "මම", "mge": "මගේ", "mage": "මගේ",
-    "mt": "මට", "mta": "මට", "mata": "මට", "ap": "අපි", "api": "අපි",
+    "mt": "මට", "mta": "මට", "mata": "මට", "ap": "අපි", 
     "oy": "ඔයා", "oya": "ඔයා", "oyata": "ඔයාට", "oyage": "ඔයාගේ",
     "plwn": "පුළුවන්", "pulwnd": "පුළුවන්ද", "puluwnd": "පුළුවන්ද",
     "puluwanda": "පුළුවන්ද", "puluvan": "පුළුවන්", "puluwan": "පුළුවන්",
@@ -208,8 +208,8 @@ SINGLISH_WORD_MAP.update({
     "hadanna": "හදන්න", "krnna": "කරන්න", "karanna": "කරන්න",
     "krnne": "කරන්නේ", "karanne": "කරන්නේ", "krenne": "කරන්නේ",
     "thiyenwd": "තියෙනවද", "thiyenawada": "තියෙනවද", "thiyenawa": "තියෙනවා",
-    "thiyenne": "තියෙන්නේ", "nadda": "නැද්ද", "na": "නෑ", "nae": "නෑ",
-    "ne": "නේ", "nane": "නෑනේ", "ow": "ඔව්", "owne": "ඔව් නේ",
+    "thiyenne": "තියෙන්නේ", "nadda": "නැද්ද",  "nae": "නෑ",
+     "nane": "නෑනේ", "ow": "ඔව්", "owne": "ඔව් නේ",
     "ehema": "එහෙම", "mehema": "මෙහෙම", "meka": "මේක", "eka": "එක",
     "ekak": "එකක්", "thawa": "තව", "dan": "දැන්", "ada": "අද",
     "heta": "හෙට", "hari": "හරි", "hri": "හරි", "ela": "එළ",
@@ -382,7 +382,7 @@ def _normalize_singlish_query(text: str) -> str:
         "ganna puluwanda": "ගන්න පුළුවන්ද",
         "keeyak yanawada": "කීයක් යනවද",
     }
-    lowered = cleaned.lower()
+    lowered = cleaned
     for phrase in sorted(phrase_map, key=len, reverse=True):
         lowered = re.sub(
             r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])",
