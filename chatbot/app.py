@@ -660,6 +660,8 @@ def _normalize_maintenance_state(raw: Any = None) -> Dict[str, Any]:
         "maintenance_message": str(source.get("maintenance_message") or MAINTENANCE_DEFAULT_MESSAGE)[:500],
         "maintenance_exempt_client_ids": clean_exemptions,
         "maintenance_scheduled_at": str(source.get("maintenance_scheduled_at") or "")[:64],
+        "maintenance_duration_hours": max(1, min(24, int(source.get("maintenance_duration_hours") or 3))),
+        "maintenance_started_at": str(source.get("maintenance_started_at") or "")[:64],
         "maintenance_notice": str(source.get("maintenance_notice") or "")[:500],
         "updated_at": source.get("updated_at") or "",
     }
@@ -716,17 +718,31 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
 def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     cid = str(client_id or "").strip().upper()
     state = _get_maintenance_state()
+    now = datetime.now(timezone.utc)
     scheduled_at = str(state.get("maintenance_scheduled_at") or "").strip()
-    scheduled_due = False
+    duration_hours = max(1, min(24, int(state.get("maintenance_duration_hours") or 3)))
+    scheduled_active = False
+    scheduled_start = None
     if scheduled_at:
         try:
             scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
             if scheduled_dt.tzinfo is None:
                 scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
-            scheduled_due = datetime.now(timezone.utc) >= scheduled_dt.astimezone(timezone.utc)
+            scheduled_start = scheduled_dt.astimezone(timezone.utc)
+            scheduled_active = scheduled_start <= now < scheduled_start + timedelta(hours=duration_hours)
         except (TypeError, ValueError):
-            scheduled_due = False
-    maintenance_active = bool(state.get("maintenance_mode")) or scheduled_due
+            scheduled_active = False
+    manual_active = bool(state.get("maintenance_mode"))
+    started_at = str(state.get("maintenance_started_at") or "").strip()
+    if manual_active and started_at:
+        try:
+            started_dt = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+            if started_dt.tzinfo is None:
+                started_dt = started_dt.replace(tzinfo=timezone.utc)
+            manual_active = now < started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+        except (TypeError, ValueError):
+            pass
+    maintenance_active = manual_active or scheduled_active
     exemptions = set(state.get("maintenance_exempt_client_ids") or [])
     global_block = maintenance_active and (not cid or cid not in exemptions)
     account = rec
@@ -740,6 +756,10 @@ def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, 
         message = str(state.get("maintenance_message") or MAINTENANCE_DEFAULT_MESSAGE)
     return {
         "maintenance_mode": maintenance_active,
+        "maintenance_scheduled_at": scheduled_at,
+        "maintenance_duration_hours": duration_hours,
+        "maintenance_notice": str(state.get("maintenance_notice") or ""),
+        "maintenance_scheduled": bool(scheduled_start and now < scheduled_start),
         "client_maintenance_mode": account_block,
         "effective_maintenance": bool(global_block or account_block),
         "maintenance_message": message,
