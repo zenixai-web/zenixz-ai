@@ -3568,10 +3568,19 @@
           const lang = getCurrentLang();
           const timeText = start.toLocaleString(lang === "si" ? "si-LK" : "en-GB") + " – " + end.toLocaleString(lang === "si" ? "si-LK" : "en-GB");
           const notice = document.createElement("div");
-          notice.textContent = lang === "si"
+          notice.style.cssText = "position:fixed;left:18px;bottom:18px;z-index:99990;width:min(430px,calc(100vw - 36px));display:flex;align-items:flex-start;gap:12px;padding:14px 14px 14px 16px;border:1px solid rgba(111,151,255,.38);border-radius:14px;background:linear-gradient(145deg,#111c34,#172743);color:#eaf0ff;font:13px/1.55 system-ui,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.34);text-align:left;";
+          const noticeText = document.createElement("div");
+          noticeText.style.cssText = "flex:1;min-width:0;";
+          noticeText.textContent = lang === "si"
             ? "නියමිත maintenance: " + timeText + ". කරුණාකර ඔබගේ වැඩ කලින් save කරගන්න."
             : "Scheduled maintenance: " + timeText + ". Please save your work in advance.";
-          notice.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:99990;max-width:900px;margin:0 auto;padding:10px 14px;border:1px solid #64748b;border-radius:12px;background:#172033;color:#e5edf8;font:13px/1.5 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);text-align:center;";
+          const closeNotice = document.createElement("button");
+          closeNotice.type = "button";
+          closeNotice.textContent = "×";
+          closeNotice.setAttribute("aria-label", lang === "si" ? "දැනුම්දීම වසන්න" : "Close notice");
+          closeNotice.style.cssText = "flex:0 0 28px;width:28px;height:28px;margin:-3px -3px 0 0;border:1px solid rgba(173,194,255,.22);border-radius:8px;background:rgba(255,255,255,.07);color:#dce7ff;font:22px/1 system-ui,sans-serif;cursor:pointer;";
+          closeNotice.addEventListener("click", () => notice.remove());
+          notice.append(noticeText, closeNotice);
           document.body.appendChild(notice);
         }
         if (!state.effective_maintenance) return;
