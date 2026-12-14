@@ -49,7 +49,7 @@
 </section></div></main></div>
 <script>
 const ADMIN_HOST=window.location.hostname.toLowerCase();
-const ADMIN_API_PARAM=ADMIN_HOST==='test-complaints.onrender.com'?'https://test-complaints.onrender.com':((ADMIN_HOST==='zenixai.online'||ADMIN_HOST.endsWith('.zenixai.online'))?'https://zenixz-admin-backend.onrender.com':'');
+const ADMIN_API_PARAM=ADMIN_HOST==='test-complaints.onrender.com'?'https://test-complaints.onrender.com/admin-api':((ADMIN_HOST==='zenixai.online'||ADMIN_HOST.endsWith('.zenixai.online'))?'https://zenixz-admin-backend.onrender.com':'');
 const ADMIN_LOCAL_HOST=['127.0.0.1','localhost'].includes(window.location.hostname);
 const ADMIN_API_BASE=(ADMIN_API_PARAM&&ADMIN_API_PARAM.trim())?ADMIN_API_PARAM.trim().replace(/\/+$/,''):(ADMIN_LOCAL_HOST?'http://127.0.0.1:8000/admin-api':(window.location.origin+'/admin-api')); // Local Live Server uses the local FastAPI service; production uses the same-origin mounted API.
 const $=id=>document.getElementById(id);let apiBase=ADMIN_API_BASE.replace(/\/+$/,''),adminEmail='',otpSession='',adminSecret='',clients=[],selected=null;
