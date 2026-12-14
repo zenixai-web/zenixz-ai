@@ -490,7 +490,12 @@
   
     #newOrderToast{position:fixed;right:20px;top:82px;z-index:9999;max-width:min(360px,calc(100vw - 28px));padding:14px 16px;border:1px solid var(--accent);border-radius:14px;background:var(--panel);color:var(--text);box-shadow:0 14px 40px #0006;display:none}
     #newOrderToast strong{display:block;margin-bottom:3px}#newOrderToast small{color:var(--muted)}
-  </style>
+  
+    .order-day-group td{background:rgba(37,99,235,.16);color:var(--text);font-weight:750;padding:11px 13px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+    .search-inputs select{min-height:42px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--panel-2);color:var(--text);font:inherit}
+    .search-inputs input{min-width:220px}
+    @media(max-width:720px){.search-inputs{display:grid;grid-template-columns:1fr 1fr}.search-inputs input{grid-column:1/-1;min-width:0}.search-inputs button{width:100%}}
+</style>
 </head>
 <body>
   <div id="newOrderToast" role="status" aria-live="polite"><strong>New order received</strong><small id="newOrderToastText"></small></div>
@@ -512,7 +517,7 @@
   <main class="container">
     <div class="info-banner">
       <strong>Client-Isolated Order Tracker:</strong>
-      Board එකේ පෙන්වන්නේ පැය 24කට (24 Hours) ඇතුළත orders පමණි. <strong>දින 30ක් (30 Days)</strong> ඇතුළත order එකක් නම්, <strong>Order ID</strong> හෝ <strong>Phone Number</strong> search කළ විට order විස්තර පෙන්වන අතර Bank Transfer නම් <strong>View</strong> ඔබා Payment Proof චෙක් කර <strong>Order ID</strong> නමින් download කළ හැක. (දින 31 වන විට orders ස්වයංක්‍රීයව delete වේ.)
+      පසුගිය දින 7 තුළ ලැබුණු සියලුම orders දින අනුව කාණ්ඩ කර පෙන්වයි. දින 30ක් ඇතුළත පැරණි orders ද සොයාගත හැකියි. Order ID, Customer, Phone, Email, Item, City, Address, Payment Method සහ Status ඇතුළු order details සියල්ල තුළ Search කළ හැකියි. Payment Proof තිබේ නම් View කර download කළ හැකියි.
     </div>
 
     <div class="blocked-box" id="blockedBox">
@@ -523,13 +528,11 @@
     <section class="card">
       <div class="search-bar">
         <div class="search-inputs">
-          <input
-            id="searchInput"
-            type="text"
-            placeholder="Order ID හෝ Phone Number search කරන්න (උදා: ORD-101 / 077...)"
-          />
-          <button class="btn" id="searchBtn" type="button">Search</button>
-          <button class="btn-ghost" id="resetBtn" type="button">Reset</button>
+          <input id="searchInput" type="text" placeholder="සියලු Order Details තුළ Search කරන්න..." />
+          <select id="daysFilter" aria-label="Date range"><option value="7" selected>පසුගිය දින 7</option><option value="30">පසුගිය දින 30</option></select>
+          <select id="statusFilter" aria-label="Order status"><option value="">සියලු Status</option><option value="Pending">Pending</option><option value="Confirm">Confirm</option><option value="Cancel">Cancel</option><option value="Completed">Completed</option></select>
+          <select id="paymentFilter" aria-label="Payment method"><option value="">සියලු Payment Methods</option><option value="COD">Cash on Delivery</option><option value="Bank Transfer">Bank Transfer</option></select>
+          <button class="btn" id="searchBtn" type="button">Search</button><button class="btn-ghost" id="resetBtn" type="button">Reset</button>
         </div>
       </div>
 
@@ -590,7 +593,7 @@
     const THEME_KEY = "zenix_dashboard_theme";
     const themeBtn = document.getElementById("themeBtn");
 
-    const BOARD_WINDOW_MS = 24 * 60 * 60 * 1000;          // 24 hours on board
+    const BOARD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;       // 7 days on board
     const ORDER_SEARCH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days searchable window
 
     function applyTheme(theme) {
@@ -657,7 +660,7 @@
 
     document.getElementById("clientBadge").textContent = "ID: " + ACTIVE_CLIENT_ID;
     document.getElementById("scopeText").textContent =
-      "Client Scope: " + ACTIVE_CLIENT_ID + " (24h Board • 30d Search)";
+      "Client Scope: " + ACTIVE_CLIENT_ID + " (7d Board • 30d Search)";
     document.getElementById("backDashboardLink").setAttribute(
       "href",
       "./dashboard.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID)
@@ -668,6 +671,9 @@
     const syncText = document.getElementById("syncText");
     const blockedBox = document.getElementById("blockedBox");
     const searchInput = document.getElementById("searchInput");
+    const daysFilter = document.getElementById("daysFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const paymentFilter = document.getElementById("paymentFilter");
     const detailCard = document.getElementById("detailCard");
     const detailGrid = document.getElementById("detailGrid");
     const proofBox = document.getElementById("proofBox");
@@ -801,41 +807,56 @@
       }
     }
 
-    function openProofModal(order) {
-      if (!order) return;
-      const proofUrl = extractProofUrl(order.payment_proof);
-      if (!proofUrl) return;
-
-      activeProofItem = {
-        url: proofUrl,
-        order: order
-      };
-
-      const safeId = String(order.order_id || "order").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-      const ext = guessFileExtension(proofUrl, "", order);
-
-      proofModalTitle.textContent = "Bank Transfer Proof — " + String(order.order_id || "-");
-      proofModalSub.textContent = "Download filename: " + safeId + ext;
-
-      const isPdf =
-        proofUrl.startsWith("data:application/pdf") ||
-        ext === ".pdf" ||
-        proofUrl.toLowerCase().split("?")[0].endsWith(".pdf");
-
-      if (isPdf) {
-        proofModalBody.innerHTML =
-          '<iframe src="' + escapeHtml(proofUrl) + '" title="Payment Proof PDF"></iframe>';
-      } else {
-        proofModalBody.innerHTML =
-          '<img src="' + escapeHtml(proofUrl) + '" alt="Bank Transfer Proof" />';
+    async function getOrderProofUrl(order) {
+      const directUrl = extractProofUrl(order && order.payment_proof);
+      if (directUrl) return { url: directUrl, objectUrl: false };
+      if (!order || !order.order_id || !order.payment_proof_upload_id) {
+        throw new Error("Payment proof is not attached to this order.");
       }
+      const endpoint = API_BASE + "/api/my/orders/" + encodeURIComponent(order.order_id) +
+        "/payment-proof?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+      const response = await fetch(endpoint, {
+        headers: { "Authorization": "Bearer " + TOKEN },
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.detail || "Payment proof is expired or unavailable.");
+      }
+      const objectUrl = URL.createObjectURL(await response.blob());
+      return { url: objectUrl, objectUrl: true };
+    }
 
+    async function openProofModal(order) {
+      if (!order) return;
+      proofModalTitle.textContent = "Bank Transfer Proof — " + String(order.order_id || "-");
+      proofModalSub.textContent = "Loading private payment proof…";
+      proofModalBody.textContent = "Loading…";
       proofModalBackdrop.classList.add("open");
+      try {
+        const loaded = await getOrderProofUrl(order);
+        if (activeProofItem && activeProofItem.objectUrl) URL.revokeObjectURL(activeProofItem.url);
+        activeProofItem = { url: loaded.url, objectUrl: loaded.objectUrl, order: order };
+        const safeId = String(order.order_id || "order").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+        const ext = guessFileExtension(loaded.url, "", order);
+        proofModalSub.textContent = "Download filename: " + safeId + ext;
+        const isPdf = ext === ".pdf" || loaded.url.toLowerCase().split("?")[0].endsWith(".pdf");
+        if (isPdf) {
+          proofModalBody.innerHTML = '<iframe src="' + escapeHtml(loaded.url) + '" title="Payment Proof PDF"></iframe>';
+        } else {
+          proofModalBody.innerHTML = '<img src="' + escapeHtml(loaded.url) + '" alt="Bank Transfer Proof" />';
+        }
+      } catch (error) {
+        activeProofItem = null;
+        proofModalSub.textContent = "Private file access";
+        proofModalBody.textContent = error.message || "Payment proof could not be loaded.";
+      }
     }
 
     function closeProofModal() {
       proofModalBackdrop.classList.remove("open");
       proofModalBody.innerHTML = "";
+      if (activeProofItem && activeProofItem.objectUrl) URL.revokeObjectURL(activeProofItem.url);
       activeProofItem = null;
     }
 
@@ -855,6 +876,13 @@
       downloadProofFile(activeProofItem.url, activeProofItem.order);
     });
 
+    function formatOrderAmount(value) {
+      if (value === null || value === undefined || value === "") return "-";
+      const number = Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      return "Rs. " + number.toLocaleString("en-LK", { maximumFractionDigits: 2 });
+    }
+
     function openDetail(order) {
       if (!order) return;
       const cid = String(order.client_id || "").trim().toUpperCase();
@@ -869,15 +897,21 @@
         '<div class="detail-box"><span>Order ID</span><strong>' + escapeHtml(order.order_id || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Customer Name</span><strong>' + escapeHtml(order.customer_name || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Phone</span><strong>' + escapeHtml(order.phone || "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Email</span><strong>' + escapeHtml(order.email || "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Village / City</span><strong>' + escapeHtml(order.customer_city || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Address</span><strong>' + escapeHtml(order.address || "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Postal Code</span><strong>' + escapeHtml(order.postal_code || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Item</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>Quantity</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
-        '<div class="detail-box"><span>Unit Price / Total</span><strong>' + escapeHtml(order.unit_price ?? "-") + ' / ' + escapeHtml(order.total_amount ?? "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Unit Price</span><strong>' + escapeHtml(formatOrderAmount(order.unit_price)) + '</strong></div>' +
+        '<div class="detail-box"><span>Total Amount</span><strong>' + escapeHtml(formatOrderAmount(order.total_amount)) + '</strong></div>' +
         '<div class="detail-box"><span>Payment Method</span><strong>' + escapeHtml(payMethod) + '</strong></div>' +
         '<div class="detail-box"><span>Status</span><strong>' + escapeHtml(order.status || "Pending") + '</strong></div>' +
         '<div class="detail-box"><span>Date</span><strong>' + escapeHtml(order.created_at ? new Date(order.created_at).toLocaleString() : "-") + '</strong></div>';
 
       const proofUrl = extractProofUrl(order.payment_proof);
+      const proofAvailable = order.payment_proof_available === true ||
+        (typeof order.payment_proof_available === "undefined" && Boolean(order.payment_proof_upload_id || proofUrl));
 
       proofBox.innerHTML = "";
       const wrapper = document.createElement("div");
@@ -892,10 +926,10 @@
         codEl.className = "cod-pill";
         codEl.textContent = "Cash on Delivery (COD) — Payment Proof Not Required";
         wrapper.appendChild(codEl);
-      } else if (!proofUrl) {
+      } else if (!proofAvailable) {
         const noneEl = document.createElement("div");
         noneEl.className = "proof-expired-msg";
-        noneEl.textContent = "No Bank Transfer Proof attached";
+        noneEl.textContent = order.payment_proof_expired ? "Payment Proof expired after 30 days" : "No Bank Transfer Proof attached";
         wrapper.appendChild(noneEl);
       } else {
         const actionsEl = document.createElement("div");
@@ -911,7 +945,15 @@
         dlBtn.type = "button";
         dlBtn.className = "btn-ghost";
         dlBtn.textContent = "⬇ Download";
-        dlBtn.addEventListener("click", () => downloadProofFile(proofUrl, order));
+        dlBtn.addEventListener("click", async () => {
+          try {
+            const loaded = await getOrderProofUrl(order);
+            await downloadProofFile(loaded.url, order);
+            if (loaded.objectUrl) setTimeout(() => URL.revokeObjectURL(loaded.url), 5000);
+          } catch (error) {
+            alert(error.message || "Payment proof download failed.");
+          }
+        });
 
         const safeId = String(order.order_id || "order").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
         const ext = guessFileExtension(proofUrl, "", order);
@@ -929,12 +971,13 @@
 
       proofBox.appendChild(wrapper);
       detailCard.style.display = "block";
+      requestAnimationFrame(() => detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     }
 
     async function updateStatusBackend(orderId, newStatus) {
       if (!API_BASE || !TOKEN || !orderId) return;
       try {
-        await fetch(API_BASE + "/api/my/orders/status", {
+        const response = await fetch(API_BASE + "/api/my/orders/status", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -946,8 +989,17 @@
             status: newStatus
           })
         });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.detail || "Status update failed");
+        }
         await fetchOrders();
-      } catch {}
+        return true;
+      } catch (error) {
+        alert("Status update failed: " + (error.message || "Please try again."));
+        await fetchOrders();
+        return false;
+      }
     }
 
     function renderRows(rows, isSearchResult) {
@@ -959,17 +1011,29 @@
 
       countBadge.textContent = isSearchResult
         ? "Found: " + scoped.length
-        : "24h Orders: " + scoped.length;
+        : "Last " + Number(daysFilter.value || 7) + " days: " + scoped.length;
 
       if (scoped.length === 0) {
-        const msg = isSearchResult
-          ? "No matching order found within 30 days for " + escapeHtml(ACTIVE_CLIENT_ID) + "."
-          : "No orders within the last 24 hours for " + escapeHtml(ACTIVE_CLIENT_ID) + ". Search by Order ID or Phone to view older orders (up to 30 days).";
+        const msg = isSearchResult ? "No matching order found in order history." : "No orders found in the selected date range.";
         ordersTbody.innerHTML = '<tr><td colspan="8" class="empty-row">' + msg + "</td></tr>";
         return;
       }
-
+      let lastDayKey = "";
       scoped.forEach((o) => {
+        const created = getOrderTimestampMs(o);
+        const dayKey = created === null ? "unknown" : new Date(created).toLocaleDateString();
+        if (dayKey !== lastDayKey) {
+          const groupRow = document.createElement("tr");
+          groupRow.className = "order-day-group";
+          const groupCell = document.createElement("td");
+          groupCell.colSpan = 8;
+          groupCell.textContent = dayKey === "unknown" ? "දිනය සඳහන් නැත" :
+            (new Date(created).toDateString() === new Date().toDateString() ? "Today · " : "") +
+            new Date(created).toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+          groupRow.appendChild(groupCell);
+          ordersTbody.appendChild(groupRow);
+          lastDayKey = dayKey;
+        }
         const tr = document.createElement("tr");
 
         const tdId = document.createElement("td");
@@ -983,18 +1047,41 @@
         const tdStatus = document.createElement("td");
         const sel = document.createElement("select");
         sel.className = "status-select";
-        ["Pending", "Confirmed", "Cancelled"].forEach((st) => {
+        const currentStatus = String(o.status || "Pending");
+        const normalizedStatus = currentStatus === "Confirmed" ? "Confirm"
+          : currentStatus === "Cancelled" ? "Cancel" : currentStatus;
+        ["Confirm", "Pending", "Cancel", "Completed"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
-          if (String(o.status || "Pending") === st) opt.selected = true;
+          if (normalizedStatus === st) opt.selected = true;
           sel.appendChild(opt);
         });
-        sel.addEventListener("change", () => {
-          o.status = sel.value;
-          updateStatusBackend(String(o.order_id || ""), sel.value);
+        const statusActions = document.createElement("div");
+        statusActions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "btn-ghost";
+        saveBtn.textContent = "Save";
+        saveBtn.addEventListener("click", async () => {
+          saveBtn.disabled = true;
+          const ok = await updateStatusBackend(String(o.order_id || ""), sel.value);
+          saveBtn.disabled = false;
+          if (ok) o.status = sel.value;
         });
-        tdStatus.appendChild(sel);
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn-ghost";
+        cancelBtn.textContent = "Cancel order";
+        cancelBtn.addEventListener("click", async () => {
+          sel.value = "Cancel";
+          cancelBtn.disabled = true;
+          const ok = await updateStatusBackend(String(o.order_id || ""), "Cancel");
+          cancelBtn.disabled = false;
+          if (ok) o.status = "Cancelled";
+        });
+        statusActions.append(saveBtn, cancelBtn);
+        tdStatus.append(sel, statusActions);
 
         const dateDisp = o.created_at
           ? new Date(o.created_at).toLocaleString()
@@ -1003,14 +1090,37 @@
         const payMethod = String(o.payment_method || (isCodOrder(o) ? "COD" : "Bank Transfer"));
 
         tr.appendChild(tdId);
-        tr.innerHTML +=
-          "<td>" + escapeHtml(o.customer_name || "-") + "</td>" +
-          "<td>" + escapeHtml(o.phone || "-") + "</td>" +
-          "<td>" + escapeHtml(o.item || "-") + "</td>" +
-          "<td>" + escapeHtml(o.quantity ?? 1) + "</td>" +
-          "<td>" + escapeHtml(payMethod) + "</td>";
+        const tdPayment = document.createElement("td");
+        const paymentLabel = document.createElement("span");
+        paymentLabel.textContent = payMethod;
+        tdPayment.appendChild(paymentLabel);
+        const proofUrl = extractProofUrl(o.payment_proof);
+        const proofAvailable = o.payment_proof_available === true ||
+          (typeof o.payment_proof_available === "undefined" && Boolean(o.payment_proof_upload_id || proofUrl));
+        if (!isCodOrder(o) && proofAvailable) {
+          const viewBtn = document.createElement("button");
+          viewBtn.type = "button";
+          viewBtn.className = "proof-view-btn";
+          viewBtn.style.marginLeft = "8px";
+          viewBtn.textContent = "View";
+          viewBtn.addEventListener("click", () => openProofModal(o));
+          tdPayment.appendChild(viewBtn);
+        }
+        [
+          o.customer_name || "-",
+          o.phone || "-",
+          o.item || "-",
+          o.quantity ?? 1
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          tr.appendChild(cell);
+        });
+        tr.appendChild(tdPayment);
         tr.appendChild(tdStatus);
-        tr.innerHTML += "<td>" + escapeHtml(dateDisp) + "</td>";
+        const dateCell = document.createElement("td");
+        dateCell.textContent = dateDisp;
+        tr.appendChild(dateCell);
 
         ordersTbody.appendChild(tr);
       });
@@ -1020,23 +1130,25 @@
       const q = String(searchInput.value || "").trim().toLowerCase();
       const qDigits = normalizeDigits(searchInput.value);
 
-      if (!q) {
-        const recent24h = allOrders.filter(isWithin24Hours);
-        renderRows(recent24h, false);
-        return;
-      }
-
-      const matches = allOrders.filter((o) => {
-        const cid = String((o && o.client_id) || "").trim().toUpperCase();
-        if (cid !== ACTIVE_CLIENT_ID) return false;
-        if (!isWithin30Days(o)) return false;
-        const oid = String((o && o.order_id) || "").toLowerCase();
-        const phone = String((o && o.phone) || "").toLowerCase();
-        const phoneDigits = normalizeDigits((o && o.phone) || "");
-        return oid.includes(q) || phone.includes(q) || (qDigits.length >= 3 && phoneDigits.includes(qDigits));
-      });
-
-      renderRows(matches, true);
+      const days = Math.max(1, Math.min(30, Number(daysFilter.value || 7)));
+      const status = String(statusFilter.value || "").toLowerCase();
+      const payment = String(paymentFilter.value || "").toLowerCase();
+      const matches = allOrders.filter(order => {
+        if (String(order.client_id || "").trim().toUpperCase() !== ACTIVE_CLIENT_ID) return false;
+        // Search spans the retained order history; only the default board is date-filtered.
+        const created = getOrderTimestampMs(order);
+        if (!q && created !== null && Date.now() - created > days * 86400000) return false;
+        const currentStatus = String(order.status || "Pending").toLowerCase();
+        const currentPayment = String(order.payment_method || (isCodOrder(order) ? "COD" : "Bank Transfer")).toLowerCase();
+        if (status && currentStatus !== status && !(status === "confirm" && currentStatus === "confirmed") && !(status === "cancel" && currentStatus === "cancelled")) return false;
+        if (payment && !currentPayment.includes(payment)) return false;
+        if (q) {
+          const searchable = Object.entries(order).filter(([key,value]) => !["payment_proof","download_url","receipt_url"].includes(key) && ["string","number","boolean"].includes(typeof value)).map(([,value]) => String(value)).join(" ").toLowerCase();
+          if (!searchable.includes(q) && !(qDigits.length >= 3 && normalizeDigits(order.phone || "").includes(qDigits))) return false;
+        }
+        return true;
+      }).sort((a,b) => (getOrderTimestampMs(b) || 0) - (getOrderTimestampMs(a) || 0));
+      renderRows(matches, Boolean(q));
       if (matches.length === 1) {
         openDetail(matches[0]);
       } else if (matches.length === 0) {
@@ -1096,6 +1208,7 @@
 
         const qVal = queryOverride !== undefined ? String(queryOverride || "").trim() : String(searchInput.value || "").trim();
         const url = API_BASE + "/api/my/orders?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID) +
+          "&days=" + encodeURIComponent(daysFilter.value || "7") +
           (qVal ? "&search=" + encodeURIComponent(qVal) : "");
 
         const ordRes = await fetch(url, {
@@ -1127,6 +1240,8 @@
     }
 
     document.getElementById("searchBtn").addEventListener("click", () => fetchOrders(searchInput.value));
+    daysFilter.addEventListener("change", () => { detailCard.style.display = "none"; fetchOrders(searchInput.value); });
+    [statusFilter,paymentFilter].forEach(control => control.addEventListener("change", () => { detailCard.style.display = "none"; applyFilter(); }));
     searchInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -1136,6 +1251,9 @@
 
     document.getElementById("resetBtn").addEventListener("click", () => {
       searchInput.value = "";
+      daysFilter.value = "7";
+      statusFilter.value = "";
+      paymentFilter.value = "";
       detailCard.style.display = "none";
       fetchOrders("");
     });

@@ -410,10 +410,15 @@
 
     .toggle-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+      align-items: stretch;
       gap: 10px;
       margin-bottom: 14px;
     }
+    .toggle-grid .toggle-item { min-width:0; min-height:58px; display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
+    .toggle-grid .toggle-item > span { flex:1 1 190px; min-width:0; line-height:1.45; overflow-wrap:anywhere; }
+    .toggle-grid .toggle-item input[type=\"checkbox\"] { flex:0 0 44px; margin-left:auto; align-self:center; }
+    @media (max-width:560px) { .toggle-grid { grid-template-columns:minmax(0,1fr); } .toggle-grid .toggle-item { min-height:54px; } }
 
     .toggle-item {
       background: var(--panel);
@@ -1584,6 +1589,22 @@
     .real-bot-widget-shell.has-embedded-preview { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; overflow: visible !important; }
     .real-bot-widget-shell.has-embedded-preview > #realBotEmbedPreviewFrame { flex: 1 1 auto; min-height: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
     .real-bot-widget-shell.has-embedded-preview > :not(#realBotEmbedPreviewFrame) { display: none !important; }
+    /* Keep the appearance preview visible and animate it into place when selected. */
+    @keyframes zenixAppearancePreviewEnter {
+      from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(2px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    #realBotAppearanceShell.appearance-preview-enter {
+      animation: zenixAppearancePreviewEnter .42s cubic-bezier(.2,.75,.25,1) both;
+      transform-origin: center top;
+    }
+    #realBotEmbedPreviewFrame.appearance-preview-ready {
+      animation: zenixAppearancePreviewEnter .42s cubic-bezier(.2,.75,.25,1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #realBotAppearanceShell.appearance-preview-enter,
+      #realBotEmbedPreviewFrame.appearance-preview-ready { animation: none !important; }
+    }
     .flow-api-status-popup {
       position: absolute;
       z-index: 12;
@@ -1879,7 +1900,55 @@
       .usage-overview-copy strong { font-size:12px; }
       .usage-overview-copy span { font-size:10px; }
     }
-  </style>
+  
+    /* Dashboard visual refresh; all existing sections and controls are retained. */
+    .topbar{background:color-mix(in srgb,var(--panel) 92%,var(--accent) 8%);backdrop-filter:blur(18px);box-shadow:0 8px 28px rgba(0,0,0,.12)}
+    .store-title{letter-spacing:-.025em}
+    .session-strip,.usage-overview,.mode-hero,.card,.stock-mode-box,.section-card,.panel,.preview-banner,.sync-banner,.last3-warning-box{border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+    .mode-hero{padding:20px 22px;border:1px solid var(--border);background:linear-gradient(125deg,color-mix(in srgb,var(--panel) 92%,var(--accent) 8%),var(--panel))}
+    .mode-hero-title{font-size:clamp(18px,2vw,23px);font-weight:800;letter-spacing:-.03em}.mode-hero-desc{max-width:820px;line-height:1.65}
+    .session-strip{gap:10px 18px;padding:12px 15px;background:var(--panel);border:1px solid var(--border)}.session-strip>span{min-width:0;overflow-wrap:anywhere}
+    .usage-overview{padding:16px 18px;border:1px solid var(--border);background:var(--panel)}
+    .card,.section-card,.stock-mode-box,.panel{border:1px solid var(--border);background:var(--panel);padding:16px}
+    .field{margin-bottom:15px}.field>label,.field>strong{display:block;margin-bottom:7px;font-weight:700}
+    input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select{transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+    input:not([type=checkbox]):not([type=radio]):not([type=file]):focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+    textarea{line-height:1.6}.btn,.btn-ghost,.btn-link,.mode-btn,.lang-btn{transition:transform .16s ease,box-shadow .16s ease,background .16s ease,border-color .16s ease}
+    .btn:hover:not(:disabled),.btn-ghost:hover:not(:disabled),.btn-link:hover:not(.disabled-link){transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.12)}
+    .mode-switch,.lang-switch{padding:3px;border-radius:11px}.mode-btn.active,.lang-btn.active{box-shadow:0 3px 10px rgba(0,0,0,.16)}
+    .toggle-item{padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--panel-2) 72%,transparent);transition:border-color .15s ease,background .15s ease}
+    .toggle-item:has(input:checked){border-color:color-mix(in srgb,var(--accent) 55%,var(--border));background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+    .toggle-item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .toggle-item>span{flex:1;min-width:0}
+    .toggle-item input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;width:44px!important;height:25px!important;min-width:44px!important;flex:0 0 44px;margin:0;border:1px solid var(--border)!important;border-radius:99px!important;background:var(--panel-2)!important;accent-color:transparent;cursor:pointer;transition:background .18s ease,border-color .18s ease,opacity .18s ease}
+    .toggle-item input[type="checkbox"]::before{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--muted);transition:transform .18s ease,background .18s ease}
+    .toggle-item input[type="checkbox"]:checked{background:var(--accent)!important;border-color:var(--accent)!important}
+    .toggle-item input[type="checkbox"]:checked::before{transform:translateX(19px);background:#fff}
+    .toggle-item input[type="checkbox"]:disabled{opacity:.45;cursor:not-allowed}
+    .real-bot-quick-card{border-radius:12px!important;padding:11px 13px!important;line-height:1.45}.real-bot-footer{gap:8px!important}#realBotInput{min-height:40px}
+    #realBotBody { scrollbar-width:none !important; -ms-overflow-style:none !important; }
+    #realBotBody::-webkit-scrollbar { width:0 !important; height:0 !important; display:none !important; }
+    #realBotQuickCards { background:#0b1220 !important; border:1px solid rgba(148,163,184,.22) !important; outline:0 !important; box-shadow:0 3px 12px rgba(0,0,0,.18) !important; border-radius:12px !important; padding:9px !important; }
+    .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:1px solid rgba(148,163,184,.28) !important; outline:0 !important; box-shadow:none !important; background:#172033 !important; color:#f8fafc !important; }
+    .real-bot-quick-card { border-radius:10px !important; }
+    @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
+</style>
+<style>
+.google-readonly-hub .google-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
+.google-readonly-hub .google-service{display:flex;align-items:center;gap:10px;min-width:0;min-height:94px;height:100%;box-sizing:border-box;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);flex-wrap:nowrap}
+.google-readonly-hub .google-service-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;background:transparent}
+.google-readonly-hub .google-service-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.google-readonly-hub .google-service-info strong,.google-readonly-hub .google-service-info small{display:block}
+.google-readonly-hub .google-service-info strong{font-size:12px}
+.google-readonly-hub .google-service-info small{font-size:10.5px;color:var(--muted);margin-top:3px}
+.google-readonly-hub .google-service>[data-google-connect]{flex:0 0 auto;white-space:nowrap}
+.google-readonly-hub .google-sheet-picker{display:block;width:100%;max-width:100%;margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);box-sizing:border-box}
+.google-readonly-hub .google-sheet-picker[hidden]{display:none!important}
+.google-readonly-hub .google-sheet-picker select,.google-readonly-hub .google-sheet-picker button{display:block;width:100%;box-sizing:border-box;max-width:100%;min-height:42px}
+.google-readonly-hub .google-sheet-picker label{display:block;margin:10px 0 5px}
+@media(max-width:900px){.google-readonly-hub .google-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.google-readonly-hub .google-service-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 
@@ -1921,6 +1990,10 @@
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         </span>
         <span class="rail-text">Chatbot & Embed HTML</span>
+      </button>
+      <button type="button" class="rail-btn" id="railTableRowsBtn" title="Table & Rows" aria-label="Table & Rows">
+        <span class="rail-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16m6-16v16"/></svg></span>
+        <span class="rail-text">Table & Rows</span>
       </button>
       <button type="button" class="rail-btn" data-jump="orderTrackingPanel" title="Order Tracking">
         <span class="rail-ico">
@@ -1992,7 +2065,7 @@
 
   <header class="topbar">
     <div class="store-group">
-      <span class="store-title" id="storeTitle">Client Dashboard</span>
+      <span class="store-title" id="storeTitle">Business Dashboard</span>
       <span class="badge" id="clientBadge">ID: -</span>
       <span class="badge" id="planStatusBadge">Plan: Checking</span>
       <span class="badge plan-tier" id="planTierBadge">Tier: Normal</span>
@@ -2052,7 +2125,7 @@
     </div>
 
     <div class="session-strip" id="sessionStrip">
-      <span><span id="lblMetaClientId">Client ID</span>: <strong id="metaClientId">-</strong></span>
+      <span><span id="lblMetaClientId">Client ID</span>: <strong id="metaClientId">-</strong> <span id="metaClientVerified" class="badge" style="margin-left:5px;vertical-align:middle;">—</span> <span id="metaClientIpInline" style="margin-left:7px;">IP: —</span></span>
       <span><span id="lblMetaEmail">Account / Email</span>: <strong id="metaEmail">-</strong></span>
       <span><span id="lblMetaBr">Business Reg (BR)</span>: <strong id="metaBr">-</strong></span>
       <span><span id="lblMetaLastIp">Last Login IP</span>: <strong id="metaLastIp">-</strong></span>
@@ -2167,14 +2240,21 @@
         </div>
 
         <div class="field">
-          <label for="basicBankInput" id="lblBasicBank">Bank Account Details (Bank, Branch, Account Name, Account Number)</label>
-          <textarea id="basicBankInput" style="min-height: 76px;" placeholder="Legacy / additional bank instructions (optional)"></textarea>
+          <label for="orderNotificationEmailInput">Order notification email</label>
+          <input id="orderNotificationEmailInput" type="email" autocomplete="email" placeholder="orders@yourbusiness.com" />
+          <small style="color:var(--muted);font-size:11px;">New orders and order status alerts for your business will be sent to this address. Leave blank to use your registered account email.</small>
+        </div>
+
+        <div class="field">
+          <label for="bankNameField" id="lblBasicBank">Bank Accounts (shown to customers during Bank Transfer orders)</label>
           <div class="grid-2" style="gap:10px;margin-top:10px;">
             <div class="field"><label for="bankNameField">Bank Name</label><input id="bankNameField" type="text" placeholder="Commercial Bank" /></div>
             <div class="field"><label for="bankBranchField">Branch</label><input id="bankBranchField" type="text" placeholder="Colombo / Maharagama" /></div>
             <div class="field"><label for="bankAccountNameField">Account Holder Name</label><input id="bankAccountNameField" type="text" placeholder="ABC Traders" /></div>
             <div class="field"><label for="bankAccountNumberField">Account Number</label><input id="bankAccountNumberField" type="text" inputmode="numeric" placeholder="0123456789" /></div>
           </div>
+          <label for="basicBankInput" style="margin-top:10px;">Additional bank instructions (optional)</label>
+          <textarea id="basicBankInput" style="min-height:76px;" placeholder="Optional payment instructions; keep account details in the fields above."></textarea>
           <div id="bankTransferHelp" style="font-size:11.5px;color:var(--muted);margin-top:5px;">මෙම Bank Details customer තෝරාගත් Bank Transfer payment method එකේදී පෙන්වීමට භාවිත වේ.</div>
           <details style="margin-top:10px;">
             <summary style="cursor:pointer;font-size:12px;font-weight:600;">Add additional bank accounts (optional)</summary>
@@ -2192,8 +2272,19 @@
         </div>
 
         <div class="field">
-          <label for="basicCatalogInput" id="lblBasicCatalog">Products / Prices / Basic Info (Simple Text)</label>
-          <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="e.g. Cotton T-Shirt - Rs. 1,850 | Oversized Hoodie - Rs. 3,400 | Bank transfer or Cash on Delivery available"></textarea>
+          <label for="basicCatalogInput" id="lblBasicCatalog">Knowledge Base — Products, Prices, Services & Business Information</label>
+          <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="ඔබගේ Products, Prices, Services, Delivery Rules සහ Business තොරතුරු මෙහි ලියන්න..."></textarea>
+          <div class="inline-row" style="margin-top:8px;">
+            <span id="basicKbSaveHint" class="ok-msg" aria-live="polite">Knowledge Base changes are drafts until you select Publish.</span>
+          </div>
+
+<div class="google-readonly-hub" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><strong style="font-size:13px;">Product & Stock Management</strong><span style="font-size:11px;color:var(--muted);">Connect Google Sheets and manage live product rows in one workspace.</span><button type="button" class="btn" id="openTableRowsBtn" style="margin-left:auto;">Open Table & Rows</button></div>
+</div>
+          <label class="toggle-item" for="basicToggleAttachmentButton" style="margin-top:10px;">
+            <span>Allow customers to attach files <small style="display:block;color:var(--muted);font-weight:400;">PDF, JPG සහ PNG files chatbot එකට attach කිරීමට ඉඩ දෙන්න.</small></span>
+            <input id="basicToggleAttachmentButton" type="checkbox" />
+          </label>
         </div>
 
         <div class="stock-mode-box" id="basicOrderAutomationGroup" style="display:none;margin-bottom:12px;">
@@ -2227,26 +2318,6 @@
               <strong>4. Payment & Slip</strong>
               <span id="step4Desc">Bank details / COD + slip upload</span>
             </div>
-          </div>
-        </div>
-
-        <!-- Basic Mode: Premium-Only Stock Web App URL & Code.gs (Hidden on Normal Tier) -->
-        <div class="stock-mode-box" id="basicPremiumStockBox" style="display: none;">
-          <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: var(--accent-2);" id="basicPremiumTitle">
-            Premium Tier — Auto Stock Deduct Web App & Code.gs
-          </div>
-          <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;" id="basicPremiumDesc">
-            Visible only for Premium tier accounts. Paste your Google Apps Script Web App URL or copy Code.gs below.
-          </div>
-          <div class="field">
-            <label for="basicStockWebappInput" id="lblBasicStockWebapp">Web App URL (Google Apps Script /exec)</label>
-            <input id="basicStockWebappInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
-          </div>
-          <div class="field" style="margin-bottom: 6px;">
-            <label for="basicPremiumScriptBox" id="lblBasicPremiumScript">Google Apps Script (Code.gs)</label>
-            <div class="embed-code-box" id="basicPremiumScriptBox"></div>
-            <button class="btn-ghost" id="copyBasicScriptBtn" type="button">Copy Code.gs</button>
-            <span class="ok-msg" id="copyBasicScriptStatus" style="margin-left: 8px;"></span>
           </div>
         </div>
 
@@ -2307,7 +2378,7 @@
       color:var(--text); box-shadow:inset 0 0 0 3px var(--panel); font-size:9px; font-weight:800; letter-spacing:-.2px; }
     .workflow-builder-card.workflow-locked, #advancedWorkflowBox.workflow-locked { position:relative; }
     .workflow-builder-card.workflow-locked > :not(.workflow-lock-overlay), #advancedWorkflowBox.workflow-locked > :not(.workflow-lock-overlay) { filter:blur(4px); pointer-events:none; user-select:none; }
-    .workflow-lock-overlay { position:absolute; inset:0; z-index:8; display:flex; align-items:center; justify-content:center; padding:18px; border-radius:12px; background:rgba(12,18,32,.48); backdrop-filter:blur(2px); }
+    .workflow-lock-overlay { position:absolute; inset:58px 0 0; z-index:8; display:flex; align-items:center; justify-content:center; padding:18px; border-radius:12px; background:rgba(12,18,32,.48); backdrop-filter:blur(2px); }
     .workflow-lock-overlay[hidden] { display:none !important; }
     .workflow-lock-message { max-width:360px; padding:18px 20px; border:1px solid var(--border); border-radius:14px; background:var(--panel); color:var(--text); text-align:center; box-shadow:0 12px 36px rgba(0,0,0,.22); }
     .workflow-lock-message p { margin:7px 0 0; font-size:12px; line-height:1.55; color:var(--muted); }
@@ -2353,7 +2424,62 @@
     .usage-popover-foot { margin-top:8px; color:var(--muted); font-size:10px; line-height:1.4; }
     @media (max-width:520px) { .usage-popover { width:min(302px,calc(100vw - 18px)); } }
 </style>
-    <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
+    <div class="google-readonly-hub" style="margin-top:14px;margin-bottom:16px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:7px;"><svg width="25" height="25" viewBox="0 0 48 48" role="img" aria-label="Google"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.9-3.6 6.1-8.8 6.1-14.8Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.8a20 20 0 0 0 0 18l6.8-5.2Z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 5.8 29.5 4 24 4A20 20 0 0 0 5.8 15l6.8 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg><div style="flex:1"><strong style="display:block;font-size:14px;">Connect Google Account</strong><span style="font-size:11.5px;color:var(--muted);">Connect each Google service separately. Sheets and Docs can be edited; Gmail sends order updates.</span></div></div>
+<p style="font-size:12px;color:var(--muted);margin:0 0 12px;">Each service can use a different Google account. Gmail sends order received, confirmed and cancelled emails to the customer from the connected Gmail account.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px;">
+<div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Drive"><path fill="#0066DA" d="M16 6h11l15 26H31z"/><path fill="#00AC47" d="M16 6 2 32l6 10 15-26z"/><path fill="#FFBA00" d="M8 42h30l6-10H14z"/></svg></span><div class="google-service-info"><strong>Google Drive</strong><small data-google-status="drive">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="drive">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Sheets"><path fill="#0F9D58" d="M10 4h20l10 10v29H10z"/><path fill="#87CEAC" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v17H16z"/><path fill="#0F9D58" d="M22 20h2v17h-2zm-6 5h18v2H16zm0 6h18v2H16z"/></svg></span><div class="google-service-info"><strong>Google Sheets</strong><small data-google-status="sheets">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="sheets">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Google Docs"><path fill="#4285F4" d="M10 4h20l10 10v29H10z"/><path fill="#A1C2FA" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v2H16zm0 6h18v2H16zm0 6h14v2H16z"/></svg></span><div class="google-service-info"><strong>Google Docs</strong><small data-google-status="docs">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="docs">Connect</button></div><div class="google-service"><span class="google-service-icon"><svg viewBox="0 0 48 48" width="28" height="28" aria-label="Gmail"><path fill="#4285F4" d="M5 13v25h8V20z"/><path fill="#34A853" d="M35 20v18h8V13z"/><path fill="#EA4335" d="M5 13l19 15 19-15v-2a5 5 0 0 0-8-4L24 17 13 7a5 5 0 0 0-8 4z"/></svg></span><div class="google-service-info"><strong>Gmail</strong><small data-google-status="gmail">Not connected</small></div><button type="button" class="btn-ghost" data-google-connect="gmail">Connect</button></div>
+</div><div data-google-hub-message style="font-size:11px;color:var(--muted);margin-top:10px;" aria-live="polite">Connections stay saved until you disconnect. Inactive connections are disconnected after 90 days.</div>
+<div class="google-sheet-picker" data-google-sheet-picker>
+ <strong style="font-size:13px;">Google Sheets — Read & Edit</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Sheets first. Select a spreadsheet and worksheet to edit the original Google Sheet.</p>
+ <label for="googleSpreadsheetSelect">Spreadsheet</label>
+ <select id="googleSpreadsheetSelect" data-google-spreadsheet><option value="">Connect Google Sheets to load spreadsheets</option></select>
+ <label for="googleWorksheetSelect">Worksheet</label>
+ <select id="googleWorksheetSelect" data-google-worksheet disabled><option value="">Choose spreadsheet first</option></select>
+ <div data-google-sheet-editor hidden style="margin-top:10px;">
+  <label for="googleSheetValues">Worksheet values (tab-separated columns)</label>
+  <textarea id="googleSheetValues" data-google-sheet-values rows="10" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+   <a class="btn-ghost" data-google-open-sheet target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;">Open original Sheet</a>
+   <button type="button" class="btn" data-google-save-sheet disabled>Save changes to Google Sheets</button>
+  </div>
+ </div>
+ <button type="button" class="btn-ghost" data-google-create-sheet style="margin-top:10px;">Create spreadsheet</button>
+ <div data-google-sheet-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Sheets to load or create spreadsheets.</div>
+</div>
+<div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
+ <strong style="font-size:13px;">Google Docs — Create & Edit</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Docs first. To edit an existing document, paste its document ID from the Google Docs URL. New documents can be created here.</p>
+ <label for="googleDocId">Google Docs Document ID</label>
+ <input id="googleDocId" type="text" placeholder="Paste document ID from docs.google.com/document/d/..." style="width:100%;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+  <button type="button" class="btn-ghost" data-google-doc-load>Load document</button>
+  <button type="button" class="btn-ghost" data-google-doc-create>Create new document</button>
+  <button type="button" class="btn" data-google-doc-save disabled>Save changes</button>
+ </div>
+ <label for="googleDocContent" style="margin-top:12px;">Document content</label>
+ <textarea id="googleDocContent" rows="10" placeholder="Load a document or create a new one to edit its text..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+ <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to create or edit documents.</div>
+</div>
+<div class="google-sheet-picker" data-google-drive-editor style="margin-top:12px;">
+ <strong style="font-size:13px;">Google Drive — Files & Folders</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Drive first. You can view files, create folders and rename files that Zenix AI is authorized to manage.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <input data-google-drive-folder-name type="text" placeholder="New folder name" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+  <button type="button" class="btn-ghost" data-google-drive-create-folder>Create folder</button>
+  <button type="button" class="btn-ghost" data-google-drive-refresh>Refresh files</button>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
+  <input data-google-drive-file-id type="text" placeholder="File ID to rename" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+  <input data-google-drive-new-name type="text" placeholder="New file name" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
+  <button type="button" class="btn-ghost" data-google-drive-rename>Rename file</button>
+ </div>
+ <div data-google-drive-files style="margin-top:10px;max-height:180px;overflow:auto;font-size:11px;color:var(--muted);">Connect Google Drive and select Refresh files.</div>
+ <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Drive file listing and folder creation are available after connecting.</div>
+</div></div>
+
+<section class="card" id="knowledgeSection" style="margin-bottom: 0;">
       <h3 style="margin-bottom: 6px; font-size: 16px;" id="kbSectionTitle">Private Knowledge Base, Widget Toggles, Stock Sync & Webhook</h3>
       <div style="font-size: 12.5px; color: var(--muted); margin-bottom: 14px;" id="kbSectionDesc"></div>
       <form id="kbForm">
@@ -2364,6 +2490,7 @@
             <span id="optimizeKbStatus" style="font-size:12px;color:var(--muted);"></span>
           </div>
         </div>
+
 
         <div class="stock-mode-box" id="advancedWorkflowBox">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px;" id="advancedWorkflowTitle">
@@ -2404,7 +2531,7 @@
           <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Customer Order Collection</div>
           <div id="orderAutomationPremiumToggleWrap">
             <label class="toggle-item" for="toggleOrderAutomation">
-              <span>Enable Chatbot Order Collection<small id="orderAutomationHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළ විට chatbot එකෙන් product, quantity, payment method, receipt සහ delivery details collect කර order එකක් create කරනවා.</small></span>
+              <span>Enable Order Workflow (Premium)<small id="orderAutomationHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළ විට system-managed Order Workflow ක්‍රියාත්මක වී Advanced Workflow එක view-only ලෙස lock වේ. OFF කළ විට chatbot එක සාමාන්‍ය Knowledge Base එකෙන් පිළිතුරු දෙයි.</small></span>
               <input id="toggleOrderAutomation" type="checkbox" />
             </label>
           </div>
@@ -2412,7 +2539,11 @@
           <div id="orderAutomationFootnote" style="font-size:11.5px;color:var(--muted);margin-top:6px;">Admin enable කළ accounts සඳහා පමණයි. Premium clients හට තමන්ගේ Dashboard එකෙන් On / Off කළ හැකියි. Bank Transfer සඳහා PDF / JPG / PNG receipt එක අනිවාර්යයි; COD ද ලබාගත හැකියි.</div>
         </div>
 
-        <div class="stock-mode-box">
+        <div class="stock-mode-box" id="googleStockSourceBox">
+          <div style="font-size:13.5px;font-weight:700;margin-bottom:8px;">Google Sheets Stock Source</div>
+          <p style="font-size:12px;color:var(--muted);margin:0;">Connect Google Sheets above and choose the spreadsheet and worksheet that contains your stock list. CSV URLs and CSV uploads are no longer part of the user workflow.</p>
+        </div>
+        <div id="legacyStockControls" hidden aria-hidden="true">        <div class="stock-mode-box">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 8px;" id="stockModeTitle">
             Normal Plan — Stock CSV / SVG URL Check
           </div>
@@ -2450,6 +2581,7 @@
             </div>
           </div>
         </div>
+</div>
 
         <div class="workflow-builder-card" id="workflowBuilderCard" style="display:block;position:relative;" aria-hidden="false">
           <div class="workflow-lock-overlay" id="workflowLockOverlay" hidden role="status" aria-live="polite">
@@ -2635,7 +2767,7 @@
       <div class="field" style="margin: 10px 0 14px;">
         <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
           <input id="toggleAttachmentButton" type="checkbox" style="width:18px;height:18px;" />
-          <span><strong>Enable customer file attachment button</strong><small id="fileAttachmentHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
+          <span><strong><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" style="vertical-align:-3px;margin-right:5px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>Enable customer file attachment button</strong><small id="fileAttachmentHelp" style="display:block;color:var(--muted);font-weight:400;">ON කළාම Preview එකේත් live website chatbot එකේත් paperclip icon එක පෙනේ. OFF කළාම දෙතැනම සැඟවේ.</small></span>
         </label>
       </div>
 
@@ -2651,6 +2783,7 @@
         <div class="field" style="max-width:260px;margin-top:10px;">
           <label for="appearanceQuickCardCount">Number of Quick Action Cards</label>
           <select id="appearanceQuickCardCount" style="width:100%;">
+            <option value="0">No Cards</option>
             <option value="1">1 Card</option>
             <option value="2" selected>2 Cards</option>
             <option value="3">3 Cards</option>
@@ -2688,7 +2821,7 @@
     <section class="tracking-panel" id="orderTrackingPanel">
       <div class="tracking-head">
         <div>
-          <h3 style="font-size: 16px;" id="trackingHeading">Order Tracking (Recent Orders — Max 5)</h3>
+          <h3 style="font-size: 16px;" id="trackingHeading">Order Tracking (Recent Orders — Max 10)</h3>
           <div style="font-size: 12px; color: var(--muted);" id="trackingHint"></div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -2724,10 +2857,10 @@
 
       <div class="card" style="margin-top:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <h4 style="margin:0;font-size:15px;">Recent Customer Attachments (Last 24 Hours)</h4>
-          <span id="customerUploadAlert" class="badge" style="display:none;">New uploads</span>
+          <div><h4 style="margin:0;font-size:15px;">Payment Receipts</h4><small style="color:var(--muted);">Recent bank-transfer receipts only</small></div>
+          <span id="customerUploadAlert" class="badge" style="display:none;">New receipts</span>
         </div>
-        <div id="customerUploadsList" style="margin-top:10px;color:var(--muted);font-size:13px;">No recent customer attachments.</div>
+        <div id="customerUploadsList" style="margin-top:10px;color:var(--muted);font-size:13px;">No recent payment receipts.</div>
       </div>
 
       <div class="order-detail-card" id="orderDetailPanel">
@@ -2821,7 +2954,7 @@
         <div class="chat-box" id="previewChatBox"></div>
 
         <div class="inline-row" style="gap: 6px; margin-bottom: 4px; flex-wrap: nowrap;">
-          <input id="previewFileInput" type="file" accept="image/*,.pdf" style="display:none;" />
+          <input id="previewFileInput" type="file" accept="application/pdf,image/jpeg,image/png" style="display:none;" />
           <button type="button" class="emulator-attach-btn" id="previewAttachBtn" title="Add / Quick Action">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           </button>
@@ -2833,12 +2966,13 @@
           <button class="btn" id="previewSendBtn" type="button" style="padding: 8px 11px; font-size: 13px;">Send</button>
           <button class="btn-ghost" id="previewResetBtn" type="button" style="padding: 8px 9px; font-size: 12.5px;">Reset</button>
         </div>
+        <div id="previewAttachmentStatus" style="min-height:16px;font-size:11px;color:var(--muted);margin:0 0 5px;"></div>
         <div class="powered-by-bar" id="emulatorPoweredByBar">Powered by <span>Zenix AI</span></div>
       </aside>
 
       <!-- View B: Real Support Bot Appearance Live View (Replaces Emulator when Bot Appearance is active) -->
       <aside class="real-bot-widget-shell" id="realBotAppearanceShell" aria-label="Customer Chatbot Live Preview">
-        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="lazy" sandbox="allow-scripts allow-forms allow-downloads" style="display:block;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
+        <iframe id="realBotEmbedPreviewFrame" title="Customer-facing chatbot preview" loading="eager" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads" style="display:none;width:100%;height:100%;min-height:480px;border:0;border-radius:18px;background:transparent;"></iframe>
         <div class="real-bot-header" id="realBotHeader">
           <div class="real-bot-title-wrap">
             <div class="real-bot-avatar" id="realBotAvatar" aria-label="Bot profile picture">Z</div>
@@ -3011,7 +3145,7 @@
         webhookInputLabel: "Optional Output Webhook URL (Order Variables Receiver)",
         saveKbBtn: "Save Knowledge Base & Toggles",
         trackingRecentHeadingPrefix: "Order Tracking (",
-        trackingRecentHeadingSuffix: " — Recent Orders Max 5)",
+        trackingRecentHeadingSuffix: " — Recent Orders Max 10)",
         trackingSearchHeadingPrefix: "Order Tracking — Search Results (",
         trackingHint: "Shows Orders for your Client Account (within 24 hours). You can update Status to Pending / Confirmed / Close.",
         trackSearchPlaceholder: "Order ID or Phone (e.g. ORD-101 / 077...)",
@@ -3172,7 +3306,7 @@
         webhookInputLabel: "Optional Output Webhook URL (Order Variables Receiver)",
         saveKbBtn: "Save Knowledge Base & Toggles",
         trackingRecentHeadingPrefix: "Order Tracking (",
-        trackingRecentHeadingSuffix: " — Recent Orders Max 5)",
+        trackingRecentHeadingSuffix: " — Recent Orders Max 10)",
         trackingSearchHeadingPrefix: "Order Tracking — Search Results (",
         trackingHint: "ඔබගේ Client Account එකට අදාළ පසුගිය පැය 24 තුළ ලැබුණු Orders මෙහි පෙන්වයි. අවසරය අනුව Order Status එක Pending, Confirmed හෝ Closed ලෙස වෙනස් කළ හැකියි.",
         trackSearchPlaceholder: "Order ID හෝ Phone Number (උදා: ORD-101 / 077...)",
@@ -3407,10 +3541,39 @@
     function resolveApiBase() {
       // Use the existing deployed Render backend in both local preview and production.
       // Ignore stale localhost URLs saved in an older browser session.
-      return "https://zenixz-ai-1.onrender.com";
+      return window.location.origin;
     }
 
     const API_BASE = resolveApiBase();
+
+    // Keep an already-authenticated client informed when maintenance is enabled.
+    (async function showClientMaintenanceOverlay() {
+      try {
+        const response = await fetch(API_BASE + "/api/maintenance?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID), { cache: "no-store" });
+        const state = await response.json().catch(() => ({}));
+        if (!response.ok || !state.effective_maintenance) return;
+        const overlay = document.createElement("div");
+        overlay.style.cssText = "position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,8,18,.96);";
+        const panel = document.createElement("section");
+        panel.style.cssText = "width:min(560px,100%);padding:30px;border:1px solid #344766;border-radius:18px;background:#111c30;color:#eef4ff;font:15px/1.65 system-ui,sans-serif;box-shadow:0 24px 80px rgba(0,0,0,.5);text-align:center;";
+        const title = document.createElement("h1");
+        title.textContent = "Zenix AI is temporarily unavailable";
+        title.style.cssText = "font-size:22px;margin:0 0 12px;";
+        const message = document.createElement("p");
+        message.textContent = state.maintenance_message || "This account is temporarily under maintenance. Please try again later.";
+        message.style.cssText = "color:#bac8dc;margin:0 0 22px;white-space:pre-wrap;";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Back to Login";
+        button.style.cssText = "border:0;border-radius:10px;padding:11px 18px;background:#477bff;color:white;font-weight:700;cursor:pointer;";
+        button.addEventListener("click", () => window.location.replace(resolveLoginPageUrl()));
+        panel.append(title, message, button);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+      } catch (error) {
+        console.warn("Could not check maintenance status:", error);
+      }
+    })();
 
     function syncClientLinks() {
       const targetUrl = resolveTrackingPageUrl(
@@ -3490,6 +3653,7 @@
     const basicBrInput = document.getElementById("basicBrInput");
     const basicPhoneInput = document.getElementById("basicPhoneInput");
     const basicLocationInput = document.getElementById("basicLocationInput");
+    const orderNotificationEmailInput = document.getElementById("orderNotificationEmailInput");
     const basicBankInput = document.getElementById("basicBankInput");
     const bankNameField = document.getElementById("bankNameField");
     const bankBranchField = document.getElementById("bankBranchField");
@@ -3501,6 +3665,7 @@
     const downloadStockCsvTemplateBtn = document.getElementById("downloadStockCsvTemplateBtn");
     const stockCsvUploadStatus = document.getElementById("stockCsvUploadStatus");
     const basicCatalogInput = document.getElementById("basicCatalogInput");
+    const basicToggleAttachmentButton = document.getElementById("basicToggleAttachmentButton");
     const saveBasicBtn = document.getElementById("saveBasicBtn");
     const requestCustomSetupBtn = document.getElementById("requestCustomSetupBtn");
     const basicStatus = document.getElementById("basicStatus");
@@ -3598,6 +3763,18 @@ if (optimizeKbBtn && kbInput) {
         el.classList.toggle("workflow-locked", locked);
       });
       if (workflowLockOverlay) workflowLockOverlay.hidden = !locked;
+      const flowTitle = document.getElementById("flowBuilderTitle");
+      const flowDesc = document.getElementById("flowBuilderDesc");
+      const flowSummary = document.getElementById("visualWorkflowSummary");
+      if (flowTitle) flowTitle.textContent = locked ? "Zenix Order Collection — Active Workflow" : "Edit Your Custom Workflow";
+      if (flowDesc) flowDesc.textContent = locked
+        ? "View the system-managed order collection flow in the visual Workflow Editor. Your custom workflow draft remains saved separately."
+        : "Open the visual workflow workspace to design your chatbot flow with draggable blocks and connections.";
+      if (flowSummary) flowSummary.textContent = locked
+        ? "System workflow: product → quantity → customer → delivery → payment → order confirmation"
+        : "Your saved workflow will appear in the editor.";
+      const launchWorkflowBtn = document.getElementById("launchVisualWorkflowBtn");
+      if (launchWorkflowBtn) launchWorkflowBtn.textContent = locked ? "View Order Workflow ↗" : "Open Workflow Editor ↗";
       const lockTitle = document.getElementById("workflowLockTitle");
       const lockDesc = document.getElementById("workflowLockDesc");
       if (lockTitle) lockTitle.textContent = currentLang === "en" ? "Your custom workflow is currently locked." : "Workflow Locked";
@@ -3605,17 +3782,27 @@ if (optimizeKbBtn && kbInput) {
         ? "Zenix Order Collection is ON. Turn it OFF to edit and save your custom workflow."
         : "ඔබගේ Custom Workflow එක දැනට lock කර ඇත. Zenix Order Collection OFF කළ පසු නැවත edit / save කළ හැකියි.";
       if (workflowRulesInput) workflowRulesInput.disabled = !isPlanActive || locked;
-      if (locked && currentMode === "advanced" && !window.__zenixWorkflowLockNoticeShown) {
-        window.__zenixWorkflowLockNoticeShown = true;
-        window.setTimeout(() => window.alert(currentLang === "en"
-          ? "Your custom workflow is currently locked. Zenix Order Collection is ON. Turn it OFF to edit your custom workflow."
-          : "Workflow Locked: Zenix Order Collection ON කර ඇති නිසා ඔබගේ Custom Workflow එක edit කළ නොහැක. නැවත edit කිරීමට Order Collection OFF කරන්න."), 30);
-      }
       if (!locked) window.__zenixWorkflowLockNoticeShown = false;
     }
     async function persistOrderAutomationToggle(enabled, sourceToggle) {
-      if (!hasOrderAutomationAccess || !isPremiumPlan) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
+      if (!hasOrderAutomationAccess) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
       const previous = !enabled;
+      if (enabled) {
+        const structuredBankReady = Boolean(
+          String(bankNameField?.value || "").trim() &&
+          String(bankAccountNameField?.value || "").trim() &&
+          String(bankAccountNumberField?.value || "").trim()
+        );
+        const legacyBankReady = Boolean(String(basicBankInput?.value || "").trim());
+        if (!structuredBankReady && !legacyBankReady) {
+          [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.checked = false; });
+          applyCustomWorkflowLock();
+          window.alert(currentLang === "en"
+            ? "Please add your Bank Name, Account Holder Name and Account Number before enabling Order Collection. Save your bank details, then try again."
+            : "Order Collection සක්‍රිය කිරීමට පෙර Bank Name, Account Holder Name සහ Account Number ඇතුළත් කරන්න. Bank Details Save කර නැවත උත්සාහ කරන්න.");
+          return;
+        }
+      }
       const token = String(authPass.token || "").trim();
       if (!API_BASE || !token) {
         syncOrderAutomationControls(); applyCustomWorkflowLock();
@@ -3640,7 +3827,7 @@ if (optimizeKbBtn && kbInput) {
         if (basicError) basicError.textContent = err.message || "Order Collection update failed";
         if (kbError) kbError.textContent = err.message || "Order Collection update failed";
       } finally {
-        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = !isPremiumPlan || !hasOrderAutomationAccess; });
+        [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.disabled = !hasOrderAutomationAccess; });
       }
     }
     [toggleOrderAutomation, basicToggleOrderAutomation].forEach((el) => {
@@ -3653,11 +3840,28 @@ if (optimizeKbBtn && kbInput) {
     });
 
     function setMode(nextMode) {
-      currentMode = nextMode === "advanced" ? "advanced" : "basic";
+      const next = nextMode === "advanced" ? "advanced" : "basic";
+      if (currentMode === "basic" && next === "advanced" && kbInput && basicCatalogInput) {
+        kbInput.value = basicCatalogInput.value;
+        if (toggleAttachmentButton && basicToggleAttachmentButton) toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
+      } else if (currentMode === "advanced" && next === "basic" && kbInput && basicCatalogInput) {
+        basicCatalogInput.value = kbInput.value;
+        if (toggleAttachmentButton && basicToggleAttachmentButton) basicToggleAttachmentButton.checked = toggleAttachmentButton.checked;
+      }
+      currentMode = next;
       localStorage.setItem(MODE_KEY, currentMode);
       applyModeVisibility();
     }
 
+    [toggleAttachmentButton, basicToggleAttachmentButton].forEach((control) => {
+      if (!control) return;
+      control.addEventListener("change", () => {
+        const enabled = Boolean(control.checked);
+        if (toggleAttachmentButton) toggleAttachmentButton.checked = enabled;
+        if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = enabled;
+        window.syncAppearanceToEmbedPreview();
+      });
+    });
     modeBasicBtn.addEventListener("click", () => setMode("basic"));
     modeAdvancedBtn.addEventListener("click", () => setMode("advanced"));
 
@@ -3716,7 +3920,7 @@ if (optimizeKbBtn && kbInput) {
       document.getElementById("lblBasicPhone").textContent = tr("lblBasicPhone");
       document.getElementById("lblBasicLocation").textContent = tr("lblBasicLocation");
       document.getElementById("lblBasicBank").textContent = tr("lblBasicBank");
-      document.getElementById("lblBasicCatalog").textContent = tr("lblBasicCatalog");
+      document.getElementById("lblBasicCatalog").textContent = currentLang === "en" ? "Knowledge Base — Products, Prices, Services & Business Information" : "Knowledge Base — Products, Prices, Services සහ ව්‍යාපාරික තොරතුරු";
       document.getElementById("basicOrderFlowTitle").textContent = tr("basicOrderFlowTitle");
       document.getElementById("basicOrderFlowDesc").textContent = tr("basicOrderFlowDesc");
       document.getElementById("step1Desc").textContent = tr("step1Desc");
@@ -3833,6 +4037,8 @@ if (optimizeKbBtn && kbInput) {
       const loginAt = String((clientObj && clientObj.last_login_at) || "").trim();
 
       document.getElementById("metaLastIp").textContent = ipVal || tr("notRecorded");
+      const inlineIp = document.getElementById("metaClientIpInline");
+      if (inlineIp) inlineIp.textContent = "IP: " + (ipVal || tr("notRecorded"));
 
       const popupKey = "zenix_ip_popup_seen_" + ACTIVE_CLIENT_ID + "_" + String(authPass.expires_at || "");
       if (!ipPopupShownThisSession && !sessionStorage.getItem(popupKey) && ipVal) {
@@ -3998,7 +4204,7 @@ if (optimizeKbBtn && kbInput) {
 
     function extractScopedClientOrders(clientObj) {
       if (!clientObj || typeof clientObj !== "object") {
-        return { todayTop5: [], allClientOrders: [] };
+        return { todayTop10: [], allClientOrders: [] };
       }
       const rawToday = Array.isArray(clientObj.orders_today) ? clientObj.orders_today : [];
       const rawAll = Array.isArray(clientObj.orders) ? clientObj.orders : rawToday;
@@ -4013,7 +4219,7 @@ if (optimizeKbBtn && kbInput) {
       });
 
       return {
-        todayTop5: scopedToday.slice(0, 5),
+        todayTop10: scopedToday.slice(0, 10),
         allClientOrders: scopedAll
       };
     }
@@ -4233,7 +4439,7 @@ if (optimizeKbBtn && kbInput) {
       if (!q) {
         trackingHeading.textContent =
           tr("trackingRecentHeadingPrefix") + ACTIVE_CLIENT_ID + tr("trackingRecentHeadingSuffix");
-        return clientTodayOrders.slice(0, 5);
+        return clientTodayOrders.slice(0, 10);
       }
 
       trackingHeading.textContent =
@@ -4248,7 +4454,7 @@ if (optimizeKbBtn && kbInput) {
       });
     }
 
-    function showOrderDetail(order) {
+    async function showOrderDetail(order) {
       if (!order || !isPlanActive) return;
       const cid = String((order.client_id ?? order.clientId) || "").trim().toUpperCase();
       if (cid && cid !== ACTIVE_CLIENT_ID) return;
@@ -4262,6 +4468,7 @@ if (optimizeKbBtn && kbInput) {
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailCustomerName")) + '</span><strong>' + escapeHtml(order.customer_name || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailPhone")) + '</span><strong>' + escapeHtml(order.phone || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailAddress")) + '</span><strong>' + escapeHtml(order.address || "-") + '</strong></div>' +
+        '<div class="detail-box"><span>Postal Code</span><strong>' + escapeHtml(order.postal_code || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailItem")) + '</span><strong>' + escapeHtml(order.item || "-") + '</strong></div>' +
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailQty")) + '</span><strong>' + escapeHtml(order.quantity ?? 1) + '</strong></div>' +
         '<div class="detail-box"><span>Unit Price / Total</span><strong>' + escapeHtml(order.unit_price ?? "-") + ' / ' + escapeHtml(order.total_amount ?? "-") + '</strong></div>' +
@@ -4270,26 +4477,44 @@ if (optimizeKbBtn && kbInput) {
         '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailStatus")) + '</span><strong>' + escapeHtml(order.status || "Pending") + '</strong></div>';
 
       const proof = String(order.payment_proof || "").trim();
-      if (!proof) {
-        orderProofContainer.innerHTML =
-          '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><strong>' + escapeHtml(tr("noProofAttached")) + '</strong></div>';
-      } else if (proof.startsWith("http://") || proof.startsWith("https://") || proof.startsWith("data:image/")) {
-        const safeProof = escapeHtml(proof);
-        orderProofContainer.innerHTML =
-          '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><img src="' + safeProof + '" alt="Payment Proof" style="max-width:260px;border-radius:8px;" /></div>';
-      } else {
-        orderProofContainer.innerHTML =
-          '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><strong>' + escapeHtml(proof) + '</strong></div>';
-      }
-
+      const proofUploadId = String(order.payment_proof_upload_id || "").trim();
+      orderProofContainer.innerHTML =
+        '<div class="detail-box"><span>' + escapeHtml(tr("lblDetailProof")) + '</span><div id="orderProofContent"><strong>' +
+        (order.payment_proof_available || proof.startsWith("http") || proof.startsWith("data:")
+          ? escapeHtml(order.payment_proof_name || "Payment Proof attached")
+          : escapeHtml(tr("noProofAttached"))) + '</strong></div></div>';
       orderDetailPanel.style.display = "block";
+      const proofContent = document.getElementById("orderProofContent");
+      if (proofUploadId && order.payment_proof_available && proofContent) {
+        proofContent.innerHTML = '<span class="muted">Loading Payment Proof…</span>';
+        try {
+          const token = String(authPass.token || "").trim();
+          const proofRes = await fetch(
+            API_BASE + "/api/my/orders/" + encodeURIComponent(order.order_id) +
+            "/payment-proof?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
+            { headers: { "Authorization": "Bearer " + token }, cache: "no-store" }
+          );
+          if (!proofRes.ok) throw new Error("HTTP " + proofRes.status);
+          const proofBlob = await proofRes.blob();
+          const proofUrl = URL.createObjectURL(proofBlob);
+          const isImage = /^image\//i.test(proofBlob.type);
+          proofContent.innerHTML = isImage
+            ? '<img src="' + proofUrl + '" alt="Payment Proof" style="display:block;max-width:min(100%,420px);max-height:520px;object-fit:contain;border-radius:10px;" />'
+            : '<a href="' + proofUrl + '" target="_blank" rel="noopener">Open Payment Proof (PDF)</a>';
+        } catch (proofError) {
+          proofContent.innerHTML = '<span class="error-text">Payment Proof could not be loaded. Please try again.</span>';
+          console.error("Payment Proof retrieval failed:", proofError);
+        }
+      } else if (proof && (proof.startsWith("http://") || proof.startsWith("https://") || proof.startsWith("data:")) && proofContent) {
+        proofContent.innerHTML = '<a href="' + escapeHtml(proof) + '" target="_blank" rel="noopener">View Payment Proof</a>';
+      }
     }
 
     async function updateOrderStatusBackend(orderId, newStatus) {
       const token = String(authPass.token || "").trim();
-      if (!API_BASE || !token || !orderId) return;
+      if (!API_BASE || !token || !orderId) return false;
       try {
-        await fetch(API_BASE + "/api/my/orders/status", {
+        const response = await fetch(API_BASE + "/api/my/orders/status", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -4301,8 +4526,14 @@ if (optimizeKbBtn && kbInput) {
             status: newStatus
           })
         });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.ok !== true) throw new Error(result.detail || "Order status could not be saved.");
         await loadFirestoreClientData();
-      } catch {}
+        return true;
+      } catch (error) {
+        alert(error.message || "Order status could not be saved. Please try again.");
+        return false;
+      }
     }
 
     function renderOrdersTable(rows) {
@@ -4324,26 +4555,45 @@ if (optimizeKbBtn && kbInput) {
         const tdStatus = document.createElement("td");
         const sel = document.createElement("select");
         sel.className = "status-select";
-        ["Pending", "Confirmed", "Cancelled"].forEach((st) => {
+        ["Pending", "Confirmed", "Cancelled", "Completed"].forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
           if (String(o.status || "Pending") === st) opt.selected = true;
           sel.appendChild(opt);
         });
-        sel.addEventListener("change", () => {
-          o.status = sel.value;
-          updateOrderStatusBackend(String(o.order_id || ""), sel.value);
+        const statusActions = document.createElement("div");
+        statusActions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:6px";
+        const saveStatusBtn = document.createElement("button");
+        saveStatusBtn.type = "button";
+        saveStatusBtn.className = "btn-ghost";
+        saveStatusBtn.textContent = "Save";
+        saveStatusBtn.addEventListener("click", async () => {
+          saveStatusBtn.disabled = true;
+          const ok = await updateOrderStatusBackend(String(o.order_id || ""), sel.value);
+          saveStatusBtn.disabled = false;
+          if (ok) o.status = sel.value;
         });
-        tdStatus.appendChild(sel);
+        const cancelStatusBtn = document.createElement("button");
+        cancelStatusBtn.type = "button";
+        cancelStatusBtn.className = "btn-ghost";
+        cancelStatusBtn.textContent = "Cancel order";
+        cancelStatusBtn.addEventListener("click", async () => {
+          sel.value = "Cancelled";
+          cancelStatusBtn.disabled = true;
+          const ok = await updateOrderStatusBackend(String(o.order_id || ""), "Cancelled");
+          cancelStatusBtn.disabled = false;
+          if (ok) o.status = "Cancelled";
+        });
+        statusActions.append(saveStatusBtn, cancelStatusBtn);
+        tdStatus.append(sel, statusActions);
 
         trEl.appendChild(tdId);
-        trEl.innerHTML +=
-          "<td>" + escapeHtml(o.customer_name || "-") + "</td>" +
-          "<td>" + escapeHtml(o.phone || "-") + "</td>" +
-          "<td>" + escapeHtml(o.item || "-") + "</td>" +
-          "<td>" + escapeHtml(o.quantity ?? 1) + "</td>" +
-          "<td>" + escapeHtml(o.payment_method || "-") + "</td>";
+        [o.customer_name || "-", o.phone || "-", o.item || "-", o.quantity ?? 1, o.payment_method || "-"].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = String(value);
+          trEl.appendChild(cell);
+        });
         trEl.appendChild(tdStatus);
         trackingOrdersBody.appendChild(trEl);
       });
@@ -4359,6 +4609,9 @@ if (optimizeKbBtn && kbInput) {
       toggleOffTopicGuard.checked = w.strict_off_topic !== false;
       const attachmentToggle = document.getElementById("toggleAttachmentButton");
       if (attachmentToggle) attachmentToggle.checked = w.show_attachment_button === true;
+      if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = w.show_attachment_button === true;
+      const previewAttach = document.getElementById("previewAttachBtn");
+      if (previewAttach) previewAttach.style.display = w.show_attachment_button === true ? "inline-flex" : "none";
       const microphoneToggle = document.getElementById("appearanceShowMicrophone");
       if (microphoneToggle) microphoneToggle.checked = w.show_microphone_button === true;
       const previewMic = document.getElementById("previewMicBtn");
@@ -4370,6 +4623,11 @@ if (optimizeKbBtn && kbInput) {
         tr("lastSyncedPrefix") + new Date().toLocaleTimeString();
 
       const clientData = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || null;
+      const verifiedBadge = document.getElementById("metaClientVerified");
+      if (verifiedBadge) {
+        verifiedBadge.textContent = clientData && !isLocalPreview ? "✓ Verified" : (isLocalPreview ? "Preview" : "—");
+        verifiedBadge.style.color = clientData && !isLocalPreview ? "var(--success, #16a34a)" : "var(--muted)";
+      }
       showLastLoginIpPopupIfNeeded(clientData);
 
       const brValue = String(
@@ -4383,7 +4641,7 @@ if (optimizeKbBtn && kbInput) {
       isPlanActive = isClientPlanActive(clientData);
       activeClientKey = (clientData && clientData.client_key) || authPass.client_key || "";
 
-      const storeTitleText = (clientData && clientData.store_name) || (ACTIVE_CLIENT_ID + " Store");
+      const storeTitleText = String((clientData && (clientData.store_name || clientData.business_name || clientData.company_name || clientData.name)) || authPass.store_name || authPass.business_name || (ACTIVE_CLIENT_ID + " Store")).trim();
       document.getElementById("storeTitle").textContent = storeTitleText;
       document.getElementById("clientBadge").textContent = tr("badgeIdPrefix") + ACTIVE_CLIENT_ID;
 
@@ -4398,14 +4656,14 @@ if (optimizeKbBtn && kbInput) {
 
       const scoped = isPlanActive
         ? extractScopedClientOrders(clientData)
-        : { todayTop5: [], allClientOrders: [] };
+        : { todayTop10: [], allClientOrders: [] };
 
-      clientTodayOrders = scoped.todayTop5;
+      clientTodayOrders = scoped.todayTop10;
       clientAllOrders = scoped.allClientOrders;
 
       if (clientData && !kbInitialized) {
         kbInput.value = clientData.knowledge_base || "";
-        stockCsvInput.value = clientData.stock_csv_url || "";
+        
         stockWebappInput.value = clientData.stock_webapp_url || "";
         if (toggleOrderAutomation) toggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
         if (basicToggleOrderAutomation) basicToggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
@@ -4432,6 +4690,7 @@ if (optimizeKbBtn && kbInput) {
         basicBrInput.placeholder = brValue ? "Verified business registration number" : "No BR number found in account record";
         basicPhoneInput.value = clientData.contact_phone || "";
         basicLocationInput.value = clientData.delivery_info || "";
+        if (orderNotificationEmailInput) orderNotificationEmailInput.value = clientData.order_notification_email || clientData.email || "";
         basicBankInput.value = clientData.bank_details || "";
         const firstBank = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[0] || {}) : {};
         bankNameField.value = firstBank.bank || "";
@@ -4565,6 +4824,7 @@ if (optimizeKbBtn && kbInput) {
           }
           {
             const dashJson = await dashRes.json();
+            window.ZENIX_GOOGLE_OAUTH_CLIENT_ID = String(dashJson.google_oauth_client_id || "").trim();
             Object.assign(clientRecord, {
               client_key: dashJson.client_key || clientRecord.client_key,
               store_name: dashJson.store_name || clientRecord.store_name,
@@ -4615,7 +4875,6 @@ if (optimizeKbBtn && kbInput) {
               agent_settings: dashJson.agent_settings && typeof dashJson.agent_settings === "object" ? dashJson.agent_settings : {},
               integrations: dashJson.integrations && typeof dashJson.integrations === "object" ? dashJson.integrations : {},
               business_profile: dashJson.business_profile && typeof dashJson.business_profile === "object" ? dashJson.business_profile : {},
-              stock_csv_url: dashJson.stock_csv_url || "",
               stock_webapp_url: dashJson.stock_webapp_url || "",
               stock_csv_filename: dashJson.stock_csv_filename || "",
               order_workflow_enabled: dashJson.order_workflow_enabled === true,
@@ -4629,24 +4888,112 @@ if (optimizeKbBtn && kbInput) {
             }
 
             if (clientRecord.plan_active) {
+              let recentCustomerUploads = [];
+              function ensurePaymentReceiptModal() {
+                let modal = document.getElementById("paymentReceiptModal");
+                if (modal) return modal;
+                modal = document.createElement("div");
+                modal.id = "paymentReceiptModal";
+                modal.setAttribute("role", "dialog");
+                modal.setAttribute("aria-modal", "true");
+                modal.setAttribute("aria-label", "Payment Receipt");
+                modal.style.cssText = "position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.78);backdrop-filter:blur(5px)";
+                modal.innerHTML = '<div style="width:min(940px,96vw);height:min(88vh,900px);display:flex;flex-direction:column;background:var(--panel,#111827);color:var(--text,#f8fafc);border:1px solid var(--border,rgba(148,163,184,.3));border-radius:16px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border,rgba(148,163,184,.3))"><strong id="paymentReceiptModalTitle">Payment Receipt</strong><button id="paymentReceiptModalClose" type="button" aria-label="Close payment receipt" title="Close" style="width:38px;height:38px;border:0;border-radius:10px;background:rgba(148,163,184,.18);color:inherit;font-size:22px;cursor:pointer">×</button></div><div id="paymentReceiptModalBody" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto">Loading receipt…</div></div>';
+                document.body.appendChild(modal);
+                let activeObjectUrl = "";
+                const close = () => {
+                  modal.style.display = "none";
+                  const body = modal.querySelector("#paymentReceiptModalBody");
+                  body.replaceChildren();
+                  if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+                  activeObjectUrl = "";
+                };
+                modal.querySelector("#paymentReceiptModalClose").addEventListener("click", close);
+                modal.addEventListener("click", event => { if (event.target === modal) close(); });
+                document.addEventListener("keydown", event => { if (event.key === "Escape" && modal.style.display !== "none") close(); });
+                modal.openReceipt = async order => {
+                  modal.querySelector("#paymentReceiptModalTitle").textContent = "Payment Receipt — " + String(order.order_id || "");
+                  const body = modal.querySelector("#paymentReceiptModalBody");
+                  body.textContent = "Loading payment receipt…";
+                  modal.style.display = "flex";
+                  try {
+                    const response = await fetch(
+                      API_BASE + "/api/my/orders/" + encodeURIComponent(order.order_id) + "/payment-proof?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
+                      { headers: { "Authorization": "Bearer " + token }, cache: "no-store" }
+                    );
+                    if (!response.ok) {
+                      const errorData = await response.json().catch(() => ({}));
+                      throw new Error(errorData.detail || "Payment receipt is unavailable.");
+                    }
+                    const blob = await response.blob();
+                    if (activeObjectUrl) URL.revokeObjectURL(activeObjectUrl);
+                    activeObjectUrl = URL.createObjectURL(blob);
+                    body.replaceChildren();
+                    const isPdfReceipt = blob.type.toLowerCase().includes("pdf") || /\.pdf(?:$|\?)/i.test(String(order.payment_proof_name || ""));
+                    if (isPdfReceipt) {
+                      const frame = document.createElement("iframe");
+                      frame.src = activeObjectUrl;
+                      frame.title = "Payment Receipt PDF";
+                      frame.style.cssText = "width:100%;height:100%;min-height:65vh;border:0;border-radius:8px;background:#fff";
+                      body.appendChild(frame);
+                    } else {
+                      const image = document.createElement("img");
+                      image.src = activeObjectUrl;
+                      image.alt = "Customer payment receipt";
+                      image.style.cssText = "display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px";
+                      body.appendChild(image);
+                    }
+                  } catch (error) {
+                    body.textContent = error.message || "Could not open payment receipt.";
+                  }
+                };
+                return modal;
+              }
+              function renderPaymentReceipts(uploads, orders) {
+                const list = document.getElementById("customerUploadsList");
+                const alertBadge = document.getElementById("customerUploadAlert");
+                if (!list) return;
+                const receiptUploads = (uploads || []).filter(upload => String(upload.purpose || "").toLowerCase() === "payment_proof");
+                const orderByUpload = new Map();
+                (orders || []).forEach(order => {
+                  const uploadId = String(order.payment_proof_upload_id || order.payment_proof || "").trim();
+                  if (uploadId) orderByUpload.set(uploadId, order);
+                });
+                const linked = receiptUploads.map(upload => ({ upload, order: orderByUpload.get(String(upload.upload_id || "").trim()) })).filter(item => item.order);
+                list.replaceChildren();
+                if (!linked.length) {
+                  list.textContent = "No recent payment receipts.";
+                  if (alertBadge) alertBadge.style.display = "none";
+                  return;
+                }
+                if (alertBadge) { alertBadge.textContent = linked.length + " receipts"; alertBadge.style.display = "inline-flex"; }
+                linked.forEach(({upload,order}) => {
+                  const row = document.createElement("div");
+                  row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)";
+                  const info = document.createElement("div");
+                  info.style.cssText = "min-width:0;overflow-wrap:anywhere";
+                  const name = document.createElement("strong");
+                  name.textContent = String(order.order_id || "Order") + " · " + String(order.customer_name || "Customer");
+                  const meta = document.createElement("small");
+                  meta.style.cssText = "display:block;color:var(--muted);margin-top:3px";
+                  meta.textContent = String(upload.file_name || "Payment receipt") + " · " + String(upload.created_at || "");
+                  info.append(name,meta);
+                  const view = document.createElement("button");
+                  view.type = "button";
+                  view.className = "btn";
+                  view.textContent = "View";
+                  view.addEventListener("click", () => ensurePaymentReceiptModal().openReceipt(order));
+                  row.append(info,view);
+                  list.appendChild(row);
+                });
+              }
               const uploadsRes = await fetch(
                 API_BASE + "/api/my/uploads?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
                 { headers, cache: "no-store" }
               );
               if (uploadsRes.ok) {
                 const uploadsJson = await uploadsRes.json();
-                const uploads = Array.isArray(uploadsJson.uploads) ? uploadsJson.uploads : [];
-                const list = document.getElementById("customerUploadsList");
-                const alertBadge = document.getElementById("customerUploadAlert");
-                if (list) {
-                  list.innerHTML = uploads.length ? uploads.map((u) => {
-                    const name = String(u.file_name || "Customer file").replace(/[<>]/g, "");
-                    const when = String(u.created_at || "").replace(/[<>]/g, "");
-                    const link = String(u.download_url || "");
-                    return `<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);"><span>📎 ${name}<small style="display:block;color:var(--muted);">${when} · ${(Number(u.size_bytes || 0)/1048576).toFixed(2)} MB</small></span>${link ? `<a href="${link}" target="_blank" rel="noopener">View file</a>` : "Link unavailable"}</div>`;
-                  }).join("") : "No customer files received in the last 24 hours.";
-                }
-                if (alertBadge) alertBadge.style.display = uploads.length ? "inline-flex" : "none";
+                recentCustomerUploads = Array.isArray(uploadsJson.uploads) ? uploadsJson.uploads : [];
               }
               const ordersRes = await fetch(
                 API_BASE + "/api/my/orders?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
@@ -4660,7 +5007,8 @@ if (optimizeKbBtn && kbInput) {
                     )
                   : [];
                 clientRecord.orders = scoped;
-                clientRecord.orders_today = scoped.slice(0, 5);
+                clientRecord.orders_today = scoped.slice(0, 10);
+                renderPaymentReceipts(recentCustomerUploads, scoped);
               }
             }
           }
@@ -4679,7 +5027,9 @@ if (optimizeKbBtn && kbInput) {
       renderDashboard();
     }
 
-    document.getElementById("basicForm").addEventListener("submit", async (e) => {
+    const basicForm = document.getElementById("basicForm");
+
+    basicForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       basicStatus.textContent = "";
       basicError.textContent = "";
@@ -4688,24 +5038,32 @@ if (optimizeKbBtn && kbInput) {
         return;
       }
 
-      const bStore = basicStoreNameInput.value.trim() || ACTIVE_CLIENT_ID + " Store";
+      const bStore = basicStoreNameInput.value.trim() || String((currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && (currentDataset.clients[ACTIVE_CLIENT_ID].store_name || currentDataset.clients[ACTIVE_CLIENT_ID].business_name)) || authPass.store_name || (ACTIVE_CLIENT_ID + " Store"));
       const bPhone = basicPhoneInput.value.trim();
       const bLoc = basicLocationInput.value.trim();
       const bBank = basicBankInput.value.trim();
       const bCatalog = basicCatalogInput.value.trim();
+      const bankAccounts = [
+        { bank: bankNameField?.value || "", branch: bankBranchField?.value || "", account_name: bankAccountNameField?.value || "", account_number: bankAccountNumberField?.value || "" },
+        ...bankExtraFields.map(fields => ({ bank: fields.bank?.value || "", branch: fields.branch?.value || "", account_name: fields.account_name?.value || "", account_number: fields.account_number?.value || "" }))
+      ].filter(account => Object.values(account).some(value => String(value || "").trim()));
 
+      const structuredBankText = Array.isArray(bankAccounts) ? bankAccounts
+        .filter(a => a && (a.bank || a.branch || a.account_name || a.account_number))
+        .map(a => ["Bank: " + (a.bank || ""), "Branch: " + (a.branch || ""), "Account Holder: " + (a.account_name || ""), "Account Number: " + (a.account_number || "")].filter(x => !x.endsWith(": ")).join("\n"))
+        .join("\n\n") : "";
+      // Bank account data is stored in its own structured fields, never appended to Knowledge Base.
       const combinedKb = [
-        bCatalog ? "Products & Info:\n" + bCatalog : "",
+        bCatalog ? "Business Knowledge Base:\n" + bCatalog : "",
         bPhone ? "Contact / WhatsApp: " + bPhone : "",
-        bLoc ? "Delivery / Location: " + bLoc : "",
-        bBank ? "Bank Account Details:\n" + bBank : ""
+        bLoc ? "Delivery / Location: " + bLoc : ""
       ].filter(Boolean).join("\n\n");
 
       const token = String(authPass.token || "").trim();
       saveBasicBtn.disabled = true;
       try {
         if (API_BASE && token) {
-          await fetch(API_BASE + "/api/client/settings", {
+          const settingsRes = await fetch(API_BASE + "/api/client/settings", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -4713,9 +5071,12 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
-              store_name: bStore
+              store_name: bStore,
+              order_notification_email: orderNotificationEmailInput ? orderNotificationEmailInput.value.trim() : ""
             })
           });
+          const settingsData = await settingsRes.json().catch(() => ({}));
+          if (!settingsRes.ok) throw new Error(settingsData.detail || "Failed to save business name");
 
           const res = await fetch(API_BASE + "/api/client/knowledge", {
             method: "POST",
@@ -4725,10 +5086,9 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
-              knowledge_base: combinedKb,
               bank_details: bBank,
               bank_accounts: bankAccounts,
-              order_workflow_enabled: isPremiumPlan ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
+              order_workflow_enabled: hasOrderAutomationAccess ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
               contact_phone: bPhone,
               delivery_info: bLoc,
               widget_options: {
@@ -4737,38 +5097,49 @@ if (optimizeKbBtn && kbInput) {
                 show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
                 show_choice_cards: Boolean(toggleChoiceCards.checked),
                 strict_off_topic: Boolean(toggleOffTopicGuard.checked),
-                show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+                show_attachment_button: Boolean(basicToggleAttachmentButton && basicToggleAttachmentButton.checked),
                 show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked)
               }
             })
           });
-          if (!res.ok) {
-            const data = await res.json().catch(() => ({}));
-            throw new Error(data.detail || "Failed to save basic setup");
-          }
+          const saveData = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(saveData.detail || "Failed to save basic setup");
+          window.__zenixBasicSaveWarning = String(saveData.order_automation_warning || "");
         }
 
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].store_name = bStore;
+          currentDataset.clients[ACTIVE_CLIENT_ID].order_notification_email = orderNotificationEmailInput ? orderNotificationEmailInput.value.trim() : "";
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = combinedKb;
+          currentDataset.clients[ACTIVE_CLIENT_ID].basic_info = bCatalog;
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_details = bBank;
           currentDataset.clients[ACTIVE_CLIENT_ID].bank_accounts = bankAccounts;
           currentDataset.clients[ACTIVE_CLIENT_ID].contact_phone = bPhone;
           currentDataset.clients[ACTIVE_CLIENT_ID].delivery_info = bLoc;
-          if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked);
+          if (hasOrderAutomationAccess) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].widget_options = {
             ...(currentDataset.clients[ACTIVE_CLIENT_ID].widget_options || {}),
-            show_attachment_button: Boolean(document.getElementById("toggleAttachmentButton")?.checked),
+            show_attachment_button: Boolean(basicToggleAttachmentButton && basicToggleAttachmentButton.checked),
             show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked)
           };
         }
         kbInput.value = combinedKb;
+        if (toggleAttachmentButton && basicToggleAttachmentButton) toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
         botNameInput.value = bStore;
         document.getElementById("storeTitle").textContent = bStore;
         embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, bStore, activeClientKey);
-        basicStatus.textContent = tr("basicSavedPrefix") + bStore + tr("basicSavedSuffix");
+        basicStatus.textContent = currentLang === "en"
+          ? "Business settings updated. Knowledge Base content remains a draft until you click Publish."
+          : "Business settings update කළා. Knowledge Base වෙනස්කම් Publish කරන තුරු draft ලෙස පවතිනවා.";
+        if (window.__zenixBasicSaveWarning) {
+          basicError.textContent = window.__zenixBasicSaveWarning;
+          window.__zenixBasicSaveWarning = "";
+        }
+        refreshPublishDirtyState();
       } catch (err) {
         basicError.textContent = err.message || tr("errKbSave");
+        const kbHint = document.getElementById("basicKbSaveHint");
+        if (kbHint) kbHint.textContent = "";
       } finally {
         saveBasicBtn.disabled = !isPlanActive;
       }
@@ -4900,6 +5271,7 @@ if (optimizeKbBtn && kbInput) {
         show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true),
         show_choice_cards: Boolean(toggleChoiceCards.checked),
         show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked),
+        show_attachment_button: Boolean(toggleAttachmentButton && toggleAttachmentButton.checked),
         strict_off_topic: Boolean(toggleOffTopicGuard.checked)
       };
 
@@ -4918,9 +5290,9 @@ if (optimizeKbBtn && kbInput) {
               knowledge_base: kbInput.value.trim(),
               workflow_rules: workflowRulesInput.value.trim(),
               widget_options: widgetOpts,
-              stock_csv_url: stockCsvInput.value.trim(),
+              
               stock_webapp_url: stockWebappInput.value.trim(),
-              order_workflow_enabled: isPremiumPlan ? Boolean(toggleOrderAutomation && toggleOrderAutomation.checked) : undefined,
+              order_workflow_enabled: hasOrderAutomationAccess ? Boolean(toggleOrderAutomation && toggleOrderAutomation.checked) : undefined,
               output_webhook_url: outputWebhookInput.value.trim()
             })
           });
@@ -4931,7 +5303,7 @@ if (optimizeKbBtn && kbInput) {
         }
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
           currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = kbInput.value.trim();
-          if (isPremiumPlan) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
+          if (hasOrderAutomationAccess) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].workflow_rules = workflowRulesInput.value.trim();
         }
         syncOrderAutomationControls();
@@ -5001,7 +5373,7 @@ if (optimizeKbBtn && kbInput) {
       activeOrderDetailRef = null;
       trackingHeading.textContent =
         tr("trackingRecentHeadingPrefix") + ACTIVE_CLIENT_ID + tr("trackingRecentHeadingSuffix");
-      renderOrdersTable(isPlanActive ? clientTodayOrders.slice(0, 5) : []);
+      renderOrdersTable(isPlanActive ? clientTodayOrders.slice(0, 10) : []);
     });
 
     document.getElementById("closeDetailBtn").addEventListener("click", () => {
@@ -5095,8 +5467,22 @@ if (optimizeKbBtn && kbInput) {
     let publishedSnapshot = null;
     let lastPublishedAt = null;
     let generatedKbDraft = "";
+    function collectBasicSetupPublishFields() {
+      const bankAccounts = [
+        { bank: document.getElementById("bankNameField")?.value || "", branch: document.getElementById("bankBranchField")?.value || "", account_name: document.getElementById("bankAccountNameField")?.value || "", account_number: document.getElementById("bankAccountNumberField")?.value || "" },
+        ...[2, 3].map(n => ({ bank: document.getElementById("bank" + n + "NameField")?.value || "", branch: document.getElementById("bank" + n + "BranchField")?.value || "", account_name: document.getElementById("bank" + n + "AccountNameField")?.value || "", account_number: document.getElementById("bank" + n + "AccountNumberField")?.value || "" }))
+      ].filter(account => Object.values(account).some(value => String(value || "").trim()));
+      const bankDetails = String(document.getElementById("basicBankInput")?.value || "").trim();
+      const phone = String(document.getElementById("basicPhoneInput")?.value || "").trim();
+      const delivery = String(document.getElementById("basicLocationInput")?.value || "").trim();
+      const catalog = String(document.getElementById("basicCatalogInput")?.value || "").trim();
+      const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : ""].filter(Boolean).join("\\n\\n");
+      return { knowledge_base: knowledgeBase, basic_info: catalog, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
+    }
     function collectDashboardPublishPayload() {
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: kbInput.value.trim(), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_csv_url: stockCsvInput.value.trim(), stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
+      const attachmentControl = currentMode === "basic" ? basicToggleAttachmentButton : document.getElementById("toggleAttachmentButton");
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), quick_card_count: Number(document.getElementById("appearanceQuickCardCount")?.value ?? 2), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
@@ -5205,11 +5591,6 @@ if (optimizeKbBtn && kbInput) {
     if (launchVisualWorkflowBtn) {
       launchVisualWorkflowBtn.addEventListener("click", () => {
         if (!isPlanActive) { if (kbError) kbError.textContent = tr("errPlanKb"); return; }
-        if (isOrderCollectionEnabled()) {
-          applyCustomWorkflowLock();
-          window.alert(currentLang === "en" ? "Your custom workflow is currently locked. Turn Zenix Order Collection OFF to edit it." : "Workflow Locked: Custom Workflow එක edit කිරීමට Zenix Order Collection OFF කරන්න.");
-          return;
-        }
         window.location.href = "./workflow-editor.html";
       });
     }
@@ -5241,6 +5622,7 @@ if (optimizeKbBtn && kbInput) {
     }
 
     const previewSessionId = "dashboard_preview_" + ACTIVE_CLIENT_ID + "_" + Date.now();
+    let previewAttachedFile = null;
     let previewHistory = [];
     let flowStatusTimer = null;
     function showFlowApiStatusPopup() {
@@ -5335,22 +5717,37 @@ if (optimizeKbBtn && kbInput) {
       await requestKnowledgeBaseDraft(compiled, "flow_builder");
     }
 
-    async function sendDashboardPreviewMessage(message, target, quickAction, responseLanguage) {
+    async function sendDashboardPreviewMessage(message, target, quickAction, responseLanguage, attachmentFile) {
       const msg = String(message || "").trim();
-      if (!msg || previewSending) return;
+      if ((!msg && !attachmentFile) || previewSending) return;
       previewSending = true;
       const history = previewHistory.slice(-10);
-      previewHistory.push({ role: "user", content: msg });
-      if (target === "flow") appendPreviewMsg("user", msg);
-      else appendAppearancePreviewBubble("user", msg);
+      const displayUserMessage = [msg, attachmentFile ? "📎 " + attachmentFile.name : ""].filter(Boolean).join("\\n") || "📎 File attachment";
+      previewHistory.push({ role: "user", content: displayUserMessage });
+      if (target === "flow") appendPreviewMsg("user", displayUserMessage);
+      else appendAppearancePreviewBubble("user", displayUserMessage);
       if (previewChatInput) previewChatInput.disabled = true;
       const appearanceInput = document.getElementById("realBotInput");
       if (appearanceInput) appearanceInput.disabled = true;
       try {
+        let finalMessage = msg;
+        if (attachmentFile) {
+          const form = new FormData();
+          form.append("client_id", ACTIVE_CLIENT_ID);
+          form.append("session_id", previewSessionId);
+          form.append("purpose", "attachment");
+          form.append("file", attachmentFile);
+          const uploadResponse = await fetch(API_BASE + "/api/customer/upload", { method: "POST", body: form });
+          const uploadData = await uploadResponse.json().catch(() => ({}));
+          if (!uploadResponse.ok || !uploadData.upload) throw new Error(uploadData.detail || "Attachment upload failed");
+          finalMessage = [msg, "Customer attached file: " + uploadData.upload.file_name + ". Secure file reference: " + uploadData.upload.upload_id].filter(Boolean).join("\\n");
+          const attachmentStatus = document.getElementById("previewAttachmentStatus");
+          if (attachmentStatus) attachmentStatus.textContent = "Uploaded: " + uploadData.upload.file_name;
+        }
         const response = await fetch(API_BASE + "/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: msg, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null, language: responseLanguage || currentLang, quick_action: quickAction || null })
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, session_id: previewSessionId, message: finalMessage, history: target === "flow" ? history.slice(-2) : history, preview_mode: target === "flow" ? "flow_emulator" : null, language: responseLanguage || currentLang, quick_action: quickAction || null })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.detail || "Chat request failed");
@@ -5417,32 +5814,45 @@ if (optimizeKbBtn && kbInput) {
       if (previewVoiceActive) { previewVoicePendingSend = true; previewVoiceActive = false; if (previewSpeechRecognition) { try { previewSpeechRecognition.stop(); } catch (_) {} } return; }
       if (!previewChatInput) return;
       const msg = previewChatInput.value.trim();
-      if (!msg || previewSending) return;
+      if ((!msg && !previewAttachedFile) || previewSending) return;
+      const selectedPreviewFile = previewAttachedFile;
+      previewAttachedFile = null;
       previewChatInput.value = "";
-      if (kbIntakeActive) {
+      const attachmentStatus = document.getElementById("previewAttachmentStatus");
+      if (attachmentStatus) attachmentStatus.textContent = "";
+      if (kbIntakeActive && !selectedPreviewFile) {
         appendPreviewMsg("user", msg);
         await handleKnowledgeIntakeAnswer(msg);
       } else {
-        const existingKb = String(kbInput && kbInput.value || "").trim();
-        const ownerNote = "Additional business information from owner: " + msg;
-        if (kbInput) kbInput.value = existingKb ? existingKb + "\n\n" + ownerNote : ownerNote;
-        if (basicCatalogInput && kbInput) basicCatalogInput.value = kbInput.value;
-        refreshPublishDirtyState();
-        await sendDashboardPreviewMessage(msg, "flow");
-        appendPreviewMsg("bot", currentLang === "en" ? "These details were added to the unsaved Knowledge Base draft. Click Publish to make them live." : "මෙම විස්තර Knowledge Base editor එකේ unsaved draft එකට එකතු කළා. Live වෙන්න Publish click කරන්න.");
+        if (msg) {
+          const existingKb = String(kbInput && kbInput.value || "").trim();
+          const ownerNote = "Additional business information from owner: " + msg;
+          if (kbInput) kbInput.value = existingKb ? existingKb + "\n\n" + ownerNote : ownerNote;
+          if (basicCatalogInput && kbInput) basicCatalogInput.value = kbInput.value;
+          refreshPublishDirtyState();
+        }
+        await sendDashboardPreviewMessage(msg, "flow", null, currentLang, selectedPreviewFile);
+        if (msg) appendPreviewMsg("bot", currentLang === "en" ? "These details were added to the unsaved Knowledge Base draft. Click Publish to make them live." : "මෙම විස්තර Knowledge Base editor එකේ unsaved draft එකට එකතු කළා. Live වෙන්න Publish click කරන්න.");
       }
     }
 
     const previewAttachBtn = document.getElementById("previewAttachBtn");
     const previewFileInput = document.getElementById("previewFileInput");
-    if (previewAttachBtn) previewAttachBtn.style.display = "none";
+    if (previewAttachBtn) previewAttachBtn.style.display = (document.getElementById("toggleAttachmentButton")?.checked || basicToggleAttachmentButton?.checked) ? "inline-flex" : "none";
     if (previewAttachBtn && previewFileInput) {
       previewAttachBtn.addEventListener("click", () => previewFileInput.click());
       previewFileInput.addEventListener("change", () => {
         const file = previewFileInput.files && previewFileInput.files[0];
         if (!file) return;
-        appendPreviewMsg("bot", currentLang === "en" ? "The file upload API is not configured on this backend yet, so this preview will not pretend the file was uploaded." : "File upload API එක තවම මේ backend එකේ සකස් කරලා නැහැ. ඒ නිසා file එක upload කළා කියලා මෙතැන ව්‍යාජව පෙන්වන්නේ නැහැ.");
-        previewFileInput.value = "";
+        const allowed = ["application/pdf", "image/jpeg", "image/png"];
+        if (!allowed.includes(String(file.type || "").toLowerCase()) || file.size > 5 * 1024 * 1024) {
+          appendPreviewMsg("bot", currentLang === "en" ? "Choose a PDF, JPG or PNG file up to 5 MB." : "5 MB දක්වා PDF, JPG හෝ PNG file එකක් තෝරන්න.");
+          previewFileInput.value = "";
+          return;
+        }
+        previewAttachedFile = file;
+        const status = document.getElementById("previewAttachmentStatus");
+        if (status) status.textContent = "📎 " + file.name + " · " + (file.size / 1024 / 1024).toFixed(2) + " MB";
       });
     }
     const previewMicBtn = document.getElementById("previewMicBtn");
@@ -5519,7 +5929,7 @@ if (optimizeKbBtn && kbInput) {
           publishedSnapshot = collectDashboardPublishPayload();
           lastPublishedAt = Date.now();
           if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
-          basicCatalogInput.value = payload.knowledge_base;
+          if (currentMode !== "basic") basicCatalogInput.value = payload.knowledge_base;
         }
         if (appearanceDirty) {
           if (typeof window.ZenixPublishAppearance !== "function") throw new Error("Bot Appearance publisher is not ready. Reload the dashboard and try again.");
@@ -5539,7 +5949,20 @@ if (optimizeKbBtn && kbInput) {
     }
 
     if (publishKbBtn) publishKbBtn.addEventListener("click", publishDashboardChanges);
-    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy")].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
+    [basicToggleAttachmentButton, document.getElementById("toggleAttachmentButton")].forEach(el => {
+      if (!el) return;
+      el.addEventListener("change", () => {
+        const enabled = Boolean(el.checked);
+        if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = enabled;
+        const advancedToggle = document.getElementById("toggleAttachmentButton");
+        if (advancedToggle) advancedToggle.checked = enabled;
+        const previewAttach = document.getElementById("previewAttachBtn");
+        if (previewAttach) previewAttach.style.display = enabled ? "inline-flex" : "none";
+        if (typeof window.syncAppearanceToEmbedPreview === "function") window.syncAppearanceToEmbedPreview();
+        refreshPublishDirtyState();
+      });
+    });
+    [kbInput, workflowRulesInput, stockCsvInput, stockWebappInput, outputWebhookInput, toggleLangSwitcher, toggleThemeSwitch, toggleChoiceCards, toggleOffTopicGuard, document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone"), document.getElementById("toggleHidePoweredBy"), basicToggleAttachmentButton, document.getElementById("toggleAttachmentButton"), document.getElementById("basicCatalogInput"), document.getElementById("basicPhoneInput"), document.getElementById("basicLocationInput"), document.getElementById("basicBankInput"), document.getElementById("bankNameField"), document.getElementById("bankBranchField"), document.getElementById("bankAccountNameField"), document.getElementById("bankAccountNumberField"), ...[2,3].flatMap(n => ["NameField","BranchField","AccountNameField","AccountNumberField"].map(suffix => document.getElementById("bank" + n + suffix)))].forEach(el => { if (el) { el.addEventListener("input", refreshPublishDirtyState); el.addEventListener("change", refreshPublishDirtyState); } });
     const quickCardsControl = document.getElementById("appearanceShowQuickCards");
       if (quickCardsControl) quickCardsControl.addEventListener("change", () => {
         if (toggleChoiceCards) toggleChoiceCards.checked = quickCardsControl.checked;
@@ -5550,7 +5973,7 @@ if (optimizeKbBtn && kbInput) {
         window.syncAppearanceToEmbedPreview();
       });
       const quickCountControl = document.getElementById("appearanceQuickCardCount");
-      if (quickCountControl) quickCountControl.addEventListener("change", window.syncAppearanceToEmbedPreview);
+      if (quickCountControl) quickCountControl.addEventListener("change", () => { window.syncAppearanceToEmbedPreview(); refreshPublishDirtyState(); });
     const microphoneControl = document.getElementById("appearanceShowMicrophone");
     if (microphoneControl) microphoneControl.addEventListener("change", () => {
       const micButton = document.getElementById("previewMicBtn");
@@ -5805,7 +6228,7 @@ if (optimizeKbBtn && kbInput) {
         const bQuick = String(previewIsSi ? (cfg.quickCardSi || cfg.quickCard || defaultAppearance.quickCardSi) : (cfg.quickCardEn || defaultAppearance.quickCardEn)).trim();
         const bProduct = String(previewIsSi ? (cfg.productCardSi || defaultAppearance.productCardSi) : (cfg.productCardEn || defaultAppearance.productCardEn)).trim();
         const bExtra = String(previewIsSi ? (cfg.extraCardSi || defaultAppearance.extraCardSi) : (cfg.extraCardEn || defaultAppearance.extraCardEn)).trim();
-        const cardCount = Math.max(1, Math.min(3, Number(cfg.quickCardCount || 2)));
+        const cardCount = Math.max(0, Math.min(3, Number(cfg.quickCardCount ?? 2)));
         const cardsEnabled = cfg.showChoiceCards !== false;
         const fSize = cfg.fontSize || "13.5px";
         // Resolve elements each time: setRightPaneView can recreate these nodes.
@@ -5837,7 +6260,7 @@ if (optimizeKbBtn && kbInput) {
           el.style.color = fontColor;
           el.style.display = cardsEnabled && index < cardCount ? "block" : "none";
         });
-        if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled ? "flex" : "none";
+        if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled && cardCount > 0 ? "flex" : "none";
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
 
@@ -5870,7 +6293,7 @@ if (optimizeKbBtn && kbInput) {
 
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
-          if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
+          if (avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/"))) {
             realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarUrl) + '" alt="Bot avatar" />';
           } else {
             realBotAvatar.textContent = (bName[0] || "Z").toUpperCase();
@@ -5906,7 +6329,7 @@ if (optimizeKbBtn && kbInput) {
           productCardEn: appProductCardEnIn ? appProductCardEnIn.value.trim() : defaultAppearance.productCardEn,
           extraCardSi: document.getElementById("appExtraCardSiInput")?.value.trim() || defaultAppearance.extraCardSi,
           extraCardEn: document.getElementById("appExtraCardEnInput")?.value.trim() || defaultAppearance.extraCardEn,
-          quickCardCount: Number(document.getElementById("appearanceQuickCardCount")?.value || defaultAppearance.quickCardCount),
+          quickCardCount: Number(document.getElementById("appearanceQuickCardCount")?.value ?? defaultAppearance.quickCardCount),
           showChoiceCards: Boolean(document.getElementById("appearanceShowQuickCards")?.checked),
           fontSize: appFontSizeSel ? appFontSizeSel.value : defaultAppearance.fontSize,
           shape: appShapeSel ? appShapeSel.value : defaultAppearance.shape,
@@ -6048,23 +6471,32 @@ if (optimizeKbBtn && kbInput) {
       const initialClientSettings = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || {};
       const initialWidgetOptions = initialClientSettings.widget_options || {};
       const initialAppearance = initialClientSettings.appearance || {};
+      const accountBusinessName = String(initialClientSettings.store_name || initialClientSettings.business_name || authPass.store_name || authPass.business_name || "").trim();
+      const configuredBotName = String(initialAppearance.botName || initCfg.botName || "").trim();
+      if (accountBusinessName && (!configuredBotName || ["zenix assistant", "zenix ai assistant", "z assistant"].includes(configuredBotName.toLowerCase()))) {
+        initCfg.botName = accountBusinessName;
+      }
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showLanguageSwitcher")) initCfg.showLanguageSwitcher = initialWidgetOptions.show_language_switcher !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showThemeToggle")) initCfg.showThemeToggle = initialWidgetOptions.show_theme_toggle !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showRefreshButton")) initCfg.showRefreshButton = initialWidgetOptions.show_refresh_button !== false;
       if (!Object.prototype.hasOwnProperty.call(initialAppearance, "showChoiceCards")) initCfg.showChoiceCards = initialWidgetOptions.show_choice_cards !== false;
-      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "quickCardCount")) initCfg.quickCardCount = Number(initialWidgetOptions.quick_card_count || 2);
+      if (!Object.prototype.hasOwnProperty.call(initialAppearance, "quickCardCount")) initCfg.quickCardCount = Number(initialWidgetOptions.quick_card_count ?? 2);
       currentAvatarData = String(initCfg.avatarSvgUrl || "");
       if (document.getElementById("appearanceShowLanguage")) document.getElementById("appearanceShowLanguage").checked = initCfg.showLanguageSwitcher !== false;
       if (document.getElementById("appearanceShowTheme")) document.getElementById("appearanceShowTheme").checked = initCfg.showThemeToggle !== false;
       if (document.getElementById("appearanceShowRefresh")) document.getElementById("appearanceShowRefresh").checked = initCfg.showRefreshButton !== false;
       if (document.getElementById("appearanceShowMicrophone")) document.getElementById("appearanceShowMicrophone").checked = initCfg.showMicrophoneButton === true || initialWidgetOptions.show_microphone_button === true;
       if (document.getElementById("appearanceShowQuickCards")) document.getElementById("appearanceShowQuickCards").checked = initCfg.showChoiceCards !== false;
-      if (document.getElementById("appearanceQuickCardCount")) document.getElementById("appearanceQuickCardCount").value = String(Math.max(1, Math.min(3, Number(initCfg.quickCardCount || 2))));
+      if (document.getElementById("appearanceQuickCardCount")) document.getElementById("appearanceQuickCardCount").value = String(Math.max(0, Math.min(3, Number(initCfg.quickCardCount ?? 2))));
       if (toggleChoiceCards) toggleChoiceCards.checked = initCfg.showChoiceCards !== false;
+      const initAttachOn = initialWidgetOptions.show_attachment_button === true || initCfg.showAttachmentButton === true;
+      if (toggleAttachmentButton) toggleAttachmentButton.checked = initAttachOn;
+      if (basicToggleAttachmentButton) basicToggleAttachmentButton.checked = initAttachOn;
+      [toggleAttachmentButton,basicToggleAttachmentButton].forEach((control)=>{if(control)control.addEventListener("change",()=>{const enabled=control.checked;if(toggleAttachmentButton)toggleAttachmentButton.checked=enabled;if(basicToggleAttachmentButton)basicToggleAttachmentButton.checked=enabled;const cfg=collectCurrentAppearanceForm();cfg.showAttachmentButton=enabled;window.__zenixSyncAppearanceToEmbedPreviewImpl?.();refreshPublishDirtyState();});});
       function paintAvatarEditor(value) {
         if (!avatarEditorPreview) return;
         const imageUrl = String(value || "").trim();
-        if (imageUrl && /^(https?:\/\/|data:image\/)/i.test(imageUrl)) {
+        if (imageUrl && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
           avatarEditorPreview.innerHTML = '<img src="' + escapeHtml(imageUrl) + '" alt="Selected bot profile picture" style="width:100%;height:100%;object-fit:cover;display:block;" />';
         } else {
           avatarEditorPreview.textContent = ((appNameIn && appNameIn.value.trim()) || initCfg.botName || "Z").charAt(0).toUpperCase();
@@ -6196,9 +6628,18 @@ if (optimizeKbBtn && kbInput) {
 
       window.ZenixPublishAppearance = async function () {
         const cfg = collectCurrentAppearanceForm();
-        await savePublicAppearanceToServer(cfg);
-        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(cfg));
-        applyLiveAppearanceToRealWidget(cfg);
+        const saved = await savePublicAppearanceToServer(cfg);
+        const savedCount = Number(saved?.appearance?.quickCardCount);
+        if (savedCount !== Number(cfg.quickCardCount)) {
+          throw new Error("The server did not confirm the selected Quick Action Cards count. Please publish again.");
+        }
+        const clientState = currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID];
+        if (clientState) {
+          clientState.appearance = saved.appearance;
+          clientState.widget_options = saved.widget_options;
+        }
+        localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(saved.appearance || cfg));
+        applyLiveAppearanceToRealWidget(saved.appearance || cfg);
         await encryptAndSyncStateToDb(true);
         return true;
       };
@@ -6323,9 +6764,54 @@ if (optimizeKbBtn && kbInput) {
           const response = await fetch(API_BASE + "/api/widget/status?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID));
           if (!response.ok) return;
           const status = await response.json();
-          if (!status || !status.widget_options || typeof status.widget_options.hide_branding !== "boolean") return;
+          if (!status || !status.widget_options) return;
           const canHide = isPaidPlanActivated() && status.plan_active !== false;
-          localStorage.setItem(BRANDING_PREF_KEY, canHide && status.widget_options.hide_branding ? "true" : "false");
+          if (typeof status.widget_options.hide_branding === "boolean") {
+            localStorage.setItem(BRANDING_PREF_KEY, canHide && status.widget_options.hide_branding ? "true" : "false");
+          }
+          // Firestore is authoritative for published appearance settings. Hydrate the
+          // form from it on every login so the quick-card count cannot fall back to 2.
+          if (!window.__zenixAppearanceDirty && status.appearance && typeof status.appearance === "object") {
+            const savedAppearance = { ...defaultAppearance, ...status.appearance };
+            if (!Object.prototype.hasOwnProperty.call(status.appearance, "quickCardCount")) {
+              savedAppearance.quickCardCount = Number(status.widget_options.quick_card_count ?? 2);
+            }
+            const setValue = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined && value !== null) el.value = String(value); };
+            const setChecked = (id, value) => { const el = document.getElementById(id); if (el && value !== undefined) el.checked = Boolean(value); };
+            setValue("appBotNameInput", savedAppearance.botName);
+            setValue("appSubTitleInput", savedAppearance.subTitle);
+            setValue("appWelcomeInput", savedAppearance.welcomeMsg);
+            setValue("appQuickCardInput", savedAppearance.quickCardSi || savedAppearance.quickCard);
+            setValue("appQuickCardEnInput", savedAppearance.quickCardEn);
+            setValue("appProductCardSiInput", savedAppearance.productCardSi);
+            setValue("appProductCardEnInput", savedAppearance.productCardEn);
+            setValue("appExtraCardSiInput", savedAppearance.extraCardSi);
+            setValue("appExtraCardEnInput", savedAppearance.extraCardEn);
+            setValue("appearanceQuickCardCount", Math.max(0, Math.min(3, Number(savedAppearance.quickCardCount ?? 2))));
+            setValue("appFontSizeSelect", savedAppearance.fontSize);
+            setValue("appWidgetShapeSelect", savedAppearance.shape);
+            setValue("appHeaderBgInput", savedAppearance.headerBg);
+            setValue("appCanvasBgInput", savedAppearance.canvasBg);
+            setValue("appBotBgInput", savedAppearance.botBg);
+            setValue("appFontColorInput", savedAppearance.fontColor);
+            setValue("appUserBgInput", savedAppearance.userBg);
+            setChecked("toggleAttachmentButton", savedAppearance.showAttachmentButton);
+            setChecked("appearanceShowLanguage", savedAppearance.showLanguageSwitcher);
+            setChecked("appearanceShowTheme", savedAppearance.showThemeToggle);
+            setChecked("appearanceShowRefresh", savedAppearance.showRefreshButton);
+            setChecked("appearanceShowMicrophone", savedAppearance.showMicrophoneButton);
+            setChecked("appearanceShowQuickCards", savedAppearance.showChoiceCards);
+            if (toggleChoiceCards) toggleChoiceCards.checked = savedAppearance.showChoiceCards !== false;
+            currentAvatarData = String(savedAppearance.avatarSvgUrl || "");
+            if (typeof paintAvatarEditor === "function") paintAvatarEditor(currentAvatarData);
+            const clientState = currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID];
+            if (clientState) {
+              clientState.appearance = savedAppearance;
+              clientState.widget_options = status.widget_options;
+            }
+            try { localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify(savedAppearance)); } catch (_) {}
+            applyLiveAppearanceToRealWidget(savedAppearance);
+          }
           syncPoweredByBrandingUI();
           window.syncAppearanceToEmbedPreview();
         } catch (_) {}
@@ -6361,6 +6847,8 @@ if (optimizeKbBtn && kbInput) {
 
       // Load the same public embed script used by customer websites inside the Appearance preview.
       let realEmbedPreviewLoaded = false;
+      let realEmbedPreviewReady = false;
+      let realEmbedPreviewFallbackTimer = null;
       function loadRealCustomerEmbedPreview() {
         if (realEmbedPreviewLoaded) return;
         const frame = document.getElementById("realBotEmbedPreviewFrame");
@@ -6369,8 +6857,7 @@ if (optimizeKbBtn && kbInput) {
         const safeApi = String(API_BASE || "").replace(/\/+$/, "");
         const safeClient = String(ACTIVE_CLIENT_ID || "").replace(/[^A-Za-z0-9_-]/g, "");
         if (!safeApi || !safeClient) return;
-        shell.classList.add("has-embedded-preview");
-        const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
+        const doc = `<!doctype html><html style="width:100%;height:100%;"><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent}</style></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
 <scr${"ipt"}>
 (function () {
   // Dashboard-only bridge: apply unsaved avatar changes to the real customer widget preview.
@@ -6381,7 +6868,7 @@ if (optimizeKbBtn && kbInput) {
     const avatar = document.querySelector('[data-zx-avatar]');
     if (!avatar) return;
     const imageUrl = String(latestAppearance.avatarSvgUrl || '').trim();
-    if (imageUrl && /^(https?:\/\/|data:image\/(jpeg|png|webp);base64,)/i.test(imageUrl)) {
+    if (imageUrl && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
       avatar.textContent = '';
       const image = document.createElement('img');
       image.src = imageUrl;
@@ -6392,21 +6879,83 @@ if (optimizeKbBtn && kbInput) {
       avatar.textContent = String(latestAppearance.botName || 'Z').trim().charAt(0).toUpperCase() || 'Z';
     }
   }
+  let previewOpened = false;
+  let previewReadySent = false;
+  let previewObserver = null;
+  function signalPreviewReady() {
+    if (previewReadySent) return;
+    previewReadySent = true;
+    try { parent.postMessage({ type: 'ZENIX_PREVIEW_WIDGET_READY' }, '*'); } catch (_) {}
+  }
+  function openCustomerChatPreview() {
+    const panel = document.getElementById('zenix-chat-panel');
+    const fab = document.getElementById('zenix-fab-btn');
+    if (!panel || !fab) return false;
+    if (!previewOpened) {
+      if (!panel.classList.contains('open')) fab.click();
+      ['position','inset','width','height','max-width','max-height','right','bottom','border-radius','box-shadow'].forEach((key,index)=>{
+        const values=['absolute','0','100%','100%','100%','100%','auto','auto','16px','none'];
+        panel.style.setProperty(key,values[index],'important');
+      });
+      fab.style.display = 'none';
+      previewOpened = true;
+    }
+    applyPreviewAvatar();
+    signalPreviewReady();
+    if (previewObserver) previewObserver.disconnect();
+    return true;
+  }
   window.addEventListener('message', function (event) {
     const message = event.data;
     if (!message || message.type !== 'ZENIX_PREVIEW_APPEARANCE' || !message.appearance) return;
     latestAppearance = message.appearance;
     applyPreviewAvatar();
   });
-  const observer = new MutationObserver(applyPreviewAvatar);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  previewObserver = new MutationObserver(function () { openCustomerChatPreview(); });
+  previewObserver.observe(document.documentElement, { childList: true, subtree: true });
+  openCustomerChatPreview();
 })();
 </scr${"ipt"}>
 <scr${"ipt"} src="${safeApi}/chatbot/app.js" data-api-base="${safeApi}" data-client-id="${safeClient}" data-preview-mode="true"></scr${"ipt"}></body></html>`;
+        const revealEmbeddedPreview = () => {
+          if (!shell || !frame) return;
+          shell.classList.add("has-embedded-preview");
+          shell.classList.remove("appearance-preview-enter");
+          frame.style.display = "block";
+          frame.classList.remove("appearance-preview-ready");
+          void frame.offsetWidth;
+          frame.classList.add("appearance-preview-ready");
+          try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+        };
+        const restoreNativePreview = () => {
+          realEmbedPreviewLoaded = false;
+          realEmbedPreviewReady = false;
+          shell.classList.remove("has-embedded-preview");
+          frame.style.display = "none";
+          frame.classList.remove("appearance-preview-ready");
+          shell.classList.remove("appearance-preview-enter");
+        };
+        const previewReadyListener = (event) => {
+          if (event.source !== frame.contentWindow || !event.data || event.data.type !== "ZENIX_PREVIEW_WIDGET_READY") return;
+          realEmbedPreviewReady = true;
+          if (realEmbedPreviewFallbackTimer) clearTimeout(realEmbedPreviewFallbackTimer);
+          window.removeEventListener("message", previewReadyListener);
+          revealEmbeddedPreview();
+        };
+        window.addEventListener("message", previewReadyListener);
         frame.addEventListener("load", () => {
           setTimeout(() => {
             try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
-          }, 80);
+          }, 120);
+          // Do not leave the Appearance panel empty if a slow or blocked widget script
+          // fails to send its ready signal; use the native dashboard preview as fallback.
+          realEmbedPreviewFallbackTimer = setTimeout(() => {
+            if (!realEmbedPreviewReady) restoreNativePreview();
+          }, 6000);
+        }, { once: true });
+        frame.addEventListener("error", () => {
+          if (realEmbedPreviewFallbackTimer) clearTimeout(realEmbedPreviewFallbackTimer);
+          restoreNativePreview();
         }, { once: true });
         frame.srcdoc = doc;
         realEmbedPreviewLoaded = true;
@@ -6431,7 +6980,7 @@ if (optimizeKbBtn && kbInput) {
         rightWrapper.classList.remove("collapsed");
         rightWrapper.classList.toggle("appearance-active", showAppearance);
         if (showAppearance) {
-          loadRealCustomerEmbedPreview();
+          requestAnimationFrame(() => { loadRealCustomerEmbedPreview(); window.syncAppearanceToEmbedPreview?.(); });
           if (fabDock) fabDock.style.display = "none";
           if (emulatorPanel) {
             emulatorPanel.style.display = "none";
@@ -6441,8 +6990,18 @@ if (optimizeKbBtn && kbInput) {
             realBotShell.classList.add("active");
             realBotShell.style.display = "flex";
             realBotShell.setAttribute("aria-hidden", "false");
+            requestAnimationFrame(() => { if (activePreviewType === "appearance") { loadRealCustomerEmbedPreview(); window.syncAppearanceToEmbedPreview?.(); } });
+            realBotShell.classList.remove("appearance-preview-enter");
+            void realBotShell.offsetWidth;
+            realBotShell.classList.add("appearance-preview-enter");
           }
-          requestAnimationFrame(() => window.syncAppearanceToEmbedPreview());
+          requestAnimationFrame(() => {
+            window.syncAppearanceToEmbedPreview();
+            if (realEmbedPreviewLoaded && !realEmbedPreviewReady) {
+              const frame = document.getElementById("realBotEmbedPreviewFrame");
+              try { frame?.contentWindow?.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
+            }
+          });
         } else {
           if (fabDock) fabDock.style.display = "none";
           if (realBotShell) {
@@ -6462,17 +7021,28 @@ if (optimizeKbBtn && kbInput) {
       }
 
       const railBtns = document.querySelectorAll(".studio-left-rail .rail-btn[data-jump]");
+      const tableRowsBtn = document.getElementById("railTableRowsBtn");
+      if (tableRowsBtn) tableRowsBtn.addEventListener("click", () => {
+        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+      });
+      const openTableRowsBtn = document.getElementById("openTableRowsBtn");
+      if (openTableRowsBtn) openTableRowsBtn.addEventListener("click", () => {
+        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+      });
       railBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           railBtns.forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           const targetId = btn.getAttribute("data-jump");
+          if (btn.id === "railTableRowsBtn") {
+            window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+            return;
+          }
 
+          // Keep the selected preview mode until another navigation item is chosen.
           if (targetId === "botAppearanceSection") {
-            appearanceNavOverrideUntil = Date.now() + 1100;
             setRightPaneView("appearance");
           } else {
-            appearanceNavOverrideUntil = 0;
             setRightPaneView("emulator");
           }
 
@@ -6490,38 +7060,9 @@ if (optimizeKbBtn && kbInput) {
         });
       });
 
-      // Default to Flow Emulator. While scrolling, switch to the real embed only
-      // when the Bot Appearance section reaches the active viewport threshold;
-      // scrolling above or below that section restores the Flow Emulator.
+      // Default to Flow Emulator. Preview mode is controlled by explicit navigation
+      // clicks, not scroll position, so the customer-facing preview stays visible. 
       setRightPaneView("emulator");
-      const appearanceSectionForScroll = document.getElementById("botAppearanceSection");
-      let scrollModeFrame = 0;
-      let appearanceNavOverrideUntil = 0;
-      function updatePreviewModeFromScroll() {
-        if (Date.now() < appearanceNavOverrideUntil) return;
-        if (scrollModeFrame) return;
-        scrollModeFrame = requestAnimationFrame(() => {
-          scrollModeFrame = 0;
-          if (!appearanceSectionForScroll) return;
-          const rect = appearanceSectionForScroll.getBoundingClientRect();
-          const topbar = document.querySelector(".topbar");
-          const threshold = (topbar ? topbar.getBoundingClientRect().bottom : 0) + 28;
-          const isInsideAppearanceSection = rect.top <= threshold && rect.bottom > threshold;
-          const desired = isInsideAppearanceSection ? "appearance" : "emulator";
-          if (activePreviewType !== desired) {
-            setRightPaneView(desired);
-            railBtns.forEach(btn => {
-              const active = btn.getAttribute("data-jump") === (desired === "appearance" ? "botAppearanceSection" : "");
-              btn.classList.toggle("active", active);
-            });
-          }
-        });
-      }
-      window.addEventListener("scroll", updatePreviewModeFromScroll, { passive: true });
-      const centerScrollerForPreview = document.querySelector(".studio-center-scroll");
-      if (centerScrollerForPreview) centerScrollerForPreview.addEventListener("scroll", updatePreviewModeFromScroll, { passive: true });
-      window.addEventListener("resize", updatePreviewModeFromScroll, { passive: true });
-      updatePreviewModeFromScroll();
 
       const railSupportBtn = document.getElementById("railSupportJumpBtn");
       if (railSupportBtn) {
@@ -6882,6 +7423,365 @@ if (optimizeKbBtn && kbInput) {
       if (compact.addEventListener) compact.addEventListener("change", update);
       else if (compact.addListener) compact.addListener(update);
     })();
+(function initGoogleReadOnlyConnections(){
+const services=["drive","sheets","docs","gmail"];
+const tokens=Object.create(null);
+const authHeaders={"Authorization":"Bearer "+String(authPass.token||"")};
+const callbackMessage="ZENIX_GOOGLE_OAUTH_COMPLETE";
+let statusLoadPromise=null;
+function message(t,error){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=error?"#dc2626":"var(--muted)";});}
+function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";b.textContent=connected?"Disconnect":"Connect";b.disabled=false;});}
+function setStatusUnavailable(){services.forEach(service=>{document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent="Status unavailable";x.style.color="#d97706";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.statusUnavailable="1";b.textContent="Retry";b.disabled=false;});});}
+async function connect(service,button){
+ const popup=window.open("about:blank","zenixGoogleOAuth","popup=yes,width=520,height=700,left=200,top=100");
+ if(!popup){message("Please allow pop-ups for this site, then try connecting again.",true);return;}
+ button.disabled=true;button.textContent="Connecting…";
+ try{
+  const r=await fetch(API_BASE+"/api/my/google/connect/"+encodeURIComponent(service),{method:"POST",headers:authHeaders});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.auth_url)throw new Error(data.detail||"Could not start Google connection.");
+  popup.location.replace(data.auth_url);
+  // Do not poll popup.closed: Cross-Origin-Opener-Policy blocks that check on Google OAuth popups.
+  const onReturn=()=>{
+   window.removeEventListener("focus",onReturn);
+   window.setTimeout(()=>{
+    if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
+    loadStatus();
+   },700);
+  };
+  window.addEventListener("focus",onReturn,{once:true});
+  window.setTimeout(()=>{
+   window.removeEventListener("focus",onReturn);
+   if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
+  },180000);
+ }catch(e){
+  try{popup.close();}catch(_){}
+  button.disabled=false;button.textContent="Connect";
+  message(e.message||"Google connection failed. Please try again.",true);
+ }
+}
+async function disconnect(service,button){
+ button.disabled=true;button.textContent="Disconnecting…";
+ try{
+  const r=await fetch(API_BASE+"/api/my/google/disconnect/"+encodeURIComponent(service),{method:"POST",headers:authHeaders});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.detail||"Could not disconnect Google service.");
+  delete tokens[service];setStatus(service,false);message(service+" disconnected.");
+ }catch(e){message(e.message||"Could not disconnect Google service.",true);}
+ finally{button.disabled=false;button.textContent=button.dataset.googleConnected==="1"?"Disconnect":"Connect";}
+}
+async function loadStatus(){
+ if(statusLoadPromise)return statusLoadPromise;
+ statusLoadPromise=(async()=>{
+  try{
+   const r=await fetch(API_BASE+"/api/my/google/status",{headers:authHeaders,cache:"no-store"});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(data.detail||"Could not load Google connection status.");
+   services.forEach(service=>{setStatus(service,!!(data.connected&&data.connected[service]));if(data.access_tokens&&data.access_tokens[service])tokens[service]={accessToken:data.access_tokens[service]};else delete tokens[service];});
+   if(data.persistent_until_manual_disconnect)message("Each Google service stays connected to its selected account until you disconnect it.");
+   if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]"))await window.__zenixRefreshGoogleSheets?.();
+  }catch(e){setStatusUnavailable();message(e.message||"Google connection status is temporarily unavailable. Retry to check saved connections.",true);}
+  finally{statusLoadPromise=null;}
+ })();
+ return statusLoadPromise;
+}
+window.addEventListener("message",event=>{
+ if(event.origin!==window.location.origin||!event.data||event.data.type!==callbackMessage)return;
+ const service=String(event.data.service||"");
+ if(services.includes(service)){
+  const button=document.querySelector('[data-google-connect="'+service+'"]');
+  if(button){button.disabled=false;button.textContent=button.dataset.googleConnected==="1"?"Disconnect":"Connect";}
+  if(event.data.ok){message("Google "+service+" connected. Refreshing connection status…");}
+  else message("Google "+service+" connection was cancelled.",true);
+ }
+ loadStatus();
+});
+document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{
+ const service=button.dataset.googleConnect;
+ if(button.dataset.statusUnavailable==="1"){loadStatus();return;}
+ if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);
+}));
+window.__zenixGoogleReadOnlyTokens=tokens;
+loadStatus();
+})();
+(function initGoogleSheetPicker(){
+const serviceToken=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.sheets&&window.__zenixGoogleReadOnlyTokens.sheets.accessToken;
+const pickers=[...document.querySelectorAll("[data-google-sheet-picker]")];
+function note(text,error){document.querySelectorAll("[data-google-sheet-message]").forEach(x=>{x.textContent=text;x.style.color=error?"#dc2626":"var(--muted)";});}
+async function api(url,options={}){
+ let token=serviceToken();if(!token)throw new Error("Connect Google Sheets first.");
+ const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+ let r=await request();
+ if(r.status===401){
+  const refresh=await fetch(API_BASE+"/api/my/google/token/sheets",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
+  const refreshed=await refresh.json().catch(()=>({}));
+  if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Sheets permission expired. Disconnect and reconnect Google Sheets to renew access.");
+  token=refreshed.access_token;window.__zenixGoogleReadOnlyTokens.sheets={accessToken:token};r=await request();
+ }
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error&&j.error.message||j.detail||"Google API request failed ("+r.status+").");
+ fetch(API_BASE+"/api/my/google/activity/sheets",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+ return j;
+}
+function setOptions(select,items,placeholder){select.innerHTML="";const first=document.createElement("option");first.value="";first.textContent=placeholder;select.appendChild(first);items.forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.name;select.appendChild(o);});}
+async function listDriveFiles(corpora){
+ const params={q:"mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",pageSize:"1000",orderBy:"name",corpora,includeItemsFromAllDrives:"true",supportsAllDrives:"true",fields:"nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)"};
+ const files=[];let pageToken="";
+ do{if(pageToken)params.pageToken=pageToken;else delete params.pageToken;
+  const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams(params));
+  files.push(...(data.files||[]));pageToken=data.nextPageToken||"";
+ }while(pageToken);
+ return files;
+}
+async function loadFiles(){
+ if(!serviceToken())throw new Error("Connect Google Sheets first.");
+ const results=await Promise.allSettled([listDriveFiles("user"),listDriveFiles("allDrives")]);
+ const map=new Map();
+ results.forEach(r=>{if(r.status==="fulfilled")r.value.forEach(f=>map.set(f.id,f));});
+ if(!map.size){
+  const rejected=results.find(r=>r.status==="rejected");
+  if(rejected)throw rejected.reason;
+ }
+ return [...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+}
+async function loadTabs(id){
+ const data=await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(id)+"?fields=spreadsheetUrl,properties(title),sheets(properties(sheetId,title,index,gridProperties(rowCount,columnCount)))");
+ return {url:data.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+"/edit"),tabs:(data.sheets||[]).map(s=>({id:String(s.properties.sheetId),name:s.properties.title}))};
+}
+function quoteSheetTitle(title){return "'"+String(title).replace(/'/g,"''")+"'";}
+async function loadSheetData(p){
+ const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]");
+ const editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]"),open=p.querySelector("[data-google-open-sheet]");
+ const title=tab.options[tab.selectedIndex]?.text||"";
+ if(!file.value||!tab.value||!title)return;
+ editor.hidden=false;save.disabled=true;area.value="Loading worksheet data…";note("Reading data directly from Google Sheets…");
+ const range=quoteSheetTitle(title)+"!A1:AZ1000";
+ try{
+  const data=await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(file.value)+"/values/"+encodeURIComponent(range));
+  const values=data.values||[];
+  area.value=values.map(row=>(row||[]).map(cell=>String(cell??"")).join("\t")).join("\n");
+  if(!values.length)area.value="";
+  open.href=p.dataset.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(file.value)+"/edit#gid="+encodeURIComponent(tab.value));
+  save.disabled=false;
+  note(values.length?"Loaded "+values.length+" row(s) from the original worksheet. Edit and save here, or open the original Google Sheet.":"This worksheet is empty. You can enter data and save it to the original worksheet.");
+ }catch(e){area.value="";note(e.message||"Could not read worksheet.",true);}
+}
+async function refreshPickers(){
+ const files=await loadFiles();
+ pickers.forEach(p=>{
+  const select=p.querySelector("[data-google-spreadsheet]");
+  setOptions(select,files.map(f=>({id:f.id,name:f.name+(f.modifiedTime?" · Updated "+new Date(f.modifiedTime).toLocaleDateString():"")})),"Choose a spreadsheet");
+  p.hidden=false;
+ });
+ note(files.length?files.length+" spreadsheet(s) found. Select a spreadsheet, then choose a worksheet.":"No spreadsheets were found in the connected Google Account. Check that the spreadsheet is owned by or shared with this account.");
+}
+pickers.forEach(p=>{
+ const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]"),editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]"),createButton=p.querySelector("[data-google-create-sheet]");
+ if(!file||!tab||!editor||!area||!save||!createButton){note("Google Sheets panel is incomplete. Refresh the dashboard; if this continues, contact support.",true);return;}
+ file.addEventListener("change",async()=>{
+  tab.disabled=true;setOptions(tab,[],"Loading worksheets…");editor.hidden=true;save.disabled=true;
+  if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
+  note("Loading worksheets…");
+  try{
+   const result=await loadTabs(file.value);p.dataset.spreadsheetUrl=result.url;
+   setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
+   note(result.tabs.length?result.tabs.length+" worksheet(s) found. Choose the tab to read or edit.":"This spreadsheet has no visible worksheets.");
+  }catch(e){setOptions(tab,[],"Could not load worksheets");note(e.message||"Could not load worksheets.",true);}
+ });
+ tab.addEventListener("change",()=>{editor.hidden=true;save.disabled=true;if(tab.value)loadSheetData(p);});
+ createButton.addEventListener("click",async()=>{
+  const title=window.prompt("Name your new Google spreadsheet","New Zenix Spreadsheet");
+  if(!title||!title.trim())return;
+  createButton.disabled=true;createButton.textContent="Creating…";
+  try{
+   const created=await api("https://sheets.googleapis.com/v4/spreadsheets",{method:"POST",body:JSON.stringify({properties:{title:title.trim()},sheets:[{properties:{title:"Sheet1"}}]})});
+   if(!created.spreadsheetId)throw new Error("Google did not return the new spreadsheet ID.");
+   await refreshPickers();
+   file.value=created.spreadsheetId;
+   const result=await loadTabs(created.spreadsheetId);p.dataset.spreadsheetUrl=result.url;
+   setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
+   note("Spreadsheet created. Choose a worksheet to read and edit.");
+   if(result.tabs.length){tab.value=result.tabs[0].id;await loadSheetData(p);}
+  }catch(e){note(e.message||"Could not create spreadsheet.",true);}
+  finally{createButton.disabled=false;createButton.textContent="Create spreadsheet";}
+ });
+ save.addEventListener("click",async()=>{
+  if(!file.value||!tab.value)return;
+  save.disabled=true;save.textContent="Saving to Google Sheets…";
+  try{
+   const values=area.value.replace(/\r/g,"").split("\n").map(line=>line.split("\t"));
+   const title=tab.options[tab.selectedIndex]?.text||"";
+   const range=quoteSheetTitle(title)+"!A1:AZ1000";
+   await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(file.value)+"/values/"+encodeURIComponent(range)+"?valueInputOption=USER_ENTERED",{method:"PUT",body:JSON.stringify({range,majorDimension:"ROWS",values})});
+   note("Saved successfully to the original Google Sheet. Your data remains in Google Sheets; nothing was copied to Firebase.");
+  }catch(e){note(e.message||"Could not save changes to Google Sheets.",true);}
+  finally{save.disabled=false;save.textContent="Save changes to Google Sheets";}
+ });
+});
+window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,true));
+})();
+(function initGoogleDocsEditor(){
+ const panel=document.querySelector("[data-google-doc-editor]");
+ if(!panel)return;
+ const idInput=panel.querySelector("#googleDocId");
+ const area=panel.querySelector("#googleDocContent");
+ const loadButton=panel.querySelector("[data-google-doc-load]");
+ const createButton=panel.querySelector("[data-google-doc-create]");
+ const saveButton=panel.querySelector("[data-google-doc-save]");
+ const status=panel.querySelector("[data-google-doc-message]");
+ const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
+ function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
+ async function api(url,options={}){
+  let token=tokenStore()&&tokenStore().accessToken;
+  if(!token)throw new Error("Connect Google Docs first.");
+  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+  let response=await request();
+  if(response.status===401){
+   const refresh=await fetch(API_BASE+"/api/my/google/token/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
+   const refreshed=await refresh.json().catch(()=>({}));
+   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Docs permission expired. Disconnect and reconnect Google Docs.");
+   token=refreshed.access_token;
+   window.__zenixGoogleReadOnlyTokens.docs={accessToken:token};
+   response=await request();
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error&&data.error.message||data.detail||"Google Docs request failed ("+response.status+").");
+  fetch(API_BASE+"/api/my/google/activity/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+  return data;
+ }
+ function documentText(doc){
+  const parts=[];
+  function walk(value){
+   if(!value||typeof value!=="object")return;
+   if(value.textRun&&typeof value.textRun.content==="string")parts.push(value.textRun.content);
+   for(const [key,child] of Object.entries(value)){
+    if(key==="textRun")continue;
+    if(Array.isArray(child))child.forEach(walk);
+    else if(child&&typeof child==="object")walk(child);
+   }
+  }
+  walk(doc.body||{});
+  return parts.join("");
+ }
+ function cleanId(raw){
+  const value=String(raw||"").trim();
+  const match=value.match(/\/document\/d\/([a-zA-Z0-9_-]+)/);
+  return match?match[1]:value;
+ }
+ loadButton.addEventListener("click",async()=>{
+  const id=cleanId(idInput.value);
+  if(!id){note("Enter a Google Docs document ID or URL.",true);return;}
+  loadButton.disabled=true;note("Loading Google document…");
+  try{
+   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
+   idInput.value=doc.documentId||id;
+   area.value=documentText(doc);
+   saveButton.disabled=false;
+   note("Document loaded. Edit the text and select Save changes.");
+  }catch(error){note(error.message||"Could not load Google document.",true);}
+  finally{loadButton.disabled=false;}
+ });
+ createButton.addEventListener("click",async()=>{
+  const title=window.prompt("Name your new Google document","New Zenix Document");
+  if(!title||!title.trim())return;
+  createButton.disabled=true;note("Creating Google document…");
+  try{
+   const doc=await api("https://docs.googleapis.com/v1/documents",{method:"POST",body:JSON.stringify({title:title.trim()})});
+   if(!doc.documentId)throw new Error("Google did not return a document ID.");
+   idInput.value=doc.documentId;
+   area.value="";
+   saveButton.disabled=false;
+   note("Document created. You can now enter text and save it.");
+  }catch(error){note(error.message||"Could not create Google document.",true);}
+  finally{createButton.disabled=false;}
+ });
+ saveButton.addEventListener("click",async()=>{
+  const id=cleanId(idInput.value);
+  if(!id){note("Document ID is missing.",true);return;}
+  saveButton.disabled=true;note("Saving Google document…");
+  try{
+   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
+   const end=doc.body&&doc.body.content&&doc.body.content.length?Number(doc.body.content[doc.body.content.length-1].endIndex||1)-1:1;
+   const requests=[];
+   if(end>1)requests.push({deleteContentRange:{range:{startIndex:1,endIndex:end}}});
+   if(area.value)requests.push({insertText:{location:{index:1},text:area.value}});
+   if(requests.length)await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id)+":batchUpdate",{method:"POST",body:JSON.stringify({requests})});
+   note("Google Doc saved successfully.");
+  }catch(error){note(error.message||"Could not save Google document.",true);}
+  finally{saveButton.disabled=false;}
+ });
+})();
+(function initGoogleDriveEditor(){
+ const panel=document.querySelector("[data-google-drive-editor]");
+ if(!panel)return;
+ const folderName=panel.querySelector("[data-google-drive-folder-name]");
+ const fileId=panel.querySelector("[data-google-drive-file-id]");
+ const newName=panel.querySelector("[data-google-drive-new-name]");
+ const list=panel.querySelector("[data-google-drive-files]");
+ const status=panel.querySelector("[data-google-drive-message]");
+ const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.drive;
+ function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
+ async function api(url,options={}){
+  let token=tokenStore()&&tokenStore().accessToken;
+  if(!token)throw new Error("Connect Google Drive first.");
+  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
+  let response=await request();
+  if(response.status===401){
+   const refresh=await fetch(API_BASE+"/api/my/google/token/drive",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
+   const refreshed=await refresh.json().catch(()=>({}));
+   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Drive permission expired. Disconnect and reconnect Google Drive.");
+   token=refreshed.access_token;
+   window.__zenixGoogleReadOnlyTokens.drive={accessToken:token};
+   response=await request();
+  }
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error&&data.error.message||data.detail||"Google Drive request failed ("+response.status+").");
+  fetch(API_BASE+"/api/my/google/activity/drive",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+  return data;
+ }
+ async function refreshFiles(){
+  list.textContent="Loading Google Drive files…";
+  const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:"trashed=false",pageSize:"50",orderBy:"modifiedTime desc",fields:"files(id,name,mimeType,modifiedTime,webViewLink)"}));
+  const files=data.files||[];
+  list.innerHTML="";
+  if(!files.length){list.textContent="No files returned by Google Drive.";return;}
+  files.forEach(file=>{
+   const row=document.createElement("div");
+   row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);";
+   const label=document.createElement("span");
+   label.textContent=(file.name||"Untitled")+" · "+(file.mimeType||"Google file");
+   label.style.cssText="min-width:0;overflow-wrap:anywhere;";
+   const id=document.createElement("button");
+   id.type="button";id.className="btn-ghost";id.textContent="Use ID";
+   id.addEventListener("click",()=>{fileId.value=file.id||"";newName.value=file.name||"";});
+   row.append(label,id);list.appendChild(row);
+  });
+  note(files.length+" Drive file(s) loaded. Select Use ID to prepare a rename.");
+ }
+ panel.querySelector("[data-google-drive-refresh]").addEventListener("click",async()=>{
+  try{await refreshFiles();}catch(error){note(error.message||"Could not list Drive files.",true);list.textContent="Unable to load files.";}
+ });
+ panel.querySelector("[data-google-drive-create-folder]").addEventListener("click",async()=>{
+  const name=folderName.value.trim();if(!name){note("Enter a folder name first.",true);return;}
+  const button=panel.querySelector("[data-google-drive-create-folder]");button.disabled=true;
+  try{
+   const created=await api("https://www.googleapis.com/drive/v3/files",{method:"POST",body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder"})});
+   folderName.value="";note("Folder created: "+(created.name||name)+" · "+(created.id||""));
+   await refreshFiles();
+  }catch(error){note(error.message||"Could not create folder.",true);}
+  finally{button.disabled=false;}
+ });
+ panel.querySelector("[data-google-drive-rename]").addEventListener("click",async()=>{
+  const id=fileId.value.trim(),name=newName.value.trim();if(!id||!name){note("Enter a file ID and a new name.",true);return;}
+  const button=panel.querySelector("[data-google-drive-rename]");button.disabled=true;
+  try{
+   const updated=await api("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({name})});
+   note("File renamed successfully: "+(updated.name||name));
+   await refreshFiles();
+  }catch(error){note(error.message||"Could not rename file. The file may not be authorized for this app.",true);}
+  finally{button.disabled=false;}
+ });
+})(); 
   </script>
 </body>
 </html>

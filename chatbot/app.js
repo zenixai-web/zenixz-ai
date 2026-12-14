@@ -31,6 +31,16 @@
   let isSending = false;
   let isBlockedByStatus = false;
   let isSuspendedAccount = false;
+  let orderWorkflowEnabled = false;
+  let aiCreditsAvailable = true;
+  let fileStorageAvailable = true;
+  let stockDeductionEnabled = true;
+  let orderBankAccounts = [];
+  let orderBankInstructions = "";
+  let orderStockInventory = {};
+  let orderConversation = null;
+  let lastCompletedOrder = null;
+  let lastOrderRepeatButton = null;
   let attachedFile = null;
   let appearance = {};
   let widgetOptions = {
@@ -53,12 +63,13 @@
         typing: "ටයිප් කරමින්...",
         attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
         resetTitle: "අලුත් චැට් එකක් (Reset)",
-        welcome: `ආයුබෝවන්! මම ${clientName} AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.`,
+        welcome: `ආයුබෝවන්! මම ${clientName} වෙනුවෙන් Zenix AI සහායක ලෙස ඔබට උදව් කරන්න සූදානම්. ඔබට අවශ්‍ය දේ මගෙන් අහන්න.`,
         choiceTitle: "සේවා විස්තර දැනගන්න",
         choiceMsg: "සේවා විස්තර දැනගන්න",
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
         productChoiceMsg: "අපේ Products ගැන දැනගන්න",
         errNet: "සම්බන්ධතාවයේ ගැටලුවක් ඇති වුණා. කරුණාකර නැවත උත්සාහ කරන්න.",
+        orderButton:"ඇණවුමක් ලබාදෙන්න",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment Proof (PDF / JPG / PNG) එක Upload කරන්න",orderSubmit:"ඇණවුම යවන්න",orderCancel:"අවලංගු කරන්න",orderProofRequired:"Bank Transfer සඳහා Payment Proof එක Attach කරන්න.",
       },
       en: {
         subtitle: "AI Assistant • Online",
@@ -69,12 +80,13 @@
         typing: "Typing...",
         attachTitle: "Attach file",
         resetTitle: "Reset chat",
-        welcome: `Hello! I'm the ${clientName} AI assistant. Ask me anything about our services.`,
+        welcome: `Hello! I’m the Zenix AI assistant for ${clientName}. How can I help you today?`,
         choiceTitle: "Learn About Our Services",
         choiceMsg: "Learn About Our Services",
         productChoiceTitle: "Explore Our Products",
         productChoiceMsg: "Explore Our Products",
         errNet: "Connection issue occurred. Please try again.",
+        orderButton:"Place an order",orderItem:"Product name",orderQuantity:"Quantity",orderCustomer:"Full name",orderPhone:"Phone number",orderCity:"City / Town",orderAddress:"Delivery address",orderPayment:"Payment method",orderCod:"Cash on Delivery",orderBank:"Bank Transfer",orderProof:"Payment receipt (PDF / JPG / PNG)",orderSubmit:"Submit order",orderCancel:"Cancel",orderProofRequired:"Upload a payment receipt for Bank Transfer.",
       },
     };
   }
@@ -96,6 +108,9 @@
         STORAGE_KEY,
         JSON.stringify({
           savedAt: Date.now(),
+          orderSavedAt: orderConversation ? Date.now() : null,
+          orderConversation: orderConversation ? JSON.parse(JSON.stringify(orderConversation)) : null,
+          lastCompletedOrder: lastCompletedOrder ? JSON.parse(JSON.stringify(lastCompletedOrder)) : null,
           sessionId,
           messages: chatHistory,
           lang,
@@ -114,7 +129,11 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
-      if (!parsed || Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS) {
+      const recoverableOrder = Boolean(
+        parsed && (parsed.orderConversation || parsed.lastCompletedOrder) &&
+        Date.now() - Number(parsed.orderSavedAt || parsed.savedAt || 0) <= 24 * 60 * 60 * 1000
+      );
+      if (!parsed || (Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS && !recoverableOrder)) {
         localStorage.removeItem(STORAGE_KEY);
         return false;
       }
@@ -124,6 +143,8 @@
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
+      orderConversation = recoverableOrder ? parsed.orderConversation : null;
+      lastCompletedOrder = parsed.lastCompletedOrder && typeof parsed.lastCompletedOrder === "object" ? parsed.lastCompletedOrder : null;
       draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
       draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
       return true;
@@ -427,10 +448,9 @@
         border-color: #2563eb;
         transform: translateY(-1px);
       }
-      .zx-choice-title {
-        font-size: 12.5px;
-        font-weight: 600;
-      }
+      .zx-choice-title { font-size:12.5px;font-weight:600; }
+      .zx-order-wrap{padding:0 14px 10px;flex-shrink:0}.zx-order-open{width:100%;border:1px solid #2563eb;border-radius:12px;padding:11px 13px;background:linear-gradient(110deg,#2563eb,#4f7cff);color:#fff;font-size:13px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px rgba(37,99,235,.18)}.zx-order-open:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.35);box-shadow:none}
+      .zx-order-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px;padding:12px;border:1px solid rgba(59,130,246,.35);border-radius:13px;background:rgba(37,99,235,.07)}.zx-order-form label{display:flex;flex-direction:column;gap:5px;min-width:0;color:inherit;font-size:11.5px;font-weight:650}.zx-order-form label.full{grid-column:1/-1}.zx-order-form input,.zx-order-form select{width:100%;min-width:0;border:1px solid rgba(148,163,184,.4);border-radius:9px;padding:9px;background:var(--bg-input,#1e293b);color:inherit;font-size:12px}.zx-order-form input[type=file]{padding:7px}.zx-order-form-actions{grid-column:1/-1;display:flex;gap:8px}.zx-order-form-actions button{flex:1;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700;cursor:pointer}.zx-order-submit{background:#2563eb;color:#fff}.zx-order-cancel{background:rgba(148,163,184,.18);color:inherit}.light .zx-order-form{background:#eff6ff}.light .zx-order-form input,.light .zx-order-form select{background:#fff;color:#0f172a}@media(max-width:380px){.zx-order-form{grid-template-columns:1fr}.zx-order-form label.full,.zx-order-form-actions{grid-column:1}}
       .zx-footer {
         padding: 10px 12px;
         display: flex;
@@ -512,6 +532,38 @@
         cursor: not-allowed;
       }
     `;
+    style.textContent += "\n.zx-attach-btn{background:linear-gradient(145deg,rgba(51,65,85,.72),rgba(15,23,42,.9));border-color:rgba(148,163,184,.42);box-shadow:0 2px 8px rgba(0,0,0,.16)}.zx-attach-btn{width:42px;height:42px;min-width:42px;display:inline-flex;align-items:center;justify-content:center;border-radius:13px;border:1px solid rgba(148,163,184,.55);background:linear-gradient(145deg,rgba(51,65,85,.82),rgba(15,23,42,.96));color:#f8fafc;box-shadow:0 3px 10px rgba(0,0,0,.22);-webkit-tap-highlight-color:transparent}.zx-attach-btn svg{width:21px;height:21px;display:block;stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round;opacity:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}.zx-attach-btn:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}.zx-attach-btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(37,99,235,.2)}" + "\n.zx-payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}.zx-order-proof-preview{margin-top:9px;padding:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px;display:flex;align-items:center;gap:9px;overflow:hidden}.zx-order-proof-preview img{width:64px;height:64px;object-fit:cover;border-radius:7px}.zx-order-proof-preview[hidden]{display:none}.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;height:auto;line-height:1.45;padding:12px 14px;white-space:normal;text-align:center;overflow-wrap:anywhere}.zx-proof-attach-action::first-letter{font-size:1.15em}.zx-payment-recovery-message{line-height:1.65;overflow-wrap:anywhere}.zx-payment-choice{min-height:46px;padding:10px;border:1px solid #64748b;border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:650;cursor:pointer}.zx-payment-choice.active{border-color:#2563eb;background:rgba(37,99,235,.13);box-shadow:inset 0 0 0 1px #2563eb}.zx-order-bank-account{white-space:pre-line;padding:10px;margin-top:8px;border:1px solid rgba(100,116,139,.35);border-radius:10px}@media(max-width:420px){.zx-payment-choices{grid-template-columns:1fr}}" + "\n.zx-order-wrap[hidden],.zx-send-btn[hidden],.zx-mic-btn[hidden]{display:none!important}.zx-send-btn{width:40px;height:40px;min-width:40px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}.zx-mic-btn{width:40px;height:40px;min-width:40px;border-radius:50%}.zx-footer{gap:8px;padding:12px 14px}.zx-messages{padding:18px 16px;gap:13px}.zx-msg{max-width:88%;font-size:14px;line-height:1.6}.zx-order-open{display:block;padding:13px 16px;border-radius:14px;font-size:14px;letter-spacing:.1px;box-shadow:0 8px 20px rgba(37,99,235,.24);background:linear-gradient(115deg,#1d4ed8,#4f7cff)}.zx-order-open:hover{filter:brightness(1.08);transform:translateY(-1px)}.zx-order-wrap{padding:0 14px 12px}.zx-payment-recovery-message{border-color:rgba(245,158,11,.35)!important}.zx-payment-recovery{width:100%;margin-top:8px;min-height:48px;background:linear-gradient(120deg,#172554,#1e3a8a);border-color:#3b82f6}.dark .zx-msg.bot.zx-order-bank-account{background:#101c32!important;border:1px solid rgba(96,165,250,.24)!important;line-height:1.8;overflow-wrap:anywhere}.light .zx-msg.bot.zx-order-bank-account{background:#f8fafc!important;border:1px solid rgba(37,99,235,.2)!important;color:#0f172a!important;line-height:1.8;overflow-wrap:anywhere}@media(max-width:640px){#zenix-chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:18px 18px 0 0}.zx-header{padding:13px 15px}.zx-messages{padding:16px 14px;gap:12px}.zx-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}}";
+    style.textContent += "\n.zx-proof-attach-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;max-width:100%;min-height:52px;padding:13px 16px;white-space:normal;overflow-wrap:anywhere;word-break:normal;text-align:center;line-height:1.45;font-size:14px;background:linear-gradient(135deg,#0f766e,#0d9488);border:1px solid rgba(94,234,212,.55);color:#fff;box-shadow:0 6px 16px rgba(13,148,136,.2)}.zx-proof-attach-action:hover{background:linear-gradient(135deg,#115e59,#0f766e)}.zx-product-confirm-card{display:flex;flex-direction:column;gap:9px;margin:10px 0 14px;padding:14px;border:1px solid rgba(45,212,191,.45);border-radius:14px;background:linear-gradient(145deg,#102b35,#142238);color:#f8fafc;max-width:100%;box-sizing:border-box}.zx-product-confirm-card strong{font-size:14px;line-height:1.45}.zx-product-confirm-name{padding:10px 12px;border:1px solid rgba(148,163,184,.38);border-radius:10px;background:#26374c;font-weight:750;overflow-wrap:anywhere}.zx-product-confirm-card p{margin:0;color:#dbeafe;font-size:13px;line-height:1.5}.zx-product-confirm-primary{background:#0f766e!important;border-color:#5eead4!important;color:#fff!important;white-space:normal;line-height:1.4}.zx-order-open{display:flex;align-items:center;justify-content:center;gap:11px;width:calc(100% - 20px);min-height:50px;margin:10px auto 12px;padding:12px 16px;border:1px solid rgba(129,140,248,.58);border-radius:14px;background:linear-gradient(120deg,#312e81,#4f46e5);color:#fff;font-weight:750;line-height:1.35;box-shadow:0 7px 18px rgba(49,46,129,.28)}.zx-order-open:hover{background:linear-gradient(120deg,#3730a3,#4338ca)}.zx-order-open svg{width:22px;height:22px;flex:0 0 22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.zx-order-open span{display:inline-block}.zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.dark .zx-choice-card{background:#243449;color:#fff;border-color:#647f9f}.light .zx-choice-card{background:#e7f0f8;color:#10243a;border-color:#9bb4cc}@media(max-width:360px){#zenix-chat-panel{width:100vw;max-width:100vw;right:0;bottom:0;border-radius:14px 14px 0 0}.zx-header{gap:4px;padding:9px 10px}.zx-header-actions{gap:3px}.zx-icon-btn{min-width:26px;padding:0 5px}.zx-messages{padding:12px 10px;gap:10px}.zx-msg{max-width:92%;font-size:13px;padding:9px 11px}.zx-footer{gap:6px;padding-left:8px;padding-right:8px}.zx-attach-btn,.zx-mic-btn,.zx-send-btn{width:36px;min-width:36px;height:36px}}@media(max-height:520px){#zenix-chat-panel{height:100dvh;max-height:100dvh;bottom:0}.zx-messages{min-height:0}}";
+    style.textContent += `
+      .zx-order-payment-choices { display:grid; gap:9px; margin:10px 0 14px; padding:9px; border-radius:16px; border:1px solid rgba(100,116,139,.18); animation:zxOrderChoicesIn .26s cubic-bezier(.2,.75,.25,1) both; }
+      .zx-order-payment-choices .zx-payment-choice { width:100%; min-height:48px; padding:12px 15px; border-radius:13px; text-align:left; line-height:1.45; font-size:13px; font-weight:650; border:1px solid rgba(100,116,139,.28); transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease; }
+      .dark .zx-order-payment-choices { background:linear-gradient(145deg,rgba(30,41,59,.72),rgba(15,23,42,.86)); }
+      .light .zx-order-payment-choices { background:linear-gradient(145deg,#fff,#f1f5f9); border-color:rgba(71,85,105,.14); }
+      .dark .zx-order-payment-choices .zx-payment-choice { background:rgba(51,65,85,.58); color:#f8fafc; border-color:rgba(148,163,184,.22); }
+      .light .zx-order-payment-choices .zx-payment-choice { background:#fff; color:#172033; border-color:rgba(71,85,105,.18); }
+      .zx-order-payment-choices .zx-payment-choice:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 7px 18px rgba(37,99,235,.13); border-color:rgba(59,130,246,.6); }
+      .zx-order-payment-choices .zx-payment-choice:disabled { opacity:.62; cursor:default; }
+      .zx-order-payment-choices .zx-payment-cancel { border-color:rgba(239,68,68,.34)!important; }
+      .zx-product-confirm-card { animation:zxOrderChoicesIn .26s cubic-bezier(.2,.75,.25,1) both; }
+      .zx-product-confirm-card .zx-payment-choice { width:100%; margin-top:7px; text-align:left; }
+      .zx-product-confirm-card .zx-stock-product-option { display:flex; flex-direction:column; align-items:flex-start; gap:8px; min-height:unset; padding:13px 14px; border:1px solid rgba(45,212,191,.28); border-radius:13px; background:linear-gradient(135deg,rgba(30,64,75,.92),rgba(30,41,59,.96)); color:#f8fafc; box-shadow:0 3px 10px rgba(2,8,23,.12); transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+      .zx-product-confirm-card .zx-stock-product-option:hover:not(:disabled) { transform:translateY(-2px); border-color:rgba(45,212,191,.72); box-shadow:0 8px 18px rgba(13,148,136,.16); }
+      .zx-stock-product-title { display:block; width:100%; font-size:14px; font-weight:750; line-height:1.4; overflow-wrap:anywhere; }
+      .zx-stock-product-meta { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+      .zx-stock-product-tag { display:inline-flex; align-items:center; padding:4px 8px; border-radius:999px; border:1px solid rgba(148,163,184,.28); background:rgba(15,23,42,.36); color:#dbeafe; font-size:11px; font-weight:600; }
+      .zx-stock-product-price { border-color:rgba(45,212,191,.35); color:#99f6e4; }
+      .zx-stock-product-description { display:block; color:#dbeafe; font-size:12px; line-height:1.5; font-weight:450; white-space:normal; overflow-wrap:anywhere; }
+      .light .zx-product-confirm-card .zx-stock-product-option { background:linear-gradient(135deg,#f0fdfa,#f8fafc); color:#10243a; border-color:rgba(13,148,136,.28); }
+      .light .zx-stock-product-tag { color:#334155; background:rgba(255,255,255,.82); border-color:rgba(71,85,105,.2); }
+      .light .zx-stock-product-price { color:#0f766e; }
+      .light .zx-stock-product-description { color:#475569; }
+      .zx-proof-attach-action { text-align:center!important; justify-content:center!important; }
+      #zenix-chat-panel.open { animation:zxChatPanelEnter .28s cubic-bezier(.2,.75,.25,1) both; }
+      .zx-icon-btn svg { width:17px; height:17px; display:block; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+      @keyframes zxChatPanelEnter { from { opacity:0; transform:translateY(10px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+      @keyframes zxOrderChoicesIn { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
+      @media(prefers-reduced-motion:reduce) { .zx-order-payment-choices,.zx-product-confirm-card { animation:none!important; } .zx-order-payment-choices .zx-payment-choice { transition:none!important; } }
+    `;
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -566,6 +618,10 @@
           <div class="zx-choice-title" data-zx-c3-t></div>
         </button>
       </div>
+      <div class="zx-order-wrap" data-zx-order-wrap hidden>
+        <button type="button" class="zx-order-open" data-zx-order-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Place an order</span></button>
+        <input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
+      </div>
       <form class="zx-footer" data-zx-form>
         <input type="file" data-zx-file accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
         <button type="button" class="zx-attach-btn" data-zx-attach-btn>
@@ -578,7 +634,7 @@
         </button>
         <div class="zx-voice-wave" data-zx-wave hidden aria-live="polite"><i></i><i></i><i></i><i></i><i></i><span>Listening…</span></div>
         <input type="text" class="zx-input" data-zx-input autocomplete="off" />
-        <button type="submit" class="zx-send-btn" data-zx-send></button>
+        <button type="submit" class="zx-send-btn" data-zx-send aria-label="Send message" title="Send message" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="m22 2-7 20-4-9-9-4Z"/></svg></button>
       </form>
       <div class="zx-powered-by" data-zx-powered-by>Powered by <strong>Zenix AI</strong></div>
     `;
@@ -625,6 +681,7 @@
       c2Title: panel.querySelector("[data-zx-c2-t]"),
       c3Btn: panel.querySelector("[data-zx-c3]"),
       c3Title: panel.querySelector("[data-zx-c3-t]"),
+      orderWrap: panel.querySelector("[data-zx-order-wrap]"), orderOpen: panel.querySelector("[data-zx-order-open]"), orderForm: panel.querySelector("[data-zx-order-form]"), orderItem: panel.querySelector("[data-zx-order-item]"), orderQty: panel.querySelector("[data-zx-order-qty]"), orderName: panel.querySelector("[data-zx-order-name]"), orderPhone: panel.querySelector("[data-zx-order-phone]"), orderEmail: panel.querySelector("[data-zx-order-email]"), orderAddress: panel.querySelector("[data-zx-order-address]"), orderCity: panel.querySelector("[data-zx-order-city]"), orderPayment: panel.querySelector("[data-zx-order-payment]"), orderBankInfo: panel.querySelector("[data-zx-order-bank-info]"), orderProof: panel.querySelector("[data-zx-order-proof]"), orderProofRow: panel.querySelector("[data-zx-order-proof-row]"), orderProofPreview: panel.querySelector("[data-zx-order-proof-preview]"), orderSubmit: panel.querySelector("[data-zx-order-submit]"), orderCancel: panel.querySelector("[data-zx-order-cancel]"),
       form: panel.querySelector("[data-zx-form]"),
       input: panel.querySelector("[data-zx-input]"),
       waveEl: panel.querySelector("[data-zx-wave]"),
@@ -635,6 +692,7 @@
       guideTabs: Array.from(guidePanel.querySelectorAll("[data-zx-guide-tab]")),
     };
 
+    if (ui.form && ui.micBtn && ui.sendBtn) ui.form.insertBefore(ui.micBtn, ui.sendBtn);
     applyTexts();
     applyAppearance();
     if (ui.guideBtn) ui.guideBtn.addEventListener("click", () => ui.guidePanel.classList.toggle("open"));
@@ -703,7 +761,14 @@
     });
     if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
       ui.messagesEl.innerHTML = "";
-      appendBubble("bot", a.welcomeMsg);
+      let welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName);
+      if (!/Zenix AI/i.test(welcomeText)) {
+        const brandIntro = lang === "si"
+          ? `මම Zenix AI සහායක. ${clientName} වෙනුවෙන් ඔබට උදව් කරන්න සූදානම්.`
+          : `I’m the Zenix AI assistant for ${clientName}. How can I help you today?`;
+        welcomeText = brandIntro + (welcomeText.trim() ? "\n" + welcomeText.trim() : "");
+      }
+      appendBubble("bot", welcomeText);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
     applyTexts();
@@ -721,29 +786,71 @@
     return String((si ? (appearance.quickCardSi || appearance.quickCard) : appearance.quickCardEn) || (si ? "සේවා විස්තර දැනගන්න" : "Learn About Our Services"));
   }
 
+  function updateComposerControls() {
+    if (!ui.input || !ui.sendBtn || !ui.micBtn) return;
+    const hasText = Boolean(String(ui.input.value || "").trim()) || Boolean(attachedFile);
+    const voiceEnabled = widgetOptions.show_microphone_button === true;
+    ui.micBtn.hidden = hasText || !voiceEnabled;
+    ui.micBtn.style.display = hasText || !voiceEnabled ? "none" : "inline-flex";
+    ui.sendBtn.hidden = !hasText;
+    ui.sendBtn.style.display = hasText ? "inline-flex" : "none";
+    ui.sendBtn.setAttribute("aria-label", lang === "si" ? "පණිවිඩය යවන්න" : "Send message");
+    ui.sendBtn.title = lang === "si" ? "පණිවිඩය යවන්න" : "Send message";
+  }
+
+  function syncOrderWrapVisibility() {
+    if (!ui || !ui.orderWrap) return;
+    const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id);
+    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation) || orderAlreadyCompleted;
+  }
+
   function applyTexts() {
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
     if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
     ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
     ui.input.placeholder = t.placeholder;
-    ui.sendBtn.textContent = t.send;
+    updateComposerControls();
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
     ui.attachBtn.setAttribute("aria-label", t.attachTitle);
     ui.attachBtn.style.display = widgetOptions.show_attachment_button === true ? "inline-flex" : "none";
     if (ui.fileInput) ui.fileInput.disabled = widgetOptions.show_attachment_button !== true;
-    if (ui.micBtn) ui.micBtn.style.display = widgetOptions.show_microphone_button === true ? "inline-flex" : "none";
+    updateComposerControls();
     if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
+    if (ui.resetBtn) ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
     ui.c1Title.textContent = getQuickCardLabel("services");
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
-    const cardCount = Math.max(1, Math.min(3, Number(appearance.quickCardCount || widgetOptions.quick_card_count || 2)));
+    syncOrderWrapVisibility();
+    if (lastCompletedOrder) appendRepeatOrderButton();
+    const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
+    orderLabels.forEach(([selector,key])=>{
+      const el=ui.panel.querySelector(selector);
+      if(!el)return;
+      if(key==="orderButton"){
+        const label=el.querySelector("span");
+        if(label)label.textContent=t[key]||"";
+        else el.textContent=t[key]||"";
+      }else{
+        el.textContent=t[key]||"";
+      }
+    });
+    const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
+    const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;const codCard=ui.panel.querySelector('[data-zx-payment-choice="COD"]');if(codCard)codCard.textContent=t.orderCod;const bankCard=ui.panel.querySelector('[data-zx-payment-choice="Bank Transfer"]');if(bankCard)bankCard.textContent=t.orderBank;
+    const cardCount = Math.max(0, Math.min(3, Number(appearance.quickCardCount ?? widgetOptions.quick_card_count ?? 2)));
     if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
     if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
     if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
-    ui.themeBtn.textContent = isDark ? "☀️" : "🌙";
+    if (ui.themeBtn) {
+      ui.themeBtn.innerHTML = isDark
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"></path></svg>';
+      ui.themeBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+      ui.themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+    }
     if (ui.langBtn) {
       ui.langBtn.style.display =
         widgetOptions.show_language_switcher === false ? "none" : "inline-flex";
@@ -754,15 +861,28 @@
     }
     if (ui.choicesEl) {
       ui.choicesEl.style.display =
-        widgetOptions.show_choice_cards === false || isBlockedByStatus || isSuspendedAccount
+        widgetOptions.show_choice_cards === false || cardCount === 0 || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable
           ? "none"
           : "flex";
     }
-    const lockInput = isBlockedByStatus || isSuspendedAccount || isSending;
+    const lockInput = isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable || isSending;
     ui.input.disabled = lockInput;
     ui.sendBtn.disabled = lockInput;
     ui.attachBtn.disabled = lockInput;
     if (ui.micBtn) ui.micBtn.disabled = lockInput;
+    if (ui.orderOpen) {
+      ui.orderOpen.disabled = lockInput || !aiCreditsAvailable;
+      ui.orderOpen.title = !aiCreditsAvailable ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.") : "";
+      ui.orderOpen.setAttribute("aria-disabled", String(ui.orderOpen.disabled));
+    }
+    if (ui.orderSubmit) ui.orderSubmit.disabled = lockInput || !aiCreditsAvailable;
+    const bankOption = ui.orderPayment && ui.orderPayment.querySelector('option[value="Bank Transfer"]');
+    if (bankOption) {
+      bankOption.disabled = !fileStorageAvailable;
+      bankOption.textContent = !fileStorageAvailable
+        ? (lang === "si" ? "Bank Transfer (File Storage පිරී ඇත)" : "Bank Transfer (File storage full)")
+        : (lang === "si" ? "Bank Transfer" : "Bank Transfer");
+    }
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
   }
 
@@ -800,6 +920,671 @@
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
 
+  function pushOrderTurn(role, message) {
+    appendBubble(role, message);
+    chatHistory.push({ role: role === "user" ? "user" : "assistant", content: message });
+    saveLocalCache();
+  }
+
+  function appendRepeatOrderButton(replaceExisting = false) {
+    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
+    if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) {
+      if (!replaceExisting) return;
+      lastOrderRepeatButton.remove();
+    }
+    const again = document.createElement("button");
+    again.type = "button";
+    again.className = "zx-order-open";
+    again.disabled = !aiCreditsAvailable;
+    again.title = !aiCreditsAvailable
+      ? (lang === "si" ? "AI Credits අවසන්. නව Order භාරගත නොහැක." : "AI credits exhausted. New orders are unavailable.")
+      : "";
+    again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
+    again.addEventListener("click", () => {
+      if (again.disabled) return;
+      again.disabled = true;
+      pushOrderTurn("user", lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order");
+      startOrderConversation(true);
+    });
+    lastOrderRepeatButton = again;
+    ui.messagesEl.appendChild(again);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
+  function parseOrderMoney(value) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    const raw = String(value ?? "").trim();
+    if (!raw) return 0;
+    let cleaned = raw.replace(/[^0-9,.-]/g, "");
+    if (/^\s*(?:Rs\.?|LKR|රු\.?)\s*/i.test(raw)) cleaned = cleaned.replace(/^\./, "");
+    if (!cleaned || !/\d/.test(cleaned)) return 0;
+    const comma = cleaned.lastIndexOf(",");
+    const dot = cleaned.lastIndexOf(".");
+    let normalized = cleaned;
+    if (comma >= 0 && dot >= 0) {
+      const decimalSeparator = comma > dot ? "," : ".";
+      const groupingSeparator = decimalSeparator === "," ? "." : ",";
+      normalized = cleaned.split(groupingSeparator).join("").replace(decimalSeparator, ".");
+    } else if (comma >= 0 || dot >= 0) {
+      const separator = comma >= 0 ? "," : ".";
+      const parts = cleaned.split(separator);
+      normalized = parts.length > 2 || (parts.length === 2 && parts[1].length === 3 && parts[0])
+        ? parts.join("")
+        : parts.join(".");
+    }
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function formatOrderMoney(amount, sourceValue) {
+    const number = Number(amount);
+    if (!Number.isFinite(number)) return "Rs. 0";
+    const raw = String(sourceValue ?? "");
+    const currency = (raw.match(/^\s*(Rs\.?|LKR|රු\.?|₹|\$)\s*/i) || [])[1] || "Rs.";
+    return currency + " " + number.toLocaleString("en-LK", { maximumFractionDigits: 2 });
+  }
+
+    function getOrderStockInfo(productName) {
+    const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
+    const key = Object.keys(inventory).find(name => String(name).toLowerCase() === String(productName || "").toLowerCase());
+    return key ? { name: key, ...(inventory[key] || {}) } : null;
+  }
+
+  function findPreviousAnswer(promptPattern) {
+    for (let i = chatHistory.length - 2; i >= 0; i--) {
+      const a = chatHistory[i], u = chatHistory[i + 1];
+      if (a && a.role === "assistant" && promptPattern.test(String(a.content || "")) && u && u.role === "user") {
+        const answer = String(u.content || "").trim();
+        if (answer) return answer;
+      }
+    }
+    return "";
+  }
+
+  function findOrderProductMatches(query) {
+    const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
+    const names = Object.keys(inventory).filter(name => String(name || "").trim());
+    const normalize = value => String(value || "").toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
+    const q = normalize(query);
+    if (!q) return [];
+    const paddedQuery = " " + q + " ";
+    const exactPhraseMatches = names.filter(name => {
+      const normalizedName = normalize(name);
+      return normalizedName && paddedQuery.includes(" " + normalizedName + " ");
+    });
+    if (!exactPhraseMatches.length) return [];
+    const longest = Math.max(...exactPhraseMatches.map(name => normalize(name).length));
+    return exactPhraseMatches.filter(name => normalize(name).length === longest);
+  }
+
+  function showProductMatchChoices(matches, options = {}) {
+    if (!ui.messagesEl || !orderConversation) return;
+    const inventoryNames = Object.keys(orderStockInventory || {}).filter(name => String(name || "").trim());
+    const choices = Array.isArray(matches) && matches.length ? matches : inventoryNames;
+    if (!choices.length) {
+      orderConversation.step = "item";
+      pushOrderTurn("assistant", lang === "si"
+        ? "ඔබ ඇතුළත් කළ නිෂ්පාදනයේ නම අපගේ තොග ලැයිස්තුවේ හමු වුණේ නැහැ. කරුණාකර නිවැරදි නිෂ්පාදන නම ඇතුළත් කරන්න."
+        : "The product name you entered was not found in our stock list. Please enter the correct product name.");
+      return;
+    }
+    orderConversation.step = "item_confirm";
+    const card = document.createElement("div");
+    card.className = "zx-product-confirm-card";
+    const title = document.createElement("strong");
+    title.textContent = lang === "si"
+      ? (options.fallback
+          ? "අපගේ තොගයේ ඇති පහත නිෂ්පාදන අතරින් ඔබට අවශ්‍ය නිෂ්පාදනය තෝරන්න."
+          : "ඔබ අදහස් කළේ පහත නිෂ්පාදනවලින් එකක්ද? නිවැරදි නිෂ්පාදනය තෝරන්න.")
+      : (options.fallback
+          ? "Choose the product you need from the items currently in our stock."
+          : "Did you mean one of these products? Please select the correct one.");
+    card.appendChild(title);
+    choices.forEach(productName => {
+      const info = getOrderStockInfo(productName) || {};
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "zx-payment-choice zx-stock-product-option";
+      const quantity = Number(info.quantity ?? info.stock ?? 0);
+      const price = parseOrderMoney(info.price_amount ?? info.price);
+      const priceLabel = String(info.price ?? "").trim() || (price > 0 ? price.toLocaleString() : "");
+      const description = String(info.description || info.details || "").trim();
+      const sku = String(info.sku || info.code || "").trim();
+      const productTitle = document.createElement("span");
+      productTitle.className = "zx-stock-product-title";
+      productTitle.textContent = productName;
+      const meta = document.createElement("span");
+      meta.className = "zx-stock-product-meta";
+      const stockTag = document.createElement("span");
+      stockTag.className = "zx-stock-product-tag";
+      stockTag.textContent = lang === "si" ? "තොගය: " + quantity.toLocaleString() : "Stock: " + quantity.toLocaleString();
+      meta.appendChild(stockTag);
+      if (priceLabel) {
+        const priceTag = document.createElement("span");
+        priceTag.className = "zx-stock-product-tag zx-stock-product-price";
+        priceTag.textContent = (lang === "si" ? "එකක මිල " : "Unit price ") + priceLabel;
+        meta.appendChild(priceTag);
+      }
+      if (sku) {
+        const skuTag = document.createElement("span");
+        skuTag.className = "zx-stock-product-tag zx-stock-product-sku";
+        skuTag.textContent = "SKU: " + sku;
+        meta.appendChild(skuTag);
+      }
+      button.append(productTitle, meta);
+      if (description) {
+        const descriptionText = document.createElement("span");
+        descriptionText.className = "zx-stock-product-description";
+        descriptionText.textContent = description.slice(0, 140);
+        button.appendChild(descriptionText);
+      }
+      button.addEventListener("click", () => {
+        if (!dismissChoiceGroup(button)) return;
+        window.setTimeout(() => showProductConfirmationCard(productName), 185);
+      });
+      card.appendChild(button);
+    });
+    const other = document.createElement("button");
+    other.type = "button";
+    other.className = "zx-payment-choice";
+    other.textContent = lang === "si" ? "වෙනත් නිෂ්පාදන නමක් ඇතුළත් කරන්න" : "Enter another product name";
+    other.addEventListener("click", () => {
+      if (!dismissChoiceGroup(other)) return;
+      window.setTimeout(() => askOrderStep("item"), 185);
+    });
+    card.appendChild(other);
+    ui.messagesEl.appendChild(card);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
+  function askOrderStep(step) {
+    if (!orderConversation) return;
+    orderConversation.step = step;
+    const prompts = {
+      si: {
+        customer_name: "ඇණවුම තහවුරු කිරීම සඳහා අවශ්‍ය විස්තර ලබාගැනීමට, කරුණාකර ඔබගේ සම්පූර්ණ නම ඇතුළත් කරන්න.",
+        phone: "ඇණවුම සම්බන්ධයෙන් ඔබව සම්බන්ධ කරගත හැකි දුරකථන අංකය ලබා දෙන්න.",
+        email: "Order details සඳහා භාවිතා කරන Email address එක දෙන්න.",
+        item: "ඔයාට order කරන්න අවශ්‍ය Product එකේ exact name එක මොකක්ද?",
+        quantity: "මේ Product එකෙන් units කීයක් අවශ්‍යද?",
+        customer_city: "Delivery කරන්න ඕන City / Town එක මොකක්ද? (උදා: Wellawatta)",
+        address: "භාණ්ඩය ඔබට ලබාදිය හැකි සම්පූර්ණ ලිපිනය ලබා දෙන්න. නිවසේ අංකය, වීථිය සහ ප්‍රදේශය ඇතුළත් කරන්න.",
+        postal_code: "Delivery සඳහා Postal Code එකත් දෙන්න.",
+        payment: "Payment method එක තෝරන්න."
+      },
+      en: {
+        customer_name: "To confirm your order, please enter your full name.",
+        phone: "Please provide your contact phone number.",
+        email: "Please provide your email address for the order.",
+        item: "What is the exact product name you would like to order?",
+        quantity: "How many units would you like to order?",
+        customer_city: "Which City / Town should we deliver to? (e.g. Wellawatta)",
+        address: "Please provide the complete address where the items can be delivered, including house number, street and area.",
+        postal_code: "Please enter the delivery Postal Code.",
+        payment: "Please select your payment method."
+      }
+    };
+    pushOrderTurn("assistant", (prompts[lang] || prompts.si)[step]);
+    if (step === "payment") showOrderPaymentChoices();
+    ui.input.focus();
+  }
+
+  function dismissChoiceGroup(button) {
+    const group = button && button.closest(".zx-order-payment-choices, .zx-product-confirm-card, .zx-choices");
+    if (!group || group.dataset.choiceLocked === "1") return false;
+    group.dataset.choiceLocked = "1";
+    group.querySelectorAll("button").forEach(choice => { choice.disabled = true; });
+    if (typeof group.animate === "function") {
+      group.animate(
+        [{ opacity: 1, transform: "translateY(0) scale(1)" }, { opacity: 0, transform: "translateY(-6px) scale(.985)" }],
+        { duration: 180, easing: "ease-in", fill: "forwards" }
+      );
+      window.setTimeout(() => group.remove(), 185);
+    } else {
+      group.remove();
+    }
+    return true;
+  }
+
+  function cancelOrderConversation() {
+    if (!orderConversation) return;
+    orderConversation = null;
+    if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false;
+    syncOrderWrapVisibility();
+    pushOrderTurn("assistant", lang === "si"
+      ? "Order eka cancel kala. Passe order karanna one nam mata kiyanna."
+      : "Your order has been cancelled. Let me know if you would like to order later.");
+    if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) ui.messagesEl.appendChild(lastOrderRepeatButton);
+  }
+
+  function showOrderPaymentChoices() {
+    if (!ui.messagesEl || !orderConversation) return;
+    if (!document.getElementById("zx-order-choice-motion-style")) {
+      const style = document.createElement("style");
+      style.id = "zx-order-choice-motion-style";
+      style.textContent = ".zx-order-payment-choices{overflow:hidden;animation:zxOrderChoicesIn .24s ease-out both}.zx-order-payment-choices .zx-payment-choice{border-radius:14px;transition:transform .18s ease,background .18s ease,border-color .18s ease;box-shadow:0 3px 12px rgba(15,23,42,.10)}.zx-order-payment-choices .zx-payment-choice:hover{transform:translateY(-2px);border-color:rgba(99,102,241,.75);background:rgba(99,102,241,.10)}@keyframes zxOrderChoicesIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.zx-order-payment-choices{animation:none}.zx-order-payment-choices .zx-payment-choice{transition:none}}";
+      document.head.appendChild(style);
+    }
+    const wrap = document.createElement("div");
+    wrap.className = "zx-choices zx-order-payment-choices";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
+    const choices = [["COD", lang === "si" ? "භාණ්ඩය ලැබුණු පසු මුදල් ගෙවන්න (Cash on Delivery)" : "Cash on Delivery (pay when goods arrive)"]];
+    const bankReady = Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim());
+    if (bankReady && fileStorageAvailable) choices.push(["Bank Transfer", "Bank Transfer"]);
+    if (bankReady && !fileStorageAvailable) {
+      pushOrderTurn("assistant", lang === "si"
+        ? "දැනට File Storage සීමාව පිරී ඇති නිසා Bank Transfer Payment Slip එක ආරක්ෂිතව save කරන්න බැහැ. ඒ නිසා මේ වෙලාවේ Bank Transfer ලබාගත නොහැකියි. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවීමේ Cash on Delivery ක්‍රමය පමණක් තෝරන්න."
+        : "File storage is full, so we cannot securely save a Bank Transfer receipt right now. Bank Transfer is temporarily unavailable. Please choose Cash on Delivery and pay when the goods arrive.");
+    }
+    choices.forEach(([value,label]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "zx-payment-choice";
+      btn.textContent = label;
+      btn.addEventListener("click", () => {
+        if (wrap.dataset.choiceLocked === "1") return;
+        wrap.dataset.choiceLocked = "1";
+        wrap.querySelectorAll("button").forEach(choice => { choice.disabled = true; });
+        if (typeof wrap.animate === "function") {
+          wrap.animate(
+            [{ opacity: 1, transform: "translateY(0) scale(1)" }, { opacity: 0, transform: "translateY(-5px) scale(.985)" }],
+            { duration: 180, easing: "ease-in", fill: "forwards" }
+          );
+        }
+        window.setTimeout(() => {
+          wrap.remove();
+          chooseOrderPayment(value);
+        }, 180);
+      });
+      wrap.appendChild(btn);
+    });
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "zx-payment-choice zx-payment-cancel";
+    cancelBtn.textContent = lang === "si" ? "Order eka cancel karanna" : "Cancel this order";
+    cancelBtn.addEventListener("click", () => {
+      if (!dismissChoiceGroup(cancelBtn)) return;
+      window.setTimeout(cancelOrderConversation, 185);
+    });
+    wrap.appendChild(cancelBtn);
+    ui.messagesEl.appendChild(wrap);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
+  function showOrderBankDetails() {
+    if (!fileStorageAvailable) {
+      pushOrderTurn("assistant", lang === "si"
+        ? "File Storage පිරී ඇති නිසා Bank Transfer receipt එක save කළ නොහැකියි. කරුණාකර Cash on Delivery තෝරන්න."
+        : "Bank Transfer is unavailable because file storage is full. Please choose Cash on Delivery.");
+      showOrderPaymentChoices();
+      return;
+    }
+    const accounts = Array.isArray(orderBankAccounts) ? orderBankAccounts : [];
+    const lines = accounts.map(account => {
+      if (!account || typeof account !== "object") return "";
+      const labels = lang === "si"
+        ? [["බැංකුව",account.bank],["ශාඛාව",account.branch],["ගිණුම් හිමියා",account.account_name],["ගිණුම් අංකය",account.account_number]]
+        : [["Bank",account.bank],["Branch",account.branch],["Account Holder",account.account_name],["Account Number",account.account_number]];
+      return labels.filter(([,v]) => String(v || "").trim()).map(([k,v]) => k + ": " + v).join("\n");
+    }).filter(Boolean);
+    const extraInstructions = String(orderBankInstructions || "").trim();
+    const message = lang === "si"
+      ? (lines.length ? "ඔබ Bank Transfer තෝරාගෙන තිබෙනවා. පහත Bank Details අනුව මුදල් transfer කරලා, Payment Proof එක Attach කරන්න. ඉන්පසු Order එක යවන්න.\n\nBank Details:\n" + lines.join("\n\n") + (extraInstructions ? "\n\nඅමතර උපදෙස්:\n" + extraInstructions : "") : "Bank account details දැනට සකස් කර නැහැ. කරුණාකර Business එක අමතන්න.")
+      : (lines.length ? "You selected Bank Transfer. Transfer the payment using the Bank Details below, then attach your Payment Proof and submit the order.\n\nBank Details:\n" + lines.join("\n\n") + (extraInstructions ? "\n\nAdditional instructions:\n" + extraInstructions : "") : "Bank account details are not configured yet. Please contact the business.");
+    pushOrderTurn("assistant", message);
+    if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-order-bank-account");
+    if (!lines.length) { orderConversation = null; syncOrderWrapVisibility(); return; }
+    const actionGroup = document.createElement("div");
+    actionGroup.className = "zx-choices zx-order-payment-choices zx-bank-payment-actions";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "zx-payment-choice zx-proof-attach-action";
+    btn.textContent = lang === "si" ? "📎 Payment Proof එක මෙතැනින් Attach කරලා යවන්න" : "📎 Attach Payment Proof and Send";
+    btn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+    actionGroup.appendChild(btn);
+    const codBtn = document.createElement("button");
+    codBtn.type = "button";
+    codBtn.className = "zx-payment-choice";
+    codBtn.textContent = lang === "si" ? "Cash on Delivery තෝරන්න" : "Switch to Cash on Delivery";
+    codBtn.addEventListener("click", () => {
+      if (!dismissChoiceGroup(codBtn)) return;
+      window.setTimeout(() => chooseOrderPayment("COD"), 185);
+    });
+    actionGroup.appendChild(codBtn);
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "zx-payment-choice zx-payment-cancel";
+    cancelBtn.textContent = lang === "si" ? "Order eka cancel karanna" : "Cancel this order";
+    cancelBtn.addEventListener("click", () => {
+      if (!dismissChoiceGroup(cancelBtn)) return;
+      window.setTimeout(cancelOrderConversation, 185);
+    });
+    actionGroup.appendChild(cancelBtn);
+    ui.messagesEl.appendChild(actionGroup);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    orderConversation.step = "bank_receipt";
+    saveLocalCache();
+  }
+
+  function chooseOrderPayment(method) {
+    if (!orderConversation) return;
+    if (method === "Bank Transfer" && !fileStorageAvailable) {
+      pushOrderTurn("assistant", lang === "si"
+        ? "දැනට File Storage සීමාව පිරී ඇති නිසා Bank Transfer කරන්න බැහැ. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවීමට Cash on Delivery තෝරන්න."
+        : "File storage is full. Bank Transfer is unavailable; please choose Cash on Delivery.");
+      showOrderPaymentChoices();
+      return;
+    }
+    if (method === "Bank Transfer" && !(Array.isArray(orderBankAccounts) && orderBankAccounts.some(account => account && String(account.bank || "").trim() && String(account.account_name || "").trim() && String(account.account_number || "").trim()))) {
+      pushOrderTurn("assistant", lang === "si" ? "දැනට Bank Transfer පහසුකම සකස් කර නැහැ. Cash on Delivery තෝරන්න." : "Bank Transfer is not configured. Please choose Cash on Delivery.");
+      showOrderPaymentChoices();
+      return;
+    }
+    orderConversation.order.payment_method = method;
+    if (!orderConversation.order.order_id) {
+      orderConversation.order.order_id = "ORD-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    }
+    saveLocalCache();
+    pushOrderTurn("user", method);
+    if (method === "COD") {
+      const payload = { ...orderConversation.order };
+      orderConversation.step = "order_submit_retry";
+      saveLocalCache();
+      pushOrderTurn("assistant", lang === "si" ? "හරි. ඔබ ලබාදුන් විස්තර අනුව Order එක යොමු කරනවා." : "Thank you. I’m submitting your order details now.");
+      sendMessage(lang === "si" ? "කරුණාකර මගේ Order එක submit කරන්න." : "Please submit my order.", null, payload, null);
+    } else {
+      showOrderBankDetails();
+    }
+  }
+
+  function handleOrderConversationInput(value) {
+    if (!orderConversation) return false;
+    if (orderConversation.step === "repeat_customer_details" || orderConversation.step === "repeat_product_choice") {
+      pushOrderTurn("assistant", lang === "si" ? "කරුණාකර ඉහළ ඇති විකල්ප දෙකෙන් එකක් තෝරන්න." : "Please choose one of the options above.");
+      return true;
+    }
+    if (orderConversation.step === "item_confirm") {
+      pushOrderTurn("assistant", lang === "si" ? "කරුණාකර Product එක තහවුරු කිරීමට ඉහළ ඇති Card එකෙන් තෝරන්න." : "Please confirm the product using the card above.");
+      return true;
+    }
+    if (orderConversation.step === "bank_receipt") { pushOrderTurn("assistant", lang === "si" ? "Order එක ඉදිරියට කරගෙන යන්න ඉහළ තියෙන Payment Proof එක Attach කරන්න button එක භාවිතා කරන්න." : "Please use the Payment Proof button above to continue."); return true; }
+    if (orderConversation.step === "bank_submit_retry" || orderConversation.step === "order_submit_retry") {
+      const retryPayload = { ...orderConversation.order };
+      orderConversation = null;
+      sendMessage(lang === "si" ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order with the uploaded Payment Proof.", null, retryPayload, null);
+      return true;
+    }
+    const answer = String(value || "").trim();
+    if (!answer) return true;
+    if (/^(cancel|stop|අවලංගු|නවත්වන්න)$/i.test(answer)) { orderConversation = null; if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false; syncOrderWrapVisibility(); pushOrderTurn("user", answer); pushOrderTurn("assistant", lang === "si" ? "Order එක අවලංගු කළා. අවශ්‍ය නම් පසුව නැවත ආරම්භ කරන්න." : "The order has been cancelled. You can start again whenever you are ready."); if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) ui.messagesEl.appendChild(lastOrderRepeatButton); return true; }
+    const step = orderConversation.step;
+    if (step === "payment") {
+      const normalized = answer.toLowerCase();
+      if (/cash|cod|delivery|අතට|ලැබුණු පසු/.test(normalized)) { chooseOrderPayment("COD"); return true; }
+      if (/bank|transfer|බැංකු/.test(normalized)) { chooseOrderPayment("Bank Transfer"); return true; }
+      pushOrderTurn("assistant", lang === "si" ? "Cash on Delivery හෝ Bank Transfer යන ක්‍රම දෙකෙන් එකක් තෝරන්න." : "Please choose Cash on Delivery or Bank Transfer.");
+      showOrderPaymentChoices();
+      return true;
+    }
+    if (step === "item") {
+      const matches = findOrderProductMatches(answer);
+      pushOrderTurn("user", answer);
+      if (!matches.length) {
+        pushOrderTurn("assistant", lang === "si"
+          ? "ඔබ ඇතුළත් කළ නිෂ්පාදනයේ නම අපගේ තොග ලැයිස්තුවේ හමු වුණේ නැහැ. කරුණාකර නිවැරදි නිෂ්පාදන නම ඇතුළත් කරන්න. නැතිනම් පහත පෙන්වා ඇති නිෂ්පාදන අතරින් ඔබ අදහස් කළ නිෂ්පාදනය තෝරන්න."
+          : "The product name you entered was not found in our stock list. Please enter the correct product name, or choose the product you meant from the suggestions below.");
+        showProductMatchChoices([], { fallback: true });
+        return true;
+      }
+      if (matches.length > 1) showProductMatchChoices(matches);
+      else showProductConfirmationCard(matches[0]);
+      return true;
+    }
+    if (step === "quantity") {
+      const digits = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3558));
+      const words = {"එකක්":1,"එක":1,"දෙකක්":2,"දෙක":2,"තුනක්":3,"තුන":3,"හතරක්":4,"පහක්":5,"one":1,"two":2,"three":3};
+      const qty = words[answer.toLowerCase()] || Number((digits.match(/\d+/) || [])[0]);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
+        pushOrderTurn("assistant", lang === "si" ? "කරුණාකර 1 සිට 999 දක්වා නිවැරදි ප්‍රමාණයක් සඳහන් කරන්න." : "Please enter a quantity from 1 to 999.");
+        return true;
+      }
+      const stockInfo = getOrderStockInfo(orderConversation.order.item) || {};
+      const availableUnits = Number(stockInfo.quantity ?? stockInfo.stock ?? 0);
+      if (availableUnits > 0 && qty > availableUnits) {
+        pushOrderTurn("assistant", lang === "si"
+          ? "කණගාටුයි. " + orderConversation.order.item + " දැනට units " + availableUnits + "ක් පමණයි තිබෙන්නේ. කරුණාකර එම ප්‍රමාණයට සමාන හෝ අඩු quantity එකක් දෙන්න."
+          : "Sorry, only " + availableUnits + " units of " + orderConversation.order.item + " are currently available. Please enter that quantity or less.");
+        return true;
+      }
+      orderConversation.order.quantity = qty;
+    } else if (step === "phone") {
+      const normalizedPhone = answer.replace(/[\u0DE6-\u0DEF]/g, ch => String(ch.charCodeAt(0) - 3558));
+      const digits = normalizedPhone.replace(/[^0-9+]/g, "");
+      if (digits.replace(/\D/g, "").length < 9) {
+        pushOrderTurn("assistant", lang === "si" ? "කරුණාකර නිවැරදි දුරකථන අංකයක් දෙන්න." : "Please enter a valid phone number.");
+        return true;
+      }
+      orderConversation.order.phone = answer;
+    } else if (step === "email") {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answer)) {
+        pushOrderTurn("assistant", lang === "si" ? "කරුණාකර නිවැරදි Email address එකක් දෙන්න. Order එක සම්පූර්ණ කිරීමට එය අවශ්‍යයි." : "Please enter a valid email address. It is required to complete the order.");
+        return true;
+      }
+      orderConversation.order.email = answer;
+    } else {
+      const keys = {item:"item",customer_name:"customer_name",customer_city:"customer_city",address:"address",postal_code:"postal_code"};
+      if (keys[step]) orderConversation.order[keys[step]] = answer;
+    }
+    pushOrderTurn("user", answer);
+    if (step === "email" && orderConversation.pendingDetectedProduct) {
+      showProductConfirmationCard(orderConversation.pendingDetectedProduct);
+      return true;
+    }
+    const next = {customer_name:"phone",phone:"email",email:"item",quantity:orderConversation.order.customer_city ? (orderConversation.order.address ? (orderConversation.order.postal_code ? "payment" : "postal_code") : "address") : "customer_city",customer_city:orderConversation.order.address ? (orderConversation.order.postal_code ? "payment" : "postal_code") : "address",address:orderConversation.order.postal_code ? "payment" : "postal_code",postal_code:"payment"};
+    if (step === "quantity") {
+      const info = getOrderStockInfo(orderConversation.order.item) || {};
+      const unitPrice = parseOrderMoney(info.price_amount ?? info.price);
+      const quantity = Math.max(1, Number(orderConversation.order.quantity || 1));
+      const total = Math.round((unitPrice * quantity + Number.EPSILON) * 100) / 100;
+      const unitPriceLabel = String(info.price ?? "").trim() || formatOrderMoney(unitPrice, info.price);
+      const totalLabel = formatOrderMoney(total, info.price);
+      pushOrderTurn("assistant", lang === "si"
+        ? "ඔබ තෝරාගත් " + orderConversation.order.item + " — " + quantity.toLocaleString("en-LK") + " units. එක් Unit එකක මිල: " + unitPriceLabel + ". ඔබ ගෙවිය යුතු මුළු මුදල: " + totalLabel + "."
+        : "Selected: " + orderConversation.order.item + " — " + quantity.toLocaleString("en-LK") + " units. Unit price: " + unitPriceLabel + ". Total payable: " + totalLabel + ".");
+    }
+    if (next[step]) askOrderStep(next[step]);
+    return true;
+  }
+
+  function findRecentStockProduct() {
+    const inventory = orderStockInventory && typeof orderStockInventory === "object" ? orderStockInventory : {};
+    const productNames = Object.keys(inventory).filter(name => String(name || "").trim());
+    if (!productNames.length) return "";
+    const recentCustomerMessages = chatHistory
+      .filter(message => message && message.role === "user")
+      .slice(-30)
+      .reverse()
+      .map(message => String(message.content || ""));
+    const normalize = value => String(value || "").toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
+    for (const customerMessage of recentCustomerMessages) {
+      const messageText = " " + normalize(customerMessage) + " ";
+      if (messageText.trim().length < 2) continue;
+      const exactMatches = productNames.filter(name => {
+        const normalizedName = normalize(name);
+        return normalizedName && messageText.includes(" " + normalizedName + " ");
+      });
+      if (exactMatches.length) {
+        const longest = Math.max(...exactMatches.map(name => normalize(name).length));
+        const best = exactMatches.filter(name => normalize(name).length === longest);
+        return best.length === 1 ? best[0] : "";
+      }
+    }
+    return "";
+  }
+
+  function showProductConfirmationCard(productName) {
+    if (!ui.messagesEl || !orderConversation || !productName) return;
+    orderConversation.step = "item_confirm";
+    const card = document.createElement("div");
+    card.className = "zx-product-confirm-card";
+    const title = document.createElement("strong");
+    title.textContent = lang === "si" ? "ඔයා තෝරාගත් Product එක මේකද?" : "Is this the product you selected?";
+    const name = document.createElement("div");
+    name.className = "zx-product-confirm-name";
+    name.textContent = productName;
+    const info = getOrderStockInfo(productName) || {};
+    const details = document.createElement("p");
+    const available = Number(info.quantity ?? info.stock ?? 0);
+    const unitPrice = parseOrderMoney(info.price_amount ?? info.price);
+    const unitPriceLabel = String(info.price ?? "").trim() || (unitPrice > 0 ? unitPrice.toLocaleString() : "");
+    details.textContent = lang === "si"
+      ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
+      : "Available stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | Unit price: " + unitPriceLabel : "");
+    const note = document.createElement("p");
+    note.textContent = lang === "si"
+      ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
+      : "Confirm if this is correct, or choose Change Product.";
+    const confirm = document.createElement("button");
+    confirm.type = "button";
+    confirm.className = "zx-payment-choice zx-product-confirm-primary";
+    confirm.textContent = lang === "si" ? "ඔව්, මේ Product එකයි" : "Yes, confirm this product";
+    confirm.addEventListener("click", () => {
+      if (!orderConversation || !dismissChoiceGroup(confirm)) return;
+      orderConversation.order.item = productName;
+      orderConversation.pendingDetectedProduct = "";
+      pushOrderTurn("user", productName);
+      askOrderStep("quantity");
+    });
+    const change = document.createElement("button");
+    change.type = "button";
+    change.className = "zx-payment-choice";
+    change.textContent = lang === "si" ? "වෙනත් Product එකක් තෝරන්න" : "Choose another product";
+    change.addEventListener("click", () => {
+      if (!orderConversation || !dismissChoiceGroup(change)) return;
+      orderConversation.pendingDetectedProduct = "";
+      orderConversation.order.item = "";
+      askOrderStep("item");
+    });
+    card.append(title,name,details,note,confirm,change);
+    ui.messagesEl.appendChild(card);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
+  function showRepeatProductChoice() {
+    if (!orderConversation || !ui.messagesEl) return;
+    orderConversation.step = "repeat_product_choice";
+    pushOrderTurn("assistant", lang === "si"
+      ? "කලින් Order කළ Product එකම නැවත ගන්නවාද, නැත්නම් වෙනත් Product එකක් තෝරනවාද?"
+      : "Would you like to order the same product as last time, or choose a different product?");
+    const wrap = document.createElement("div");
+    wrap.className = "zx-choices zx-order-payment-choices";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
+    const same = document.createElement("button");
+    same.type = "button"; same.className = "zx-payment-choice";
+    same.textContent = lang === "si" ? "කලින් Product එකම නැවත Order කරන්න" : "Order the same product";
+    same.addEventListener("click", () => {
+      if (!dismissChoiceGroup(same)) return;
+      orderConversation.order.item = String(orderConversation.pendingDetectedProduct || "");
+      delete orderConversation.order.quantity;
+      pushOrderTurn("user", same.textContent);
+      askOrderStep("quantity");
+    });
+    const different = document.createElement("button");
+    different.type = "button"; different.className = "zx-payment-choice";
+    different.textContent = lang === "si" ? "වෙනත් Product එකක් තෝරන්න" : "Choose a different product";
+    different.addEventListener("click", () => {
+      if (!dismissChoiceGroup(different)) return;
+      orderConversation.order.item = "";
+      delete orderConversation.order.quantity;
+      pushOrderTurn("user", different.textContent);
+      askOrderStep("item");
+    });
+    wrap.append(same, different);
+    ui.messagesEl.appendChild(wrap);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    saveLocalCache();
+  }
+
+  function showRepeatCustomerChoice() {
+    if (!orderConversation || !ui.messagesEl) return;
+    orderConversation.step = "repeat_customer_details";
+    pushOrderTurn("assistant", lang === "si"
+      ? "කලින් Order එකේ ලබාදුන් නම, දුරකථන අංකය, Email සහ Delivery ලිපිනය ඇතුළු විස්තරම නැවත භාවිතා කරන්නද? නැත්නම් අලුත් විස්තර ලබාදෙන්නද?"
+      : "Would you like to reuse the name, phone, email and delivery details from your previous order, or enter new customer details?");
+    const wrap = document.createElement("div");
+    wrap.className = "zx-choices zx-order-payment-choices";
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;margin:8px 0 12px";
+    const same = document.createElement("button");
+    same.type = "button"; same.className = "zx-payment-choice";
+    same.textContent = lang === "si" ? "ඔව්, කලින් විස්තරම භාවිතා කරන්න" : "Yes, use the same details";
+    same.addEventListener("click", () => {
+      if (!dismissChoiceGroup(same)) return;
+      pushOrderTurn("user", same.textContent);
+      showRepeatProductChoice();
+    });
+    const different = document.createElement("button");
+    different.type = "button"; different.className = "zx-payment-choice";
+    different.textContent = lang === "si" ? "නැහැ, අලුත් විස්තර ලබාදෙන්නම්" : "No, enter new details";
+    different.addEventListener("click", () => {
+      if (!dismissChoiceGroup(different)) return;
+      pushOrderTurn("user", different.textContent);
+      orderConversation.order = { quantity: 1 };
+      orderConversation.pendingDetectedProduct = "";
+      askOrderStep("customer_name");
+    });
+    wrap.append(same, different);
+    ui.messagesEl.appendChild(wrap);
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    saveLocalCache();
+  }
+
+  function startOrderConversation(repeatPrevious = false) {
+    if (!orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable) return;
+    if (ui.orderForm) ui.orderForm.hidden = true;
+    clearAttachment();
+    if (ui.orderProof) ui.orderProof.value = "";
+    if (repeatPrevious && lastCompletedOrder) {
+      const previous = lastCompletedOrder;
+      const repeatedOrder = {
+        customer_name: String(previous.customer_name || ""),
+        phone: String(previous.phone || ""),
+        email: String(previous.email || ""),
+        customer_city: String(previous.customer_city || ""),
+        address: String(previous.address || previous.delivery_address || ""),
+        postal_code: String(previous.postal_code || ""),
+      };
+      orderConversation = {
+        step: "repeat_customer_details",
+        order: repeatedOrder,
+        pendingDetectedProduct: String(previous.item || ""),
+      };
+      syncOrderWrapVisibility();
+      showRepeatCustomerChoice();
+      return;
+    }
+    const detectedProduct = findRecentStockProduct();
+    const previousName = findPreviousAnswer(/name|full name|නම/i);
+    const previousPhone = findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i);
+    const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
+    const previousCity = findPreviousAnswer(/city|town|නගරය/i);
+    const previousAddress = findPreviousAnswer(/address|ලිපිනය/i);
+    const previousPostal = findPreviousAnswer(/postal|zip|තැපැල් කේතය/i);
+    const order = { quantity: 1 };
+    if (previousName && previousName.length > 1) order.customer_name = previousName;
+    if (previousPhone && previousPhone.replace(/\D/g, "").length >= 9) order.phone = previousPhone;
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(previousEmail)) order.email = previousEmail;
+    if (previousCity) order.customer_city = previousCity;
+    if (previousAddress) order.address = previousAddress;
+    if (previousPostal) order.postal_code = previousPostal;
+    orderConversation = { step: "", order, pendingDetectedProduct: detectedProduct || "" };
+    syncOrderWrapVisibility();
+    const firstMissing = !order.customer_name ? "customer_name" : !order.phone ? "phone" : !order.email ? "email" : "item";
+    if (firstMissing === "item" && detectedProduct) showProductConfirmationCard(detectedProduct);
+    else askOrderStep(firstMissing);
+  }
+
   function renderAllMessages() {
     if (!ui.messagesEl) return;
     ui.messagesEl.innerHTML = "";
@@ -810,13 +1595,18 @@
       return;
     }
     if (!chatHistory.length) {
-      appendBubble("bot", appearance.welcomeMsg || t.welcome);
-      return;
+      appendBubble("bot", String(appearance.welcomeMsg || t.welcome).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
+    } else {
+      chatHistory.forEach((m) => appendBubble(m.role, m.content));
     }
-    chatHistory.forEach((m) => appendBubble(m.role, m.content));
+    lastOrderRepeatButton = null;
+    if (lastCompletedOrder) appendRepeatOrderButton();
   }
 
   function resetConversation() {
+    orderConversation = null;
+    lastCompletedOrder = null;
+    lastOrderRepeatButton = null;
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
     draftText = "";
@@ -827,13 +1617,16 @@
       localStorage.removeItem(STORAGE_KEY);
     } catch (_) {}
     renderAllMessages();
+    syncOrderWrapVisibility();
   }
 
-  async function sendMessage(text, quickAction) {
+  async function sendMessage(text, quickAction, orderPayload = null, fileOverride = null) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
+    if (!orderPayload && orderConversation && handleOrderConversationInput(rawText)) { if (ui.input) ui.input.value = ""; return; }
     const combined = rawText;
-    const fileToUpload = attachedFile;
+    const fileToUpload = fileOverride || attachedFile;
+    const outgoingOrder = orderPayload && typeof orderPayload === "object" ? { ...orderPayload } : null;
     if ((!combined && !fileToUpload) || isSending) return;
 
     isSending = true;
@@ -858,31 +1651,62 @@
         const fd = new FormData();
         fd.append("client_id", CLIENT_ID);
         fd.append("session_id", sessionId);
+        fd.append("purpose", outgoingOrder ? "payment_proof" : "attachment");
         fd.append("file", fileToUpload);
         const upRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: fd });
         const upData = await upRes.json().catch(() => ({}));
         if (!upRes.ok || !upData.upload) throw new Error(upData.detail || "File upload failed");
         uploaded = upData.upload;
+        if (outgoingOrder) {
+          outgoingOrder.payment_proof=uploaded.upload_id;
+          outgoingOrder.payment_proof_upload_id=uploaded.upload_id;
+          outgoingOrder.payment_proof_name=uploaded.file_name;
+          if (orderConversation && orderConversation.order && orderConversation.order.order_id === outgoingOrder.order_id) {
+            orderConversation.order.payment_proof = uploaded.upload_id;
+            orderConversation.order.payment_proof_upload_id = uploaded.upload_id;
+            orderConversation.order.payment_proof_name = uploaded.file_name;
+            saveLocalCache();
+          }
+        }
       }
       const finalMessage = [combined, uploaded ? `Customer attached file: ${uploaded.file_name}. Secure file reference: ${uploaded.upload_id}` : ""].filter(Boolean).join("\n");
-      const res = await fetch(`${API_BASE}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          client_id: CLIENT_ID,
-          session_id: sessionId,
-          message: finalMessage,
-          history: historySnapshot,
-          language: lang,
-          quick_action: quickAction || null,
-        }),
-      });
+      const chatController = new AbortController();
+      const chatTimeout = setTimeout(() => chatController.abort(), 26000);
+      let res;
+      try {
+        res = await fetch(`${API_BASE}/api/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            client_id: CLIENT_ID,
+            session_id: sessionId,
+            message: finalMessage,
+            history: historySnapshot,
+            language: lang,
+            quick_action: quickAction || null,
+            order: outgoingOrder,
+          }),
+          signal: chatController.signal,
+        });
+      } finally {
+        clearTimeout(chatTimeout);
+      }
       const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Order submission failed");
+      if (outgoingOrder) { orderConversation = null; syncOrderWrapVisibility(); }
+      if (data && data.order && data.order.order_id) {
+        lastCompletedOrder = { ...data.order };
+        syncOrderWrapVisibility();
+      }
       setTyping(false);
 
       if (data && (data.suspended || data.reason === "suspended")) {
         isSuspendedAccount = true;
         isBlockedByStatus = true;
+      } else if (data && data.reason === "no_ai_credits") {
+        aiCreditsAvailable = false;
+      } else if (data && (data.ai_credits_usd !== undefined || data.ai_credits !== undefined)) {
+        aiCreditsAvailable = Number(data.ai_credits_usd ?? data.ai_credits) > 0;
       } else if (data && data.maintenance_mode) {
         isBlockedByStatus = true;
       }
@@ -891,19 +1715,103 @@
         data && typeof data.reply === "string" && data.reply.trim()
           ? cleanDisplayText(data.reply.trim())
           : t.errNet;
-      if (uploaded) reply = `File received: ${uploaded.file_name}.\n` + reply;
+      if (uploaded) {
+        const orderWasSaved = Boolean(outgoingOrder && data && data.order && data.order.order_id);
+        const uploadNotice = lang === "si"
+          ? (orderWasSaved
+              ? `ස්තූතියි! Payment Proof එක සාර්ථකව ලැබුණා. ඔබගේ Order එකත් යොමු කර තිබෙනවා.\\n`
+              : `Payment Proof එක සාර්ථකව upload වුණා: ${uploaded.file_name}.\\n`)
+          : (orderWasSaved
+              ? "Thank you! Your Payment Proof was received successfully and your order was submitted.\\n"
+              : `Payment Proof uploaded successfully: ${uploaded.file_name}.\\n`);
+        reply = uploadNotice + reply;
+      }
 
       if (data && data.order && data.order.order_id) {
+        const savedOrder = data.order || {};
+        const submittedOrder = outgoingOrder || {};
+        const customerPhone = String(savedOrder.phone || submittedOrder.phone || "").trim();
+        const customerEmail = String(savedOrder.email || submittedOrder.email || "").trim();
         reply += `\n\nOrder ID: ${data.order.order_id}`;
+        if (customerPhone) reply += `\nPhone: ${customerPhone}`;
+        if (customerEmail) reply += `\nEmail: ${customerEmail}`;
+        reply += lang === "si"
+          ? "\nOrder updates ඔබ ලබාදුන් Email address එකට එවනු ලැබේ. කරුණාකර ඔබගේ Email inbox එක පරීක්ෂා කරන්න."
+          : "\nFurther order updates will be sent to your email address. Please check your inbox.";
       }
 
       appendBubble("bot", reply);
+      if (data && data.order && data.order.order_id && orderWorkflowEnabled && ui.messagesEl) {
+        appendRepeatOrderButton(true);
+      }
       chatHistory.push({ role: "assistant", content: reply });
       saveLocalCache();
-    } catch (_) {
+    } catch (error) {
       setTyping(false);
-      appendBubble("bot", t.errNet);
-      chatHistory.push({ role: "assistant", content: t.errNet });
+      if (outgoingOrder) {
+        const isBankTransfer = String(outgoingOrder.payment_method || "").toLowerCase().includes("bank");
+        const proofAlreadyUploaded = Boolean(outgoingOrder.payment_proof_upload_id || outgoingOrder.payment_proof);
+        orderConversation = {
+          step: isBankTransfer ? (proofAlreadyUploaded ? "bank_submit_retry" : "bank_receipt") : "order_submit_retry",
+          order: outgoingOrder
+        };
+        const duplicateProof = /already been uploaded|already been used|receipt has already/i.test(String(error && error.message || ""));
+        ui.messagesEl.querySelectorAll(".zx-payment-recovery-message,.zx-payment-recovery").forEach(el => el.remove());
+        const storageFull = /file storage is full/i.test(String(error && error.message || ""));
+        const creditsExhausted = /AI credits are exhausted/i.test(String(error && error.message || ""));
+        if (creditsExhausted) aiCreditsAvailable = false;
+        if (storageFull) fileStorageAvailable = false;
+        const recoveryText = duplicateProof
+          ? (lang === "si"
+              ? "මෙම Payment Proof file එක මීට පෙර upload කරලා තියෙනවා. එකම receipt එක නැවත භාවිතා කළ නොහැකියි. මෙම ගෙවීමට අලුත් receipt එකක් තිබේ නම් එය තෝරන්න, නැතිනම් Cash on Delivery තෝරන්න."
+              : "This exact payment receipt has already been uploaded and cannot be reused. Select a new receipt for this payment, or choose Cash on Delivery.")
+          : creditsExhausted
+          ? (lang === "si"
+              ? "AI Credits අවසන් වී ඇති නිසා අලුත් Order එකක් භාරගත නොහැකියි. කරුණාකර Credits නැවත එකතු කරන තුරු රැඳී සිටින්න හෝ ව්‍යාපාරිකයා අමතන්න."
+              : "AI credits are exhausted, so new orders cannot be accepted right now. Please wait until credits are added or contact the business.")
+          : storageFull
+          ? (lang === "si"
+              ? "File Storage සීමාව පිරී ඇති නිසා Bank Transfer Payment Slip එක save කරන්න බැහැ. මේ වෙලාවේ Bank Transfer භාවිතා කළ නොහැකියි. පහත button එකෙන් Cash on Delivery තෝරන්න. භාණ්ඩය ලැබුණු පසු මුදල් ගෙවිය හැකියි."
+              : "File storage is full, so the Bank Transfer receipt cannot be saved. Bank Transfer is unavailable right now. Choose Cash on Delivery below and pay when the goods arrive.")
+          : isBankTransfer
+            ? (proofAlreadyUploaded
+                ? (lang === "si" ? "Payment Proof එක upload වුණා. නමුත් Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. Order details ආරක්ෂිතව තබාගෙන තියෙනවා. පහත button එක ඔබලා නැවත උත්සාහ කරන්න." : "The Payment Proof was uploaded, but the order save could not be confirmed. Your order details are preserved. Retry below.")
+                : (lang === "si" ? "Payment Proof එක upload කරන්න බැරි වුණා. ඔබගේ Order details ආරක්ෂිතව තබාගෙන තියෙනවා. නැවත Payment Proof එක Attach කරන්න." : "The Payment Proof upload failed. Your order details are preserved. Attach the proof again to retry."))
+            : (lang === "si" ? "Network ගැටලුවක් නිසා Order එක save කිරීම තහවුරු කරගන්න බැරි වුණා. ඔබගේ විස්තර මකා නැහැ. පහත button එක ඔබලා එම Order එකම නැවත යවන්න." : "A network issue prevented confirmation that your order was saved. Your details are preserved. Retry the same order below.");
+        pushOrderTurn("assistant", recoveryText);
+        if (ui.messagesEl.lastElementChild) ui.messagesEl.lastElementChild.classList.add("zx-payment-recovery-message");
+        if (ui.orderProof) ui.orderProof.value = "";
+        const retryBtn = document.createElement("button");
+        retryBtn.type = "button";
+        retryBtn.className = "zx-payment-choice zx-payment-recovery";
+        if (duplicateProof) {
+          retryBtn.textContent = lang === "si" ? "Cash on Delivery තෝරන්න" : "Choose Cash on Delivery";
+          retryBtn.addEventListener("click", () => chooseOrderPayment("COD"));
+          ui.messagesEl.appendChild(retryBtn);
+        } else if (storageFull) {
+          retryBtn.textContent = lang === "si" ? "Cash on Delivery තෝරන්න" : "Choose Cash on Delivery";
+          retryBtn.addEventListener("click", () => chooseOrderPayment("COD"));
+          ui.messagesEl.appendChild(retryBtn);
+        } else if (!creditsExhausted && isBankTransfer && !proofAlreadyUploaded) {
+          retryBtn.textContent = lang === "si" ? "📎 Payment Proof එක නැවත Attach කරන්න" : "📎 Attach Payment Proof again";
+          retryBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+          ui.messagesEl.appendChild(retryBtn);
+        } else if (!creditsExhausted) {
+          retryBtn.textContent = lang === "si" ? "Order එක නැවත Submit කරන්න" : "Retry order submission";
+          retryBtn.addEventListener("click", () => {
+            const retryPayload = { ...orderConversation.order };
+            const retryText = isBankTransfer
+              ? "Payment Proof eka samaga mage Order eka submit karanna."
+              : "Please submit my order again.";
+            sendMessage(retryText, null, retryPayload, null);
+          });
+          ui.messagesEl.appendChild(retryBtn);
+        }
+        ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+      } else {
+        appendBubble("bot", t.errNet);
+        chatHistory.push({ role: "assistant", content: t.errNet });
+      }
       saveLocalCache();
     } finally {
       isSending = false;
@@ -925,10 +1833,31 @@
       if (st && st.widget_options && typeof st.widget_options === "object") {
         widgetOptions = { ...widgetOptions, ...st.widget_options };
       }
+      orderWorkflowEnabled = Boolean(st && st.order_workflow_enabled === true);
+      aiCreditsAvailable = st && typeof st.ai_credits_available === "boolean"
+        ? st.ai_credits_available
+        : Number(st && (st.ai_credits_usd ?? st.ai_credits) || 0) > 0;
+      fileStorageAvailable = st && typeof st.file_storage_available === "boolean"
+        ? st.file_storage_available
+        : Number(st && st.file_storage_limit_mb || 0) > Number(st && st.file_storage_mb || 0);
+      stockDeductionEnabled = !(st && st.stock_deduction_enabled === false);
+      orderBankAccounts = st && Array.isArray(st.bank_accounts) ? st.bank_accounts : [];
+      orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
+      orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
       if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
-      if (st && (st.maintenance_mode || st.reason === "no_ai_credits" || st.reason === "limit_reached")) {
+      if (st && (st.maintenance_mode || st.reason === "limit_reached")) {
         isBlockedByStatus = true;
+        if (!chatHistory.length && st.message) {
+          chatHistory.push({
+            role: "assistant",
+            content: cleanDisplayText(String(st.message)),
+          });
+          renderAllMessages();
+        }
+      } else if (st && st.reason === "no_ai_credits") {
+        isBlockedByStatus = false;
+        aiCreditsAvailable = false;
         if (!chatHistory.length && st.message) {
           chatHistory.push({
             role: "assistant",
@@ -989,6 +1918,7 @@
       }
       const saveDraft = () => {
         draftText = ui.input.value || "";
+        updateComposerControls();
         draftCaret = Number.isInteger(ui.input.selectionStart) ? ui.input.selectionStart : draftText.length;
         saveLocalCache();
       };
@@ -1049,12 +1979,41 @@
       attachedFile = f;
       ui.attachName.textContent = `📎 ${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)`;
       ui.attachBar.classList.add("active");
+      updateComposerControls();
     });
 
     ui.attachClear.addEventListener("click", () => {
       clearAttachment();
     });
 
+    if (ui.orderOpen) {
+      ui.orderOpen.addEventListener("click", () => {
+        const label = lang === "si" ? "ඇණවුමක් ලබාදෙන්න" : "Place an order";
+        pushOrderTurn("user", label);
+        startOrderConversation(false);
+      });
+      if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; syncOrderWrapVisibility(); if (ui.orderForm) ui.orderForm.hidden = true; });
+      const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
+      if (proofPick && ui.orderProof) proofPick.addEventListener("click", () => ui.orderProof.click());
+      if (ui.orderProof) ui.orderProof.addEventListener("change", () => {
+        const file = ui.orderProof.files && ui.orderProof.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024 || !/^(application\/pdf|image\/jpeg|image\/png)$/.test(file.type)) {
+          alert(lang === "si" ? "PDF, JPG හෝ PNG receipt එකක් (5 MB හෝ ඊට අඩු) තෝරන්න." : "Choose a PDF, JPG or PNG receipt (5 MB or smaller).");
+          ui.orderProof.value = "";
+          return;
+        }
+        if (orderConversation && orderConversation.step === "bank_receipt") {
+          const proofActions = ui.messagesEl && ui.messagesEl.querySelector(".zx-bank-payment-actions");
+          if (proofActions) dismissChoiceGroup(proofActions.querySelector("button"));
+          const payload = { ...orderConversation.order };
+          orderConversation = null;
+          pushOrderTurn("user", (lang === "si" ? "Payment Proof එක Attach කළා: " : "Attached Payment Proof: ") + file.name);
+          pushOrderTurn("assistant", lang === "si" ? "Payment Proof එක යොමු කරලා Order එක submit කරනවා." : "I’m submitting your Payment Proof and order now.");
+          sendMessage(lang === "si" ? "කරුණාකර මගේ Bank Transfer Order එක submit කරන්න." : "Please submit my bank transfer order.", null, payload, file);
+        }
+      });
+    }
     ui.c1Btn.addEventListener("click", () => {
       sendMessage(getQuickCardLabel("services"), "services");
     });
@@ -1109,6 +2068,7 @@
           const after = voiceSessionBase.slice(voiceInsertEnd);
           applyingVoiceText = true;
           ui.input.value = before + inserted + after;
+          updateComposerControls();
           const caret = before.length + inserted.length;
           try { ui.input.setSelectionRange(caret, caret); } catch (_) {}
           applyingVoiceText = false;
@@ -1179,6 +2139,18 @@
   window.addEventListener("message", (event) => {
     const message = event.data;
     if (!message || message.type !== "ZENIX_PREVIEW_APPEARANCE" || !message.appearance) return;
+    if (typeof message.appearance.showAttachmentButton === "boolean") {
+      widgetOptions.show_attachment_button = message.appearance.showAttachmentButton;
+    }
+    if (typeof message.appearance.showLanguageSwitcher === "boolean") {
+      widgetOptions.show_language_switcher = message.appearance.showLanguageSwitcher;
+    }
+    if (typeof message.appearance.showThemeToggle === "boolean") {
+      widgetOptions.show_theme_toggle = message.appearance.showThemeToggle;
+    }
+    if (typeof message.appearance.showRefreshButton === "boolean") {
+      widgetOptions.show_refresh_button = message.appearance.showRefreshButton;
+    }
     if (typeof message.appearance.showMicrophoneButton === "boolean") {
       widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
     }
@@ -1186,7 +2158,7 @@
       widgetOptions.show_choice_cards = message.appearance.showChoiceCards;
     }
     if (Number.isFinite(Number(message.appearance.quickCardCount))) {
-      widgetOptions.quick_card_count = Math.max(1, Math.min(3, Number(message.appearance.quickCardCount)));
+      widgetOptions.quick_card_count = Math.max(0, Math.min(3, Number(message.appearance.quickCardCount)));
     }
     if (typeof message.appearance.hideBranding === "boolean") {
       widgetOptions.hide_branding = message.appearance.hideBranding;
@@ -1195,10 +2167,39 @@
     applyTexts();
   });
 
+  function restoreOrderRecoveryControls() {
+    if (!orderConversation || !ui.messagesEl) return;
+    if (ui.orderWrap) ui.orderWrap.hidden = false;
+    if (orderConversation.step === "bank_receipt") {
+      const attachBtn = document.createElement("button");
+      attachBtn.type = "button";
+      attachBtn.className = "zx-payment-choice zx-proof-attach-action";
+      attachBtn.textContent = lang === "si" ? "📎 Payment Proof එක නැවත Attach කරන්න" : "📎 Attach Payment Proof";
+      attachBtn.addEventListener("click", () => { if (ui.orderProof) ui.orderProof.click(); });
+      ui.messagesEl.appendChild(attachBtn);
+    } else if (orderConversation.step === "bank_submit_retry" || orderConversation.step === "order_submit_retry") {
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "zx-payment-choice zx-payment-recovery";
+      retryBtn.textContent = lang === "si" ? "Order එක නැවත Submit කරන්න" : "Retry order submission";
+      retryBtn.addEventListener("click", () => {
+        const retryPayload = { ...orderConversation.order };
+        const isBank = String(retryPayload.payment_method || "").toLowerCase().includes("bank");
+        sendMessage(isBank ? "Payment Proof eka samaga mage Order eka submit karanna." : "Please submit my order again.", null, retryPayload, null);
+      });
+      ui.messagesEl.appendChild(retryBtn);
+    }
+    ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+  }
+
   function init() {
     loadLocalCache();
     buildUI();
     renderAllMessages();
+    restoreOrderRecoveryControls();
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "ZENIX_PREVIEW_WIDGET_READY" }, "*");
+    }
     checkWidgetStatus().then(() => restore15MinIpHistory());
     // Keep customer-facing appearance and service status fresh after dashboard publishes changes.
     window.setInterval(() => { checkWidgetStatus(); }, 20000);

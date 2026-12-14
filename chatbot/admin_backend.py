@@ -71,8 +71,8 @@ app = FastAPI(title=APP_NAME, version="1.0.0")
 
 origins = [x.strip().rstrip("/") for x in os.getenv("ADMIN_ALLOWED_ORIGINS", "").split(",") if x.strip()]
 if not origins:
-    # Deliberately fail closed for browser calls until the owner sets the exact origins.
-    origins = ["https://zenixai.online"]
+    # Production Admin Portal and the isolated Test Complaints Admin Portal.
+    origins = ["https://zenixai.online", "https://test-complaints.onrender.com"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
@@ -96,7 +96,7 @@ class OTPVerify(BaseModel):
 
 
 class ClientUpdate(BaseModel):
-    data: dict[str, Any]
+    data: dict[str, Any] = Field(default_factory=dict)
 
 
 def _send_otp(email: str, code: str) -> None:
@@ -143,6 +143,73 @@ def _require_admin(x_admin_secret: str | None, x_admin_portal_token: str | None)
     if not ADMIN_EMAIL or not hmac.compare_digest(str(row.get("email", "")).lower(), ADMIN_EMAIL):
         raise HTTPException(status_code=403, detail="Admin session is not authorized")
     return db
+
+def _maintenance_doc_id() -> str:
+    explicit = str(os.getenv("ZENIX_MAINTENANCE_DOC_ID") or "").strip()
+    if explicit:
+        return explicit
+    service_hint = " ".join((
+        str(os.getenv("RENDER_EXTERNAL_URL") or ""),
+        str(os.getenv("RENDER_SERVICE_NAME") or ""),
+    )).lower()
+    return "maintenance_test" if "test-complaints" in service_hint or "test_complaints" in service_hint else "maintenance"
+
+
+class SystemMaintenanceUpdate(BaseModel):
+    maintenance_mode: bool
+    maintenance_message: str = Field(default="", max_length=500)
+    maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
+
+
+@app.get("/api/admin/portal/maintenance")
+def get_system_maintenance(
+    x_admin_secret: str | None = Header(default=None),
+    x_admin_portal_token: str | None = Header(default=None),
+):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    snap = db.collection("system").document(_maintenance_doc_id()).get()
+    raw = snap.to_dict() if snap.exists else {}
+    ids = raw.get("maintenance_exempt_client_ids") if isinstance(raw.get("maintenance_exempt_client_ids"), list) else []
+    return {
+        "ok": True,
+        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
+        "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
+        "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
+        "updated_at": raw.get("updated_at") or "",
+    }
+
+
+@app.post("/api/admin/portal/maintenance")
+def save_system_maintenance(
+    payload: SystemMaintenanceUpdate,
+    x_admin_secret: str | None = Header(default=None),
+    x_admin_portal_token: str | None = Header(default=None),
+):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    message = payload.maintenance_message.strip() or "Zenix AI is temporarily unavailable for scheduled maintenance. Please try again later."
+    exempt_ids = sorted({
+        str(value or "").strip().upper()[:100]
+        for value in payload.maintenance_exempt_client_ids
+        if str(value or "").strip()
+    })
+    state = {
+        "maintenance_mode": bool(payload.maintenance_mode),
+        "maintenance_message": message[:500],
+        "maintenance_exempt_client_ids": exempt_ids[:200],
+        "updated_at": _utc_iso(),
+    }
+    try:
+        db.collection("system").document(_maintenance_doc_id()).set(state, merge=True)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not save system maintenance settings to Firestore") from exc
+    db.collection("admin_portal_audit").add({
+        "action": "system_maintenance_updated",
+        "maintenance_mode": state["maintenance_mode"],
+        "exempt_client_count": len(exempt_ids),
+        "at": state["updated_at"],
+        "by": ADMIN_EMAIL,
+    })
+    return {"ok": True, **state}
 
 
 @app.get("/")
@@ -279,14 +346,14 @@ def acknowledge_security_event(payload: SecurityEventAck, x_admin_secret: str | 
 SAFE_CLIENT_FIELDS = (
     "client_id", "email", "username", "generated_username", "store_name",
     "business_reg_no", "br_number", "plan", "plan_active", "is_premium",
-    "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd",
+    "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd", "stock_deduction_enabled",
     "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
     "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
-    "bank_details", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
+    "bank_details", "bank_accounts", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
-    "appearance", "public_preview_enabled",
+    "appearance", "public_preview_enabled", "maintenance_enabled", "maintenance_message",
 )
 
 
@@ -315,6 +382,8 @@ def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
     result["user_guide"] = str(appearance.get("userGuide") or "")
     result["usage_rules"] = str(appearance.get("usageRules") or "")
     result["public_preview_enabled"] = bool(raw.get("public_preview_enabled", True))
+    result["maintenance_enabled"] = bool(raw.get("maintenance_enabled", False))
+    result["maintenance_message"] = str(raw.get("maintenance_message") or "")
     return result
 
 
@@ -335,6 +404,7 @@ EDITABLE_TEXT = {
     "dashboard_lang", "otp_limit_mode", "contact_phone", "business_area",
     "delivery_info", "bank_details", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact",
     "stock_csv_url", "stock_webapp_url", "chat_icon_scheme", "user_guide", "usage_rules",
+    "maintenance_message",
 }
 EDITABLE_NUMBERS = {
     "conversations_limit", "conversations_used", "ai_credits_usd", "file_storage_mb",
@@ -342,9 +412,9 @@ EDITABLE_NUMBERS = {
 }
 EDITABLE_BOOLEANS = {
     "plan_active", "suspended", "is_premium", "order_automation_access",
-    "order_workflow_enabled", "public_preview_enabled", "staff_order_access_enabled", "show_attachment_button", "show_language_switcher",
+    "order_workflow_enabled", "stock_deduction_enabled", "public_preview_enabled", "staff_order_access_enabled", "show_attachment_button", "show_language_switcher",
     "show_theme_toggle", "show_refresh_button", "show_choice_cards",
-    "show_microphone_button", "hide_branding", "strict_off_topic",
+    "show_microphone_button", "hide_branding", "strict_off_topic", "maintenance_enabled",
 }
 FEATURE_KEYS = {
     "basic_edition", "advanced_workflow_builder", "knowledge_base", "stock_csv_integration",
@@ -495,9 +565,9 @@ def validate_workflow_draft(payload: WorkflowDraft, x_admin_secret: str | None =
 
 
 @app.post("/api/admin/portal/client/update")
-def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
-    data = payload.data
+    data = payload.data if payload is not None else {}
     cid = str(data.get("client_id", "")).strip().upper()
     if not cid or len(cid) > 100:
         raise HTTPException(status_code=400, detail="Valid client_id is required")
@@ -532,8 +602,8 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 raise HTTPException(status_code=400, detail="Invalid OTP limit mode")
             if key == "plan":
                 value = value.lower()
-            if key in {"ai_fallback_message", "ai_fallback_contact"}:
-                max_len = 2000 if key == "ai_fallback_message" else 100
+            if key in {"ai_fallback_message", "ai_fallback_contact", "maintenance_message"}:
+                max_len = 2000 if key == "ai_fallback_message" else (500 if key == "maintenance_message" else 100)
                 if len(value) > max_len:
                     raise HTTPException(status_code=400, detail=f"{key} must be {max_len} characters or fewer")
             if key in {"chat_icon_scheme", "user_guide", "usage_rules"}:
@@ -552,6 +622,18 @@ def update_client(payload: ClientUpdate, x_admin_secret: str | None = Header(def
                 patch["generated_username"] = value
             if key == "business_reg_no":
                 patch["br_number"] = value.upper()
+    if "bank_accounts" in data:
+        accounts = data.get("bank_accounts")
+        if not isinstance(accounts, list) or len(accounts) > 10:
+            raise HTTPException(status_code=400, detail="bank_accounts must be a list with at most 10 accounts")
+        clean_accounts = []
+        for account in accounts:
+            if not isinstance(account, dict):
+                raise HTTPException(status_code=400, detail="Each bank account must be an object")
+            clean = {name: str(account.get(name) or "").strip()[:160] for name in ("bank", "branch", "account_name", "account_number", "instructions")}
+            if any(clean.values()):
+                clean_accounts.append(clean)
+        patch["bank_accounts"] = clean_accounts
     for key in EDITABLE_NUMBERS:
         if key in data and data[key] is not None:
             try:
