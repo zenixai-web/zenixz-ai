@@ -122,8 +122,25 @@
       color: var(--text);
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: clamp(14px, 4vw, 32px);
+      justify-content: flex-end;
+      padding: 96px clamp(18px, 7vw, 90px) 32px;
+    }
+    @media (max-width: 700px) {
+      body { justify-content: center; padding: 88px 14px 20px; }
+    }
+    .platform-maintenance-banner {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100000;
+      padding: 14px clamp(14px, 4vw, 34px); text-align: center;
+      background: linear-gradient(110deg,#172b48,#203b60); color: #f8fbff;
+      border-bottom: 1px solid rgba(148,190,255,.35);
+      box-shadow: 0 8px 24px rgba(0,0,0,.28); font: 600 13px/1.55 system-ui,sans-serif;
+    }
+    .platform-maintenance-banner.is-active { background: linear-gradient(110deg,#49251f,#673327); border-bottom-color:rgba(255,180,140,.4); }
+    body.platform-maintenance-active .login-shell .mode-tabs,
+    body.platform-maintenance-active .login-shell #signInSection,
+    body.platform-maintenance-active .login-shell #registerSection,
+    body.platform-maintenance-active .login-shell .footer-nav { display:none !important; }
+    body.platform-maintenance-active .login-shell { max-width:460px; }
       line-height: 1.5;
       position: relative;
       overflow-x: hidden;
@@ -1904,27 +1921,42 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 <script>
 (function showPlatformMaintenanceNotice(){
   const url = OTP_CONFIG.API_BASE_URL + "/api/maintenance";
-  fetch(url, {cache:"no-store"})
-    .then(response => response.ok ? response.json() : null)
-    .then(data => {
-      if (!data) return;
+  let banner = null;
+  const dateText = value => {
+    const d = value ? new Date(value) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toLocaleString("en-LK",{dateStyle:"medium",timeStyle:"short"}) : "";
+  };
+  async function refreshMaintenance(){
+    try {
+      const response = await fetch(url,{cache:"no-store"});
+      if(!response.ok)return;
+      const data = await response.json();
       const active = !!data.effective_maintenance;
-      const scheduledAt = data.maintenance_scheduled_at ? new Date(data.maintenance_scheduled_at) : null;
-      const upcoming = scheduledAt && scheduledAt.getTime() > Date.now();
-      if (!active && !upcoming) return;
-      const banner = document.createElement("div");
-      banner.setAttribute("role", "status");
-      banner.style.cssText = "position:sticky;top:0;z-index:99999;padding:12px 16px;text-align:center;background:"+(active?"#5b3514":"#183b59")+";color:#fff;border-bottom:1px solid #477b9f;font:600 13px/1.5 system-ui,sans-serif";
-      if(active){
-        banner.textContent = data.maintenance_message || "Zenix AI is temporarily under scheduled maintenance. Login is paused.";
-        document.querySelectorAll("#continueBtn,#registerContinueBtn,#sendClientIdSubmitBtn,#openResetBtn,#forgotClientIdBtn").forEach(el=>{if(el)el.hidden=true;});
-        document.querySelectorAll("#signInForm button[type=submit],#registerForm button[type=submit]").forEach(el=>{el.disabled=true;el.hidden=true;});
-      }else{
-        banner.textContent = (data.maintenance_notice || "Scheduled maintenance is planned.") + " Starts: " + scheduledAt.toLocaleString();
+      const startValue = data.maintenance_scheduled_at || data.maintenance_started_at || "";
+      const start = startValue ? new Date(startValue) : null;
+      const duration = Math.max(1,Math.min(24,Number(data.maintenance_duration_hours)||3));
+      const endValue = data.maintenance_end_at || (start && !Number.isNaN(start.getTime()) ? new Date(start.getTime()+duration*3600000).toISOString() : "");
+      const upcoming = !active && !!data.maintenance_scheduled && !!start && start.getTime()>Date.now();
+      if(!active&&!upcoming){if(banner)banner.remove();banner=null;document.body.classList.remove("platform-maintenance-active");return;}
+      if(!banner){
+        banner=document.createElement("div");
+        banner.className="platform-maintenance-banner";
+        banner.setAttribute("role","status");
+        banner.setAttribute("aria-live","polite");
+        document.body.prepend(banner);
       }
-      document.body.prepend(banner);
-    })
-    .catch(() => {});
+      banner.classList.toggle("is-active",active);
+      if(active){
+        document.body.classList.add("platform-maintenance-active");
+        banner.textContent=(data.maintenance_message||"Zenix AI is temporarily under scheduled maintenance. Sign in and account registration are paused.")+" "+(startValue?"Maintenance period: "+dateText(startValue)+" – "+dateText(endValue)+".":"");
+      }else{
+        document.body.classList.remove("platform-maintenance-active");
+        banner.textContent=(data.maintenance_notice||"Scheduled maintenance is planned.")+" Starts: "+dateText(startValue)+" · Duration: "+duration+" hour(s) · Ends: "+dateText(endValue)+".";
+      }
+    } catch(e) {}
+  }
+  refreshMaintenance();
+  window.setInterval(refreshMaintenance,30000);
 })();
 </script>
 </body>
