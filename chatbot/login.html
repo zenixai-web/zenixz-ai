@@ -1889,5 +1889,21 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       }
     });
   </script>
+<script>
+(function showPlatformMaintenanceNotice(){
+  const url = window.location.origin + "/api/maintenance";
+  fetch(url, {cache:"no-store"})
+    .then(response => response.ok ? response.json() : null)
+    .then(data => {
+      if (!data || !data.maintenance_mode) return;
+      const banner = document.createElement("div");
+      banner.setAttribute("role", "status");
+      banner.style.cssText = "position:sticky;top:0;z-index:99999;padding:10px 16px;text-align:center;background:#5b3514;color:#fff2d8;border-bottom:1px solid #a96b2b;font:600 13px/1.5 system-ui,sans-serif";
+      banner.textContent = data.maintenance_message || "Zenix AI is temporarily under scheduled maintenance. Approved accounts may still sign in.";
+      document.body.prepend(banner);
+    })
+    .catch(() => {});
+})();
+</script>
 </body>
 </html>
