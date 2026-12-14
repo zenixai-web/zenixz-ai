@@ -198,7 +198,8 @@ def get_system_maintenance(
             pass
     return {
         "ok": True,
-        "maintenance_mode": manual_active or scheduled_active,
+        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
+        "maintenance_active": manual_active or scheduled_active,
         "maintenance_scheduled_active": scheduled_active,
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
