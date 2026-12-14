@@ -139,7 +139,8 @@
       box-shadow: 0 8px 24px rgba(0,0,0,.28); font: 600 13px/1.55 system-ui,sans-serif;
     }
     .platform-maintenance-banner.is-active { background: linear-gradient(110deg,#49251f,#673327); border-bottom-color:rgba(255,180,140,.4); }
-    body.platform-maintenance-active .login-shell { display:none !important; }
+    /* Keep the login and account forms visible during maintenance.
+       Server-side checks block non-exempt clients; configured bypass IDs can continue. */
     .bg-art {
       position: fixed;
       inset: 0;
