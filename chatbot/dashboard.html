@@ -3561,7 +3561,20 @@
       try {
         const response = await fetch(API_BASE + "/api/maintenance?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID), { cache: "no-store" });
         const state = await response.json().catch(() => ({}));
-        if (!response.ok || !state.effective_maintenance) return;
+        if (!response.ok) return;
+        if (state.maintenance_scheduled && state.maintenance_scheduled_at) {
+          const start = new Date(state.maintenance_scheduled_at);
+          const end = new Date(start.getTime() + Math.max(1, Number(state.maintenance_duration_hours) || 3) * 60 * 60 * 1000);
+          const lang = getCurrentLang();
+          const timeText = start.toLocaleString(lang === "si" ? "si-LK" : "en-GB") + " – " + end.toLocaleString(lang === "si" ? "si-LK" : "en-GB");
+          const notice = document.createElement("div");
+          notice.textContent = lang === "si"
+            ? "නියමිත maintenance: " + timeText + ". කරුණාකර ඔබගේ වැඩ කලින් save කරගන්න."
+            : "Scheduled maintenance: " + timeText + ". Please save your work in advance.";
+          notice.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:99990;max-width:900px;margin:0 auto;padding:10px 14px;border:1px solid #64748b;border-radius:12px;background:#172033;color:#e5edf8;font:13px/1.5 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.28);text-align:center;";
+          document.body.appendChild(notice);
+        }
+        if (!state.effective_maintenance) return;
         const overlay = document.createElement("div");
         overlay.style.cssText = "position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,8,18,.96);";
         const panel = document.createElement("section");
