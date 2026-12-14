@@ -138,9 +138,9 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
     "mokada": "මොකද", "mokakda": "මොකක්ද", "mokak": "මොකක්", "monada": "මොනවද",
     "monawada": "මොනවද", "monavada": "මොනවද", "monawage": "මොන වගේ", "monawada thiyenne": "මොනවද තියෙන්නේ",
     "oyala": "ඔයාලා", "oyaala": "ඔයාලා", "oyage": "ඔයාගේ", "mage": "මගේ", "apita": "අපිට",
-    "api": "අපි", "oya": "ඔයා", "obata": "ඔබට", "mata": "මට", "thiyenawada": "තියෙනවද",
+     "oya": "ඔයා", "obata": "ඔබට", "mata": "මට", "thiyenawada": "තියෙනවද",
     "thiyenawa": "තියෙනවා", "puluwanda": "පුළුවන්ද", "puluwan": "පුළුවන්", "ba": "බෑ",
-    "ona": "ඕන", "one": "ඕන", "oone": "ඕන", "awashyai": "අවශ්‍යයි", "awashya": "අවශ්‍ය",
+    "ona": "ඕන",  "oone": "ඕන", "awashyai": "අවශ්‍යයි", "awashya": "අවශ්‍ය",
     "karanna": "කරන්න", "karala": "කරලා", "hadanna": "හදන්න", "hadala": "හදලා",
     "denawada": "දෙනවද", "denna": "දෙන්න", "ganna": "ගන්න", "ganna puluwanda": "ගන්න පුළුවන්ද",
     "kiyanna": "කියන්න", "danna": "දන්න", "danne": "දන්නේ", "kiyada": "කීයද", "keeyada": "කීයද",
@@ -165,7 +165,7 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
 # Additional natural Sri Lankan Sinhala transliterations and common typing variants.
 SINGLISH_WORD_MAP.update({
     "mama": "මම", "mam": "මම", "mn": "මම", "mge": "මගේ",
-    "mata": "මට", "mta": "මට", "mt": "මට", "apita": "අපිට", "api": "අපි",
+    "mata": "මට", "mta": "මට", "mt": "මට", "apita": "අපිට", 
     "oyata": "ඔයාට", "oyage": "ඔයාගේ", "oyala": "ඔයාලා",
     "kohomd": "කොහොමද", "kohmd": "කොහොමද", "kohomadha": "කොහොමද",
     "mokd": "මොකද", "mokakda": "මොකක්ද", "monwd": "මොනවද",
@@ -352,7 +352,7 @@ def _normalize_singlish_query(text: str) -> str:
         "ganna puluwanda": "ගන්න පුළුවන්ද",
         "keeyak yanawada": "කීයක් යනවද",
     }
-    lowered = cleaned.lower()
+    lowered = cleaned
     for phrase in sorted(phrase_map, key=len, reverse=True):
         lowered = re.sub(
             r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])",
