@@ -161,6 +161,36 @@ SINGLISH_WORD_MAP: Dict[str, str] = {
     "kohomada karanne": "කොහොමද කරන්නේ", "mokakda karanne": "මොකක්ද කරන්නේ",
     "thanks": "ස්තූතියි", "thank you": "බොහොම ස්තූතියි", "ok": "හරි", "okay": "හරි", "hari": "හරි",
 }
+# Common everyday spellings, abbreviations and phonetic variants used in Sri Lankan chats.
+SINGLISH_WORD_MAP.update({
+    "mn": "මම", "mama": "මම", "mam": "මම", "mge": "මගේ", "mage": "මගේ",
+    "mt": "මට", "mta": "මට", "mata": "මට", "ap": "අපි", "api": "අපි",
+    "oy": "ඔයා", "oya": "ඔයා", "oyata": "ඔයාට", "oyage": "ඔයාගේ",
+    "plwn": "පුළුවන්", "pulwnd": "පුළුවන්ද", "puluwnd": "පුළුවන්ද",
+    "puluwanda": "පුළුවන්ද", "puluvan": "පුළුවන්", "puluwan": "පුළුවන්",
+    "kohomd": "කොහොමද", "kohmd": "කොහොමද", "kohomada": "කොහොමද",
+    "kohomadha": "කොහොමද", "komada": "කොහොමද",
+    "mokd": "මොකද", "mokakda": "මොකක්ද", "mokak": "මොකක්",
+    "monwd": "මොනවද", "monawada": "මොනවද", "monada": "මොනවද",
+    "kiyd": "කීයද", "kiyada": "කීයද", "keeyada": "කීයද",
+    "ganak": "ගාණක්", "ganan": "ගණන්", "wadi": "වැඩි", "adui": "අඩුයි",
+    "poddak": "පොඩ්ඩක්", "poddk": "පොඩ්ඩක්", "tikak": "ටිකක්",
+    "kiyannako": "කියන්නකෝ", "kiynnko": "කියන්නකෝ", "denko": "දෙන්නකෝ",
+    "balannako": "බලන්නකෝ", "balanna": "බලන්න", "kiyanna": "කියන්න",
+    "hadagnn": "හදාගන්න", "hadaganna": "හදාගන්න", "hdnna": "හදන්න",
+    "hadanna": "හදන්න", "krnna": "කරන්න", "karanna": "කරන්න",
+    "krnne": "කරන්නේ", "karanne": "කරන්නේ", "krenne": "කරන්නේ",
+    "thiyenwd": "තියෙනවද", "thiyenawada": "තියෙනවද", "thiyenawa": "තියෙනවා",
+    "thiyenne": "තියෙන්නේ", "nadda": "නැද්ද", "na": "නෑ", "nae": "නෑ",
+    "ne": "නේ", "nane": "නෑනේ", "ow": "ඔව්", "owne": "ඔව් නේ",
+    "ehema": "එහෙම", "mehema": "මෙහෙම", "meka": "මේක", "eka": "එක",
+    "ekak": "එකක්", "thawa": "තව", "dan": "දැන්", "ada": "අද",
+    "heta": "හෙට", "hari": "හරි", "hri": "හරි", "ela": "එළ",
+    "epa": "එපා", "onee": "ඕනේ", "oni": "ඕනේ", "ona": "ඕනේ",
+    "oone": "ඕනේ", "awashyai": "අවශ්‍යයි", "awashya": "අවශ්‍ය",
+    "thanks": "ස්තූතියි", "thnx": "ස්තූතියි", "tnx": "ස්තූතියි",
+})
+
 
 BAD_SINHALA_PHRASE_FIXES: List[Tuple[str, str]] = [
     (r"කාර්ය\s*මනඃකල්පනය", "working hours"),
@@ -280,15 +310,16 @@ Assistant: "We would need to review your requirements before confirming accuracy
 """
 
 def _normalize_singlish_query(text: str) -> str:
-    """Build a conservative helper copy for intent understanding; preserve the original customer message."""
+    """Create a conservative intent hint for Sinhala/Singlish without changing the original customer text."""
     import unicodedata
 
     cleaned = unicodedata.normalize("NFC", str(text or "")).strip()
     if not cleaned:
         return ""
-    cleaned = re.sub(r"[\\u200b\\ufeff]", "", cleaned)
-    cleaned = re.sub(r"\\s+", " ", cleaned)
+    cleaned = re.sub(r"[\u200b\ufeff]", "", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned)
 
+    # Normalize common whole-message / phrase patterns before individual words.
     phrase_map = {
         "oyaala monawada karanne": "ඔයාලා මොනවද කරන්නේ",
         "oyala monawada karanne": "ඔයාලා මොනවද කරන්නේ",
@@ -305,11 +336,20 @@ def _normalize_singlish_query(text: str) -> str:
     }
     lowered = cleaned.lower()
     for phrase in sorted(phrase_map, key=len, reverse=True):
-        lowered = re.sub(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])",
-                         phrase_map[phrase], lowered, flags=re.IGNORECASE)
+        lowered = re.sub(
+            r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])",
+            phrase_map[phrase],
+            lowered,
+            flags=re.IGNORECASE,
+        )
 
-    tokens = re.split(r"(\\s+|[.,!?;:/()\\[\\]{}]+)", lowered)
-    mapped = [SINGLISH_WORD_MAP.get(tok.lower(), tok) if tok.strip() else tok for tok in tokens]
+    # Split on real whitespace/punctuation (not the literal characters backslash+s).
+    # This is important: the previous over-escaped pattern prevented word-map lookup.
+    tokens = re.split(r"(\s+|[.,!?;:/()\[\]{}]+)", lowered)
+    mapped = [
+        SINGLISH_WORD_MAP.get(tok.lower(), tok) if tok.strip() else tok
+        for tok in tokens
+    ]
     return unicodedata.normalize("NFC", "".join(mapped)).strip()
 
 
