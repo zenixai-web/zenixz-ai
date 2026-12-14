@@ -3546,6 +3546,35 @@
 
     const API_BASE = resolveApiBase();
 
+    // Keep an already-authenticated client informed when maintenance is enabled.
+    (async function showClientMaintenanceOverlay() {
+      try {
+        const response = await fetch(API_BASE + "/api/maintenance?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID), { cache: "no-store" });
+        const state = await response.json().catch(() => ({}));
+        if (!response.ok || !state.effective_maintenance) return;
+        const overlay = document.createElement("div");
+        overlay.style.cssText = "position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(3,8,18,.96);";
+        const panel = document.createElement("section");
+        panel.style.cssText = "width:min(560px,100%);padding:30px;border:1px solid #344766;border-radius:18px;background:#111c30;color:#eef4ff;font:15px/1.65 system-ui,sans-serif;box-shadow:0 24px 80px rgba(0,0,0,.5);text-align:center;";
+        const title = document.createElement("h1");
+        title.textContent = "Zenix AI is temporarily unavailable";
+        title.style.cssText = "font-size:22px;margin:0 0 12px;";
+        const message = document.createElement("p");
+        message.textContent = state.maintenance_message || "This account is temporarily under maintenance. Please try again later.";
+        message.style.cssText = "color:#bac8dc;margin:0 0 22px;white-space:pre-wrap;";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Back to Login";
+        button.style.cssText = "border:0;border-radius:10px;padding:11px 18px;background:#477bff;color:white;font-weight:700;cursor:pointer;";
+        button.addEventListener("click", () => window.location.replace(resolveLoginPageUrl()));
+        panel.append(title, message, button);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+      } catch (error) {
+        console.warn("Could not check maintenance status:", error);
+      }
+    })();
+
     function syncClientLinks() {
       const targetUrl = resolveTrackingPageUrl(
         ACTIVE_CLIENT_ID,
