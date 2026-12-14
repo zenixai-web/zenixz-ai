@@ -172,9 +172,19 @@ def get_system_maintenance(
     snap = db.collection("system").document(_maintenance_doc_id()).get()
     raw = snap.to_dict() if snap.exists else {}
     ids = raw.get("maintenance_exempt_client_ids") if isinstance(raw.get("maintenance_exempt_client_ids"), list) else []
+    scheduled_at = str(raw.get("maintenance_scheduled_at") or "").strip()
+    scheduled_due = False
+    if scheduled_at:
+        try:
+            scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
+            if scheduled_dt.tzinfo is None:
+                scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
+            scheduled_due = datetime.now(timezone.utc) >= scheduled_dt.astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            scheduled_due = False
     return {
         "ok": True,
-        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
+        "maintenance_mode": bool(raw.get("maintenance_mode", False)) or scheduled_due,
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
         "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or "")[:64],
