@@ -209,6 +209,7 @@ def get_system_maintenance(
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
         "maintenance_scheduled_at": scheduled_at[:64],
         "maintenance_duration_hours": duration_hours,
+        "maintenance_end_at": (start + timedelta(hours=duration_hours)).isoformat() if scheduled_at and "start" in locals() else "",
         "maintenance_started_at": str(raw.get("maintenance_started_at") or "")[:64],
         "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
