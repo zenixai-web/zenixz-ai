@@ -122,14 +122,14 @@
       color: var(--text);
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      padding: 96px clamp(18px, 7vw, 90px) 32px;
+      justify-content: center;
+      padding: 32px clamp(18px, 7vw, 90px);
       line-height: 1.5;
       position: relative;
       overflow-x: hidden;
     }
     @media (max-width: 700px) {
-      body { justify-content: center; padding: 88px 14px 20px; }
+      body { justify-content: center; padding: 24px 14px 20px; }
     }
     .platform-maintenance-banner {
       position: fixed; top: 0; left: 0; right: 0; z-index: 100000;
@@ -1930,8 +1930,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       const start = startValue ? new Date(startValue) : null;
       const duration = Math.max(1,Math.min(24,Number(data.maintenance_duration_hours)||3));
       const endValue = data.maintenance_end_at || (start && !Number.isNaN(start.getTime()) ? new Date(start.getTime()+duration*3600000).toISOString() : "");
-      const upcoming = !active && !!data.maintenance_scheduled && !!start && start.getTime()>Date.now();
-      if(!active&&!upcoming){if(banner)banner.remove();banner=null;document.body.classList.remove("platform-maintenance-active");return;}
+      if(!active){if(banner)banner.remove();banner=null;document.body.classList.remove("platform-maintenance-active");return;}
       if(!banner){
         banner=document.createElement("div");
         banner.className="platform-maintenance-banner";
@@ -1943,9 +1942,6 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       if(active){
         document.body.classList.add("platform-maintenance-active");
         banner.textContent=(data.maintenance_message||"Zenix AI is temporarily under scheduled maintenance. Sign in and account registration are paused.")+" "+(startValue?"Maintenance period: "+dateText(startValue)+" – "+dateText(endValue)+".":"");
-      }else{
-        document.body.classList.remove("platform-maintenance-active");
-        banner.textContent=(data.maintenance_notice||"Scheduled maintenance is planned.")+" Starts: "+dateText(startValue)+" · Duration: "+duration+" hour(s) · Ends: "+dateText(endValue)+".";
       }
     } catch(e) {}
   }
