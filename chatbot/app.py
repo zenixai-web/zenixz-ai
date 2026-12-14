@@ -734,12 +734,15 @@ def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, 
             scheduled_active = False
     manual_active = bool(state.get("maintenance_mode"))
     started_at = str(state.get("maintenance_started_at") or "").strip()
+    manual_end_at = ""
     if manual_active and started_at:
         try:
             started_dt = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
             if started_dt.tzinfo is None:
                 started_dt = started_dt.replace(tzinfo=timezone.utc)
-            manual_active = now < started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+            manual_end = started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+            manual_end_at = manual_end.isoformat()
+            manual_active = now < manual_end
         except (TypeError, ValueError):
             pass
     maintenance_active = manual_active or scheduled_active
@@ -758,7 +761,7 @@ def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, 
         "maintenance_mode": maintenance_active,
         "maintenance_scheduled_at": scheduled_at,
         "maintenance_duration_hours": duration_hours,
-        "maintenance_end_at": (scheduled_start + timedelta(hours=duration_hours)).isoformat() if scheduled_start else "",
+        "maintenance_end_at": (scheduled_start + timedelta(hours=duration_hours)).isoformat() if scheduled_start else manual_end_at,
         "maintenance_started_at": started_at,
         "maintenance_notice": str(state.get("maintenance_notice") or ""),
         "maintenance_scheduled": bool(scheduled_start and now < scheduled_start),
