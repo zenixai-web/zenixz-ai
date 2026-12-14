@@ -3808,8 +3808,10 @@ def get_maintenance(client_id: Optional[str] = Query(default=None)):
         "client_maintenance_mode": status["client_maintenance_mode"],
         "effective_maintenance": status["effective_maintenance"],
         "maintenance_message": status["maintenance_message"],
-        "maintenance_scheduled_at": _get_maintenance_state().get("maintenance_scheduled_at", ""),
-        "maintenance_notice": _get_maintenance_state().get("maintenance_notice", ""),
+        "maintenance_scheduled_at": status.get("maintenance_scheduled_at", ""),
+        "maintenance_duration_hours": status.get("maintenance_duration_hours", 3),
+        "maintenance_scheduled": status.get("maintenance_scheduled", False),
+        "maintenance_notice": status.get("maintenance_notice", ""),
         "client_id": status["client_id"],
     }
 
