@@ -615,7 +615,10 @@ def _get_authed_client_id(
         token = (x_client_token or "").strip()
     verified = _verify_client_token(token)
     if verified:
-        return str(verified.get("client_id") or "").strip().upper()
+        cid = str(verified.get("client_id") or "").strip().upper()
+        if cid:
+            _assert_client_service_available(cid)
+            return cid
     return None
 
 
@@ -624,33 +627,67 @@ def _require_admin(x_admin_secret: Optional[str]) -> None:
         raise HTTPException(status_code=403, detail="Admin authorization required")
 
 
+MAINTENANCE_DEFAULT_MESSAGE = (
+    "Zenix AI සේවාව තාවකාලික නඩත්තු කටයුත්තක් සඳහා නවතා ඇත. "
+    "කරුණාකර පසුව නැවත උත්සාහ කරන්න."
+)
+
+
+def _maintenance_doc_id() -> str:
+    """Keep test and production maintenance flags isolated even when Firestore is shared."""
+    explicit = str(os.getenv("ZENIX_MAINTENANCE_DOC_ID") or "").strip()
+    if explicit:
+        return explicit
+    service_hint = " ".join((
+        str(os.getenv("RENDER_EXTERNAL_URL") or ""),
+        str(os.getenv("RENDER_SERVICE_NAME") or ""),
+    )).lower()
+    return "maintenance_test" if "test-complaints" in service_hint or "test_complaints" in service_hint else "maintenance"
+
+
+def _normalize_maintenance_state(raw: Any = None) -> Dict[str, Any]:
+    source = raw if isinstance(raw, dict) else {}
+    exemptions = source.get("maintenance_exempt_client_ids")
+    if not isinstance(exemptions, list):
+        exemptions = []
+    clean_exemptions = sorted({
+        str(value or "").strip().upper()[:100]
+        for value in exemptions
+        if str(value or "").strip()
+    })
+    return {
+        "maintenance_mode": bool(source.get("maintenance_mode", False)),
+        "maintenance_message": str(source.get("maintenance_message") or MAINTENANCE_DEFAULT_MESSAGE)[:500],
+        "maintenance_exempt_client_ids": clean_exemptions,
+        "updated_at": source.get("updated_at") or "",
+    }
+
+
 def _get_maintenance_state() -> Dict[str, Any]:
-    st = _load_json(
-        SYSTEM_STATE_FILE,
-        {
-            "maintenance_mode": False,
-            "maintenance_message": (
-                "දැනට අපේ server එක තාවකාලිකව නවත්වලා තියෙන්නේ. "
-                "මෙතන ඉදලා update එකක් දෙනකන් orders එන්නේ නැහැ."
-            ),
-        },
-    )
-    return (
-        st
-        if isinstance(st, dict)
-        else {"maintenance_mode": False, "maintenance_message": ""}
-    )
-
-
-def _save_maintenance_state(st: Dict[str, Any]) -> None:
-    st["updated_at"] = _utc_now_iso()
-    _save_json(SYSTEM_STATE_FILE, st)
     db = _get_db()
     if db:
         try:
-            db.collection("system").document("maintenance").set(st, merge=True)
-        except Exception:
-            pass
+            snap = db.collection("system").document(_maintenance_doc_id()).get()
+            if snap.exists:
+                state = _normalize_maintenance_state(snap.to_dict() or {})
+                _save_json(SYSTEM_STATE_FILE, state)
+                return state
+            return _normalize_maintenance_state()
+        except Exception as exc:
+            print(f"Maintenance state Firestore read failed: {type(exc).__name__}: {exc}")
+    return _normalize_maintenance_state(_load_json(SYSTEM_STATE_FILE, {}))
+
+
+def _save_maintenance_state(st: Dict[str, Any]) -> None:
+    clean = _normalize_maintenance_state(st)
+    clean["updated_at"] = _utc_now_iso()
+    _save_json(SYSTEM_STATE_FILE, clean)
+    db = _get_db()
+    if db:
+        try:
+            db.collection("system").document(_maintenance_doc_id()).set(clean, merge=True)
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Maintenance settings could not be saved to Firestore") from exc
 
 
 def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
@@ -672,6 +709,39 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
     return None
+
+
+def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    cid = str(client_id or "").strip().upper()
+    state = _get_maintenance_state()
+    exemptions = set(state.get("maintenance_exempt_client_ids") or [])
+    global_block = bool(state.get("maintenance_mode")) and (not cid or cid not in exemptions)
+    account = rec
+    if cid and account is None:
+        account = _fs_get_client(_get_db(), cid)
+    account_block = bool((account or {}).get("maintenance_enabled", False))
+    message = ""
+    if account_block:
+        message = str((account or {}).get("maintenance_message") or "").strip()
+    if not message and global_block:
+        message = str(state.get("maintenance_message") or MAINTENANCE_DEFAULT_MESSAGE)
+    return {
+        "maintenance_mode": bool(state.get("maintenance_mode")),
+        "client_maintenance_mode": account_block,
+        "effective_maintenance": bool(global_block or account_block),
+        "maintenance_message": message,
+        "client_id": cid,
+        "global_exempt": bool(cid and cid in exemptions),
+    }
+
+
+def _assert_client_service_available(client_id: str = "", rec: Optional[Dict[str, Any]] = None) -> None:
+    status = _maintenance_status_for_client(client_id, rec)
+    if status["effective_maintenance"]:
+        raise HTTPException(
+            status_code=503,
+            detail=status["maintenance_message"] or MAINTENANCE_DEFAULT_MESSAGE,
+        )
 
 
 def _fs_find_by_email(db, email_lower: str) -> Optional[str]:
@@ -3697,8 +3767,16 @@ def health():
 
 
 @app.get("/api/maintenance")
-def get_maintenance():
-    return {"ok": True, **_get_maintenance_state()}
+def get_maintenance(client_id: Optional[str] = Query(default=None)):
+    status = _maintenance_status_for_client(str(client_id or ""))
+    return {
+        "ok": True,
+        "maintenance_mode": status["maintenance_mode"],
+        "client_maintenance_mode": status["client_maintenance_mode"],
+        "effective_maintenance": status["effective_maintenance"],
+        "maintenance_message": status["maintenance_message"],
+        "client_id": status["client_id"],
+    }
 
 
 @app.post("/api/admin/maintenance")
@@ -4621,6 +4699,7 @@ def password_login(payload: PasswordLoginIn, request: Request):
         raise HTTPException(status_code=401, detail="Incorrect username / Client ID / email or password")
     if rec.get("suspended") is True:
         raise HTTPException(status_code=403, detail="Account is suspended")
+    _assert_client_service_available(resolved_cid, rec)
     email = str(rec.get("email") or "").strip().lower()
     if not email or "@" not in email:
         raise HTTPException(status_code=400, detail="A verified email address is required for OTP login")
@@ -4750,6 +4829,10 @@ def send_otp(payload: OtpSendIn, request: Request):
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
     )
+    if payload.is_new_account:
+        _assert_client_service_available("")
+    elif existing and resolved_cid:
+        _assert_client_service_available(resolved_cid, existing)
 
     if payload.is_new_account:
         duplicate = _find_duplicate_client(
@@ -4874,6 +4957,10 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
     )
+    if payload.is_new_account:
+        _assert_client_service_available("")
+    elif existing and resolved_cid:
+        _assert_client_service_available(resolved_cid, existing)
     target_email = em_in or str((existing or {}).get("email") or "").strip().lower()
     if not target_email:
         raise HTTPException(status_code=400, detail="Email or registered account required")
@@ -5470,20 +5557,21 @@ def my_customer_uploads(
 
 @app.get("/api/widget/status")
 def widget_status(client_id: str = Query(...)):
-    maint = _get_maintenance_state()
-    if maint.get("maintenance_mode"):
-        return {
-            "allowed": False,
-            "maintenance_mode": True,
-            "reason": "maintenance_mode",
-            "message": maint.get("maintenance_message"),
-        }
-
     cid = client_id.strip().upper()
     db = _get_db()
     resolved_cid, rec = _resolve_client(db, client_id=cid)
     if not resolved_cid or not rec:
         return {"allowed": False, "maintenance_mode": False, "reason": "not_found"}
+
+    maintenance = _maintenance_status_for_client(resolved_cid, rec)
+    if maintenance["effective_maintenance"]:
+        return {
+            "allowed": False,
+            "maintenance_mode": bool(maintenance["maintenance_mode"]),
+            "client_maintenance_mode": bool(maintenance["client_maintenance_mode"]),
+            "reason": "maintenance_mode",
+            "message": maintenance["maintenance_message"] or MAINTENANCE_DEFAULT_MESSAGE,
+        }
 
     is_susp = bool(rec.get("suspended", False))
     active, reason, changed = _is_client_active(rec)
@@ -5661,13 +5749,6 @@ def my_saved_chats(
 
 @app.post("/api/chat")
 def chat_endpoint(payload: ChatIn, request: Request):
-    maint = _get_maintenance_state()
-    if maint.get("maintenance_mode"):
-        msg = maint.get("maintenance_message") or (
-            "දැනට අපේ server එක තාවකාලිකව නවත්වලා තියෙන්නේ. මෙතන ඉදලා update එකක් දෙනකන් orders එන්නේ නැහැ."
-        )
-        return {"ok": False, "blocked": True, "maintenance_mode": True, "reply": msg}
-
     cid = payload.client_id.strip().upper()
     msg_text = (payload.message or "").strip()
     session_id = (payload.session_id or "").strip()
@@ -5687,6 +5768,13 @@ def chat_endpoint(payload: ChatIn, request: Request):
     resolved_cid, rec = _resolve_client(db, client_id=cid)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Client not found")
+    maintenance = _maintenance_status_for_client(resolved_cid, rec)
+    if maintenance["effective_maintenance"]:
+        return {
+            "ok": False, "blocked": True, "maintenance_mode": bool(maintenance["maintenance_mode"]),
+            "client_maintenance_mode": bool(maintenance["client_maintenance_mode"]),
+            "reply": maintenance["maintenance_message"] or MAINTENANCE_DEFAULT_MESSAGE,
+        }
 
     if rec.get("suspended") is True:
         return {
