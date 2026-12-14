@@ -177,6 +177,7 @@ def get_system_maintenance(
     duration_hours = max(1, min(24, int(raw.get("maintenance_duration_hours") or 3)))
     now = datetime.now(timezone.utc)
     scheduled_active = False
+    scheduled_pending = False
     if scheduled_at:
         try:
             scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
@@ -184,8 +185,10 @@ def get_system_maintenance(
                 scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
             start = scheduled_dt.astimezone(timezone.utc)
             scheduled_active = start <= now < start + timedelta(hours=duration_hours)
+            scheduled_pending = now < start
         except (TypeError, ValueError):
             scheduled_active = False
+            scheduled_pending = False
     started_at = str(raw.get("maintenance_started_at") or "").strip()
     manual_active = bool(raw.get("maintenance_mode", False))
     if manual_active and started_at:
@@ -201,6 +204,7 @@ def get_system_maintenance(
         "maintenance_mode": bool(raw.get("maintenance_mode", False)),
         "maintenance_active": manual_active or scheduled_active,
         "maintenance_scheduled_active": scheduled_active,
+        "maintenance_scheduled": scheduled_pending,
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
         "maintenance_scheduled_at": scheduled_at[:64],
