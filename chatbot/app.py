@@ -716,8 +716,19 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
 def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     cid = str(client_id or "").strip().upper()
     state = _get_maintenance_state()
+    scheduled_at = str(state.get("maintenance_scheduled_at") or "").strip()
+    scheduled_due = False
+    if scheduled_at:
+        try:
+            scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
+            if scheduled_dt.tzinfo is None:
+                scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
+            scheduled_due = datetime.now(timezone.utc) >= scheduled_dt.astimezone(timezone.utc)
+        except (TypeError, ValueError):
+            scheduled_due = False
+    maintenance_active = bool(state.get("maintenance_mode")) or scheduled_due
     exemptions = set(state.get("maintenance_exempt_client_ids") or [])
-    global_block = bool(state.get("maintenance_mode")) and (not cid or cid not in exemptions)
+    global_block = maintenance_active and (not cid or cid not in exemptions)
     account = rec
     if cid and account is None:
         account = _fs_get_client(_get_db(), cid)
@@ -728,7 +739,7 @@ def _maintenance_status_for_client(client_id: str = "", rec: Optional[Dict[str, 
     if not message and global_block:
         message = str(state.get("maintenance_message") or MAINTENANCE_DEFAULT_MESSAGE)
     return {
-        "maintenance_mode": bool(state.get("maintenance_mode")),
+        "maintenance_mode": maintenance_active,
         "client_maintenance_mode": account_block,
         "effective_maintenance": bool(global_block or account_block),
         "maintenance_message": message,
