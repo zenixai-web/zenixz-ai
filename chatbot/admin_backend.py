@@ -159,6 +159,8 @@ class SystemMaintenanceUpdate(BaseModel):
     maintenance_mode: bool
     maintenance_message: str = Field(default="", max_length=500)
     maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
+    maintenance_scheduled_at: str = Field(default="", max_length=64)
+    maintenance_notice: str = Field(default="", max_length=500)
 
 
 @app.get("/api/admin/portal/maintenance")
@@ -175,6 +177,8 @@ def get_system_maintenance(
         "maintenance_mode": bool(raw.get("maintenance_mode", False)),
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
+        "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or "")[:64],
+        "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
     }
 
@@ -196,6 +200,8 @@ def save_system_maintenance(
         "maintenance_mode": bool(payload.maintenance_mode),
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
+        "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64],
+        "maintenance_notice": payload.maintenance_notice.strip()[:500],
         "updated_at": _utc_iso(),
     }
     try:
