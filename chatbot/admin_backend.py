@@ -71,8 +71,8 @@ app = FastAPI(title=APP_NAME, version="1.0.0")
 
 origins = [x.strip().rstrip("/") for x in os.getenv("ADMIN_ALLOWED_ORIGINS", "").split(",") if x.strip()]
 if not origins:
-    # Deliberately fail closed for browser calls until the owner sets the exact origins.
-    origins = ["https://zenixai.online"]
+    # Production Admin Portal and the isolated Test Complaints Admin Portal.
+    origins = ["https://zenixai.online", "https://test-complaints.onrender.com"]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
