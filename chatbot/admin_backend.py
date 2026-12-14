@@ -191,12 +191,15 @@ def get_system_maintenance(
             scheduled_pending = False
     started_at = str(raw.get("maintenance_started_at") or "").strip()
     manual_active = bool(raw.get("maintenance_mode", False))
+    manual_end_at = ""
     if manual_active and started_at:
         try:
             started_dt = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
             if started_dt.tzinfo is None:
                 started_dt = started_dt.replace(tzinfo=timezone.utc)
-            manual_active = now < started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+            manual_end = started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+            manual_end_at = manual_end.isoformat()
+            manual_active = now < manual_end
         except (TypeError, ValueError):
             pass
     return {
@@ -209,7 +212,7 @@ def get_system_maintenance(
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
         "maintenance_scheduled_at": scheduled_at[:64],
         "maintenance_duration_hours": duration_hours,
-        "maintenance_end_at": (start + timedelta(hours=duration_hours)).isoformat() if scheduled_at and "start" in locals() else "",
+        "maintenance_end_at": (start + timedelta(hours=duration_hours)).isoformat() if scheduled_at and "start" in locals() else manual_end_at,
         "maintenance_started_at": str(raw.get("maintenance_started_at") or "")[:64],
         "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
