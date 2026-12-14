@@ -659,6 +659,8 @@ def _normalize_maintenance_state(raw: Any = None) -> Dict[str, Any]:
         "maintenance_mode": bool(source.get("maintenance_mode", False)),
         "maintenance_message": str(source.get("maintenance_message") or MAINTENANCE_DEFAULT_MESSAGE)[:500],
         "maintenance_exempt_client_ids": clean_exemptions,
+        "maintenance_scheduled_at": str(source.get("maintenance_scheduled_at") or "")[:64],
+        "maintenance_notice": str(source.get("maintenance_notice") or "")[:500],
         "updated_at": source.get("updated_at") or "",
     }
 
@@ -3775,6 +3777,8 @@ def get_maintenance(client_id: Optional[str] = Query(default=None)):
         "client_maintenance_mode": status["client_maintenance_mode"],
         "effective_maintenance": status["effective_maintenance"],
         "maintenance_message": status["maintenance_message"],
+        "maintenance_scheduled_at": _get_maintenance_state().get("maintenance_scheduled_at", ""),
+        "maintenance_notice": _get_maintenance_state().get("maintenance_notice", ""),
         "client_id": status["client_id"],
     }
 
