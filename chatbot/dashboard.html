@@ -7867,7 +7867,7 @@ function initGoogleDriveEditor(){
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=!credentialConfigured;
-    note(credentialConfigured?"Orders spreadsheet is ready. Enter your password to open it.":"Orders spreadsheet is ready. Set an access password before opening it.");
+    note(credentialConfigured?"Orders spreadsheet is ready. Preview is password protected.":"Orders spreadsheet is ready. Set a password to enable Preview.");
    }else{
     sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
     openButton.disabled=true;
