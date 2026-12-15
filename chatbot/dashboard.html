@@ -7804,6 +7804,13 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   }catch(error){note(error.message||"Could not preview this Google Doc.",true);}
   finally{previewButton.disabled=false;}
  });
+ const removeButton=panel.querySelector("[data-google-doc-remove]");
+ if(removeButton)removeButton.addEventListener("click",()=>{
+  const chosen=[...select.selectedOptions];
+  if(!chosen.length){note("Select the Google Doc(s) you want to remove first.",true);return;}
+  chosen.forEach(option=>option.selected=false);
+  saveButton.click();
+ });
  saveButton.addEventListener("click",async()=>{
   const chosen=[...select.selectedOptions].map(option=>({document_id:option.value,title:option.textContent.replace(/\s+·\s+Not currently listed$/,"").replace(/\s+·\s+Updated.*$/,"").trim()})).filter(x=>x.document_id);
   if(chosen.length>10){note("You can select up to 10 Google Docs.",true);return;}
