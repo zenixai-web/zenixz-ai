@@ -7832,8 +7832,8 @@ function initGoogleDriveEditor(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet");
    dataPasswordConfigured=!!data.password_configured;
-   removePasswordButton.hidden=!credentialConfigured;
-   pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
+   removePasswordButton.hidden=!dataPasswordConfigured;
+   pinButton.textContent=dataPasswordConfigured?"Change Password":"Set Password";
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=false;
