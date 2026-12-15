@@ -1462,6 +1462,17 @@ def _save_client_record(
         "google_inventory": (
             entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
         ),
+        "google_orders_sheet": (
+            entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
+        ),
+        "google_orders_password_salt": str(entry.get("google_orders_password_salt") or ""),
+        "google_orders_password_hash": str(entry.get("google_orders_password_hash") or ""),
+        "google_orders_pin_salt": str(entry.get("google_orders_pin_salt") or ""),
+        "google_orders_pin_hash": str(entry.get("google_orders_pin_hash") or ""),
+        "google_docs_selected_sources": (
+            [row for row in entry.get("google_docs_selected_sources", []) if isinstance(row, dict)][:10]
+            if isinstance(entry.get("google_docs_selected_sources"), list) else []
+        ),
         "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
         "stock_deduction_enabled": bool(entry.get("stock_deduction_enabled", True)),
         "order_automation_access": bool(entry.get("order_automation_access", "premium" in str(entry.get("plan") or "").lower())),
