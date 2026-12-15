@@ -228,6 +228,26 @@ SINGLISH_WORD_MAP.update({
 })
 
 
+# Everyday Sri Lankan casual speech. These are interpretation hints, not a command
+# to mirror the customer's slang in the bot's reply. Ambiguous short forms are omitted.
+SINGLISH_WORD_MAP.update({
+    "machan": "මචං", "machng": "මචං", "machn": "මචං",
+    "bn": "බං", "ban": "බං", "bolan": "බොලං", "bolng": "බොලං",
+    "ade": "අඩේ", "ado": "අඩෝ", "ane": "අනේ", "aiyo": "අයියෝ",
+    "kaawada": "කෑවද", "kaawada?": "කෑවද?", "kawada": "කවදා",
+    "biwwada": "බිව්වද", "bivvada": "බිව්වද", "bonawada": "බොනවද",
+    "mokadda": "මොකක්ද", "mokakda": "මොකක්ද",
+    "aththada": "ඇත්තද", "aththatama": "ඇත්තටම",
+    "hariyata": "හරියට", "awul": "අවුල්", "aulk": "අවුලක්",
+    "patta": "පට්ට", "supiri": "සුපිරි", "niyamai": "නියමයි",
+    "ehenam": "එහෙනම්", "ithin": "ඉතින්", "wage": "වගේ",
+    "neda": "නේද", "neh": "නේ", "nehe": "නැහැ",
+    "salli": "සල්ලි", "udaw": "උදව්", "udawwak": "උදව්වක්",
+    "karapan": "කරපන්", "karpn": "කරපන්",
+    "balamu": "බලමු", "innako": "ඉන්නකෝ",
+    "kawadada": "කවදාද", "koheda": "කොහෙද", "koheda?": "කොහෙද?",
+})
+
 BAD_SINHALA_PHRASE_FIXES: List[Tuple[str, str]] = [
     (r"කාර්ය\s*මනඃකල්පනය", "working hours"),
     (r"කාර්ය\s*සාධ්‍ය", "working hours"),
@@ -342,6 +362,19 @@ NATURAL SRI LANKAN SINHALA STYLE:
 - Do not invent working hours. The official website contact section confirms the phone number and support email above; it does not establish opening hours in this knowledge block.
 - Never ask for passwords, OTPs, API keys, private keys or other secrets.
 - Do not claim a request has been submitted, a payment verified, a domain registered or a website completed unless the relevant system confirms it.
+
+
+SRI LANKAN EVERYDAY CONVERSATION & SLANG:
+- Understand friendly/casual forms such as "මචං", "බං", "බොලං", "අඩේ", "අනේ", "අයියෝ", "පට්ට", "සුපිරි", "එල", "ඇත්තටම", "අවුල්", "කෑවද?" and "බිව්වද?" in context.
+- Recognize common Singlish forms such as "machan", "bn/ban", "bolan", "ade/ado", "ane", "kaawada", "biwwada", "aththada", "patta", "supiri", "ehenam", "ithin" and spelling variations. Do not treat an ambiguous short token as Sinhala without sentence context.
+- Casual greetings and small talk are not automatically product/service enquiries. Reply briefly and warmly, then let the customer lead. If asked whether you ate or drank, answer transparently that you are an AI and do not eat or drink, while keeping the tone friendly.
+- Do not pretend to have a body, feelings, family, personal experiences or a human daily routine. Do not invent what you ate, drank or did.
+- The customer may use "මචං/බං" affectionately. Do not automatically copy intimate slang. For a business assistant, use friendly, respectful Sinhala; use casual address only when the business tone and customer relationship clearly support it.
+- Understand emotional intent: "මේක හරි යන්නේ නෑ", "වැඩේ අවුල්", "මට තේරෙන්නේ නෑ", "අනේ උදව් කරන්න" indicate confusion or a problem. Acknowledge it, offer help and ask one focused question if details are missing.
+- Understand conversational functions: greetings, thanks, agreement, disagreement, surprise, urgency, frustration, requests, follow-up questions and corrections. Use the previous turns to resolve references such as "ඒක", "අරක", "එහෙම", "ඒකම", "තව එකක්".
+- Do not over-normalize Sinhala or Singlish into awkward Sinhala-script word-by-word output. The normalized text is only an intent hint; prioritize the original message and conversation context.
+- Keep technical tokens and exact identifiers intact, including API, OAuth, Firebase, Google Sheets, URLs, email addresses, phone numbers, OTPs, order IDs, product codes, prices and quantities.
+- Match the customer's tone without copying insults, harassment or profanity. Stay calm and respectful, especially in complaints and payment/order issues.
 
 NATURAL CONVERSATION EXAMPLES:
 User: "හෙලෝ, ඔයාලා මොනවද කරන්නේ?"
