@@ -7858,6 +7858,15 @@ function initGoogleDriveEditor(){
   }catch(error){note(error.message||"Could not save PIN.",true);}
   finally{pinButton.disabled=false;}
  });
+ removePasswordButton.addEventListener("click",async()=>{
+  const password=window.prompt("Enter your current Orders password to remove protection.");
+  if(password===null)return;
+  if(!window.confirm("Remove the Orders Preview password?"))return;
+  removePasswordButton.disabled=true;
+  try{await clientApi("/api/my/google/orders-sheet/remove-password","POST",{password});await loadStatus();note("Orders Preview password removed.");}
+  catch(error){note(error.message||"Could not remove password.",true);}
+  finally{removePasswordButton.disabled=false;}
+ });
  openButton.addEventListener("click",async()=>{
   const password=window.prompt("Enter your Orders spreadsheet password.");
   if(password===null)return;
