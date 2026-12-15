@@ -29,7 +29,7 @@ const params=new URLSearchParams(location.search);
 let session;try{session=JSON.parse(sessionStorage.getItem("zenix_auth_pass")||"null")}catch(_){session=null}
 // Use the same backend that issued this login token. This prevents custom-domain
 // pages from sending a valid token to a different backend instance.
-const API=String(params.get('api_base')||session?.api_base||((location.hostname==='zenixai.online'||location.hostname.endsWith('.zenixai.online'))?'https://zenixz-ai-1.onrender.com':location.origin)).replace(/\/+$/,'');
+const API=String(session?.api_base||params.get('api_base')||((location.hostname==='zenixai.online'||location.hostname.endsWith('.zenixai.online'))?'https://zenixz-ai-1.onrender.com':location.origin)).replace(/\/+$/,'');
 if(!session||!session.token||!session.client_id||Date.now()>Number(session.expires_at||0)){location.replace("./login.html");return}
 const auth={"Authorization":"Bearer "+session.token,"Content-Type":"application/json"};
 let googleToken="",currentConfig=null,headers=[],rows=[],rowLimit=100,columnLimit=100,editMode=false;
