@@ -2476,7 +2476,6 @@
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
-  <button type="button" class="btn-ghost" data-google-orders-ensure>Create / Sync Orders Spreadsheet</button>
   <button type="button" class="btn" data-google-orders-open disabled>View Orders Spreadsheet</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
@@ -7656,8 +7655,8 @@ async function refreshPickers(){
  note(files.length?files.length+" spreadsheet(s) found. Select a spreadsheet, then choose a worksheet.":"No spreadsheets were found in the connected Google Account. Check that the spreadsheet is owned by or shared with this account.");
 }
 pickers.forEach(p=>{
- const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]"),editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]"),createButton=p.querySelector("[data-google-create-sheet]");
- if(!file||!tab||!editor||!area||!save||!createButton){note("Google Sheets panel is incomplete. Refresh the dashboard; if this continues, contact support.",true);return;}
+ const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]"),editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]");
+ if(!file||!tab||!editor||!area||!save){note("Google Sheets panel is incomplete. Refresh the dashboard; if this continues, contact support.",true);return;}
  file.addEventListener("change",async()=>{
   tab.disabled=true;setOptions(tab,[],"Loading worksheets…");editor.hidden=true;save.disabled=true;
   if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
@@ -7669,22 +7668,6 @@ pickers.forEach(p=>{
   }catch(e){setOptions(tab,[],"Could not load worksheets");note(e.message||"Could not load worksheets.",true);}
  });
  tab.addEventListener("change",()=>{editor.hidden=true;save.disabled=true;if(tab.value)loadSheetData(p);});
- createButton.addEventListener("click",async()=>{
-  const title=window.prompt("Name your new Google spreadsheet","New Zenix Spreadsheet");
-  if(!title||!title.trim())return;
-  createButton.disabled=true;createButton.textContent="Creating…";
-  try{
-   const created=await api("https://sheets.googleapis.com/v4/spreadsheets",{method:"POST",body:JSON.stringify({properties:{title:title.trim()},sheets:[{properties:{title:"Sheet1"}}]})});
-   if(!created.spreadsheetId)throw new Error("Google did not return the new spreadsheet ID.");
-   await refreshPickers();
-   file.value=created.spreadsheetId;
-   const result=await loadTabs(created.spreadsheetId);p.dataset.spreadsheetUrl=result.url;
-   setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
-   note("Spreadsheet created. Choose a worksheet to read and edit.");
-   if(result.tabs.length){tab.value=result.tabs[0].id;await loadSheetData(p);}
-  }catch(e){note(e.message||"Could not create spreadsheet.",true);}
-  finally{createButton.disabled=false;createButton.textContent="Create spreadsheet";}
- });
  save.addEventListener("click",async()=>{
   if(!file.value||!tab.value)return;
   save.disabled=true;save.textContent="Saving to Google Sheets…";
@@ -7833,7 +7816,6 @@ function initGoogleDriveEditor(){
  const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
  const pinButton=panel.querySelector("[data-google-orders-pin]");
  const openButton=panel.querySelector("[data-google-orders-open]");
- const ensureButton=panel.querySelector("[data-google-orders-ensure]");
  const status=panel.querySelector("[data-google-drive-message]");
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
@@ -7870,15 +7852,6 @@ function initGoogleDriveEditor(){
    note("Orders access password saved securely.");
   }catch(error){note(error.message||"Could not save PIN.",true);}
   finally{pinButton.disabled=false;}
- });
- ensureButton.addEventListener("click",async()=>{
-  ensureButton.disabled=true;ensureButton.textContent="Creating / Syncing…";
-  try{
-   const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
-   await loadStatus();
-   note("Orders spreadsheet ready. "+Number(data.orders_exported||0)+" existing order(s) synced to Google Drive.");
-  }catch(error){note(error.message||"Could not create/sync Orders spreadsheet. Check that Google Drive is connected.",true);}
-  finally{ensureButton.disabled=false;ensureButton.textContent="Create / Sync Orders Spreadsheet";}
  });
  openButton.addEventListener("click",async()=>{
   const password=window.prompt("Enter your Orders spreadsheet password.");
