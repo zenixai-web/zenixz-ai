@@ -3124,7 +3124,7 @@ def _append_order_to_google_drive(entry: Dict[str, Any], cid: str, order: Dict[s
 
 def _orders_pin_hash(pin: str, salt: Optional[str] = None) -> Dict[str, str]:
     clean = str(pin or "").strip()
-    if not re.fullmatch(r"\\d{4,12}", clean):
+    if not re.fullmatch(r"\d{4,12}", clean):
         raise HTTPException(status_code=400, detail="PIN must contain 4 to 12 digits")
     salt_value = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", clean.encode("utf-8"), bytes.fromhex(salt_value), 180000).hex()
