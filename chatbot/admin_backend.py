@@ -174,29 +174,53 @@ def get_system_maintenance(
     raw = snap.to_dict() if snap.exists else {}
     ids = raw.get("maintenance_exempt_client_ids") if isinstance(raw.get("maintenance_exempt_client_ids"), list) else []
     scheduled_at = str(raw.get("maintenance_scheduled_at") or "").strip()
-    scheduled_due = False
+    duration_hours = max(1, min(24, int(raw.get("maintenance_duration_hours") or 3)))
+    now = datetime.now(timezone.utc)
+    scheduled_active = False
+    scheduled_pending = False
+    scheduled_end_at = ""
     if scheduled_at:
         try:
             scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
             if scheduled_dt.tzinfo is None:
                 scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
-            scheduled_due = datetime.now(timezone.utc) >= scheduled_dt.astimezone(timezone.utc)
+            scheduled_start = scheduled_dt.astimezone(timezone.utc)
+            scheduled_end = scheduled_start + timedelta(hours=duration_hours)
+            scheduled_active = scheduled_start <= now < scheduled_end
+            scheduled_pending = now < scheduled_start
+            scheduled_end_at = scheduled_end.isoformat()
         except (TypeError, ValueError):
-            scheduled_due = False
-    active = bool(raw.get("maintenance_mode", False)) or scheduled_due
+            scheduled_active = False
+            scheduled_pending = False
+    started_at = str(raw.get("maintenance_started_at") or "").strip()
+    manual_active = bool(raw.get("maintenance_mode", False))
+    manual_end_at = ""
+    if manual_active and started_at:
+        try:
+            started_dt = datetime.fromisoformat(started_at.replace("Z", "+00:00"))
+            if started_dt.tzinfo is None:
+                started_dt = started_dt.replace(tzinfo=timezone.utc)
+            manual_end = started_dt.astimezone(timezone.utc) + timedelta(hours=duration_hours)
+            manual_end_at = manual_end.isoformat()
+            manual_active = now < manual_end
+        except (TypeError, ValueError):
+            pass
+    active = bool(manual_active or scheduled_active)
     return {
         "ok": True,
         "maintenance_mode": active,
         "maintenance_active": active,
-        "maintenance_scheduled": bool(scheduled_at and not scheduled_due),
+        "maintenance_scheduled_active": scheduled_active,
+        "maintenance_scheduled": scheduled_pending,
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
         "maintenance_scheduled_at": scheduled_at[:64],
-        "maintenance_duration_hours": max(1, min(24, int(raw.get("maintenance_duration_hours") or 3))),
+        "maintenance_duration_hours": duration_hours,
+        "maintenance_end_at": scheduled_end_at or manual_end_at,
+        "maintenance_started_at": started_at[:64],
         "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
     }
-
 
 class MaintenanceBypassUpdate(BaseModel):
     maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
@@ -260,6 +284,8 @@ def save_system_maintenance(
     })
     state = {
         "maintenance_mode": bool(payload.maintenance_mode),
+        "maintenance_started_at": _utc_iso() if payload.maintenance_mode else "",
+        "maintenance_duration_hours": payload.maintenance_duration_hours,
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
         "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
