@@ -2123,8 +2123,7 @@ def _update_order_status(
         raise HTTPException(status_code=503, detail="Order status could not be saved. Please retry.") from exc
 
     _save_json(ORDERS_FILE, orders[:5000])
-    if previous_status_for_notification != new_status:
-        _send_order_customer_status_notification(updated_order, new_status)
+    # Gmail is used only for the initial order-received email, not later status changes.
     return updated_order
 
 
@@ -7045,27 +7044,28 @@ def my_google_docs_sources_save(
             continue
         seen.add(document_id)
         clean_sources.append({"document_id": document_id, "title": title})
-    connection = _google_connection_doc(db, resolved_cid, "docs").get() if db else None
-    connection_data = connection.to_dict() if connection and connection.exists else {}
-    encrypted = str((connection_data or {}).get("refresh_token_encrypted") or "")
-    if not encrypted:
-        raise HTTPException(status_code=400, detail="Connect Google Docs before selecting documents.")
-    try:
-        refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
-        token_data = _google_refresh_access_token(refresh_token)
-        access_token = str(token_data.get("access_token") or "")
-        if not access_token:
-            raise ValueError("Google did not return an access token")
-        for source in clean_sources:
-            url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(source["document_id"], safe="")
-            req = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token})
-            with urllib.request.urlopen(req, timeout=12) as response:
-                document = json.loads(response.read(512 * 1024).decode("utf-8", errors="replace"))
-            source["title"] = str(document.get("title") or source["title"])[:160]
-    except urllib.error.HTTPError as exc:
-        raise HTTPException(status_code=403, detail="Google Docs could not read one of the selected documents. Check sharing access and reconnect Docs if needed.") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail="Could not verify selected Google Docs: " + str(exc)[:240]) from exc
+    if clean_sources:
+        connection = _google_connection_doc(db, resolved_cid, "docs").get() if db else None
+        connection_data = connection.to_dict() if connection and connection.exists else {}
+        encrypted = str((connection_data or {}).get("refresh_token_encrypted") or "")
+        if not encrypted:
+            raise HTTPException(status_code=400, detail="Connect Google Docs before selecting documents.")
+        try:
+            refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+            token_data = _google_refresh_access_token(refresh_token)
+            access_token = str(token_data.get("access_token") or "")
+            if not access_token:
+                raise ValueError("Google did not return an access token")
+            for source in clean_sources:
+                url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(source["document_id"], safe="")
+                req = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token})
+                with urllib.request.urlopen(req, timeout=12) as response:
+                    document = json.loads(response.read(512 * 1024).decode("utf-8", errors="replace"))
+                source["title"] = str(document.get("title") or source["title"])[:160]
+        except urllib.error.HTTPError as exc:
+            raise HTTPException(status_code=403, detail="Google Docs could not read one of the selected documents. Check sharing access and reconnect Docs if needed.") from exc
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="Could not verify selected Google Docs: " + str(exc)[:240]) from exc
     entry = dict(entry)
     entry["google_docs_selected_sources"] = clean_sources
     entry.pop("google_docs_knowledge_sources", None)
