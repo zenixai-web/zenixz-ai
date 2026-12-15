@@ -2405,6 +2405,7 @@ def _process_order_submission(
         if existing:
             if str(existing.get("client_id") or "").strip().upper() != cid.strip().upper():
                 raise HTTPException(status_code=409, detail="Order ID conflict")
+            _append_order_to_google_drive(entry, cid, existing)
             return existing
 
     inventory = _get_stock_inventory(entry)
@@ -2445,6 +2446,9 @@ def _process_order_submission(
         _apply_order_stock_transition(entry, cid, saved_order, str(saved_order.get("status") or "Pending"))
         if saved_order.get("stock_deducted") or saved_order.get("stock_restored"):
             saved_order = _save_client_order(cid, saved_order)
+    # Create and append to the business-named Orders spreadsheet in the connected Drive.
+    # Firestore remains the primary order record if Google is temporarily unavailable.
+    _append_order_to_google_drive(entry, cid, saved_order)
     # Notify the configured business inbox and send the customer an Order ID receipt.
     _send_order_owner_notification(entry, cid, saved_order)
     customer_email_sent = _send_order_customer_status_notification(
@@ -2978,6 +2982,163 @@ def _google_sheets_access_for_client(cid: str) -> str:
         raise RuntimeError("Google did not return an access token")
     snap.reference.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
     return access_token
+
+
+
+def _google_drive_access_for_client(cid: str) -> str:
+    db = _get_db()
+    if not db:
+        raise RuntimeError("Google connection storage is unavailable")
+    snap = _google_connection_doc(db, cid, "drive").get()
+    if not snap.exists:
+        raise RuntimeError("Google Drive is not connected")
+    data = snap.to_dict() or {}
+    encrypted = str(data.get("refresh_token_encrypted") or "")
+    refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+    refreshed = _google_refresh_access_token(refresh_token)
+    access_token = str(refreshed.get("access_token") or "")
+    if not access_token:
+        raise RuntimeError("Google did not return an access token")
+    snap.reference.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+    return access_token
+
+
+def _google_drive_api_call(access_token: str, url: str, method: str = "GET", payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(
+        url, data=body,
+        headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"},
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            raw = response.read(2 * 1024 * 1024).decode("utf-8", errors="replace")
+            result = json.loads(raw) if raw else {}
+            return result if isinstance(result, dict) else {}
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8", errors="replace"))
+        except Exception:
+            detail = {}
+        message = str((detail.get("error") or {}).get("message") or detail.get("error_description") or "Google Drive API request failed")
+        raise RuntimeError(message)
+    except Exception as exc:
+        raise RuntimeError("Could not reach Google Drive: " + str(exc))
+
+
+def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[str, Any]:
+    db = _get_db()
+    if not db:
+        raise RuntimeError("Order database is unavailable")
+    resolved_cid, current = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not current:
+        raise RuntimeError("Client account could not be loaded")
+    current = dict(current)
+    config = current.get("google_orders_sheet") if isinstance(current.get("google_orders_sheet"), dict) else {}
+    if config.get("spreadsheet_id"):
+        return config
+    access_token = _google_drive_access_for_client(resolved_cid)
+    business_name = str(current.get("store_name") or entry.get("store_name") or resolved_cid).strip()
+    safe_name = re.sub(r"[\\/:*?\"<>|]+", " ", business_name).strip()
+    title = (safe_name or resolved_cid)[:85] + " Orders"
+    created = _google_drive_api_call(
+        access_token,
+        "https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink,mimeType",
+        "POST",
+        {"name": title, "mimeType": "application/vnd.google-apps.spreadsheet"},
+    )
+    sheet_id = str(created.get("id") or "").strip()
+    if not sheet_id:
+        raise RuntimeError("Google Drive did not return the new Orders spreadsheet ID")
+    spreadsheet_meta = _google_sheets_api_call(
+        access_token,
+        "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "?fields=sheets(properties(sheetId,title))",
+    )
+    sheet_items = spreadsheet_meta.get("sheets") if isinstance(spreadsheet_meta.get("sheets"), list) else []
+    if sheet_items:
+        first_properties = sheet_items[0].get("properties") if isinstance(sheet_items[0], dict) else {}
+        first_sheet_id = int((first_properties or {}).get("sheetId", 0))
+        _google_sheets_api_call(
+            access_token,
+            "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + ":batchUpdate",
+            "POST",
+            {"requests": [{"updateSheetProperties": {"properties": {"sheetId": first_sheet_id, "title": "Orders"}, "fields": "title"}}]},
+        )
+    header_range = "Orders!A1:M1"
+    header_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:") + "?valueInputOption=RAW"
+    _google_sheets_api_call(access_token, header_url, "PUT", {
+        "range": header_range,
+        "majorDimension": "ROWS",
+        "values": [[
+            "Order ID", "Created At", "Customer Name", "Phone", "Email",
+            "Address", "City", "Product", "Quantity", "Unit Price",
+            "Total Amount", "Payment Method", "Status",
+        ]],
+    })
+    config = {
+        "spreadsheet_id": sheet_id,
+        "spreadsheet_name": str(created.get("name") or title),
+        "spreadsheet_url": str(created.get("webViewLink") or ("https://docs.google.com/spreadsheets/d/" + sheet_id + "/edit")),
+        "worksheet": "Orders",
+        "created_at": _utc_now_iso(),
+    }
+    current["google_orders_sheet"] = config
+    _save_client_record(resolved_cid, current)
+    return config
+
+
+def _append_order_to_google_drive(entry: Dict[str, Any], cid: str, order: Dict[str, Any]) -> bool:
+    db = _get_db()
+    order_id = str(order.get("order_id") or order.get("oid") or "").strip()
+    if not db or not order_id:
+        return False
+    export_ref = db.collection("google_order_exports").document(cid.upper() + "_" + order_id)
+    try:
+        export_snap = export_ref.get()
+        if export_snap.exists and (export_snap.to_dict() or {}).get("status") == "exported":
+            return True
+        config = _ensure_google_orders_spreadsheet(entry, cid)
+        access_token = _google_drive_access_for_client(cid)
+        row = [[
+            order_id, str(order.get("created_at") or ""),
+            str(order.get("customer_name") or ""), str(order.get("phone") or ""),
+            str(order.get("email") or ""), str(order.get("address") or ""),
+            str(order.get("customer_city") or ""), str(order.get("item") or ""),
+            max(1, int(order.get("quantity") or 1)), float(order.get("unit_price") or 0),
+            float(order.get("total_amount") or 0), str(order.get("payment_method") or ""),
+            str(order.get("status") or "Pending"),
+        ]]
+        range_name = str(config.get("worksheet") or "Orders") + "!A:M"
+        url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS"
+        _google_sheets_api_call(access_token, url, "POST", {"majorDimension": "ROWS", "values": row})
+        export_ref.set({"client_id": cid.upper(), "order_id": order_id, "status": "exported", "spreadsheet_id": config["spreadsheet_id"], "exported_at": _utc_now_iso()}, merge=True)
+        return True
+    except Exception as exc:
+        try:
+            export_ref.set({"client_id": cid.upper(), "order_id": order_id, "status": "failed", "last_error": str(exc)[:500], "updated_at": _utc_now_iso()}, merge=True)
+        except Exception:
+            pass
+        print(f"Google Drive Orders export failed for {cid}/{order_id}: {type(exc).__name__}: {exc}")
+        return False
+
+
+def _orders_pin_hash(pin: str, salt: Optional[str] = None) -> Dict[str, str]:
+    clean = str(pin or "").strip()
+    if not re.fullmatch(r"\\d{4,12}", clean):
+        raise HTTPException(status_code=400, detail="PIN must contain 4 to 12 digits")
+    salt_value = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", clean.encode("utf-8"), bytes.fromhex(salt_value), 180000).hex()
+    return {"salt": salt_value, "hash": digest}
+
+
+def _verify_orders_pin(pin: str, salt: str, expected_hash: str) -> bool:
+    if not pin or not salt or not expected_hash:
+        return False
+    try:
+        actual = _orders_pin_hash(pin, salt)["hash"]
+        return hmac.compare_digest(actual, expected_hash)
+    except Exception:
+        return False
 
 
 def _google_inventory_config(entry: Dict[str, Any]) -> Dict[str, Any]:
@@ -6381,9 +6542,9 @@ def customer_orders_15m_by_ip(
 GOOGLE_CONNECTION_SERVICES = {
     # Each service is authorized independently so clients may use different Google accounts.
     # Drive read access is retained; drive.file adds write access to files opened/created by Zenix.
-    "drive": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+    "drive": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
     "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
-    "docs": "https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
+    "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.readonly",
     "gmail": "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
 }
 GOOGLE_CONNECTION_IDLE_DAYS = 90
@@ -6713,6 +6874,53 @@ def my_google_disconnect(
     _google_connection_doc(db, cid, service).delete()
     return {"ok": True, "service": service, "connected": False}
 
+
+@app.get("/api/my/google/orders-sheet")
+def my_google_orders_sheet_status(authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    entry = entry or {}
+    config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
+    return {"ok": True, "sheet": {"name": str(config.get("spreadsheet_name") or ""), "url": str(config.get("spreadsheet_url") or ""), "created_at": str(config.get("created_at") or "")} if config.get("spreadsheet_id") else None, "pin_configured": bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt"))}
+
+
+@app.post("/api/my/google/orders-sheet/pin")
+def my_google_orders_sheet_set_pin(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    entry = dict(entry)
+    old_hash = str(entry.get("google_orders_pin_hash") or "")
+    old_salt = str(entry.get("google_orders_pin_salt") or "")
+    if old_hash and not _verify_orders_pin(str(payload.get("current_pin") or ""), old_salt, old_hash):
+        raise HTTPException(status_code=403, detail="Current PIN is incorrect")
+    hashed = _orders_pin_hash(str(payload.get("pin") or ""))
+    entry["google_orders_pin_salt"] = hashed["salt"]
+    entry["google_orders_pin_hash"] = hashed["hash"]
+    _save_client_record(cid, entry)
+    return {"ok": True, "pin_configured": True}
+
+
+@app.post("/api/my/google/orders-sheet/open")
+def my_google_orders_sheet_open(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if not _verify_orders_pin(str(payload.get("pin") or ""), str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or "")):
+        raise HTTPException(status_code=403, detail="Incorrect PIN")
+    config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
+    if not config.get("spreadsheet_id"):
+        raise HTTPException(status_code=404, detail="The Orders spreadsheet will be created automatically after the first order.")
+    url = str(config.get("spreadsheet_url") or ("https://docs.google.com/spreadsheets/d/" + str(config["spreadsheet_id"]) + "/edit"))
+    return {"ok": True, "url": url}
 
 
 @app.post("/api/my/google/sheets/create")
