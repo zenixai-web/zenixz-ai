@@ -436,7 +436,23 @@ def list_clients(x_admin_secret: str | None = Header(default=None), x_admin_port
     db = _require_admin(x_admin_secret, x_admin_portal_token)
     try:
         docs = db.collection("clients").stream()
-        clients = [_safe_client(doc.id, doc.to_dict() or {}) for doc in docs]
+        clients = []
+        google_services = ("drive", "sheets", "docs", "gmail")
+        for doc in docs:
+            raw = doc.to_dict() or {}
+            safe = _safe_client(doc.id, raw)
+            connections = {service: False for service in google_services}
+            try:
+                for connection_doc in doc.reference.collection("google_connections").stream():
+                    service = str(connection_doc.id or "").strip().lower()
+                    connection_data = connection_doc.to_dict() or {}
+                    if service in connections and connection_data.get("refresh_token_encrypted"):
+                        connections[service] = True
+            except Exception:
+                # Keep the client list available even if a connection subcollection cannot be read.
+                pass
+            safe["google_connections"] = connections
+            clients.append(safe)
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Could not read client records from Firestore") from exc
     clients.sort(key=lambda c: (c.get("store_name", "").lower(), c["client_id"]))
