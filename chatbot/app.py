@@ -5467,6 +5467,8 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     stored_store = str(rec.get("store_name") or "")
     stored_br = str(rec.get("business_reg_no") or "")
     stored_new_acc = bool(rec.get("is_new_account"))
+    if stored_new_acc:
+        _assert_signup_ip_not_blocked(db, _extract_client_ip(request))
     if payload.is_new_account or stored_new_acc:
         signup_br = (
             payload.business_reg_no
