@@ -107,32 +107,6 @@ CHAT_RETENTION_DAYS = int(os.environ.get("CHAT_RETENTION_DAYS", "30"))
 
 _FIRESTORE_LAST_ERROR = ""
 
-COMMON_SINHALA_SERVICES_REPLY = (
-    "Zenix AI වෙතින් ඔබේ business එක digital විදිහට දියුණු කරගන්න අවශ්‍ය AI සහ web solutions එකම තැනකින් ලබාගන්න පුළුවන්. අපි ලබාදෙන ප්‍රධාන services මෙන්න:\\n\\n"
-    "1. AI Chatbot Development: ඔබේ website එකට හෝ business එකට ගැළපෙන custom AI chatbot එකක් නිර්මාණය කරලා, customer questions වලට 24/7 පිළිතුරු ලබාදීමට, product/service details පැහැදිලි කිරීමට සහ අවශ්‍ය තැන්වල customer enquiries හා orders handle කිරීමට සකස් කරලා දෙනවා.\\n\\n"
-    "2. Website Development: ඔබේ brand එකට ගැළපෙන professional, modern, mobile-friendly සහ fast-loading business website හෝ e-commerce website එකක් සැලසුම් කරලා develop කරලා දෙනවා.\\n\\n"
-    "3. Custom Domain Registration & Setup: ඔබේ business name එකට හෝ brand identity එකට ගැළපෙන custom domain එකක් (.com, .online වැනි) තෝරාගෙන configure කරගැනීමට සහාය දෙනවා.\\n\\n"
-    "4. Professional Business Email: ඔබේම domain එක භාවිතා කරලා hello@yourbusiness.com වගේ professional business email address එකක් setup කරගැනීමට සහාය දෙනවා. Google Workspace / Titan email routing වැනි options website එකේ සඳහන් කරලා තියෙනවා.\\n\\n"
-    "5. Custom AI Models & Business Knowledge: ඔබේ business data සහ proprietary information අනුව custom AI model / LLM solutions සහ business-specific knowledge setup සකස් කිරීම.\\n\\n"
-    "6. Payment & Checkout Integrations: Website එකට secure payment gateway / checkout integrations සම්බන්ධ කිරීම. Payment provider, bank approval සහ supported methods අනුව හැකියාව වෙනස් විය හැකියි.\\n\\n"
-    "7. WhatsApp & Telegram Integrations: COD orders, bank deposit slip notifications සහ customer/order updates වැනි workflows WhatsApp හෝ Telegram channels වෙත සම්බන්ධ කිරීම.\\n\\n"
-    "8. Workflow Automation & AI Agents: Google Sheets, databases, CRM tools සහ Make.com webhooks වැනි systems සම්බන්ධ කරලා නැවත නැවත සිදුකරන business processes automate කිරීම.\\n\\n"
-    "ඔබට අවශ්‍ය service එක තනිවම තෝරාගන්නත්, services කිහිපයක් එකට combine කරලා solution එකක් සැලසුම් කරගන්නත් පුළුවන්. ඔබගේ business එක මොන වගේ එකක්ද, ඔබට මුලින්ම අවශ්‍ය වෙන්නේ AI chatbot එකක්ද, website එකක්ද, නැත්නම් domain සහ business email setup එකද?"
-)
-
-COMMON_ENGLISH_SERVICES_REPLY = (
-    "Zenix AI helps businesses build a stronger digital presence with AI and web solutions. Our services include:\\n\\n"
-    "1. AI Chatbot Development: Custom AI assistants for websites and businesses that answer customer questions, explain products or services, and support enquiries and order workflows where enabled.\\n\\n"
-    "2. Website Development: Professional, modern, mobile-friendly and fast-loading business websites and e-commerce experiences.\\n\\n"
-    "3. Custom Domain Setup: Assistance choosing and configuring a brand-aligned domain such as .com or .online.\\n\\n"
-    "4. Professional Business Email: Setup guidance for branded email addresses using your own domain, with Google Workspace / Titan routing options referenced on our website.\\n\\n"
-    "5. Custom AI Models: Business-focused custom LLM and AI solutions using relevant proprietary business information.\\n\\n"
-    "6. Payment & Checkout Integrations: Secure payment gateway and checkout integrations, subject to provider support and approval.\\n\\n"
-    "7. WhatsApp & Telegram Integrations: Connect COD order notifications, bank deposit slip notifications and customer/order updates to supported messaging channels.\\n\\n"
-    "8. Workflow Automation & AI Agents: Connect databases, Google Sheets, CRM tools and Make.com webhooks to automate repetitive business processes.\\n\\n"
-    "You can enquire about one service or combine several into a solution. What type of business do you run, and which service would you like to explore first?"
-)
-
 SINGLISH_WORD_MAP: Dict[str, str] = {
     "hi": "හෙලෝ", "hello": "හෙලෝ", "helo": "හෙලෝ", "hallo": "හෙලෝ", "hey": "හේයි",
     "kohomada": "කොහොමද", "kohomadha": "කොහොමද", "komada": "කොහොමද",
@@ -3571,48 +3545,6 @@ def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
     return False
 
 
-def _build_quick_action_reply(entry: Dict[str, Any], action: str, language: str = "") -> str:
-    """Return a short, zero-token excerpt grounded only in this client's saved KB."""
-    source = "\n".join([
-        _client_knowledge_text(entry),
-        str(entry.get("basic_info") or ""),
-    ])
-    lines = [re.sub(r"^\s*[-*•]+\s*", "", line).strip()
-             for line in source.splitlines() if line.strip()]
-    terms = (("service", "සේවා", "ලබාදෙන", "අපි කරන") if action == "services"
-             else ("product", "products", "item", "නිෂ්පාදන", "භාණ්ඩ", "price", "මිල", "ගාන"))
-    selected = [line for line in lines if any(term in line.lower() for term in terms)]
-    if not selected:
-        selected = lines[:5]
-    selected = selected[:7]
-    is_en = str(language or "").lower() == "en"
-    if not selected:
-        return ("Service details have not been added to the Knowledge Base yet." if action == "services"
-                else "Product details have not been added to the Knowledge Base yet.") if is_en else (
-                "දැනට Knowledge Base එකේ මේ විස්තර ඇතුළත් කරලා නැහැ.")
-    heading = ("Our services:" if action == "services" else "Our products:") if is_en else (
-        "අපගේ සේවා විස්තර:" if action == "services" else "අපගේ Products විස්තර:")
-    return heading + "\n" + "\n".join("• " + line[:260] for line in selected)
-
-
-def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
-    """Return true only when the client's own KB/basic info contains relevant offering details."""
-    kb = _client_knowledge_text(entry)
-    basic = str(entry.get("basic_info") or "").strip()
-    source = (kb + "\n" + basic).strip()
-    if not source:
-        return False
-    if action == "services":
-        markers = r"(?i)(service|services|සේවා|ලබාදෙන|අපි කරන|what we do|our offerings)"
-        return bool(re.search(markers, source)) and len(source) >= 35
-    if action == "products":
-        markers = r"(?i)(product|products|item|items|catalog|catalogue|නිෂ්පාදන|භාණ්ඩ|විකුණන|අපේ products)"
-        # Require at least one product-related marker and enough source text to contain details.
-        return bool(re.search(markers, source)) and len(source) >= 35
-    return False
-
-
-
 def _consume_client_ai_rate_slot(cid: str) -> Tuple[bool, int]:
     """Firestore-transaction-backed equal per-client AI request cap (not process-local)."""
     db = _get_db()
@@ -3688,7 +3620,7 @@ def _call_ai_with_credit_check(
 
     # Use the same authoritative inventory source for AI answers and order validation.
     stock_map = _get_stock_inventory(entry)
-    if stock_map and not quick_action:
+    if stock_map and quick_action != "services":
         inventory_lines = []
         # Include only products relevant to this turn and recent context. The full inventory
         # remains untouched for Python-side order validation and stock deduction.
@@ -3820,10 +3752,10 @@ def _call_ai_with_credit_check(
     elif forced_language == "en":
         system_prompt += "\nLANGUAGE OVERRIDE: Reply only in clear, friendly English. Do not reply in Sinhala."
     if quick_action == "services":
-        system_prompt += ("\\nQUICK ACTION TASK: Read the full client Knowledge Base and answer as a skilled, friendly human business assistant in natural Sri Lankan Sinhala when the customer uses Sinhala. Identify only real services and plans. If the KB gives tiers, group them under the correct service, list each plan name and exact price, clearly say whether the price is one-time or monthly only when documented, and explain differences using the actual details provided. Convert vague owner wording into plain customer-friendly language; do not repeat awkward phrases such as 'high-level services', 'advanced capabilities' or 'all facilities' unless the KB explains exactly what those mean. Never add unsupported benefits, features, deliverables, guarantees, inclusions, timelines or claims. Do not simply copy a raw KB paragraph. Start with a short direct answer, use a compact readable list for multiple plans, and finish by asking which named service/package the customer wants to explore. Never finish with a vague 'What can we help you with?' question. Ignore empty headings such as 'Products & Services'. Do not mention Zenix AI's own services unless the client offers them. If no actual service details exist, say so politely without inventing examples.")
+        system_prompt += ("\\nQUICK ACTION TASK: Use the client Knowledge Base, Basic Info, and selected live Google Docs as the business information sources. Answer as a skilled, friendly human business assistant in natural Sri Lankan Sinhala when the customer uses Sinhala. Identify only real services and plans. If the KB gives tiers, group them under the correct service, list each plan name and exact price, clearly say whether the price is one-time or monthly only when documented, and explain differences using the actual details provided. Convert vague owner wording into plain customer-friendly language; do not repeat awkward phrases such as 'high-level services', 'advanced capabilities' or 'all facilities' unless the KB explains exactly what those mean. Never add unsupported benefits, features, deliverables, guarantees, inclusions, timelines or claims. Do not simply copy a raw KB paragraph. Start with a short direct answer, use a compact readable list for multiple plans, and finish by asking which named service/package the customer wants to explore. Never finish with a vague 'What can we help you with?' question. Ignore empty headings such as 'Products & Services'. Do not mention Zenix AI's own services unless the client offers them. If no actual service details exist, say so politely without inventing examples.")
         user_prompt_payload = "Tell me about the services this business actually provides. Explain them naturally using only documented details."
     elif quick_action == "products":
-        system_prompt += ("\\nQUICK ACTION TASK: Read the full client Knowledge Base and identify actual product entries, not generic headings. Answer naturally and helpfully. For each documented product, show its exact name and only the supplied description, variants and price. Separate one-time prices from monthly prices only when documented. Do not invent specifications, benefits, discounts, stock, delivery promises or guarantees. Avoid vague marketing phrases; explain only concrete information. If there are several products, use a short organized list. If no actual product details are documented, say so politely and ask which product the customer wants to know about.")
+        system_prompt += ("\\nQUICK ACTION TASK: Use the client Knowledge Base, Basic Info, selected live Google Docs, and the authoritative Live Stock Inventory when available. Identify actual product entries, not generic headings. Use exact product names, available quantities and prices from the inventory; use descriptions only when documented. Answer naturally and helpfully. For each documented product, show its exact name and only the supplied description, variants and price. Separate one-time prices from monthly prices only when documented. Do not invent specifications, benefits, discounts, stock, delivery promises or guarantees. Avoid vague marketing phrases; explain only concrete information. If there are several products, use a short organized list. If no actual product details are documented, say so politely and ask which product the customer wants to know about.")
         user_prompt_payload = "Tell me about the actual products this business offers. Explain them naturally using only documented details."
     else:
         user_prompt_payload = (
@@ -6535,7 +6467,6 @@ def chat_endpoint(payload: ChatIn, request: Request):
         if (msg_text and not has_order and not quick_action)
         else None
     )
-    quick_action_has_info = _quick_action_has_knowledge(entry, quick_action) if quick_action else False
 
     if has_order and saved_order:
         q_now = _get_client_quota(entry)
@@ -7459,6 +7390,7 @@ def my_dashboard(
         "table_rows_limit": quota["table_rows_limit"],
         "table_columns_limit": _google_inventory_plan_limits(rec)[1],
         "knowledge_base": rec.get("knowledge_base") or "",
+        "basic_info": rec.get("basic_info") or "",
         "widget_options": widget_opts,
         "appearance": rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {},
         "agent_settings": rec.get("agent_settings") if isinstance(rec.get("agent_settings"), dict) else {},
