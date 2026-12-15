@@ -7297,8 +7297,10 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
     password_salt = str(entry.get("google_orders_password_salt") or "")
     if password_hash and password_salt:
         valid = _verify_orders_password(password, password_salt, password_hash)
-    else:
+    elif entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt"):
         valid = _verify_orders_pin(password, str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or ""))
+    else:
+        valid = True
     if not valid:
         raise HTTPException(status_code=403, detail="Incorrect Orders password.")
     config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
