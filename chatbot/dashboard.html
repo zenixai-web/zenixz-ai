@@ -7657,7 +7657,9 @@ async function loadTabs(id){
 async function saveSheetConfig(){
  const id=file.value,worksheet=tab.options[tab.selectedIndex]?.text||"";
  if(!id||!worksheet)return;
- await backend("/api/my/google/sheets/config","POST",{spreadsheet_id:id,spreadsheet_name:selectedSpreadsheetName||file.options[file.selectedIndex]?.text||"",worksheet,header_row:1,columns:{}});
+ const saved=await backend("/api/my/google/sheets/config");
+ const previous=saved.config||{};
+ await backend("/api/my/google/sheets/config","POST",{spreadsheet_id:id,spreadsheet_name:selectedSpreadsheetName||file.options[file.selectedIndex]?.text||"",worksheet,header_row:previous.header_row||1,columns:previous.columns||{}});
 }
 async function loadSheetData(){
  if(!file.value||!tab.value)return;
@@ -7822,13 +7824,14 @@ function initGoogleDriveEditor(){
   if(mode==="set"){
    dialogTitle.textContent="Set / Change Orders Password";
    currentWrap.hidden=!credentialConfigured;
+   currentInput.hidden=!credentialConfigured;
    currentWrap.textContent="Current password / existing PIN";
    newLabel.textContent="New password (8–64 characters)";
    newInput.autocomplete="new-password";newInput.placeholder="Create a strong password";
    submit.textContent="Save password";
   }else{
    dialogTitle.textContent="Unlock Orders Spreadsheet";
-   currentWrap.hidden=true;
+   currentWrap.hidden=true;currentInput.hidden=true;
    newLabel.textContent="Orders password";
    newInput.autocomplete="current-password";newInput.placeholder="Enter your Orders password";
    submit.textContent="Unlock spreadsheet";
