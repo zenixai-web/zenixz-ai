@@ -4852,6 +4852,24 @@ if (optimizeKbBtn && kbInput) {
             const identityEmail = String(dashJson.email || dashJson.account_email || dashJson.user_email || authPass.email || authPass.user_email || authPass.client_email || "").trim();
             const identityBr = String(dashJson.business_reg_no || dashJson.br_number || dashJson.business_registration || dashJson.business_registration_no || dashJson.registration_number || authPass.business_reg_no || authPass.br_number || "").trim();
             const identityIp = String(dashJson.last_login_ip || authPass.last_login_ip || "").trim();
+            // Persist the server-verified identity into the in-memory session object.
+            // Static translation refreshes read from authPass, so this prevents them
+            // from replacing the freshly loaded Firebase values with empty login data.
+            if (dashJson.client_id) authPass.client_id = String(dashJson.client_id).trim().toUpperCase();
+            if (identityEmail) {
+              authPass.email = identityEmail;
+              authPass.user_email = identityEmail;
+              authPass.client_email = identityEmail;
+            }
+            if (identityBr) {
+              authPass.business_reg_no = identityBr;
+              authPass.br_number = identityBr;
+              authPass.business_registration = identityBr;
+              authPass.business_registration_no = identityBr;
+            }
+            if (identityIp) authPass.last_login_ip = identityIp;
+            const metaClientIdEl = document.getElementById("metaClientId");
+            if (metaClientIdEl) metaClientIdEl.textContent = ACTIVE_CLIENT_ID;
             const metaEmailEl = document.getElementById("metaEmail");
             const metaBrEl = document.getElementById("metaBr");
             const metaIpEl = document.getElementById("metaLastIp");
