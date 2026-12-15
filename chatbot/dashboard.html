@@ -2475,6 +2475,7 @@
   <button type="button" class="btn" data-google-orders-open disabled>Open Orders Spreadsheet</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
+ <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">This password controls opening the Orders link from this dashboard. Google Drive still applies the connected Google account’s own file-sharing permissions.</p>
  <div data-google-orders-password-dialog hidden style="margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);">
   <strong data-google-orders-password-title style="display:block;margin-bottom:8px;">Orders password</strong>
   <label data-google-orders-current-wrap>Current password / existing PIN</label>
@@ -7736,6 +7737,7 @@ save.addEventListener("click",async()=>{
  }catch(error){note(error.message||"Could not save stock changes.",true);}
  finally{save.textContent="Save stock changes";save.disabled=!editToggle.checked;}
 });
+window.__zenixRefreshGoogleSheets=()=>refreshPickers();
 refreshPickers();
 })();
 (function initGoogleDocsEditor(){
