@@ -7562,7 +7562,7 @@ async function loadStatus(){
  return statusLoadPromise;
 }
 window.addEventListener("message",event=>{
- if(event.origin!==new URL(API_BASE).origin||!event.data||event.data.type!==callbackMessage)return;
+ if((event.origin!==window.location.origin&&event.origin!==new URL(API_BASE).origin)||!event.data||event.data.type!==callbackMessage)return;
  const service=String(event.data.service||"");
  if(services.includes(service)){
   const button=document.querySelector('[data-google-connect="'+service+'"]');
