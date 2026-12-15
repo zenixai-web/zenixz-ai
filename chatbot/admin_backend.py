@@ -723,11 +723,35 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
         if not bool(current.get("suspended", False)):
             patch["suspended_previous_plan_active"] = bool(current.get("plan_active", False))
         patch["plan_active"] = False
+        if not bool(current.get("suspended", False)):
+            ips = sorted({str(current.get(k) or "").strip() for k in ("registration_ip", "last_login_ip") if str(current.get(k) or "").strip() not in {"", "Unknown"}})
+            block_keys = []
+            for ip in ips:
+                ip_key = _sha(ip)
+                block_ref = db.collection("suspended_client_ip_blocks").document(ip_key)
+                block_snap = block_ref.get()
+                block_row = block_snap.to_dict() if block_snap.exists else {}
+                blocked_ids = block_row.get("blocked_client_ids") if isinstance(block_row.get("blocked_client_ids"), list) else []
+                if cid not in blocked_ids:
+                    blocked_ids.append(cid)
+                block_ref.set({"ip_hash": ip_key, "blocked_client_ids": sorted(set(blocked_ids)), "updated_at": _utc_iso()}, merge=True)
+                block_keys.append(ip_key)
+            patch["suspended_ip_block_keys"] = block_keys
     elif patch.get("suspended") is False and bool(current.get("suspended", False)):
         previous_active = current.get("suspended_previous_plan_active")
         if previous_active is not None:
             patch["plan_active"] = bool(previous_active)
         patch["suspended_previous_plan_active"] = False
+        for ip_key in current.get("suspended_ip_block_keys", []) if isinstance(current.get("suspended_ip_block_keys"), list) else []:
+            block_ref = db.collection("suspended_client_ip_blocks").document(str(ip_key))
+            block_snap = block_ref.get()
+            block_row = block_snap.to_dict() if block_snap.exists else {}
+            blocked_ids = [value for value in (block_row.get("blocked_client_ids") or []) if str(value) != cid]
+            if blocked_ids:
+                block_ref.set({"blocked_client_ids": blocked_ids, "updated_at": _utc_iso()}, merge=True)
+            elif block_snap.exists:
+                block_ref.delete()
+        patch["suspended_ip_block_keys"] = []
     if "feature_permissions" in data:
         perms = data["feature_permissions"]
         if not isinstance(perms, dict):
