@@ -21,6 +21,7 @@
   const STORAGE_KEY = `zenix_widget_state_${CLIENT_ID}`;
   const FIFTEEN_MIN_MS = 15 * 60 * 1000;
 
+  let lastActivityAt = Date.now();
   let sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   let chatHistory = [];
   let draftText = "";
@@ -108,6 +109,7 @@
         STORAGE_KEY,
         JSON.stringify({
           savedAt: Date.now(),
+          lastActivityAt,
           orderSavedAt: orderConversation ? Date.now() : null,
           orderConversation: orderConversation ? JSON.parse(JSON.stringify(orderConversation)) : null,
           lastCompletedOrder: lastCompletedOrder ? JSON.parse(JSON.stringify(lastCompletedOrder)) : null,
@@ -129,21 +131,19 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
-      const recoverableOrder = Boolean(
-        parsed && (parsed.orderConversation || parsed.lastCompletedOrder) &&
-        Date.now() - Number(parsed.orderSavedAt || parsed.savedAt || 0) <= 24 * 60 * 60 * 1000
-      );
-      if (!parsed || (Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS && !recoverableOrder)) {
+      const cachedActivityAt = Number(parsed && (parsed.lastActivityAt || parsed.savedAt) || 0);
+      if (!parsed || !cachedActivityAt || Date.now() - cachedActivityAt > FIFTEEN_MIN_MS) {
         localStorage.removeItem(STORAGE_KEY);
         return false;
       }
+      lastActivityAt = cachedActivityAt;
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
-      orderConversation = recoverableOrder ? parsed.orderConversation : null;
+      orderConversation = parsed.orderConversation && typeof parsed.orderConversation === "object" ? parsed.orderConversation : null;
       lastCompletedOrder = parsed.lastCompletedOrder && typeof parsed.lastCompletedOrder === "object" ? parsed.lastCompletedOrder : null;
       draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
       draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
@@ -151,6 +151,19 @@
     } catch (_) {
       return false;
     }
+  }
+
+  function expireInactiveSession() {
+    if (Date.now() - Number(lastActivityAt || 0) <= FIFTEEN_MIN_MS) return false;
+    resetConversation();
+    lastActivityAt = Date.now();
+    return true;
+  }
+
+  function markUserActivity() {
+    if (expireInactiveSession()) return;
+    lastActivityAt = Date.now();
+    saveLocalCache();
   }
 
   function ensureGeminiFont() {
@@ -1607,6 +1620,7 @@
     orderConversation = null;
     lastCompletedOrder = null;
     lastOrderRepeatButton = null;
+    lastActivityAt = Date.now();
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
     draftText = "";
@@ -2195,6 +2209,13 @@
   function init() {
     loadLocalCache();
     buildUI();
+    if (ui && ui.panel) {
+      ["pointerdown", "keydown", "input", "change"].forEach((eventName) => {
+        ui.panel.addEventListener(eventName, markUserActivity, true);
+      });
+    }
+    if (ui && ui.fab) ui.fab.addEventListener("click", markUserActivity, true);
+    window.setInterval(expireInactiveSession, 15000);
     renderAllMessages();
     restoreOrderRecoveryControls();
     if (window.parent && window.parent !== window) {
