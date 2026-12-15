@@ -7853,7 +7853,7 @@ function initGoogleDriveEditor(){
   if(!/^\S{8,64}$/.test(next)){note("Password must contain 8 to 64 characters with no spaces.",true);return;}
   pinButton.disabled=true;
   try{
-   await clientApi("/api/my/google/orders-sheet/pin","POST",{current_password:current,password:next});
+   await clientApi("/api/my/google/orders-sheet/password","POST",{current_password:current,password:next});
    await loadStatus();
    note("Orders access password saved securely.");
   }catch(error){note(error.message||"Could not save PIN.",true);}
