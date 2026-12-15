@@ -7694,6 +7694,32 @@ pickers.forEach(p=>{
 });
 window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,true));
 })();
+function renderGoogleDocPreview(doc,documentId){
+ const old=document.querySelector("[data-google-doc-rich-preview]");if(old)old.remove();
+ const overlay=document.createElement("div");overlay.dataset.googleDocRichPreview="1";overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;";
+ const frame=document.createElement("section");frame.style.cssText="width:min(1040px,100%);max-height:92vh;overflow:auto;background:#f1f3f4;color:#202124;border-radius:14px;box-shadow:0 24px 80px rgba(0,0,0,.45);";
+ const bar=document.createElement("header");bar.style.cssText="position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid #dadce0;";
+ const heading=document.createElement("strong");heading.textContent=doc.title||"Google Docs Preview";heading.style.cssText="font:600 15px Arial,sans-serif;overflow-wrap:anywhere;";
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;align-items:center;flex-shrink:0;";
+ const open=document.createElement("a");open.href="https://docs.google.com/document/d/"+encodeURIComponent(documentId)+"/edit";open.target="_blank";open.rel="noopener noreferrer";open.textContent="Open in Google Docs";open.style.cssText="padding:8px 11px;border-radius:7px;background:#1a73e8;color:#fff;text-decoration:none;font:500 12px Arial,sans-serif;";
+ const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","Close preview");close.style.cssText="border:0;background:#e8eaed;color:#202124;border-radius:7px;padding:5px 12px;font-size:22px;cursor:pointer;";
+ actions.append(open,close);bar.append(heading,actions);
+ const page=document.createElement("article");page.style.cssText="width:min(816px,calc(100% - 32px));min-height:500px;margin:22px auto;padding:64px 72px;background:#fff;box-shadow:0 1px 4px rgba(60,64,67,.25);font:11pt/1.55 Arial,sans-serif;color:#202124;overflow-wrap:anywhere;";
+ const inlineObjects=doc.inlineObjects||{};const body=doc.body&&Array.isArray(doc.body.content)?doc.body.content:[];
+ function rgb(v){const c=v&&v.color&&v.color.rgbColor;return c?"rgb("+Math.round((c.red||0)*255)+","+Math.round((c.green||0)*255)+","+Math.round((c.blue||0)*255)+")":"";}
+ function renderBlocks(items,target){
+  let list=null;
+  (items||[]).forEach(item=>{
+   if(item.paragraph){const p=item.paragraph,ps=p.paragraphStyle||{},named=ps.namedStyleType||"NORMAL_TEXT";const tag=named==="TITLE"||named==="HEADING_1"?"h1":named==="SUBTITLE"||named==="HEADING_2"?"h2":named==="HEADING_3"?"h3":named==="HEADING_4"?"h4":"p";const el=document.createElement(tag);el.style.cssText="margin:0 0 10px;line-height:1.55;";
+    if(tag==="h1")el.style.cssText+="font-size:22pt;font-weight:700;line-height:1.25;margin:0 0 16px;";if(tag==="h2")el.style.cssText+="font-size:16pt;font-weight:600;margin:18px 0 10px;";if(tag==="h3"||tag==="h4")el.style.cssText+="font-size:13pt;font-weight:600;margin:14px 0 8px;";if(ps.alignment)el.style.textAlign=String(ps.alignment).toLowerCase();
+    (p.elements||[]).forEach(part=>{if(part.textRun){const s=document.createElement("span");s.textContent=part.textRun.content||"";const st=part.textRun.textStyle||{};if(st.bold)s.style.fontWeight="700";if(st.italic)s.style.fontStyle="italic";if(st.underline)s.style.textDecoration="underline";if(st.strikethrough)s.style.textDecoration="line-through";const fg=rgb(st.foregroundColor),bg=rgb(st.backgroundColor);if(fg)s.style.color=fg;if(bg)s.style.backgroundColor=bg;if(st.fontSize&&st.fontSize.magnitude)s.style.fontSize=st.fontSize.magnitude+"pt";if(st.link&&st.link.url){const a=document.createElement("a");a.href=st.link.url;a.target="_blank";a.rel="noopener noreferrer";a.append(s);el.append(a);}else el.append(s);}else if(part.inlineObjectElement){const obj=inlineObjects[part.inlineObjectElement.inlineObjectId],emb=obj&&obj.inlineObjectProperties&&obj.inlineObjectProperties.embeddedObject,uri=emb&&emb.image&&emb.image.contentUri;if(uri){const img=document.createElement("img");img.src=uri;img.alt="Image from Google Docs";img.style.cssText="display:block;max-width:100%;height:auto;margin:10px auto;";el.append(img);}}});
+    if(ps.bullet){if(!list){list=document.createElement("ul");list.style.cssText="padding-left:28px;margin:4px 0 12px;";target.append(list);}const li=document.createElement("li");li.append(...Array.from(el.childNodes));list.append(li);}else{list=null;target.append(el);}
+   }else if(item.table){list=null;const table=document.createElement("table");table.style.cssText="border-collapse:collapse;width:100%;margin:12px 0;font-size:10.5pt;";(item.table.tableRows||[]).forEach(row=>{const tr=document.createElement("tr");(row.tableCells||[]).forEach(cell=>{const td=document.createElement("td");td.style.cssText="border:1px solid #9aa0a6;padding:7px;vertical-align:top;";renderBlocks(cell.content,td);tr.append(td);});table.append(tr);});target.append(table);}
+  });
+ }
+ if(body.length)renderBlocks(body,page);else{const p=document.createElement("p");p.textContent="This Google Doc contains no previewable content.";page.append(p);}frame.append(bar,page);overlay.append(frame);document.body.append(overlay);
+ const dismiss=()=>overlay.remove();close.addEventListener("click",dismiss);overlay.addEventListener("click",e=>{if(e.target===overlay)dismiss();});document.addEventListener("keydown",function esc(e){if(e.key==="Escape"&&document.body.contains(overlay)){dismiss();document.removeEventListener("keydown",esc);}});
+}
 (function initGoogleDocsEditor(){
  const panel=document.querySelector("[data-google-doc-editor]");
  if(!panel)return;
@@ -7789,12 +7815,10 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   if(!selected){note("Select a Google Doc to preview.",true);return;}
   previewButton.disabled=true;note("Loading document content from Google Docs…");
   try{
-   const response=await fetch(API_BASE+"/api/my/google/docs/preview/"+encodeURIComponent(selected.value),{headers:{"Authorization":"Bearer "+String(authPass.token||""),cache:"no-store"}});
-   const doc=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(doc.detail||"Could not preview this Google Doc.");
-   previewContent.textContent=doc.text||"This Google Doc contains no readable text.";
-   previewContent.hidden=false;
-   note("Previewing "+(doc.title||selected.textContent)+". Content is read directly from Google and is not stored in Firebase.");
+   const doc=await googleApi("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(selected.value));
+    renderGoogleDocPreview(doc,selected.value);
+    previewContent.hidden=true;
+    note("Previewing "+(doc.title||selected.textContent)+". Document formatting is rendered from Google Docs; the original file is unchanged.");
   }catch(error){note(error.message||"Could not preview this Google Doc.",true);}
   finally{previewButton.disabled=false;}
  });
