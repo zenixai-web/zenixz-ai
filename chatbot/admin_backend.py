@@ -738,7 +738,14 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
             else:
                 patch[key] = bool(data[key])
     if patch.get("suspended") is True:
+        if not bool(current.get("suspended", False)):
+            patch["suspended_previous_plan_active"] = bool(current.get("plan_active", False))
         patch["plan_active"] = False
+    elif patch.get("suspended") is False and bool(current.get("suspended", False)):
+        previous_active = current.get("suspended_previous_plan_active")
+        if previous_active is not None:
+            patch["plan_active"] = bool(previous_active)
+        patch["suspended_previous_plan_active"] = False
     if "feature_permissions" in data:
         perms = data["feature_permissions"]
         if not isinstance(perms, dict):
