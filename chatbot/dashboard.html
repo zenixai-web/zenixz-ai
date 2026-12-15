@@ -1932,6 +1932,7 @@
     .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:1px solid rgba(148,163,184,.28) !important; outline:0 !important; box-shadow:none !important; background:#172033 !important; color:#f8fafc !important; }
     .real-bot-quick-card { border-radius:10px !important; }
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
+#saveBasicBtn{display:none!important;}
 </style>
 <style>
 .google-readonly-hub .google-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
@@ -5528,7 +5529,8 @@ if (optimizeKbBtn && kbInput) {
       return defaults;
     })();
     let publishedSnapshot = null;
-    let lastPublishedAt = null;
+    let lastPublishedAt = Number(localStorage.getItem("zenix_last_publish_" + ACTIVE_CLIENT_ID) || 0) || null;
+    let publishCooldownUntil = 0;
     let generatedKbDraft = "";
     function collectBasicSetupPublishFields() {
       const bankAccounts = [
@@ -5550,10 +5552,16 @@ if (optimizeKbBtn && kbInput) {
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
       const dirty = JSON.stringify(collectDashboardPublishPayload()) !== JSON.stringify(publishedSnapshot) || window.__zenixAppearanceDirty === true;
-      if (publishKbBtn) { publishKbBtn.disabled = !isPlanActive || !dirty; publishKbBtn.style.opacity = dirty && isPlanActive ? "1" : ".48"; publishKbBtn.style.cursor = dirty && isPlanActive ? "pointer" : "not-allowed"; }
+      const cooldownSeconds = Math.max(0, Math.ceil((publishCooldownUntil - Date.now()) / 1000));
+      if (publishKbBtn) {
+        publishKbBtn.disabled = !isPlanActive || !dirty || cooldownSeconds > 0;
+        publishKbBtn.style.opacity = dirty && isPlanActive && cooldownSeconds === 0 ? "1" : ".48";
+        publishKbBtn.style.cursor = dirty && isPlanActive && cooldownSeconds === 0 ? "pointer" : "default";
+        publishKbBtn.textContent = cooldownSeconds > 0 ? "Publish (" + cooldownSeconds + "s)" : "Publish";
+      }
       if (publishStateBadge) { publishStateBadge.textContent = dirty ? "Unsaved changes" : "Published"; publishStateBadge.classList.toggle("plan-tier", !dirty); }
       const savedAt = document.getElementById("publishSavedAt");
-      if (savedAt) savedAt.textContent = dirty ? "Unsaved changes" : (lastPublishedAt ? "Saved " + formatTimeAgo(lastPublishedAt) : "No changes to publish");
+      if (savedAt) savedAt.textContent = dirty ? "Unsaved changes" : (lastPublishedAt ? "Updated " + formatTimeAgo(lastPublishedAt) : "No changes published yet");
     }
     function formatTimeAgo(ts) { const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000)); if (sec < 60) return sec + " seconds ago"; const min = Math.floor(sec / 60); if (min < 60) return min + " minutes ago"; const hr = Math.floor(min / 60); return hr + " hours ago"; }
 
@@ -5991,6 +5999,8 @@ if (optimizeKbBtn && kbInput) {
           if (!res.ok) throw new Error(data.detail || "Failed to publish Knowledge Base");
           publishedSnapshot = collectDashboardPublishPayload();
           lastPublishedAt = Date.now();
+          localStorage.setItem("zenix_last_publish_" + ACTIVE_CLIENT_ID, String(lastPublishedAt));
+          publishCooldownUntil = lastPublishedAt + 15000;
           if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
           if (currentMode !== "basic") basicCatalogInput.value = payload.knowledge_base;
         }
@@ -6043,7 +6053,7 @@ if (optimizeKbBtn && kbInput) {
       if (micButton) micButton.style.display = microphoneControl.checked ? "inline-flex" : "none";
     });
     function setPublishedBaseline() { publishedSnapshot = collectDashboardPublishPayload(); lastPublishedAt = Date.now(); refreshPublishDirtyState(); }
-    setInterval(() => { if (publishedSnapshot) refreshPublishDirtyState(); }, 10000);
+    setInterval(() => { if (publishedSnapshot) refreshPublishDirtyState(); }, 1000);
 
     function buildStructuredKbFromPrompt(rawPrompt) {
       const clean = String(rawPrompt || "").trim();
@@ -6790,8 +6800,8 @@ if (optimizeKbBtn && kbInput) {
         }
 
         const hideNow = Boolean(canRemoveBranding && toggleHidePoweredBy && toggleHidePoweredBy.checked);
-        if (emulatorPoweredByBar) emulatorPoweredByBar.style.display = hideNow ? "none" : "block";
-        if (realBotPoweredByBar) realBotPoweredByBar.style.display = hideNow ? "none" : "block";
+        if (emulatorPoweredByBar) emulatorPoweredByBar.style.display = "flex";
+        if (realBotPoweredByBar) realBotPoweredByBar.style.display = hideNow ? "none" : "flex";
       }
 
       if (toggleHidePoweredBy) {
@@ -7086,11 +7096,11 @@ if (optimizeKbBtn && kbInput) {
       const railBtns = document.querySelectorAll(".studio-left-rail .rail-btn[data-jump]");
       const tableRowsBtn = document.getElementById("railTableRowsBtn");
       if (tableRowsBtn) tableRowsBtn.addEventListener("click", () => {
-        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID) + "&api_base=" + encodeURIComponent(API_BASE);
       });
       const openTableRowsBtn = document.getElementById("openTableRowsBtn");
       if (openTableRowsBtn) openTableRowsBtn.addEventListener("click", () => {
-        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID) + "&api_base=" + encodeURIComponent(API_BASE);
       });
       railBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -7098,7 +7108,7 @@ if (optimizeKbBtn && kbInput) {
           btn.classList.add("active");
           const targetId = btn.getAttribute("data-jump");
           if (btn.id === "railTableRowsBtn") {
-            window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+            window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID) + "&api_base=" + encodeURIComponent(API_BASE);
             return;
           }
 
