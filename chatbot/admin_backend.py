@@ -236,7 +236,7 @@ def save_maintenance_bypass(
         "ok": True,
         "maintenance_exempt_client_ids": saved_ids,
         "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or ""),
-        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
+        "maintenance_mode": bool(manual_active or scheduled_active),
     }
 
 
@@ -257,8 +257,8 @@ def save_system_maintenance(
         "maintenance_mode": bool(payload.maintenance_mode),
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
-        "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64],
-        "maintenance_notice": payload.maintenance_notice.strip()[:500],
+        "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
+        "maintenance_notice": payload.maintenance_notice.strip()[:500] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
         "updated_at": _utc_iso(),
     }
     try:
