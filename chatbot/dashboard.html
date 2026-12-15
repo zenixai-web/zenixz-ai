@@ -1946,6 +1946,12 @@
 .google-readonly-hub .google-sheet-picker[hidden]{display:none!important}
 .google-readonly-hub .google-sheet-picker select,.google-readonly-hub .google-sheet-picker button{display:block;width:100%;box-sizing:border-box;max-width:100%;min-height:42px}
 .google-readonly-hub .google-sheet-picker label{display:block;margin:10px 0 5px}
+.google-readonly-hub [data-google-doc-editor] .google-doc-picker-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;min-width:0}
+.google-readonly-hub [data-google-doc-editor] [data-google-doc-select]{display:block;width:100%;min-width:0;max-width:100%;height:220px;min-height:220px;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:9px;box-sizing:border-box;scrollbar-width:none}
+.google-readonly-hub [data-google-doc-editor] [data-google-doc-select]::-webkit-scrollbar{display:none}
+.google-readonly-hub [data-google-doc-editor] .google-doc-picker-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.google-readonly-hub [data-google-doc-editor] .google-doc-picker-actions button{width:auto;min-width:150px;flex:1 1 180px}
+@media(max-width:520px){.google-readonly-hub [data-google-doc-editor] .google-doc-picker-actions{display:grid;grid-template-columns:1fr}.google-readonly-hub [data-google-doc-editor] .google-doc-picker-actions button{width:100%}}
 @media(max-width:900px){.google-readonly-hub .google-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.google-readonly-hub .google-service-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -2451,9 +2457,9 @@
 <div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
  <strong style="font-size:13px;">Google Docs — Live Knowledge (Read only)</strong>
  <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Select up to 10 Google Docs. Zenix AI reads their latest content directly from Google when answering customer questions. Document content is not copied into Firebase or the Zenix Knowledge Base.</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap;">
-  <select data-google-doc-select multiple size="6" style="flex:1;min-width:220px;min-height:120px;"><option value="">Connect Google Docs to load documents</option></select>
-  <div style="display:flex;flex-direction:column;gap:8px;">
+ <div class="google-doc-picker-layout">
+  <select data-google-doc-select multiple size="8" aria-label="Select Google Docs" style="width:100%;min-width:0;min-height:210px;"><option value="">Connect Google Docs to load documents</option></select>
+  <div class="google-doc-picker-actions">
    <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
    <button type="button" class="btn" data-google-doc-save>Save selected documents</button>
   </div>
@@ -4722,7 +4728,7 @@ if (optimizeKbBtn && kbInput) {
         bankAccountNameField.value = firstBank.account_name || "";
         bankAccountNumberField.value = firstBank.account_number || "";
         bankExtraFields.forEach((fields, index) => { const account = Array.isArray(clientData.bank_accounts) ? (clientData.bank_accounts[index + 1] || {}) : {}; fields.bank.value = account.bank || ""; fields.branch.value = account.branch || ""; fields.account_name.value = account.account_name || ""; fields.account_number.value = account.account_number || ""; });
-        basicCatalogInput.value = clientData.knowledge_base || "";
+        basicCatalogInput.value = String(clientData.basic_info || "").trim() || String(clientData.knowledge_base || "");
         kbInitialized = true;
         setTimeout(setPublishedBaseline, 0);
       }
