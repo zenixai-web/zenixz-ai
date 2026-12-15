@@ -7882,6 +7882,11 @@ function initGoogleDriveEditor(){
    pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
    createButton.hidden=!!data.sheet;
    removeSheetButton.hidden=!data.sheet;
+   pinButton.hidden=!data.sheet;
+   removePasswordButton.hidden=!data.sheet||!credentialConfigured;
+   openButton.hidden=!data.sheet;
+   createButton.hidden=!!data.sheet;
+   removeSheetButton.hidden=!data.sheet;
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=false;
