@@ -7819,6 +7819,7 @@ function initGoogleDriveEditor(){
  const removePasswordButton=panel.querySelector("[data-google-orders-remove-password]");
  const openButton=panel.querySelector("[data-google-orders-open]");
  const status=panel.querySelector("[data-google-drive-message]");
+ let dataPasswordConfigured=false;
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
  async function clientApi(path,method="GET",body){
@@ -7830,12 +7831,12 @@ function initGoogleDriveEditor(){
  async function loadStatus(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet");
-   credentialConfigured=!!data.password_configured;
+   dataPasswordConfigured=!!data.password_configured;
    removePasswordButton.hidden=!credentialConfigured;
    pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
-    openButton.disabled=!data.password_configured;
+    openButton.disabled=false;
     note(data.password_configured?"Orders spreadsheet is ready. Enter your password to open it.":"Orders spreadsheet is ready. Set a password before opening it.");
    }else{
     sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
@@ -7868,8 +7869,8 @@ function initGoogleDriveEditor(){
   finally{removePasswordButton.disabled=false;}
  });
  openButton.addEventListener("click",async()=>{
-  const password=window.prompt("Enter your Orders spreadsheet password.");
-  if(password===null)return;
+  const password=dataPasswordConfigured?window.prompt("Enter your Orders spreadsheet password."):"";
+  if(dataPasswordConfigured&&password===null)return;
   openButton.disabled=true;
   try{
    const data=await clientApi("/api/my/google/orders-sheet/preview","POST",{password});
