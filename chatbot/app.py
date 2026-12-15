@@ -5589,13 +5589,13 @@ def generate_knowledge_base_draft(
     if not draft or (err and not used):
         raise HTTPException(status_code=502, detail=f"Knowledge Base generation failed: {err or 'AI did not return a draft'}")
     draft = _clean_sinhala_and_markdown(draft)
-    source_numbers = sorted(set(re.findall(r"(?<![A-Za-z])(?:LKR\\s*)?\\d[\\d,]*(?:\\.\\d+)?", payload.notes)))
+    source_numbers = sorted(set(re.findall(r"(?<![A-Za-z])(?:LKR\s*)?\d[\d,]*(?:\.\d+)?", payload.notes)))
     missing_numbers = [number for number in source_numbers if number not in draft]
     source_lines = [line.strip() for line in payload.notes.splitlines() if line.strip()]
     seen_source_lines = set()
     duplicate_lines = 0
     for line in source_lines:
-        key = re.sub(r"\\s+", " ", line).casefold()
+        key = re.sub(r"\s+", " ", line).casefold()
         if key in seen_source_lines:
             duplicate_lines += 1
         seen_source_lines.add(key)
