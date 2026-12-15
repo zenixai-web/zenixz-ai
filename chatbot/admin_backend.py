@@ -193,6 +193,53 @@ def get_system_maintenance(
     }
 
 
+class MaintenanceBypassUpdate(BaseModel):
+    maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
+
+
+@app.post("/api/admin/portal/maintenance/bypass")
+def save_maintenance_bypass(
+    payload: MaintenanceBypassUpdate,
+    x_admin_secret: str | None = Header(default=None),
+    x_admin_portal_token: str | None = Header(default=None),
+):
+    """Update only the bypass Client ID list; preserve every other maintenance setting."""
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    exempt_ids = sorted({
+        str(value or "").strip().upper()[:100]
+        for value in payload.maintenance_exempt_client_ids
+        if str(value or "").strip()
+    })[:200]
+    ref = db.collection("system").document(_maintenance_doc_id())
+    updated_at = _utc_iso()
+    try:
+        ref.set({
+            "maintenance_exempt_client_ids": exempt_ids,
+            "updated_at": updated_at,
+        }, merge=True)
+        saved = ref.get()
+        raw = saved.to_dict() if saved.exists else {}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not save maintenance bypass Client IDs to Firestore") from exc
+    saved_ids = sorted({
+        str(value).strip().upper()
+        for value in (raw.get("maintenance_exempt_client_ids") or [])
+        if str(value).strip()
+    }) if isinstance(raw.get("maintenance_exempt_client_ids"), list) else []
+    db.collection("admin_portal_audit").add({
+        "action": "maintenance_bypass_client_ids_updated",
+        "exempt_client_count": len(saved_ids),
+        "at": updated_at,
+        "by": ADMIN_EMAIL,
+    })
+    return {
+        "ok": True,
+        "maintenance_exempt_client_ids": saved_ids,
+        "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or ""),
+        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
+    }
+
+
 @app.post("/api/admin/portal/maintenance")
 def save_system_maintenance(
     payload: SystemMaintenanceUpdate,
