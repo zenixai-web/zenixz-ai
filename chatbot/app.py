@@ -495,6 +495,25 @@ def _extract_client_ip(request: Optional[Request]) -> str:
     return "Unknown"
 
 
+def _assert_signup_ip_not_blocked(db, ip_address: str) -> None:
+    """Stop new registrations from an IP associated with a suspended client."""
+    ip = str(ip_address or "").strip()
+    if not ip or ip == "Unknown" or not db:
+        return
+    key = hashlib.sha256(ip.encode("utf-8")).hexdigest()
+    try:
+        snap = db.collection("suspended_client_ip_blocks").document(key).get()
+        row = snap.to_dict() if snap.exists else {}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Account security check is temporarily unavailable. Please retry.") from exc
+    blocked_ids = row.get("blocked_client_ids") if isinstance(row, dict) else []
+    if isinstance(blocked_ids, list) and blocked_ids:
+        raise HTTPException(
+            status_code=403,
+            detail="New account registration from this network is restricted because a previously suspended account was registered here. Please contact Zenix AI support if this is a mistake.",
+        )
+
+
 def _parse_iso_dt(val: Any) -> Optional[datetime]:
     if not val:
         return None
@@ -5291,6 +5310,8 @@ def send_otp(payload: OtpSendIn, request: Request):
             status_code=503,
             detail="Client database is unavailable. Please try account creation again later.",
         )
+    if payload.is_new_account:
+        _assert_signup_ip_not_blocked(db, _extract_client_ip(request))
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
     )
@@ -5419,6 +5440,8 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
             status_code=503,
             detail="Client database is unavailable. Please try account creation again later.",
         )
+    if payload.is_new_account:
+        _assert_signup_ip_not_blocked(db, _extract_client_ip(request))
     resolved_cid, existing = _resolve_client(
         db, client_id=cid_in, email=em_in, username=usr_in
     )
@@ -5527,6 +5550,8 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         entry.setdefault("table_rows_limit", 0)
 
     login_ip = _extract_client_ip(request)
+    if payload.is_new_account or stored_new_acc:
+        entry["registration_ip"] = login_ip
     prev_ip = str(entry.get("last_login_ip") or "").strip()
     if prev_ip:
         entry["previous_login_ip"] = prev_ip
