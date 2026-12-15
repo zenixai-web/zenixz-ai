@@ -1,6 +1,7 @@
 import base64
 import csv
 import io
+from concurrent.futures import ThreadPoolExecutor
 import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -3090,33 +3091,40 @@ def _google_docs_live_context(entry: Dict[str, Any], cid: str) -> str:
         return ""
     try:
         access_token = _google_docs_access_for_client(cid)
-        blocks: List[str] = []
-        total_chars = 0
-        for source in sources[:10]:
-            if not isinstance(source, dict):
-                continue
+
+        def read_source(source: Dict[str, Any]) -> tuple[str, str]:
             document_id = str(source.get("document_id") or "").strip()
             if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", document_id):
-                continue
+                return "", ""
             url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(document_id, safe="")
             req = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token}, method="GET")
             try:
-                with urllib.request.urlopen(req, timeout=12) as response:
+                with urllib.request.urlopen(req, timeout=8) as response:
                     document = json.loads(response.read(2 * 1024 * 1024).decode("utf-8"))
                 content = _google_docs_document_text(document)
-                if not content:
-                    continue
-                remaining = max(0, 80000 - total_chars)
-                if not remaining:
-                    break
-                content = content[:min(20000, remaining)]
                 title = str(document.get("title") or source.get("title") or "Google Doc").strip()[:160]
-                blocks.append("[Live Google Doc: " + title + "]\n" + content)
-                total_chars += len(content)
+                return title, content[:20000]
             except urllib.error.HTTPError as exc:
                 print(f"Google Docs live read failed for {cid}/{document_id}: HTTP {exc.code}")
             except Exception as exc:
                 print(f"Google Docs live read failed for {cid}/{document_id}: {type(exc).__name__}: {exc}")
+            return "", ""
+
+        # Fetch in parallel so selecting several Docs does not add one full network
+        # timeout per document to every chatbot response.
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            results = list(executor.map(read_source, [x for x in sources[:10] if isinstance(x, dict)]))
+        blocks: List[str] = []
+        total_chars = 0
+        for title, content in results:
+            if not content:
+                continue
+            remaining = max(0, 80000 - total_chars)
+            if not remaining:
+                break
+            content = content[:remaining]
+            blocks.append("[Live Google Doc: " + title + "]\n" + content)
+            total_chars += len(content)
         return "\n\n".join(blocks)
     except Exception as exc:
         print(f"Google Docs live context unavailable for {cid}: {type(exc).__name__}: {exc}")
