@@ -7260,6 +7260,30 @@ def my_google_orders_sheet_set_password(
     return {"ok": True, "password_configured": True}
 
 
+@app.post("/api/my/google/orders-sheet/remove-password")
+def my_google_orders_sheet_remove_password(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    entry = dict(entry)
+    password = str(payload.get("password") or "")
+    password_hash = str(entry.get("google_orders_password_hash") or "")
+    password_salt = str(entry.get("google_orders_password_salt") or "")
+    if password_hash and password_salt:
+        valid = _verify_orders_password(password, password_salt, password_hash)
+    else:
+        valid = _verify_orders_pin(password, str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or ""))
+    if not valid:
+        raise HTTPException(status_code=403, detail="Current Orders password is incorrect.")
+    for key in ("google_orders_password_salt", "google_orders_password_hash", "google_orders_pin_salt", "google_orders_pin_hash"):
+        entry.pop(key, None)
+    _save_client_record(cid, entry)
+    return {"ok": True, "password_configured": False}
+
+
 @app.post("/api/my/google/orders-sheet/preview")
 def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
     cid = _get_authed_client_id(authorization, x_client_token)
@@ -7280,13 +7304,30 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
     config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
     if not config.get("spreadsheet_id"):
         raise HTTPException(status_code=404, detail="The Orders spreadsheet will be created automatically after the first order.")
-    orders = _load_client_orders_from_store(cid)
-    orders.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
-    safe_orders = []
-    hidden = {"client_id", "customer_ip", "ip_address", "user_agent", "payment_proof_storage_path", "payment_proof_upload_id", "access_token", "refresh_token"}
-    for order in orders[:500]:
-        safe_orders.append({str(k): v for k, v in order.items() if k not in hidden and isinstance(v, (str, int, float, bool, type(None)))})
-    return {"ok": True, "sheet_name": str(config.get("spreadsheet_name") or "Orders"), "orders": safe_orders, "count": len(safe_orders), "read_only": True}
+    try:
+        access_token = _google_drive_access_for_client(cid)
+        worksheet = str(config.get("worksheet") or "Orders").replace("\\'", "\\'\\'")
+        cell_range = "\\'" + worksheet + "\\'!A:M"
+        read_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:\\'") + "?valueRenderOption=FORMATTED_VALUE"
+        sheet_data = _google_sheets_api_call(access_token, read_url)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not read the connected Google Orders sheet: " + str(exc)[:250])
+    values = sheet_data.get("values") if isinstance(sheet_data, dict) else []
+    headers = values[0] if values else []
+    sheet_orders = []
+    for row in values[1:501]:
+        item = {str(headers[i]): (row[i] if i < len(row) else "") for i in range(len(headers))}
+        oid = str(item.get("Order ID") or item.get("OID") or "").strip()
+        item["order_id"] = oid
+        item["oid"] = oid
+        sheet_orders.append(item)
+    latest_by_oid = {str(row.get("order_id") or row.get("oid") or "").strip(): row for row in _load_client_orders_from_store(cid)}
+    for item in sheet_orders:
+        latest = latest_by_oid.get(item.get("order_id"))
+        if latest:
+            item["Status"] = str(latest.get("status") or item.get("Status") or "Pending")
+            item["status"] = item["Status"]
+    return {"ok": True, "sheet_name": str(config.get("spreadsheet_name") or "Orders"), "orders": sheet_orders, "count": len(sheet_orders), "read_only": True, "source": "google_sheets"}
 
 
 @app.post("/api/my/google/orders-sheet/open")
