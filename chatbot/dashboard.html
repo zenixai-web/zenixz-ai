@@ -2488,7 +2488,7 @@
   <button type="button" class="btn" data-google-orders-open disabled>Preview</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
- <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">Set a separate Orders password to protect the read-only preview. Removing it disables password protection for this preview.</p>
+ <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">A separate Orders password is optional. Without one, the read-only preview opens directly.</p>
  <div data-google-orders-password-dialog hidden style="margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);">
   <strong data-google-orders-password-title style="display:block;margin-bottom:8px;">Orders password</strong>
   <label data-google-orders-current-wrap>Current password / existing PIN</label>
@@ -7825,10 +7825,11 @@ refreshPickers();
  loadSources();
 })();
 function initGoogleDriveEditor(){
- const panel=document.querySelector("[data-google-drive-editor]");if(!panel)return;
+ const panel=document.querySelector("[data-google-drive-editor]");
+ if(!panel)return;
  const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
  const pinButton=panel.querySelector("[data-google-orders-pin]");
-  const removePasswordButton=panel.querySelector("[data-google-orders-remove-password]");
+ const removePasswordButton=panel.querySelector("[data-google-orders-remove-password]");
  const openButton=panel.querySelector("[data-google-orders-open]");
  const status=panel.querySelector("[data-google-drive-message]");
  const createButton=panel.querySelector("[data-google-orders-create]");
@@ -7837,143 +7838,212 @@ function initGoogleDriveEditor(){
  const removePlatformButton=panel.querySelector("[data-google-orders-remove-platform]");
  const deleteDriveButton=panel.querySelector("[data-google-orders-delete-drive]");
  const removeCancelButton=panel.querySelector("[data-google-orders-remove-cancel]");
- const dialog=panel.querySelector("[data-google-orders-password-dialog]");
- const dialogTitle=panel.querySelector("[data-google-orders-password-title]");
- const currentWrap=panel.querySelector("[data-google-orders-current-wrap]");
- const currentInput=panel.querySelector("[data-google-orders-current]");
- const newLabel=panel.querySelector("[data-google-orders-new-label]");
- const newInput=panel.querySelector("[data-google-orders-new]");
- const submit=panel.querySelector("[data-google-orders-password-submit]");
- const cancel=panel.querySelector("[data-google-orders-password-cancel]");
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
- let credentialConfigured=false,mode="set";
- function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
+ let credentialConfigured=false,mode="set",modal=null;
+ function note(message,error){
+  status.textContent=message;
+  status.style.color=error?"#dc2626":"var(--muted)";
+ }
  async function clientApi(path,method="GET",body){
   const response=await fetch(API_BASE+path,{method,headers:authHeaders,...(body?{body:JSON.stringify(body)}:{})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.detail||"Could not access Orders spreadsheet settings.");
   return data;
  }
- function showDialog(nextMode){
-  mode=nextMode;dialog.hidden=false;currentInput.value="";newInput.value="";
-  if(mode==="set"){
-   dialogTitle.textContent=credentialConfigured?"Change Orders Password":"Set Orders Password";
-   currentWrap.hidden=!credentialConfigured;
-   currentInput.hidden=!credentialConfigured;
-   currentWrap.textContent="Current password / existing PIN";
-   newLabel.textContent="New password (8–64 characters)";
-   newInput.autocomplete="new-password";newInput.placeholder="Create a strong password";
-   submit.textContent="Save password";
-  }else{
-   dialogTitle.textContent="Unlock Orders Preview";
-   currentWrap.hidden=true;currentInput.hidden=true;
-   newLabel.textContent="Orders password";
-   newInput.autocomplete="current-password";newInput.placeholder="Enter your Orders password";
-   submit.textContent="Preview orders";
-  }
-  newInput.focus();
+ function ensureModal(){
+  if(modal)return modal;
+  modal=document.createElement("div");
+  modal.dataset.googleOrdersDialog="1";
+  modal.hidden=true;
+  modal.style.cssText="position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.76);backdrop-filter:blur(7px);";
+  modal.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="orders-dialog-title" style="width:min(440px,100%);padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--panel);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.42);"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:7px;"><div><div style="font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:5px;">ZENIX AI · ORDERS</div><strong data-orders-dialog-title id="orders-dialog-title" style="font-size:19px;">Set Orders Password</strong></div><button type="button" data-orders-dialog-close aria-label="Close" class="btn-ghost" style="font-size:20px;padding:2px 10px;">×</button></div><p data-orders-dialog-description style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:16px;">Protect access to the read-only spreadsheet preview.</p><div data-orders-current-wrap style="margin-bottom:12px;"><label data-orders-current-label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Current password</label><div style="display:flex;gap:6px;"><input data-orders-current type="password" autocomplete="current-password" style="min-width:0;flex:1;padding:11px 12px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:9px;"><button type="button" data-orders-current-toggle class="btn-ghost">Show</button></div></div><div data-orders-new-wrap style="margin-bottom:16px;"><label data-orders-new-label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">New password (8–64 characters)</label><div style="display:flex;gap:6px;"><input data-orders-new type="password" autocomplete="new-password" style="min-width:0;flex:1;padding:11px 12px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:9px;"><button type="button" data-orders-new-toggle class="btn-ghost">Show</button></div></div><div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button type="button" data-orders-dialog-cancel class="btn-ghost">Cancel</button><button type="button" data-orders-dialog-submit class="btn">Save password</button></div><div data-orders-dialog-error role="alert" style="display:none;color:#ef4444;font-size:12px;margin-top:12px;"></div></section>';
+  document.body.append(modal);
+  modal.querySelector("[data-orders-dialog-close]").addEventListener("click",hideDialog);
+  modal.querySelector("[data-orders-dialog-cancel]").addEventListener("click",hideDialog);
+  modal.addEventListener("click",event=>{if(event.target===modal)hideDialog();});
+  ["current","new"].forEach(which=>{
+   modal.querySelector("[data-orders-"+which+"-toggle]").addEventListener("click",()=>{
+    const input=modal.querySelector("[data-orders-"+which+"]");
+    const button=modal.querySelector("[data-orders-"+which+"-toggle]");
+    input.type=input.type==="password"?"text":"password";
+    button.textContent=input.type==="password"?"Show":"Hide";
+   });
+  });
+  modal.querySelector("[data-orders-dialog-submit]").addEventListener("click",submitDialog);
+  return modal;
  }
- function hideDialog(){dialog.hidden=true;currentInput.value="";newInput.value="";}
+ function hideDialog(){
+  if(!modal)return;
+  modal.hidden=true;
+  modal.querySelector("[data-orders-current]").value="";
+  modal.querySelector("[data-orders-new]").value="";
+  modal.querySelector("[data-orders-dialog-error]").style.display="none";
+ }
+ function showDialog(nextMode){
+  ensureModal();
+  mode=nextMode;
+  const currentWrap=modal.querySelector("[data-orders-current-wrap]");
+  const newWrap=modal.querySelector("[data-orders-new-wrap]");
+  const current=modal.querySelector("[data-orders-current]");
+  const next=modal.querySelector("[data-orders-new]");
+  const title=modal.querySelector("[data-orders-dialog-title]");
+  const description=modal.querySelector("[data-orders-dialog-description]");
+  const submit=modal.querySelector("[data-orders-dialog-submit]");
+  const error=modal.querySelector("[data-orders-dialog-error]");
+  current.value="";next.value="";error.style.display="none";
+  current.type="password";next.type="password";
+  modal.querySelector("[data-orders-current-toggle]").textContent="Show";
+  modal.querySelector("[data-orders-new-toggle]").textContent="Show";
+  if(mode==="set"){
+   title.textContent=credentialConfigured?"Change Orders Password":"Set Orders Password";
+   description.textContent="Use a separate password to protect the read-only Orders preview. Your Google account password is not changed.";
+   currentWrap.hidden=!credentialConfigured;newWrap.hidden=false;
+   modal.querySelector("[data-orders-current-label]").textContent="Current password";
+   modal.querySelector("[data-orders-new-label]").textContent="New password (8–64 characters)";
+   next.autocomplete="new-password";next.placeholder="Create a strong password";
+   submit.textContent="Save password";
+  }else if(mode==="remove"){
+   title.textContent="Remove Password";
+   description.textContent="Password protection will be turned off. Anyone with dashboard access can then open the Orders preview.";
+   currentWrap.hidden=true;newWrap.hidden=false;
+   modal.querySelector("[data-orders-new-label]").textContent="Current password";
+   next.autocomplete="current-password";next.placeholder="Enter your current password";
+   submit.textContent="Remove password";
+  }else{
+   title.textContent="Preview Orders Spreadsheet";
+   description.textContent=credentialConfigured?"Enter your Orders password to unlock the read-only preview.":"The spreadsheet is read-only. No password is required.";
+   currentWrap.hidden=true;newWrap.hidden=!credentialConfigured;
+   modal.querySelector("[data-orders-new-label]").textContent="Orders password";
+   next.autocomplete="current-password";next.placeholder="Enter your Orders password";
+   submit.textContent="Open preview";
+  }
+  modal.hidden=false;
+  const focusInput=mode==="set"&&credentialConfigured?current:next;
+  if(mode==="open"&&!credentialConfigured)submit.focus();else focusInput.focus();
+ }
  async function loadStatus(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet");
    credentialConfigured=!!data.password_configured;
-   removePasswordButton.hidden=!credentialConfigured;
+   const hasSheet=!!(data.sheet&&data.sheet.spreadsheet_id);
+   createButton.hidden=hasSheet;
+   createButton.disabled=false;
+   removeSheetButton.hidden=!hasSheet;
+   openButton.hidden=!hasSheet;
+   openButton.disabled=!hasSheet;
+   pinButton.hidden=!hasSheet;
    pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
-   createButton.hidden=!!data.sheet;
-   removeSheetButton.hidden=!data.sheet;
-   pinButton.hidden=!data.sheet;
-   removePasswordButton.hidden=!data.sheet||!credentialConfigured;
-   openButton.hidden=!data.sheet;
-   createButton.hidden=!!data.sheet;
-   removeSheetButton.hidden=!data.sheet;
-   if(data.sheet){
+   removePasswordButton.hidden=!hasSheet||!credentialConfigured;
+   removePasswordButton.textContent="Remove Password";
+   if(hasSheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
-    openButton.disabled=false;
-    note(credentialConfigured?"Orders spreadsheet is ready. Preview is password protected.":"Orders spreadsheet is ready. Set a password to enable Preview.");
+    note(credentialConfigured?"Orders spreadsheet is ready. Preview is password protected.":"Orders spreadsheet is ready. Preview is available without a password.");
    }else{
-    sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
-    openButton.disabled=true;
-    note("Connect Google Drive. The first customer order creates the Orders backup automatically.");
+    sheetName.textContent="No Orders spreadsheet has been created yet.";
+    note("Create a spreadsheet once. New customer orders will be added automatically.");
    }
-  }catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}
+  }catch(error){
+   sheetName.textContent="Unable to load Orders spreadsheet status.";
+   createButton.disabled=true;openButton.disabled=true;
+   note(error.message||"Could not load Orders spreadsheet.",true);
+  }
  }
- createButton.addEventListener("click",async()=>{
-  createButton.disabled=true;
+ async function renderPreview(data){
+  let preview=panel.querySelector("[data-orders-preview-modal]");
+  if(!preview){
+   preview=document.createElement("div");preview.dataset.ordersPreviewModal="1";
+   preview.style.cssText="position:fixed;inset:0;z-index:10010;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;";
+   preview.innerHTML='<section style="width:min(1120px,100%);max-height:90vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.4);"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;"><div><strong data-preview-title style="font-size:17px;">Orders Preview</strong><p data-preview-subtitle style="font-size:12px;color:var(--muted);margin-top:3px;">Read-only Google Sheets data</p></div><button type="button" class="btn-ghost" data-preview-close aria-label="Close preview" style="font-size:22px;padding:2px 12px;">×</button></header><div data-preview-content></div><p style="font-size:11px;color:var(--muted);margin-top:12px;">Read-only preview. Manage order statuses from the existing Order Tracking section.</p></section>';
+   document.body.append(preview);
+   preview.querySelector("[data-preview-close]").addEventListener("click",()=>preview.remove());
+   preview.addEventListener("click",event=>{if(event.target===preview)preview.remove();});
+  }
+  const orders=Array.isArray(data.orders)?data.orders:[];
+  preview.querySelector("[data-preview-title]").textContent=(data.sheet_name||"Orders")+" · "+orders.length+" orders";
+  const content=preview.querySelector("[data-preview-content]");content.replaceChildren();
+  const fields=[["Order ID","order_id"],["Customer","customer_name","name"],["Phone","phone","customer_phone"],["Email","email","customer_email"],["Address","address","delivery_address","shipping_address"],["Product","product","item","product_name"],["Quantity","quantity","qty"],["Unit Price","unit_price"],["Total","total","total_amount","amount"],["Payment","payment_method"],["Status","status","order_status"],["Created","created_at"]];
+  const table=document.createElement("table");table.style.minWidth="850px";
+  const head=document.createElement("thead"),headRow=document.createElement("tr");
+  fields.forEach(([label])=>{const th=document.createElement("th");th.textContent=label;headRow.append(th);});
+  head.append(headRow);table.append(head);
+  const body=document.createElement("tbody");
+  if(!orders.length){
+   const row=document.createElement("tr"),cell=document.createElement("td");
+   cell.colSpan=fields.length;cell.textContent="This spreadsheet is blank. No customer orders have been added yet.";
+   cell.style.cssText="text-align:center;padding:28px 12px;color:var(--muted);";
+   row.append(cell);body.append(row);
+  }else{
+   orders.forEach(order=>{
+    const row=document.createElement("tr");
+    fields.forEach(([, ...keys])=>{
+     const cell=document.createElement("td");
+     const key=keys.find(name=>order[name]!==undefined&&order[name]!==null&&String(order[name]).trim()!=="");
+     cell.textContent=key?String(order[key]):"—";row.append(cell);
+    });
+    body.append(row);
+   });
+  }
+  table.append(body);
+  const wrap=document.createElement("div");wrap.style.cssText="overflow:auto;border:1px solid var(--border);border-radius:10px;";
+  wrap.append(table);content.append(wrap);
+ }
+ async function submitDialog(){
+  const submit=modal.querySelector("[data-orders-dialog-submit]");
+  const current=modal.querySelector("[data-orders-current]").value;
+  const password=modal.querySelector("[data-orders-new]").value;
+  const error=modal.querySelector("[data-orders-dialog-error]");
+  error.style.display="none";submit.disabled=true;
   try{
-   const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
-   await loadStatus();
-   note("Orders spreadsheet created: "+String(data.sheet&&data.sheet.name||"Business Orders")+". New customer orders will be added automatically.");
-  }catch(error){note(error.message||"Could not create Orders spreadsheet.",true);}
-  finally{createButton.disabled=false;}
- });
- removeSheetButton.addEventListener("click",()=>{removeMenu.hidden=!removeMenu.hidden;});
- removeCancelButton.addEventListener("click",()=>{removeMenu.hidden=true;});
+   if(mode==="set"){
+    if(password.length<8||password.length>64)throw new Error("Password must be 8–64 characters.");
+    await clientApi("/api/my/google/orders-sheet/password","POST",{current_password:current,password});
+    credentialConfigured=true;hideDialog();await loadStatus();
+    note("Orders access password saved securely.");
+   }else if(mode==="remove"){
+    if(!password)throw new Error("Enter your current Orders password.");
+    await clientApi("/api/my/google/orders-sheet/remove-password","POST",{password});
+    credentialConfigured=false;hideDialog();await loadStatus();
+    note("Orders preview password removed.");
+   }else{
+    if(credentialConfigured&&!password)throw new Error("Enter your Orders password.");
+    const data=await clientApi("/api/my/google/orders-sheet/preview","POST",{password:credentialConfigured?password:""});
+    hideDialog();await renderPreview(data);
+    note("Read-only Orders preview opened.");
+   }
+  }catch(err){
+   error.textContent=err.message||"Could not complete this action.";
+   error.style.display="block";
+  }finally{submit.disabled=false;}
+ }
  async function removeOrdersSheet(action){
   const permanent=action==="drive_permanent";
   const warning=permanent
    ?"This permanently deletes the Orders spreadsheet file from Google Drive. This cannot be undone. Orders already stored in Zenix AI remain available in Order Tracking."
    :"This only removes the spreadsheet connection from Zenix AI. The Google Drive file remains in Drive. Orders already stored in Zenix AI remain available in Order Tracking.";
   if(!window.confirm(warning+" Continue?"))return;
+  removePlatformButton.disabled=true;deleteDriveButton.disabled=true;
   try{
    await clientApi("/api/my/google/orders-sheet/remove-sheet","POST",{action});
-   removeMenu.hidden=true;
-   await loadStatus();
+   removeMenu.hidden=true;await loadStatus();
    note(permanent?"Google Drive spreadsheet permanently deleted. You can create a new one now.":"Spreadsheet removed from Zenix AI. The Drive file was kept. You can create a new one now.");
   }catch(error){note(error.message||"Could not remove the Orders spreadsheet.",true);}
+  finally{removePlatformButton.disabled=false;deleteDriveButton.disabled=false;}
  }
+ createButton.addEventListener("click",async()=>{
+  createButton.disabled=true;
+  try{
+   const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
+   await loadStatus();
+   note("Orders spreadsheet created: "+String(data.sheet&&data.sheet.name||"Business Orders")+". Preview is now available.");
+  }catch(error){note(error.message||"Could not create Orders spreadsheet.",true);createButton.disabled=false;}
+ });
+ removeSheetButton.addEventListener("click",()=>{removeMenu.hidden=!removeMenu.hidden;});
+ removeCancelButton.addEventListener("click",()=>{removeMenu.hidden=true;});
  removePlatformButton.addEventListener("click",()=>removeOrdersSheet("platform_only"));
  deleteDriveButton.addEventListener("click",()=>removeOrdersSheet("drive_permanent"));
  pinButton.addEventListener("click",()=>showDialog("set"));
+ removePasswordButton.addEventListener("click",()=>showDialog("remove"));
  openButton.addEventListener("click",()=>showDialog("open"));
- removePasswordButton.addEventListener("click",async()=>{
-  const password=window.prompt("Enter your current Orders password to remove protection.");
-  if(password===null)return;
-  if(!window.confirm("Remove the Orders Preview password?"))return;
-  removePasswordButton.disabled=true;
-  try{await clientApi("/api/my/google/orders-sheet/remove-password","POST",{password});await loadStatus();note("Orders Preview password removed.");}
-  catch(error){note(error.message||"Could not remove password.",true);}
-  finally{removePasswordButton.disabled=false;}
- });
- cancel.addEventListener("click",hideDialog);
- submit.addEventListener("click",async()=>{
-  submit.disabled=true;
-  try{
-   if(mode==="set"){
-    const password=newInput.value;
-    if(password.length<8||password.length>64)throw new Error("Password must be 8–64 characters.");
-    await clientApi("/api/my/google/orders-sheet/password","POST",{current_password:currentInput.value,password});
-    credentialConfigured=true;hideDialog();await loadStatus();note("Orders access password saved securely. Only its salted hash is stored by Zenix AI.");
-   }else{
-    const data=await clientApi("/api/my/google/orders-sheet/preview","POST",{password:newInput.value});
-    hideDialog();
-    let modal=panel.querySelector("[data-orders-preview-modal]");
-    if(!modal){
-     modal=document.createElement("div");modal.dataset.ordersPreviewModal="1";
-     modal.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;padding:16px;";
-     modal.innerHTML='<section style="width:min(1100px,100%);max-height:88vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:18px;"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;"><strong data-preview-title>Orders Preview</strong><button type="button" class="btn-ghost" data-preview-close aria-label="Close preview" style="font-size:22px;padding:2px 12px;">×</button></header><div data-preview-content></div><p style="font-size:11px;color:var(--muted);margin-top:12px;">Read-only preview. Change order statuses from the existing Order Tracking section.</p></section>';
-     document.body.append(modal);
-     modal.querySelector("[data-preview-close]").addEventListener("click",()=>modal.remove());
-     modal.addEventListener("click",event=>{if(event.target===modal)modal.remove();});
-    }
-    modal.querySelector("[data-preview-title]").textContent=(data.sheet_name||"Orders")+" · "+(data.orders||[]).length+" orders";
-    const content=modal.querySelector("[data-preview-content]");content.replaceChildren();
-    const orders=data.orders||[];
-    if(!orders.length){content.textContent="No customer orders have been recorded yet."; }
-    else{
-     const table=document.createElement("table");table.style.minWidth="760px";
-     const fields=[["Order ID","order_id"],["Customer","customer_name","name"],["Phone","phone","customer_phone"],["Email","email","customer_email"],["Address","address","delivery_address","shipping_address"],["Product","product","item","product_name"],["Quantity","quantity","qty"],["Total","total","total_amount","amount"],["Payment","payment_method"],["Status","status","order_status"],["Created","created_at"]];
-     const head=document.createElement("thead"),hr=document.createElement("tr");
-     fields.forEach(([label])=>{const th=document.createElement("th");th.textContent=label;hr.append(th)});head.append(hr);table.append(head);
-     const body=document.createElement("tbody");
-     orders.forEach(order=>{const tr=document.createElement("tr");fields.forEach(([, ...keys])=>{const td=document.createElement("td");const key=keys.find(k=>order[k]!==undefined&&order[k]!==null&&String(order[k]).trim()!=="");td.textContent=key?String(order[key]):"—";tr.append(td)});body.append(tr)});
-     table.append(body);const wrap=document.createElement("div");wrap.style.cssText="overflow:auto;";wrap.append(table);content.append(wrap);
-    }
-    note("Read-only Orders preview opened. Latest order statuses are loaded from Zenix AI.");
-   }
-  }catch(error){note(error.message||"Could not complete the Orders password action.",true);}
-  finally{submit.disabled=false;}
- });
  loadStatus();
 }
 initGoogleDriveEditor();
