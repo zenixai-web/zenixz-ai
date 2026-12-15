@@ -6973,7 +6973,7 @@ def my_google_orders_sheet_status(
             "url": str(config.get("spreadsheet_url") or ""),
             "created_at": str(config.get("created_at") or ""),
         } if config.get("spreadsheet_id") else None,
-        "password_configured": bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt")),
+        "password_configured": bool(entry.get("google_orders_password_hash") and entry.get("google_orders_password_salt")) or bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt")),
     }
 
 
