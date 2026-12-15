@@ -7683,6 +7683,7 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
  const refreshButton=panel.querySelector("[data-google-doc-refresh]");
  const saveButton=panel.querySelector("[data-google-doc-save]");
  const status=panel.querySelector("[data-google-doc-message]");
+ saveButton.disabled=true;
  const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
  async function googleApi(url){
