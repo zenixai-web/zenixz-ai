@@ -1355,11 +1355,11 @@ def _load_selected_google_docs_context(entry: Dict[str, Any]) -> str:
                 content = "".join(text_parts).strip()
                 if content:
                     title = str(document.get("title") or source.get("title") or "Google Doc").strip()[:160]
-                    parts.append(f"[Google Docs source: {title}]\\n{content[:60000]}")
+                    parts.append(f"[Google Docs source: {title}]\n{content[:60000]}")
             except Exception as exc:
                 print(f"Live Google Docs retrieval skipped for {cid}/{document_id}: {type(exc).__name__}: {exc}")
         connection.reference.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
-        return "\\n\\n".join(parts)[:100000]
+        return "\n\n".join(parts)[:100000]
     except Exception as exc:
         print(f"Live Google Docs context unavailable for {cid}: {type(exc).__name__}: {exc}")
         return ""
@@ -1369,7 +1369,7 @@ def _client_knowledge_text(entry: Dict[str, Any]) -> str:
     """Combine local KB with live, read-only Google Docs context (not copied into the KB)."""
     local_kb = str(entry.get("knowledge_base") or "").strip()
     live_docs = _load_selected_google_docs_context(entry)
-    return "\\n\\n".join(part for part in (local_kb, live_docs) if part)[:100000]
+    return "\n\n".join(part for part in (local_kb, live_docs) if part)[:100000]
 
 
 def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> bool:
