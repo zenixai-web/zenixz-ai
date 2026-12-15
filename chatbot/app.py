@@ -1296,20 +1296,8 @@ def _is_client_active(entry: Dict[str, Any]) -> tuple[bool, str, bool]:
 
 
 def _client_knowledge_text(entry: Dict[str, Any]) -> str:
-    """Combine the client's manually saved KB with read-only Google Docs sources."""
-    parts = [str(entry.get("knowledge_base") or "").strip()]
-    sources = entry.get("google_docs_knowledge_sources")
-    if isinstance(sources, list):
-        for source in sources[:10]:
-            if isinstance(source, dict):
-                content = str(source.get("content") or "").strip()
-                if content:
-                    title = str(source.get("title") or "Google Doc").strip()[:160]
-                    parts.append(f"[Google Docs: {title}]\n{content}")
-    legacy = str(entry.get("google_docs_knowledge") or "").strip()
-    if legacy:
-        parts.append(legacy)
-    return "\n\n".join(part for part in parts if part)[:100000]
+    """Return only knowledge authored directly in Zenix AI; Google Docs are fetched live."""
+    return str(entry.get("knowledge_base") or "").strip()[:100000]
 
 
 def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> bool:
@@ -1402,6 +1390,7 @@ def _save_client_record(
         "google_inventory": (
             entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
         ),
+        "google_docs_sources": [row for row in entry.get("google_docs_sources", []) if isinstance(row, dict)][:10] if isinstance(entry.get("google_docs_sources"), list) else [],
         "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
         "stock_deduction_enabled": bool(entry.get("stock_deduction_enabled", True)),
         "order_automation_access": bool(entry.get("order_automation_access", "premium" in str(entry.get("plan") or "").lower())),
@@ -3059,6 +3048,81 @@ def _google_drive_api_call(access_token: str, url: str, method: str = "GET", pay
         raise RuntimeError("Could not reach Google Drive: " + str(exc))
 
 
+def _google_docs_access_for_client(cid: str) -> str:
+    db = _get_db()
+    if not db:
+        raise RuntimeError("Google connection storage is unavailable")
+    snap = _google_connection_doc(db, cid, "docs").get()
+    if not snap.exists:
+        raise RuntimeError("Google Docs is not connected")
+    data = snap.to_dict() or {}
+    encrypted = str(data.get("refresh_token_encrypted") or "")
+    refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+    refreshed = _google_refresh_access_token(refresh_token)
+    access_token = str(refreshed.get("access_token") or "")
+    if not access_token:
+        raise RuntimeError("Google did not return an access token")
+    snap.reference.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+    return access_token
+
+
+def _google_docs_document_text(value: Any) -> str:
+    parts: List[str] = []
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            text_run = node.get("textRun")
+            if isinstance(text_run, dict) and isinstance(text_run.get("content"), str):
+                parts.append(text_run["content"])
+            for key, child in node.items():
+                if key != "textRun":
+                    walk(child)
+        elif isinstance(node, list):
+            for child in node:
+                walk(child)
+    walk(value.get("body") if isinstance(value, dict) else {})
+    return "".join(parts).strip()
+
+
+def _google_docs_live_context(entry: Dict[str, Any], cid: str) -> str:
+    """Fetch selected Google Docs live; store only IDs/titles, never their content."""
+    sources = entry.get("google_docs_sources")
+    if not isinstance(sources, list) or not sources:
+        return ""
+    try:
+        access_token = _google_docs_access_for_client(cid)
+        blocks: List[str] = []
+        total_chars = 0
+        for source in sources[:10]:
+            if not isinstance(source, dict):
+                continue
+            document_id = str(source.get("document_id") or "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", document_id):
+                continue
+            url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(document_id, safe="")
+            req = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token}, method="GET")
+            try:
+                with urllib.request.urlopen(req, timeout=12) as response:
+                    document = json.loads(response.read(2 * 1024 * 1024).decode("utf-8"))
+                content = _google_docs_document_text(document)
+                if not content:
+                    continue
+                remaining = max(0, 80000 - total_chars)
+                if not remaining:
+                    break
+                content = content[:min(20000, remaining)]
+                title = str(document.get("title") or source.get("title") or "Google Doc").strip()[:160]
+                blocks.append("[Live Google Doc: " + title + "]\n" + content)
+                total_chars += len(content)
+            except urllib.error.HTTPError as exc:
+                print(f"Google Docs live read failed for {cid}/{document_id}: HTTP {exc.code}")
+            except Exception as exc:
+                print(f"Google Docs live read failed for {cid}/{document_id}: {type(exc).__name__}: {exc}")
+        return "\n\n".join(blocks)
+    except Exception as exc:
+        print(f"Google Docs live context unavailable for {cid}: {type(exc).__name__}: {exc}")
+        return ""
+
+
 def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[str, Any]:
     db = _get_db()
     if not db:
@@ -3170,8 +3234,8 @@ def _append_order_to_google_drive(entry: Dict[str, Any], cid: str, order: Dict[s
 
 def _orders_pin_hash(pin: str, salt: Optional[str] = None) -> Dict[str, str]:
     clean = str(pin or "").strip()
-    if not re.fullmatch(r"\d{4,12}", clean):
-        raise HTTPException(status_code=400, detail="PIN must contain 4 to 12 digits")
+    if not (re.fullmatch(r"\d{4,12}", clean) or (8 <= len(clean) <= 64 and not any(ord(ch) < 32 for ch in clean))):
+        raise HTTPException(status_code=400, detail="Password must contain 8 to 64 characters")
     salt_value = salt or secrets.token_hex(16)
     digest = hashlib.pbkdf2_hmac("sha256", clean.encode("utf-8"), bytes.fromhex(salt_value), 180000).hex()
     return {"salt": salt_value, "hash": digest}
@@ -3584,6 +3648,7 @@ def _call_ai_with_credit_check(
     quota = _get_client_quota(entry)
     remaining_usd = quota["ai_credits_usd"]
     kb_instruction = _client_knowledge_text(entry)
+    live_google_docs_context = _google_docs_live_context(entry, cid)
     store_name = entry.get("store_name") or cid
     contact_phone = str(entry.get("contact_phone") or entry.get("whatsapp_number") or "").strip()
     business_area = str(entry.get("business_area") or entry.get("delivery_info") or "").strip()
@@ -3610,6 +3675,8 @@ def _call_ai_with_credit_check(
         profile_blocks.append(f"Basic Info & Products/Prices:\n{basic_info}")
     if kb_instruction:
         profile_blocks.append(f"Knowledge Base & Products:\n{kb_instruction}")
+    if live_google_docs_context:
+        profile_blocks.append("Live Google Docs Knowledge (read-only; fetched from the original Google Docs for this request; not copied into Zenix):\n" + live_google_docs_context)
 
     # Use the same authoritative inventory source for AI answers and order validation.
     stock_map = _get_stock_inventory(entry)
@@ -6578,7 +6645,7 @@ GOOGLE_CONNECTION_SERVICES = {
     "drive": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
     "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
     "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.readonly",
-    "gmail": "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
+    "gmail": "https://www.googleapis.com/auth/gmail.send",
 }
 GOOGLE_CONNECTION_IDLE_DAYS = 90
 
@@ -6889,53 +6956,58 @@ def my_google_token(
     return {"ok": True, "access_token": access_token}
 
 
+@app.get("/api/my/google/docs/knowledge")
+def my_google_docs_knowledge_get(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    sources = entry.get("google_docs_sources") if isinstance(entry, dict) else []
+    return {"ok": True, "documents": sources[:10] if isinstance(sources, list) else []}
+
+
 @app.post("/api/my/google/docs/knowledge")
 def my_google_docs_knowledge_save(
     payload: Dict[str, Any],
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
-    """Save read-only Google Docs text as an additional chatbot knowledge source."""
+    """Save selected Google Docs references only. Document text is fetched live per chat."""
     cid = _get_authed_client_id(authorization, x_client_token)
     if not cid:
         raise HTTPException(status_code=401, detail="Client login required")
-    document_id = str(payload.get("document_id") or "").strip()
-    title = str(payload.get("title") or "Google Doc").strip()[:160]
-    content = str(payload.get("content") or "").strip()
-    if not document_id or len(document_id) > 256:
-        raise HTTPException(status_code=400, detail="A valid Google Docs document ID is required")
-    if not content:
-        raise HTTPException(status_code=400, detail="The Google Doc has no readable text to add")
-    if len(content) > 60000:
-        raise HTTPException(status_code=413, detail="This Google Doc is too large. Keep each synced document under 60,000 characters.")
-    _, entry = _resolve_client(_get_db(), client_id=cid)
+    documents = payload.get("documents")
+    if not isinstance(documents, list):
+        raise HTTPException(status_code=400, detail="Select one or more Google Docs")
+    if len(documents) > 10:
+        raise HTTPException(status_code=400, detail="You can select up to 10 Google Docs")
+    clean: List[Dict[str, str]] = []
+    seen = set()
+    for item in documents:
+        if not isinstance(item, dict):
+            continue
+        document_id = str(item.get("document_id") or "").strip()
+        title = str(item.get("title") or "Google Doc").strip()[:160]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", document_id):
+            raise HTTPException(status_code=400, detail="A selected Google Doc has an invalid ID")
+        if document_id not in seen:
+            clean.append({"document_id": document_id, "title": title})
+            seen.add(document_id)
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Google Docs settings require Firestore")
+    _, entry = _resolve_client(db, client_id=cid)
     if not entry:
         raise HTTPException(status_code=404, detail="Client not found")
     entry = dict(entry)
-    sources = entry.get("google_docs_knowledge_sources")
-    sources = [row for row in sources if isinstance(row, dict)] if isinstance(sources, list) else []
-    sources = [row for row in sources if str(row.get("document_id") or "") != document_id]
-    sources.append({
-        "document_id": document_id,
-        "title": title,
-        "content": content,
-        "updated_at": _utc_now_iso(),
-    })
-    sources = sources[-10:]
-    total_chars = sum(len(str(row.get("content") or "")) for row in sources)
-    while total_chars > 100000 and sources:
-        removed = sources.pop(0)
-        total_chars -= len(str(removed.get("content") or ""))
-    entry["google_docs_knowledge_sources"] = sources
+    entry["google_docs_sources"] = clean
+    entry.pop("google_docs_knowledge_sources", None)
+    entry.pop("google_docs_knowledge", None)
     _save_client_record(cid, entry)
-    return {
-        "ok": True,
-        "saved": True,
-        "document_id": document_id,
-        "title": title,
-        "source_count": len(sources),
-        "knowledge_characters": total_chars,
-    }
+    return {"ok": True, "documents": clean, "source_count": len(clean), "content_copied": False}
 
 
 @app.post("/api/my/google/disconnect/{service}")
@@ -6975,7 +7047,7 @@ def my_google_orders_sheet_status(
             "url": str(config.get("spreadsheet_url") or ""),
             "created_at": str(config.get("created_at") or ""),
         } if config.get("spreadsheet_id") else None,
-        "pin_configured": bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt")),
+        "password_configured": bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt")),
     }
 
 
@@ -6994,13 +7066,17 @@ def my_google_orders_sheet_set_pin(
     entry = dict(entry)
     old_hash = str(entry.get("google_orders_pin_hash") or "")
     old_salt = str(entry.get("google_orders_pin_salt") or "")
-    if old_hash and not _verify_orders_pin(str(payload.get("current_pin") or ""), old_salt, old_hash):
-        raise HTTPException(status_code=403, detail="Current PIN is incorrect")
-    hashed = _orders_pin_hash(str(payload.get("pin") or ""))
+    current_password = str(payload.get("current_password") or payload.get("current_pin") or "")
+    if old_hash and not _verify_orders_pin(current_password, old_salt, old_hash):
+        raise HTTPException(status_code=403, detail="Current Orders password is incorrect")
+    new_password = str(payload.get("password") or payload.get("pin") or "").strip()
+    if not re.fullmatch(r"[^\s]{8,64}", new_password):
+        raise HTTPException(status_code=400, detail="Orders password must be 8 to 64 characters with no spaces")
+    hashed = _orders_pin_hash(new_password)
     entry["google_orders_pin_salt"] = hashed["salt"]
     entry["google_orders_pin_hash"] = hashed["hash"]
     _save_client_record(cid, entry)
-    return {"ok": True, "pin_configured": True}
+    return {"ok": True, "password_configured": True}
 
 
 @app.post("/api/my/google/orders-sheet/open")
@@ -7016,11 +7092,11 @@ def my_google_orders_sheet_open(
     if not entry:
         raise HTTPException(status_code=404, detail="Client not found")
     if not _verify_orders_pin(
-        str(payload.get("pin") or ""),
+        str(payload.get("password") or payload.get("pin") or ""),
         str(entry.get("google_orders_pin_salt") or ""),
         str(entry.get("google_orders_pin_hash") or ""),
     ):
-        raise HTTPException(status_code=403, detail="Incorrect PIN")
+        raise HTTPException(status_code=403, detail="Incorrect Orders password")
     config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
     if not config.get("spreadsheet_id"):
         raise HTTPException(status_code=404, detail="The Orders spreadsheet will be created automatically after the first order.")
