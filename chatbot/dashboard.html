@@ -7740,7 +7740,7 @@ function initGoogleDriveEditor(){
    const data=await clientApi("/api/my/google/orders-sheet");
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
-    openButton.disabled=false;
+    openButton.disabled=!data.pin_configured;
     note(data.pin_configured?"Orders spreadsheet is ready. Enter your PIN to open it.":"Orders spreadsheet is ready. Set a PIN before opening it.");
    }else{
     sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
@@ -7758,6 +7758,7 @@ function initGoogleDriveEditor(){
   pinButton.disabled=true;
   try{
    await clientApi("/api/my/google/orders-sheet/pin","POST",{current_pin:current,pin:next});
+   openButton.disabled=false;
    note("Orders spreadsheet PIN saved securely.");
   }catch(error){note(error.message||"Could not save PIN.",true);}
   finally{pinButton.disabled=false;}
