@@ -4849,8 +4849,21 @@ if (optimizeKbBtn && kbInput) {
           }
           {
             const dashJson = await dashRes.json();
+            const identityEmail = String(dashJson.email || dashJson.account_email || dashJson.user_email || authPass.email || authPass.user_email || authPass.client_email || "").trim();
+            const identityBr = String(dashJson.business_reg_no || dashJson.br_number || dashJson.business_registration || dashJson.business_registration_no || dashJson.registration_number || authPass.business_reg_no || authPass.br_number || "").trim();
+            const identityIp = String(dashJson.last_login_ip || authPass.last_login_ip || "").trim();
+            const metaEmailEl = document.getElementById("metaEmail");
+            const metaBrEl = document.getElementById("metaBr");
+            const metaIpEl = document.getElementById("metaLastIp");
+            const metaInlineIpEl = document.getElementById("metaClientIpInline");
+            if (metaEmailEl) metaEmailEl.textContent = identityEmail || tr("notRecorded");
+            if (metaBrEl) metaBrEl.textContent = identityBr || tr("notRecorded");
+            if (metaIpEl) metaIpEl.textContent = identityIp || tr("notRecorded");
+            if (metaInlineIpEl) metaInlineIpEl.textContent = "IP: " + (identityIp || tr("notRecorded"));
+
             window.ZENIX_GOOGLE_OAUTH_CLIENT_ID = String(dashJson.google_oauth_client_id || "").trim();
             Object.assign(clientRecord, {
+              email: dashJson.email || dashJson.account_email || dashJson.user_email || clientRecord.email || "",
               client_key: dashJson.client_key || clientRecord.client_key,
               store_name: dashJson.store_name || clientRecord.store_name,
               br_number: dashJson.br_number || clientRecord.br_number,
@@ -7742,7 +7755,7 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   }catch(error){note(error.message||"Could not add Google Doc to Knowledge Base.",true);}
   finally{addKbButton.disabled=false;}
  });
-}
+})();
 function initGoogleDriveEditor(){
  const panel=document.querySelector("[data-google-drive-editor]");
  if(!panel)return;
