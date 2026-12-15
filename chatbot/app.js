@@ -143,22 +143,20 @@
       lastActivityAt = cachedActivityAt;
       orderDetailsExpired = parsed.orderDetailsExpired === true;
       repeatOrderExpired = parsed.repeatOrderExpired === true;
-      if (Date.now() - cachedActivityAt > FIVE_MIN_MS) {
-        orderConversation = null;
-        orderDetailsExpired = true;
-        repeatOrderExpired = true;
-        lastActivityAt = Date.now();
-        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
-        return false;
-      }
+      const sessionExpired = Date.now() - cachedActivityAt > FIVE_MIN_MS;
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
-      orderConversation = parsed.orderConversation && typeof parsed.orderConversation === "object" ? parsed.orderConversation : null;
+      orderConversation = !sessionExpired && parsed.orderConversation && typeof parsed.orderConversation === "object" ? parsed.orderConversation : null;
       lastCompletedOrder = parsed.lastCompletedOrder && typeof parsed.lastCompletedOrder === "object" ? parsed.lastCompletedOrder : null;
+      if (sessionExpired) {
+        orderDetailsExpired = true;
+        repeatOrderExpired = true;
+        lastActivityAt = Date.now();
+      }
       draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
       draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
       return true;
@@ -983,7 +981,7 @@
       : "";
     again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
     again.addEventListener("click", () => {
-      if (again.disabled) return;
+      if (again.disabled || repeatOrderExpired) return;
       again.disabled = true;
       pushOrderTurn("user", lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order");
       startOrderConversation(true);
@@ -1587,7 +1585,7 @@
     if (ui.orderForm) ui.orderForm.hidden = true;
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
-    if (repeatPrevious && lastCompletedOrder) {
+    if (repeatPrevious && lastCompletedOrder && !repeatOrderExpired) {
       const previous = lastCompletedOrder;
       const repeatedOrder = {
         customer_name: String(previous.customer_name || ""),
