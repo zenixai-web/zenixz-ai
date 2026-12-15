@@ -2473,6 +2473,16 @@
  <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">No file or spreadsheet selection is needed. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+  <button type="button" class="btn" data-google-orders-create>Create Spreadsheet</button>
+  <button type="button" class="btn-ghost" data-google-orders-remove-sheet>Remove Sheet</button>
+ </div>
+ <div data-google-orders-remove-menu hidden style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);">
+  <strong style="display:block;margin-bottom:8px;">Remove Orders Spreadsheet</strong>
+  <button type="button" class="btn-ghost" data-google-orders-remove-platform>Remove from Zenix AI only</button>
+  <button type="button" class="btn-ghost" data-google-orders-delete-drive style="color:#dc2626;">Permanently delete from Google Drive</button>
+  <button type="button" class="btn-ghost" data-google-orders-remove-cancel>Cancel</button>
+ </div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   <button type="button" class="btn-ghost" data-google-orders-pin>Set Password</button>
   <button type="button" class="btn-ghost" data-google-orders-remove-password hidden>Remove Password</button>
   <button type="button" class="btn" data-google-orders-open disabled>Preview</button>
@@ -7821,6 +7831,12 @@ function initGoogleDriveEditor(){
   const removePasswordButton=panel.querySelector("[data-google-orders-remove-password]");
  const openButton=panel.querySelector("[data-google-orders-open]");
  const status=panel.querySelector("[data-google-drive-message]");
+ const createButton=panel.querySelector("[data-google-orders-create]");
+ const removeSheetButton=panel.querySelector("[data-google-orders-remove-sheet]");
+ const removeMenu=panel.querySelector("[data-google-orders-remove-menu]");
+ const removePlatformButton=panel.querySelector("[data-google-orders-remove-platform]");
+ const deleteDriveButton=panel.querySelector("[data-google-orders-delete-drive]");
+ const removeCancelButton=panel.querySelector("[data-google-orders-remove-cancel]");
  const dialog=panel.querySelector("[data-google-orders-password-dialog]");
  const dialogTitle=panel.querySelector("[data-google-orders-password-title]");
  const currentWrap=panel.querySelector("[data-google-orders-current-wrap]");
@@ -7864,6 +7880,8 @@ function initGoogleDriveEditor(){
    credentialConfigured=!!data.password_configured;
    removePasswordButton.hidden=!credentialConfigured;
    pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
+   createButton.hidden=!!data.sheet;
+   removeSheetButton.hidden=!data.sheet;
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=false;
@@ -7875,6 +7893,32 @@ function initGoogleDriveEditor(){
    }
   }catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}
  }
+ createButton.addEventListener("click",async()=>{
+  createButton.disabled=true;
+  try{
+   const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
+   await loadStatus();
+   note("Orders spreadsheet created: "+String(data.sheet&&data.sheet.name||"Business Orders")+". New customer orders will be added automatically.");
+  }catch(error){note(error.message||"Could not create Orders spreadsheet.",true);}
+  finally{createButton.disabled=false;}
+ });
+ removeSheetButton.addEventListener("click",()=>{removeMenu.hidden=!removeMenu.hidden;});
+ removeCancelButton.addEventListener("click",()=>{removeMenu.hidden=true;});
+ async function removeOrdersSheet(action){
+  const permanent=action==="drive_permanent";
+  const warning=permanent
+   ?"This permanently deletes the Orders spreadsheet file from Google Drive. This cannot be undone. Orders already stored in Zenix AI remain available in Order Tracking."
+   :"This only removes the spreadsheet connection from Zenix AI. The Google Drive file remains in Drive. Orders already stored in Zenix AI remain available in Order Tracking.";
+  if(!window.confirm(warning+" Continue?"))return;
+  try{
+   await clientApi("/api/my/google/orders-sheet/remove-sheet","POST",{action});
+   removeMenu.hidden=true;
+   await loadStatus();
+   note(permanent?"Google Drive spreadsheet permanently deleted. You can create a new one now.":"Spreadsheet removed from Zenix AI. The Drive file was kept. You can create a new one now.");
+  }catch(error){note(error.message||"Could not remove the Orders spreadsheet.",true);}
+ }
+ removePlatformButton.addEventListener("click",()=>removeOrdersSheet("platform_only"));
+ deleteDriveButton.addEventListener("click",()=>removeOrdersSheet("drive_permanent"));
  pinButton.addEventListener("click",()=>showDialog("set"));
  openButton.addEventListener("click",()=>showDialog("open"));
  removePasswordButton.addEventListener("click",async()=>{
