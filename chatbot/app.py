@@ -1262,6 +1262,16 @@ def _save_client_record(
         "google_inventory": (
             entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
         ),
+        # Keep the Orders spreadsheet link and password credentials in Firestore.
+        # These fields are read by the dashboard after refresh; omitting them here
+        # made a successfully-created spreadsheet appear disconnected.
+        "google_orders_sheet": (
+            entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
+        ),
+        "google_orders_password_salt": str(entry.get("google_orders_password_salt") or ""),
+        "google_orders_password_hash": str(entry.get("google_orders_password_hash") or ""),
+        "google_orders_pin_salt": str(entry.get("google_orders_pin_salt") or ""),
+        "google_orders_pin_hash": str(entry.get("google_orders_pin_hash") or ""),
         "google_docs_sources": [row for row in entry.get("google_docs_sources", []) if isinstance(row, dict)][:10] if isinstance(entry.get("google_docs_sources"), list) else [],
         "order_workflow_enabled": bool(entry.get("order_workflow_enabled", False)),
         "stock_deduction_enabled": bool(entry.get("stock_deduction_enabled", True)),
@@ -3016,12 +3026,29 @@ def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[s
     business_name = str(current.get("store_name") or entry.get("store_name") or resolved_cid).strip()
     safe_name = re.sub(r"[\\/:*?\"<>|]+", " ", business_name).strip()
     title = (safe_name or resolved_cid)[:85] + " Orders"
-    created = _google_drive_api_call(
-        access_token,
-        "https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink,mimeType",
-        "POST",
-        {"name": title, "mimeType": "application/vnd.google-apps.spreadsheet"},
-    )
+    # Recover a sheet created by an earlier deployment whose client metadata
+    # was not persisted. This avoids creating a duplicate after the user refreshes.
+    created = {}
+    try:
+        query = "name = '" + title.replace("\\", "\\\\").replace("'", "\\'") + "' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false"
+        list_url = (
+            "https://www.googleapis.com/drive/v3/files?pageSize=20&orderBy=modifiedTime%20desc"
+            "&fields=files(id,name,webViewLink,mimeType,modifiedTime)&q="
+            + urllib.parse.quote(query, safe="")
+        )
+        matches = _google_drive_api_call(access_token, list_url).get("files") or []
+        exact = [item for item in matches if isinstance(item, dict) and str(item.get("name") or "") == title and item.get("id")]
+        if exact:
+            created = exact[0]
+    except Exception as lookup_exc:
+        print(f"Google Drive Orders recovery lookup failed for {resolved_cid}: {type(lookup_exc).__name__}: {lookup_exc}")
+    if not created:
+        created = _google_drive_api_call(
+            access_token,
+            "https://www.googleapis.com/drive/v3/files?fields=id,name,webViewLink,mimeType",
+            "POST",
+            {"name": title, "mimeType": "application/vnd.google-apps.spreadsheet"},
+        )
     sheet_id = str(created.get("id") or "").strip()
     if not sheet_id:
         raise RuntimeError("Google Drive did not return the new Orders spreadsheet ID")
