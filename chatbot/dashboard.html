@@ -2463,8 +2463,10 @@
   <div class="google-doc-picker-actions">
    <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
    <button type="button" class="btn" data-google-doc-save>Save selected documents</button>
+   <button type="button" class="btn-ghost" data-google-doc-preview>Preview selected Doc</button>
   </div>
  </div>
+ <pre data-google-doc-preview-content hidden style="white-space:pre-wrap;overflow:auto;max-height:280px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel);font:12px/1.55 inherit;margin:10px 0 0;"></pre>
  <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs, select the reference documents, then save your selection.</div>
 </div>
 <div class="google-sheet-picker" data-google-drive-editor style="margin-top:12px;">
@@ -7702,8 +7704,11 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
  const select=panel.querySelector("[data-google-doc-select]");
  const refreshButton=panel.querySelector("[data-google-doc-refresh]");
  const saveButton=panel.querySelector("[data-google-doc-save]");
+ const previewButton=panel.querySelector("[data-google-doc-preview]");
+ const previewContent=panel.querySelector("[data-google-doc-preview-content]");
  const status=panel.querySelector("[data-google-doc-message]");
  saveButton.disabled=true;
+ previewButton.disabled=true;
  const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
  async function googleApi(url){
@@ -7765,7 +7770,36 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
  select.addEventListener("change",()=>{
   const count=[...select.selectedOptions].length;
   saveButton.disabled=count>10;
+  previewButton.disabled=count===0;
+  if(previewContent){previewContent.hidden=true;previewContent.textContent="";}
   note(count>10?"Select no more than 10 Google Docs.":count+" document(s) selected. Save to apply.");
+ });
+ function extractDocText(value){
+  const parts=[];
+  function walk(node){
+   if(!node||typeof node!=="object")return;
+   if(node.textRun&&typeof node.textRun.content==="string")parts.push(node.textRun.content);
+   if(node.tableCell&&Array.isArray(node.tableCell.content))node.tableCell.content.forEach(walk);
+   if(Array.isArray(node.content))node.content.forEach(walk);
+   if(node.paragraph&&Array.isArray(node.paragraph.elements))node.paragraph.elements.forEach(walk);
+   if(node.table&&Array.isArray(node.table.tableRows))node.table.tableRows.forEach(walk);
+   if(node.tableRow&&Array.isArray(node.tableRow.tableCells))node.tableRow.tableCells.forEach(walk);
+  }
+  walk(value.body||value);
+  return parts.join("").trim();
+ }
+ previewButton.addEventListener("click",async()=>{
+  const selected=select.selectedOptions[0];
+  if(!selected){note("Select a Google Doc to preview.",true);return;}
+  previewButton.disabled=true;note("Loading document content from Google Docs…");
+  try{
+   const doc=await googleApi("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(selected.value));
+   const text=extractDocText(doc);
+   previewContent.textContent=text||"This Google Doc contains no readable text.";
+   previewContent.hidden=false;
+   note("Previewing "+(doc.title||selected.textContent)+". Content is read directly from Google and is not stored in Firebase.");
+  }catch(error){note(error.message||"Could not preview this Google Doc.",true);}
+  finally{previewButton.disabled=false;}
  });
  saveButton.addEventListener("click",async()=>{
   const chosen=[...select.selectedOptions].map(option=>({document_id:option.value,title:option.textContent.replace(/\s+·\s+Not currently listed$/,"").replace(/\s+·\s+Updated.*$/,"").trim()})).filter(x=>x.document_id);
