@@ -2475,6 +2475,7 @@
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
+  <button type="button" class="btn-ghost" data-google-orders-ensure>Create / Sync Orders Spreadsheet</button>
   <button type="button" class="btn" data-google-orders-open disabled>Open Orders Spreadsheet</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
@@ -7793,9 +7794,10 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   if(!selected){note("Select a Google Doc to preview.",true);return;}
   previewButton.disabled=true;note("Loading document content from Google Docs…");
   try{
-   const doc=await googleApi("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(selected.value));
-   const text=extractDocText(doc);
-   previewContent.textContent=text||"This Google Doc contains no readable text.";
+   const response=await fetch(API_BASE+"/api/my/google/docs/preview/"+encodeURIComponent(selected.value),{headers:{"Authorization":"Bearer "+String(authPass.token||""),cache:"no-store"}});
+   const doc=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(doc.detail||"Could not preview this Google Doc.");
+   previewContent.textContent=doc.text||"This Google Doc contains no readable text.";
    previewContent.hidden=false;
    note("Previewing "+(doc.title||selected.textContent)+". Content is read directly from Google and is not stored in Firebase.");
   }catch(error){note(error.message||"Could not preview this Google Doc.",true);}
@@ -7823,6 +7825,7 @@ function initGoogleDriveEditor(){
  const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
  const pinButton=panel.querySelector("[data-google-orders-pin]");
  const openButton=panel.querySelector("[data-google-orders-open]");
+ const ensureButton=panel.querySelector("[data-google-orders-ensure]");
  const status=panel.querySelector("[data-google-drive-message]");
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
@@ -7855,20 +7858,31 @@ function initGoogleDriveEditor(){
   pinButton.disabled=true;
   try{
    await clientApi("/api/my/google/orders-sheet/pin","POST",{current_password:current,password:next});
-   openButton.disabled=false;
+   await loadStatus();
    note("Orders access password saved securely.");
   }catch(error){note(error.message||"Could not save PIN.",true);}
   finally{pinButton.disabled=false;}
  });
+ ensureButton.addEventListener("click",async()=>{
+  ensureButton.disabled=true;ensureButton.textContent="Creating / Syncing…";
+  try{
+   const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
+   await loadStatus();
+   note("Orders spreadsheet ready. "+Number(data.orders_exported||0)+" existing order(s) synced to Google Drive.");
+  }catch(error){note(error.message||"Could not create/sync Orders spreadsheet. Check that Google Drive is connected.",true);}
+  finally{ensureButton.disabled=false;ensureButton.textContent="Create / Sync Orders Spreadsheet";}
+ });
  openButton.addEventListener("click",async()=>{
   const password=window.prompt("Enter your Orders spreadsheet password.");
   if(password===null)return;
+  const opened=window.open("about:blank","_blank");
+  if(!opened){note("Allow pop-ups for zenixai.online and try again.",true);return;}
+  opened.opener=null;
   openButton.disabled=true;
   try{
    const data=await clientApi("/api/my/google/orders-sheet/open","POST",{password});
-   const opened=window.open(data.url,"_blank","noopener");
-   if(!opened)note("Popup blocked. Allow pop-ups and try again.",true);
-  }catch(error){note(error.message||"Could not open Orders spreadsheet.",true);}
+   opened.location.replace(data.url);
+  }catch(error){try{opened.close();}catch(_){}note(error.message||"Could not open Orders spreadsheet.",true);}
   finally{openButton.disabled=false;}
  });
  loadStatus();
