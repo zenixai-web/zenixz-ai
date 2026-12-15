@@ -6000,9 +6000,6 @@ if (optimizeKbBtn && kbInput) {
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.detail || "Failed to publish Knowledge Base");
           publishedSnapshot = collectDashboardPublishPayload();
-          lastPublishedAt = Date.now();
-          localStorage.setItem("zenix_last_publish_" + ACTIVE_CLIENT_ID, String(lastPublishedAt));
-          publishCooldownUntil = lastPublishedAt + 15000;
           if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
           if (currentMode !== "basic") basicCatalogInput.value = payload.knowledge_base;
         }
@@ -6011,6 +6008,9 @@ if (optimizeKbBtn && kbInput) {
           await window.ZenixPublishAppearance();
           window.__zenixAppearanceDirty = false;
         }
+        lastPublishedAt = Date.now();
+        localStorage.setItem("zenix_last_publish_" + ACTIVE_CLIENT_ID, String(lastPublishedAt));
+        publishCooldownUntil = lastPublishedAt + 15000;
         if (publishStateBadge) { publishStateBadge.textContent = "Published"; publishStateBadge.classList.add("plan-tier"); }
         if (kbStatus) kbStatus.textContent = currentLang === "en" ? "Published successfully. Your saved settings are now live." : "Settings සාර්ථකව publish කළා. දැන් live.";
         if (appearanceDirty && document.getElementById("botAppearanceStatus")) document.getElementById("botAppearanceStatus").textContent = "Published successfully. Firebase and chatbot preview updated.";
@@ -6054,7 +6054,7 @@ if (optimizeKbBtn && kbInput) {
       const micButton = document.getElementById("previewMicBtn");
       if (micButton) micButton.style.display = microphoneControl.checked ? "inline-flex" : "none";
     });
-    function setPublishedBaseline() { publishedSnapshot = collectDashboardPublishPayload(); lastPublishedAt = Date.now(); refreshPublishDirtyState(); }
+    function setPublishedBaseline() { publishedSnapshot = collectDashboardPublishPayload(); refreshPublishDirtyState(); }
     setInterval(() => { if (publishedSnapshot) refreshPublishDirtyState(); }, 1000);
 
     function buildStructuredKbFromPrompt(rawPrompt) {
