@@ -7306,9 +7306,9 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
         raise HTTPException(status_code=404, detail="The Orders spreadsheet will be created automatically after the first order.")
     try:
         access_token = _google_drive_access_for_client(cid)
-        worksheet = str(config.get("worksheet") or "Orders").replace("\\'", "\\'\\'")
-        cell_range = "\\'" + worksheet + "\\'!A:M"
-        read_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:\\'") + "?valueRenderOption=FORMATTED_VALUE"
+        worksheet = str(config.get("worksheet") or "Orders").replace(chr(39), chr(39) * 2)
+        cell_range = chr(39) + worksheet + chr(39) + "!A:M"
+        read_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:" + chr(39)) + "?valueRenderOption=FORMATTED_VALUE"
         sheet_data = _google_sheets_api_call(access_token, read_url)
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Could not read the connected Google Orders sheet: " + str(exc)[:250])
@@ -7318,8 +7318,7 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
     for row in values[1:501]:
         item = {str(headers[i]): (row[i] if i < len(row) else "") for i in range(len(headers))}
         oid = str(item.get("Order ID") or item.get("OID") or "").strip()
-        item["order_id"] = oid
-        item["oid"] = oid
+        item.update({"order_id": oid, "oid": oid, "created_at": item.get("Created At", ""), "customer_name": item.get("Customer Name", ""), "phone": item.get("Phone", ""), "email": item.get("Email", ""), "address": item.get("Address", ""), "product": item.get("Product", ""), "item": item.get("Product", ""), "quantity": item.get("Quantity", ""), "unit_price": item.get("Unit Price", ""), "total": item.get("Total Amount", ""), "total_amount": item.get("Total Amount", ""), "payment_method": item.get("Payment Method", ""), "status": item.get("Status", "Pending")})
         sheet_orders.append(item)
     latest_by_oid = {str(row.get("order_id") or row.get("oid") or "").strip(): row for row in _load_client_orders_from_store(cid)}
     for item in sheet_orders:
