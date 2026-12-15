@@ -2475,7 +2475,8 @@
  <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Orders are stored in a Business Name + Orders spreadsheet in the connected Google Drive. Set a password to gate opening it from this Zenix dashboard. Google Drive itself does not provide a per-file password through this integration. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-  <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
+  <button type="button" class="btn-ghost" data-google-orders-pin>Change Password</button>
+  <button type="button" class="btn-ghost" data-google-orders-remove-password hidden>Remove PasswordSet / Change Password</button>
   <button type="button" class="btn" data-google-orders-open disabled>Preview</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
@@ -7815,6 +7816,7 @@ function initGoogleDriveEditor(){
  if(!panel)return;
  const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
  const pinButton=panel.querySelector("[data-google-orders-pin]");
+ const removePasswordButton=panel.querySelector("[data-google-orders-remove-password]");
  const openButton=panel.querySelector("[data-google-orders-open]");
  const status=panel.querySelector("[data-google-drive-message]");
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
@@ -7828,6 +7830,9 @@ function initGoogleDriveEditor(){
  async function loadStatus(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet");
+   credentialConfigured=!!data.password_configured;
+   removePasswordButton.hidden=!credentialConfigured;
+   pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=!data.password_configured;
