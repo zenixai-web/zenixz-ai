@@ -7925,8 +7925,9 @@ function initGoogleDriveEditor(){
    const data=await clientApi("/api/my/google/orders-sheet");
    credentialConfigured=!!data.password_configured;
    const hasSheet=!!data.sheet;
-   createButton.hidden=hasSheet;
+   createButton.hidden=false;
    createButton.disabled=hasSheet;
+   createButton.textContent=hasSheet?"Spreadsheet Created":"Create Spreadsheet";
    removeSheetButton.hidden=!hasSheet;
    openButton.hidden=!hasSheet;
    openButton.disabled=!hasSheet;
@@ -8033,7 +8034,7 @@ function initGoogleDriveEditor(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
    createButton.disabled=true;
-   createButton.hidden=true;
+   createButton.textContent="Spreadsheet Created";
    await loadStatus();
    note("Orders spreadsheet created: "+String(data.sheet&&data.sheet.name||"Business Orders")+". Preview is now available.");
   }catch(error){note(error.message||"Could not create Orders spreadsheet.",true);createButton.disabled=false;}
