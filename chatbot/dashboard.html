@@ -2464,6 +2464,7 @@
    <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
    <button type="button" class="btn" data-google-doc-save>Save selected documents</button>
    <button type="button" class="btn-ghost" data-google-doc-preview>Preview selected Doc</button>
+   <button type="button" class="btn-ghost" data-google-doc-remove>Remove selected</button>
   </div>
  </div>
  <pre data-google-doc-preview-content hidden style="white-space:pre-wrap;overflow:auto;max-height:280px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel);font:12px/1.55 inherit;margin:10px 0 0;"></pre>
@@ -2471,12 +2472,12 @@
 </div>
 <div class="google-sheet-picker" data-google-drive-editor style="margin-top:12px;">
  <strong style="font-size:13px;">Google Drive — Automatic Orders Storage</strong>
- <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Orders are automatically saved in a Business Name + Orders spreadsheet in this connected Google Drive. Set a password to gate opening it from this Zenix dashboard. Google Drive itself does not provide a per-file password through this integration. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Orders are stored in a Business Name + Orders spreadsheet in the connected Google Drive. Set a password to gate opening it from this Zenix dashboard. Google Drive itself does not provide a per-file password through this integration. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
   <button type="button" class="btn-ghost" data-google-orders-ensure>Create / Sync Orders Spreadsheet</button>
-  <button type="button" class="btn" data-google-orders-open disabled>Open Orders Spreadsheet</button>
+  <button type="button" class="btn" data-google-orders-open disabled>View Orders Spreadsheet</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
 </div></div>
