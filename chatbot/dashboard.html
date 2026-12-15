@@ -5147,6 +5147,8 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
+              knowledge_base: combinedKb,
+              basic_info: bCatalog,
               bank_details: bBank,
               bank_accounts: bankAccounts,
               order_workflow_enabled: hasOrderAutomationAccess ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
