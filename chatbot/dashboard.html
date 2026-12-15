@@ -3686,29 +3686,44 @@
 const optimizeKbBtn = document.getElementById("optimizeKbBtn");
 const optimizeKbStatus = document.getElementById("optimizeKbStatus");
 if (optimizeKbBtn && kbInput) {
-  optimizeKbBtn.addEventListener("click", () => {
-    const original = String(kbInput.value || "");
-    const lines = original.replace(/\r/g, "").split("\n");
-    const seen = new Set();
-    const cleaned = [];
-    for (const raw of lines) {
-      const line = raw.trim().replace(/[ \t]{2,}/g, " ");
-      if (!line) {
-        if (cleaned.length && cleaned[cleaned.length - 1] !== "") cleaned.push("");
-        continue;
-      }
-      const key = line.toLocaleLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      cleaned.push(line);
+  optimizeKbBtn.addEventListener("click", async () => {
+    const original = String(kbInput.value || "").trim();
+    if (original.length < 3) {
+      if (optimizeKbStatus) optimizeKbStatus.textContent = currentLang === "en" ? "Add some business information first." : "මුලින් business තොරතුරු ටිකක් ඇතුළත් කරන්න.";
+      return;
     }
-    while (cleaned[0] === "") cleaned.shift();
-    while (cleaned[cleaned.length - 1] === "") cleaned.pop();
-    kbInput.value = cleaned.join("\n");
-    kbInput.dispatchEvent(new Event("input", { bubbles: true }));
-    if (optimizeKbStatus) optimizeKbStatus.textContent = currentLang === "en"
-      ? "Cleaned formatting and removed duplicate lines. Review, then Publish."
-      : "Formatting පිරිසිදු කර duplicate lines ඉවත් කළා. පරීක්ෂා කර Publish කරන්න.";
+    const token = String(authPass && authPass.token || "").trim();
+    if (!token || !ACTIVE_CLIENT_ID) {
+      if (optimizeKbStatus) optimizeKbStatus.textContent = currentLang === "en" ? "Please sign in again and retry." : "නැවත login වී උත්සාහ කරන්න.";
+      return;
+    }
+    optimizeKbBtn.disabled = true;
+    if (optimizeKbStatus) optimizeKbStatus.textContent = currentLang === "en" ? "AI is organizing your Knowledge Base…" : "AI මඟින් Knowledge Base එක පිළිවෙළට සකස් කරමින් පවතී…";
+    try {
+      const response = await fetch(API_BASE + "/api/client/knowledge/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, notes: original.slice(0, 12000) })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.detail || "Knowledge Base optimization failed");
+      const draft = String(data.draft || "").trim();
+      if (!draft) throw new Error("AI returned an empty Knowledge Base draft");
+      kbInput.value = draft;
+      kbInput.dispatchEvent(new Event("input", { bubbles: true }));
+      const report = data.quality_report || {};
+      const warnings = [];
+      if (Array.isArray(report.source_numbers_to_review) && report.source_numbers_to_review.length) warnings.push((currentLang === "en" ? "Check numbers: " : "පරීක්ෂා කළ යුතු අංක: ") + report.source_numbers_to_review.join(", "));
+      if (report.duplicate_source_lines) warnings.push((currentLang === "en" ? "Repeated source lines: " : "මුල් තොරතුරුවල නැවත සඳහන් කළ පේළි: ") + report.duplicate_source_lines);
+      const base = currentLang === "en" ? "AI draft ready. It is still unsaved — review it and click Publish when correct." : "AI draft එක සූදානම්. තවම Save/Publish කර නැහැ — පරීක්ෂා කර නිවැරදි නම් Publish කරන්න.";
+      if (optimizeKbStatus) optimizeKbStatus.textContent = warnings.length ? base + " " + warnings.join(" · ") : base;
+      if (typeof updatePreviewUsage === "function" && data.ai_credits_usd !== undefined) updatePreviewUsage(data);
+      if (typeof refreshPublishDirtyState === "function") refreshPublishDirtyState();
+    } catch (error) {
+      if (optimizeKbStatus) optimizeKbStatus.textContent = (currentLang === "en" ? "Could not optimize: " : "සකස් කිරීමට නොහැකි වුණා: ") + (error.message || "Please try again.");
+    } finally {
+      optimizeKbBtn.disabled = false;
+    }
   });
 }
     const workflowRulesInput = document.getElementById("workflowRulesInput");
