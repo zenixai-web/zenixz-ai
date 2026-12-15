@@ -7570,233 +7570,308 @@ window.__zenixGoogleReadOnlyTokens=tokens;
 loadStatus();
 })();
 (function initGoogleSheetPicker(){
+const panel=document.querySelector("[data-google-sheet-picker]");
+if(!panel)return;
 const serviceToken=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.sheets&&window.__zenixGoogleReadOnlyTokens.sheets.accessToken;
-const pickers=[...document.querySelectorAll("[data-google-sheet-picker]")];
-function note(text,error){document.querySelectorAll("[data-google-sheet-message]").forEach(x=>{x.textContent=text;x.style.color=error?"#dc2626":"var(--muted)";});}
-async function api(url,options={}){
+const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
+const file=panel.querySelector("[data-google-spreadsheet]");
+const tab=panel.querySelector("[data-google-worksheet]");
+const editor=panel.querySelector("[data-google-sheet-editor]");
+const area=panel.querySelector("[data-google-sheet-values]");
+const save=panel.querySelector("[data-google-save-sheet]");
+const open=panel.querySelector("[data-google-open-sheet]");
+const pick=panel.querySelector("[data-google-pick-sheet]");
+const editToggle=panel.querySelector("[data-google-sheet-edit-toggle]");
+const limitLabel=panel.querySelector("[data-google-sheet-limit]");
+let originalHeaders=[];
+let selectedSpreadsheetName="";
+let pickerApiPromise=null;
+function note(text,error){panel.querySelector("[data-google-sheet-message]").textContent=text;panel.querySelector("[data-google-sheet-message]").style.color=error?"#dc2626":"var(--muted)";}
+async function backend(path,method="GET",body){
+ const response=await fetch(API_BASE+path,{method,headers:authHeaders,...(body?{body:JSON.stringify(body)}:{})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.detail||"Could not save Google Sheets settings.");
+ return data;
+}
+async function googleApi(url,options={}){
  let token=serviceToken();if(!token)throw new Error("Connect Google Sheets first.");
  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
- let r=await request();
- if(r.status===401){
+ let response=await request();
+ if(response.status===401){
   const refresh=await fetch(API_BASE+"/api/my/google/token/sheets",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
   const refreshed=await refresh.json().catch(()=>({}));
-  if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Sheets permission expired. Disconnect and reconnect Google Sheets to renew access.");
-  token=refreshed.access_token;window.__zenixGoogleReadOnlyTokens.sheets={accessToken:token};r=await request();
+  if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Sheets permission expired. Disconnect and reconnect Google Sheets.");
+  token=refreshed.access_token;window.__zenixGoogleReadOnlyTokens.sheets={accessToken:token};response=await request();
  }
- const j=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(j.error&&j.error.message||j.detail||"Google API request failed ("+r.status+").");
- fetch(API_BASE+"/api/my/google/activity/sheets",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
- return j;
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error((data.error&&data.error.message)||data.detail||"Google Sheets request failed ("+response.status+").");
+ return data;
 }
-function setOptions(select,items,placeholder){select.innerHTML="";const first=document.createElement("option");first.value="";first.textContent=placeholder;select.appendChild(first);items.forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.name;select.appendChild(o);});}
-async function listDriveFiles(corpora){
- const params={q:"mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",pageSize:"1000",orderBy:"name",corpora,includeItemsFromAllDrives:"true",supportsAllDrives:"true",fields:"nextPageToken,files(id,name,mimeType,webViewLink,modifiedTime)"};
- const files=[];let pageToken="";
- do{if(pageToken)params.pageToken=pageToken;else delete params.pageToken;
-  const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams(params));
-  files.push(...(data.files||[]));pageToken=data.nextPageToken||"";
- }while(pageToken);
- return files;
+function setOptions(select,items,placeholder){
+ select.innerHTML="";
+ const first=document.createElement("option");first.value="";first.textContent=placeholder;select.appendChild(first);
+ items.forEach(item=>{const option=document.createElement("option");option.value=item.id;option.textContent=item.name;select.appendChild(option);});
 }
-async function loadFiles(){
- if(!serviceToken())throw new Error("Connect Google Sheets first.");
- const results=await Promise.allSettled([listDriveFiles("user"),listDriveFiles("allDrives")]);
- const map=new Map();
- results.forEach(r=>{if(r.status==="fulfilled")r.value.forEach(f=>map.set(f.id,f));});
- if(!map.size){
-  const rejected=results.find(r=>r.status==="rejected");
-  if(rejected)throw rejected.reason;
- }
- return [...map.values()].sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
+async function ensurePickerApi(){
+ if(pickerApiPromise)return pickerApiPromise;
+ pickerApiPromise=new Promise((resolve,reject)=>{
+  const ready=()=>{if(!window.gapi){reject(new Error("Google Picker library did not load."));return;}window.gapi.load("picker",{callback:resolve});};
+  if(window.gapi){ready();return;}
+  const script=document.createElement("script");script.src="https://apis.google.com/js/api.js";script.onload=ready;script.onerror=()=>reject(new Error("Could not load Google Picker."));document.head.appendChild(script);
+ });
+ return pickerApiPromise;
 }
+async function pickerConfig(){
+ const response=await fetch(API_BASE+"/api/my/google/picker-config",{headers:authHeaders});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.api_key)throw new Error(data.detail||"Google Picker API key is not configured on the test backend.");
+ return data.api_key;
+}
+window.__zenixOpenGooglePicker=async function(options){
+ const service=options.service;
+ let token=window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens[service]&&window.__zenixGoogleReadOnlyTokens[service].accessToken;
+ if(!token)throw new Error("Connect Google "+service+" first.");
+ await ensurePickerApi();
+ const apiKey=await pickerConfig();
+ return await new Promise((resolve,reject)=>{
+  try{
+   const view=new google.picker.DocsView(google.picker.ViewId.DOCS);
+   view.setMimeTypes(options.mimeType);
+   view.setIncludeFolders(false);
+   const builder=new google.picker.PickerBuilder().setDeveloperKey(apiKey).setOAuthToken(token)
+    .setOrigin(window.location.protocol+"//"+window.location.host).setTitle(options.title||"Choose a Google file").addView(view)
+    .setCallback(data=>{
+     if(data.action===google.picker.Action.PICKED)resolve(data.docs||[]);
+     else if(data.action===google.picker.Action.CANCEL)resolve([]);
+    });
+   if(options.multi)builder.enableFeature(google.picker.Feature.MULTISELECT_ENABLED);
+   builder.build().setVisible(true);
+  }catch(error){reject(error);}
+ });
+};
 async function loadTabs(id){
- const data=await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(id)+"?fields=spreadsheetUrl,properties(title),sheets(properties(sheetId,title,index,gridProperties(rowCount,columnCount)))");
- return {url:data.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+"/edit"),tabs:(data.sheets||[]).map(s=>({id:String(s.properties.sheetId),name:s.properties.title}))};
+ const data=await googleApi("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(id)+"?fields=spreadsheetUrl,properties(title),sheets(properties(sheetId,title,index))");
+ return {url:data.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(id)+"/edit"),title:data.properties&&data.properties.title||"",tabs:(data.sheets||[]).map(s=>({id:String(s.properties.sheetId),name:s.properties.title}))};
 }
-function quoteSheetTitle(title){return "'"+String(title).replace(/'/g,"''")+"'";}
-async function loadSheetData(p){
- const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]");
- const editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]"),open=p.querySelector("[data-google-open-sheet]");
- const title=tab.options[tab.selectedIndex]?.text||"";
- if(!file.value||!tab.value||!title)return;
- editor.hidden=false;save.disabled=true;area.value="Loading worksheet data…";note("Reading data directly from Google Sheets…");
- const range=quoteSheetTitle(title)+"!A1:AZ1000";
+async function saveSheetConfig(){
+ const id=file.value,worksheet=tab.options[tab.selectedIndex]?.text||"";
+ if(!id||!worksheet)return;
+ await backend("/api/my/google/sheets/config","POST",{spreadsheet_id:id,spreadsheet_name:selectedSpreadsheetName||file.options[file.selectedIndex]?.text||"",worksheet,header_row:1,columns:{}});
+}
+async function loadSheetData(){
+ if(!file.value||!tab.value)return;
+ editor.hidden=false;save.disabled=true;editToggle.checked=false;area.readOnly=true;area.value="Loading stock rows…";note("Loading stock rows within your plan limits…");
  try{
-  const data=await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(file.value)+"/values/"+encodeURIComponent(range));
-  const values=data.values||[];
-  area.value=values.map(row=>(row||[]).map(cell=>String(cell??"")).join("\t")).join("\n");
-  if(!values.length)area.value="";
-  open.href=p.dataset.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(file.value)+"/edit#gid="+encodeURIComponent(tab.value));
-  save.disabled=false;
-  note(values.length?"Loaded "+values.length+" row(s) from the original worksheet. Edit and save here, or open the original Google Sheet.":"This worksheet is empty. You can enter data and save it to the original worksheet.");
- }catch(e){area.value="";note(e.message||"Could not read worksheet.",true);}
+  const data=await backend("/api/my/google/sheets/rows");
+  originalHeaders=(data.headers||[]).map(value=>String(value??""));
+  const rows=[originalHeaders,...(data.rows||[]).map(row=>(row||[]).map(value=>String(value??"")))];
+  area.value=rows.map(row=>row.join("\t")).join("\n");
+  if(!rows.length||!originalHeaders.length)area.value="";
+  open.href=panel.dataset.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(file.value)+"/edit#gid="+encodeURIComponent(tab.value));
+  limitLabel.textContent="Rows "+(data.rows_used||0)+"/"+(data.row_limit||0)+" · Columns "+(data.columns_used||0)+"/"+(data.column_limit||0);
+  note("Loaded "+(data.rows_used||0)+" product row(s). Editing is off until you enable it.");
+ }catch(error){area.value="";note(error.message||"Could not read stock rows.",true);}
 }
 async function refreshPickers(){
- const files=await loadFiles();
- pickers.forEach(p=>{
-  const select=p.querySelector("[data-google-spreadsheet]");
-  setOptions(select,files.map(f=>({id:f.id,name:f.name+(f.modifiedTime?" · Updated "+new Date(f.modifiedTime).toLocaleDateString():"")})),"Choose a spreadsheet");
-  p.hidden=false;
- });
- note(files.length?files.length+" spreadsheet(s) found. Select a spreadsheet, then choose a worksheet.":"No spreadsheets were found in the connected Google Account. Check that the spreadsheet is owned by or shared with this account.");
+ if(!serviceToken())return;
+ try{
+  const data=await backend("/api/my/google/sheets/config");
+  const cfg=data.config||{};
+  if(!cfg.spreadsheet_id){setOptions(file,[],"No stock spreadsheet selected");setOptions(tab,[],"Choose spreadsheet first");tab.disabled=true;note("Choose a spreadsheet to connect it to chatbot stock management.");return;}
+  selectedSpreadsheetName=cfg.spreadsheet_name||"";
+  setOptions(file,[{id:cfg.spreadsheet_id,name:selectedSpreadsheetName||"Selected stock spreadsheet"}],"Choose a spreadsheet");
+  file.value=cfg.spreadsheet_id;
+  const tabs=await loadTabs(cfg.spreadsheet_id);
+  selectedSpreadsheetName=tabs.title||selectedSpreadsheetName;
+  panel.dataset.spreadsheetUrl=tabs.url;
+  setOptions(tab,tabs.tabs,"Choose a worksheet");tab.disabled=!tabs.tabs.length;
+  const match=tabs.tabs.find(item=>item.name===cfg.worksheet);
+  if(match){tab.value=match.id;await loadSheetData();}
+  note(match?"Stock spreadsheet connected. The chatbot uses this worksheet.":"Spreadsheet loaded. Select a worksheet to finish stock setup.");
+ }catch(error){note(error.message||"Could not load the saved stock spreadsheet.",true);}
 }
-pickers.forEach(p=>{
- const file=p.querySelector("[data-google-spreadsheet]"),tab=p.querySelector("[data-google-worksheet]"),editor=p.querySelector("[data-google-sheet-editor]"),area=p.querySelector("[data-google-sheet-values]"),save=p.querySelector("[data-google-save-sheet]"),createButton=p.querySelector("[data-google-create-sheet]");
- if(!file||!tab||!editor||!area||!save||!createButton){note("Google Sheets panel is incomplete. Refresh the dashboard; if this continues, contact support.",true);return;}
- file.addEventListener("change",async()=>{
-  tab.disabled=true;setOptions(tab,[],"Loading worksheets…");editor.hidden=true;save.disabled=true;
-  if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
-  note("Loading worksheets…");
-  try{
-   const result=await loadTabs(file.value);p.dataset.spreadsheetUrl=result.url;
-   setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
-   note(result.tabs.length?result.tabs.length+" worksheet(s) found. Choose the tab to read or edit.":"This spreadsheet has no visible worksheets.");
-  }catch(e){setOptions(tab,[],"Could not load worksheets");note(e.message||"Could not load worksheets.",true);}
- });
- tab.addEventListener("change",()=>{editor.hidden=true;save.disabled=true;if(tab.value)loadSheetData(p);});
- createButton.addEventListener("click",async()=>{
-  const title=window.prompt("Name your new Google spreadsheet","New Zenix Spreadsheet");
-  if(!title||!title.trim())return;
-  createButton.disabled=true;createButton.textContent="Creating…";
-  try{
-   const created=await api("https://sheets.googleapis.com/v4/spreadsheets",{method:"POST",body:JSON.stringify({properties:{title:title.trim()},sheets:[{properties:{title:"Sheet1"}}]})});
-   if(!created.spreadsheetId)throw new Error("Google did not return the new spreadsheet ID.");
-   await refreshPickers();
-   file.value=created.spreadsheetId;
-   const result=await loadTabs(created.spreadsheetId);p.dataset.spreadsheetUrl=result.url;
-   setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
-   note("Spreadsheet created. Choose a worksheet to read and edit.");
-   if(result.tabs.length){tab.value=result.tabs[0].id;await loadSheetData(p);}
-  }catch(e){note(e.message||"Could not create spreadsheet.",true);}
-  finally{createButton.disabled=false;createButton.textContent="Create spreadsheet";}
- });
- save.addEventListener("click",async()=>{
-  if(!file.value||!tab.value)return;
-  save.disabled=true;save.textContent="Saving to Google Sheets…";
-  try{
-   const values=area.value.replace(/\r/g,"").split("\n").map(line=>line.split("\t"));
-   const title=tab.options[tab.selectedIndex]?.text||"";
-   const range=quoteSheetTitle(title)+"!A1:AZ1000";
-   await api("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(file.value)+"/values/"+encodeURIComponent(range)+"?valueInputOption=USER_ENTERED",{method:"PUT",body:JSON.stringify({range,majorDimension:"ROWS",values})});
-   note("Saved successfully to the original Google Sheet. Your data remains in Google Sheets; nothing was copied to Firebase.");
-  }catch(e){note(e.message||"Could not save changes to Google Sheets.",true);}
-  finally{save.disabled=false;save.textContent="Save changes to Google Sheets";}
- });
+pick.addEventListener("click",async()=>{
+ pick.disabled=true;note("Opening Google Picker…");
+ try{
+  const docs=await window.__zenixOpenGooglePicker({service:"sheets",mimeType:"application/vnd.google-apps.spreadsheet",title:"Select stock spreadsheet"});
+  if(!docs.length){note("No spreadsheet selected.");return;}
+  const chosen=docs[0];selectedSpreadsheetName=chosen.name||"";
+  setOptions(file,[{id:chosen.id,name:chosen.name||"Selected spreadsheet"}],"Choose a spreadsheet");
+  file.value=chosen.id;file.dispatchEvent(new Event("change"));
+ }catch(error){note(error.message||"Could not open Google Picker.",true);}
+ finally{pick.disabled=false;}
 });
-window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,true));
+file.addEventListener("change",async()=>{
+ tab.disabled=true;setOptions(tab,[],"Loading worksheets…");editor.hidden=true;save.disabled=true;
+ if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
+ try{
+  const result=await loadTabs(file.value);panel.dataset.spreadsheetUrl=result.url;selectedSpreadsheetName=result.title||selectedSpreadsheetName;
+  setOptions(tab,result.tabs,"Choose a worksheet");tab.disabled=!result.tabs.length;
+  note(result.tabs.length?result.tabs.length+" worksheet(s) found. Choose the stock worksheet.":"This spreadsheet has no visible worksheets.");
+ }catch(error){setOptions(tab,[],"Could not load worksheets");note(error.message||"Could not load worksheets.",true);}
+});
+tab.addEventListener("change",async()=>{
+ editor.hidden=true;save.disabled=true;if(!tab.value)return;
+ try{await saveSheetConfig();await loadSheetData();}catch(error){note(error.message||"Could not save stock worksheet selection.",true);}
+});
+editToggle.addEventListener("change",()=>{
+ area.readOnly=!editToggle.checked;
+ save.disabled=!editToggle.checked;
+ if(editToggle.checked)note("Editing enabled. Keep the first header row unchanged, then save your product rows.");
+ else note("Editing disabled. Stock data is read-only until you enable editing.");
+});
+save.addEventListener("click",async()=>{
+ if(!file.value||!tab.value||!editToggle.checked)return;
+ save.disabled=true;save.textContent="Saving stock changes…";
+ try{
+  const lines=area.value.replace(/\r/g,"").split("\n");
+  const parsed=lines.map(line=>line.split("\t"));
+  const headers=(parsed.shift()||[]).map(value=>String(value??""));
+  if(JSON.stringify(headers)!==JSON.stringify(originalHeaders))throw new Error("The header row cannot be changed here. Edit product rows only.");
+  const rows=parsed.filter(row=>row.some(cell=>String(cell??"").trim()));
+  const result=await backend("/api/my/google/sheets/rows","PUT",{rows});
+  note("Saved "+result.saved_rows+" product row(s) to the original Google Sheet. Plan limits were enforced.");
+  await loadSheetData();
+  editToggle.checked=false;area.readOnly=true;save.disabled=true;
+ }catch(error){note(error.message||"Could not save stock changes.",true);}
+ finally{save.textContent="Save stock changes";save.disabled=!editToggle.checked;}
+});
+refreshPickers();
 })();
 (function initGoogleDocsEditor(){
- const panel=document.querySelector("[data-google-doc-editor]");
- if(!panel)return;
+ const panel=document.querySelector("[data-google-doc-editor]");if(!panel)return;
  const select=panel.querySelector("[data-google-doc-select]");
- const area=panel.querySelector("#googleDocContent");
- const refreshButton=panel.querySelector("[data-google-doc-refresh]");
- const loadButton=panel.querySelector("[data-google-doc-load]");
- const addKbButton=panel.querySelector("[data-google-doc-add-kb]");
+ const pick=panel.querySelector("[data-google-doc-pick]");
+ const refresh=panel.querySelector("[data-google-doc-refresh]");
+ const remove=panel.querySelector("[data-google-doc-remove]");
  const status=panel.querySelector("[data-google-doc-message]");
- const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
- let loadedDocument=null;
+ const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
+ let sources=[];
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
- async function api(url,options={}){
-  let token=tokenStore()&&tokenStore().accessToken;
-  if(!token)throw new Error("Connect Google Docs first.");
-  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
-  let response=await request();
-  if(response.status===401){
-   const refresh=await fetch(API_BASE+"/api/my/google/token/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
-   const refreshed=await refresh.json().catch(()=>({}));
-   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Docs permission expired. Disconnect and reconnect Google Docs.");
-   token=refreshed.access_token;
-   window.__zenixGoogleReadOnlyTokens.docs={accessToken:token};
-   response=await request();
-  }
+ async function api(path,method="GET",body){
+  const response=await fetch(API_BASE+path,{method,headers:authHeaders,...(body?{body:JSON.stringify(body)}:{})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){
-   const googleMessage=(data.error&&data.error.message)||data.detail||("HTTP "+response.status);
-   if(response.status===403)throw new Error("Google Docs access denied: "+googleMessage+". Check that the Google account connected under Google Docs can open this document and that Google Docs API is enabled in the Google Cloud project.");
-   throw new Error(googleMessage||"Google Docs request failed ("+response.status+").");
-  }
-  fetch(API_BASE+"/api/my/google/activity/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+  if(!response.ok)throw new Error(data.detail||"Could not update Google Docs sources.");
   return data;
  }
- function documentText(doc){
-  const parts=[];
-  function walk(value){
-   if(!value||typeof value!=="object")return;
-   if(value.textRun&&typeof value.textRun.content==="string")parts.push(value.textRun.content);
-   for(const [key,child] of Object.entries(value)){
-    if(key==="textRun")continue;
-    if(Array.isArray(child))child.forEach(walk);
-    else if(child&&typeof child==="object")walk(child);
-   }
-  }
-  walk(doc.body||{});
-  return parts.join("");
+ function render(){
+  select.innerHTML="";
+  sources.forEach(source=>{const option=document.createElement("option");option.value=source.document_id;option.textContent=source.title||"Google Doc";select.appendChild(option);});
  }
- async function refreshDocs(){
-  refreshButton.disabled=true;note("Loading Google Docs list…");
+ async function loadSources(){
   try{
-   const files=[];let pageToken="";
-   do{
-    const params=new URLSearchParams({q:"mimeType='application/vnd.google-apps.document' and trashed=false",pageSize:"100",orderBy:"name",fields:"nextPageToken,files(id,name,modifiedTime)"});
-    if(pageToken)params.set("pageToken",pageToken);
-    const data=await api("https://www.googleapis.com/drive/v3/files?"+params.toString());
-    files.push(...(data.files||[]));pageToken=data.nextPageToken||"";
-   }while(pageToken);
-   select.innerHTML="";
-   const first=document.createElement("option");first.value="";first.textContent="Select a Google Doc";select.appendChild(first);
-   files.forEach(file=>{const option=document.createElement("option");option.value=file.id;option.textContent=(file.name||"Untitled")+(file.modifiedTime?" · "+new Date(file.modifiedTime).toLocaleDateString():"");select.appendChild(option);});
-   note(files.length+" Google Docs found. Select one and choose Load document.");
-   if(!files.length)note("No Google Docs found in the Google account connected under Google Docs.");
-  }catch(error){note(error.message||"Could not list Google Docs.",true);}
-  finally{refreshButton.disabled=false;}
+   const data=await api("/api/my/google/docs/sources");sources=Array.isArray(data.sources)?data.sources:[];
+   render();note(sources.length+" Google Docs selected. Their latest content is read live for chatbot answers; document text is not copied into the Knowledge Base.");
+  }catch(error){note(error.message||"Could not load selected Google Docs.",true);}
  }
- refreshButton.addEventListener("click",refreshDocs);
- select.addEventListener("change",()=>{loadedDocument=null;addKbButton.disabled=true;});
- loadButton.addEventListener("click",async()=>{
-  const id=String(select.value||"").trim();
-  if(!id){note("Select a Google Doc first.",true);return;}
-  loadButton.disabled=true;addKbButton.disabled=true;note("Reading Google document…");
+ async function saveSources(next){
+  if(next.length>10)throw new Error("Select up to 10 Google Docs.");
+  const data=await api("/api/my/google/docs/sources","POST",{sources:next});
+  sources=Array.isArray(data.sources)?data.sources:next;render();
+  note(sources.length+" Google Docs connected as live, read-only knowledge sources. No document text was stored in Zenix AI.");
+ }
+ pick.addEventListener("click",async()=>{
+  pick.disabled=true;note("Opening Google Picker…");
   try{
-   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
-   const content=documentText(doc);
-   area.value=content;
-   loadedDocument={id,title:String(doc.title||select.options[select.selectedIndex]?.textContent||"Google Doc"),content};
-   addKbButton.disabled=!content.trim();
-   note("Document loaded successfully · Read-only. Use Add to Knowledge Base to let the chatbot use this content.");
-  }catch(error){loadedDocument=null;note(error.message||"Could not read Google document.",true);}
-  finally{loadButton.disabled=false;}
+   const picked=await window.__zenixOpenGooglePicker({service:"docs",mimeType:"application/vnd.google-apps.document",multi:true,title:"Select Google Docs knowledge sources"});
+   if(!picked.length){note("No documents selected.");return;}
+   const merged=new Map(sources.map(source=>[source.document_id,source]));
+   picked.forEach(doc=>merged.set(doc.id,{document_id:doc.id,title:doc.name||"Google Doc"}));
+   await saveSources([...merged.values()]);
+  }catch(error){note(error.message||"Could not select Google Docs.",true);}
+  finally{pick.disabled=false;}
  });
- addKbButton.addEventListener("click",async()=>{
-  if(!loadedDocument||!loadedDocument.content.trim()){note("Load a Google Doc before adding it to the Knowledge Base.",true);return;}
-  addKbButton.disabled=true;note("Saving Google Docs content to Knowledge Base…");
-  try{
-   const response=await fetch(API_BASE+"/api/my/google/docs/knowledge",{
-    method:"POST",
-    headers:{"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"},
-    body:JSON.stringify({document_id:loadedDocument.id,title:loadedDocument.title,content:loadedDocument.content})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.detail||"Could not save this Google Doc to the Knowledge Base.");
-   note("Added to Knowledge Base successfully. The chatbot can now use this read-only Google Docs content.");
-  }catch(error){note(error.message||"Could not add Google Doc to Knowledge Base.",true);}
-  finally{addKbButton.disabled=false;}
+ remove.addEventListener("click",async()=>{
+  const removeIds=new Set([...select.selectedOptions].map(option=>option.value));
+  if(!removeIds.size){note("Select one or more documents to remove.",true);return;}
+  remove.disabled=true;
+  try{await saveSources(sources.filter(source=>!removeIds.has(source.document_id)));}
+  catch(error){note(error.message||"Could not remove selected documents.",true);}
+  finally{remove.disabled=false;}
  });
+ refresh.addEventListener("click",loadSources);
+ loadSources();
 })();
 function initGoogleDriveEditor(){
  const panel=document.querySelector("[data-google-drive-editor]");if(!panel)return;
- const sheetName=panel.querySelector("[data-google-orders-sheet-name]"),pinButton=panel.querySelector("[data-google-orders-pin]");
- const openButton=panel.querySelector("[data-google-orders-open]"),status=panel.querySelector("[data-google-drive-message]");
+ const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
+ const pinButton=panel.querySelector("[data-google-orders-pin]");
+ const openButton=panel.querySelector("[data-google-orders-open]");
+ const status=panel.querySelector("[data-google-drive-message]");
+ const dialog=panel.querySelector("[data-google-orders-password-dialog]");
+ const dialogTitle=panel.querySelector("[data-google-orders-password-title]");
+ const currentWrap=panel.querySelector("[data-google-orders-current-wrap]");
+ const currentInput=panel.querySelector("[data-google-orders-current]");
+ const newLabel=panel.querySelector("[data-google-orders-new-label]");
+ const newInput=panel.querySelector("[data-google-orders-new]");
+ const submit=panel.querySelector("[data-google-orders-password-submit]");
+ const cancel=panel.querySelector("[data-google-orders-password-cancel]");
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
+ let credentialConfigured=false,mode="set";
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
- async function clientApi(path,method="GET",body){const response=await fetch(API_BASE+path,{method,headers:authHeaders,...(body?{body:JSON.stringify(body)}:{})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Could not access Orders spreadsheet settings.");return data;}
- async function loadStatus(){try{const data=await clientApi("/api/my/google/orders-sheet");if(data.sheet){sheetName.textContent=data.sheet.name||"Business Orders";openButton.disabled=!data.pin_configured;note(data.pin_configured?"Orders spreadsheet is ready. Enter your PIN to open it.":"Orders spreadsheet is ready. Set a PIN before opening it.");}else{sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";openButton.disabled=true;note("No spreadsheet has been created yet. Connect Google Drive; the first order will create it automatically.");}}catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}}
- pinButton.addEventListener("click",async()=>{const current=window.prompt("Enter your current Orders PIN. Leave blank only if you have never set a PIN.");if(current===null)return;const next=window.prompt("Create a new PIN (4–12 digits).");if(next===null)return;if(!/^\d{4,12}$/.test(next)){note("PIN must contain 4 to 12 digits.",true);return;}pinButton.disabled=true;try{await clientApi("/api/my/google/orders-sheet/pin","POST",{current_pin:current,pin:next});openButton.disabled=false;note("Orders spreadsheet PIN saved securely.");}catch(error){note(error.message||"Could not save PIN.",true);}finally{pinButton.disabled=false;}});
- openButton.addEventListener("click",async()=>{const pin=window.prompt("Enter your Orders spreadsheet PIN.");if(pin===null)return;openButton.disabled=true;try{const data=await clientApi("/api/my/google/orders-sheet/open","POST",{pin});const opened=window.open(data.url,"_blank","noopener");if(!opened)note("Popup blocked. Allow pop-ups and try again.",true);}catch(error){note(error.message||"Could not open Orders spreadsheet.",true);}finally{openButton.disabled=false;}});
+ async function clientApi(path,method="GET",body){
+  const response=await fetch(API_BASE+path,{method,headers:authHeaders,...(body?{body:JSON.stringify(body)}:{})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.detail||"Could not access Orders spreadsheet settings.");
+  return data;
+ }
+ function showDialog(nextMode){
+  mode=nextMode;dialog.hidden=false;currentInput.value="";newInput.value="";
+  if(mode==="set"){
+   dialogTitle.textContent="Set / Change Orders Password";
+   currentWrap.hidden=!credentialConfigured;
+   currentWrap.textContent="Current password / existing PIN";
+   newLabel.textContent="New password (8–64 characters)";
+   newInput.autocomplete="new-password";newInput.placeholder="Create a strong password";
+   submit.textContent="Save password";
+  }else{
+   dialogTitle.textContent="Unlock Orders Spreadsheet";
+   currentWrap.hidden=true;
+   newLabel.textContent="Orders password";
+   newInput.autocomplete="current-password";newInput.placeholder="Enter your Orders password";
+   submit.textContent="Unlock spreadsheet";
+  }
+  newInput.focus();
+ }
+ function hideDialog(){dialog.hidden=true;currentInput.value="";newInput.value="";}
+ async function loadStatus(){
+  try{
+   const data=await clientApi("/api/my/google/orders-sheet");
+   credentialConfigured=!!data.pin_configured;
+   if(data.sheet){
+    sheetName.textContent=data.sheet.name||"Business Orders";
+    openButton.disabled=!credentialConfigured;
+    note(credentialConfigured?"Orders spreadsheet is ready. Enter your password to open it.":"Orders spreadsheet is ready. Set an access password before opening it.");
+   }else{
+    sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
+    openButton.disabled=true;
+    note("Connect Google Drive. The first customer order creates the Orders backup automatically.");
+   }
+  }catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}
+ }
+ pinButton.addEventListener("click",()=>showDialog("set"));
+ openButton.addEventListener("click",()=>showDialog("open"));
+ cancel.addEventListener("click",hideDialog);
+ submit.addEventListener("click",async()=>{
+  submit.disabled=true;
+  try{
+   if(mode==="set"){
+    const password=newInput.value;
+    if(password.length<8||password.length>64)throw new Error("Password must be 8–64 characters.");
+    await clientApi("/api/my/google/orders-sheet/password","POST",{current_password:currentInput.value,password});
+    credentialConfigured=true;hideDialog();await loadStatus();note("Orders access password saved securely. Only its salted hash is stored by Zenix AI.");
+   }else{
+    const data=await clientApi("/api/my/google/orders-sheet/open","POST",{password:newInput.value});
+    const opened=window.open(data.url,"_blank","noopener");
+    if(!opened)note("Popup blocked. Allow pop-ups and try again.",true);else{hideDialog();note("Orders spreadsheet opened.");}
+   }
+  }catch(error){note(error.message||"Could not complete the Orders password action.",true);}
+  finally{submit.disabled=false;}
+ });
  loadStatus();
 }
-
 initGoogleDriveEditor();
+
   </script>
 </body>
 </html>
