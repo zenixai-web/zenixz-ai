@@ -19,9 +19,11 @@
   if (!CLIENT_ID) return;
 
   const STORAGE_KEY = `zenix_widget_state_${CLIENT_ID}`;
-  const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+  const FIVE_MIN_MS = 5 * 60 * 1000;
 
   let lastActivityAt = Date.now();
+  let orderDetailsExpired = false;
+  let repeatOrderExpired = false;
   let sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   let chatHistory = [];
   let draftText = "";
@@ -110,6 +112,8 @@
         JSON.stringify({
           savedAt: Date.now(),
           lastActivityAt,
+          orderDetailsExpired,
+          repeatOrderExpired,
           orderSavedAt: orderConversation ? Date.now() : null,
           orderConversation: orderConversation ? JSON.parse(JSON.stringify(orderConversation)) : null,
           lastCompletedOrder: lastCompletedOrder ? JSON.parse(JSON.stringify(lastCompletedOrder)) : null,
@@ -132,11 +136,21 @@
       if (!raw) return false;
       const parsed = JSON.parse(raw);
       const cachedActivityAt = Number(parsed && (parsed.lastActivityAt || parsed.savedAt) || 0);
-      if (!parsed || !cachedActivityAt || Date.now() - cachedActivityAt > FIFTEEN_MIN_MS) {
+      if (!parsed || !cachedActivityAt) {
         localStorage.removeItem(STORAGE_KEY);
         return false;
       }
       lastActivityAt = cachedActivityAt;
+      orderDetailsExpired = parsed.orderDetailsExpired === true;
+      repeatOrderExpired = parsed.repeatOrderExpired === true;
+      if (Date.now() - cachedActivityAt > FIVE_MIN_MS) {
+        orderConversation = null;
+        orderDetailsExpired = true;
+        repeatOrderExpired = true;
+        lastActivityAt = Date.now();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        return false;
+      }
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
@@ -154,9 +168,24 @@
   }
 
   function expireInactiveSession() {
-    if (Date.now() - Number(lastActivityAt || 0) <= FIFTEEN_MIN_MS) return false;
-    resetConversation();
+    if (Date.now() - Number(lastActivityAt || 0) <= FIVE_MIN_MS) return false;
+    // Expire only temporary, unsubmitted order details. Never delete completed orders.
+    orderConversation = null;
+    orderDetailsExpired = true;
+    repeatOrderExpired = true;
+    lastOrderRepeatButton = null;
+    if (ui && ui.orderForm) ui.orderForm.hidden = true;
+    if (ui && ui.orderWrap) ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    if (ui && ui.orderOpen) ui.orderOpen.hidden = false;
+    if (ui && ui.messagesEl) {
+      const repeatButtons = ui.messagesEl.querySelectorAll(".zx-order-open");
+      repeatButtons.forEach((button) => {
+        if (button.textContent && /another order|තවත් Order එකක් දාන්න/i.test(button.textContent)) button.remove();
+      });
+    }
     lastActivityAt = Date.now();
+    saveLocalCache();
+    syncOrderWrapVisibility();
     return true;
   }
 
@@ -813,7 +842,7 @@
 
   function syncOrderWrapVisibility() {
     if (!ui || !ui.orderWrap) return;
-    const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id);
+    const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id && !repeatOrderExpired);
     ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
     if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation) || orderAlreadyCompleted;
   }
@@ -838,7 +867,7 @@
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
     syncOrderWrapVisibility();
-    if (lastCompletedOrder) appendRepeatOrderButton();
+    if (lastCompletedOrder && !repeatOrderExpired) appendRepeatOrderButton();
     const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
     orderLabels.forEach(([selector,key])=>{
       const el=ui.panel.querySelector(selector);
@@ -940,7 +969,7 @@
   }
 
   function appendRepeatOrderButton(replaceExisting = false) {
-    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
+    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || repeatOrderExpired || !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
     if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) {
       if (!replaceExisting) return;
       lastOrderRepeatButton.remove();
@@ -1577,13 +1606,15 @@
       showRepeatCustomerChoice();
       return;
     }
-    const detectedProduct = findRecentStockProduct();
-    const previousName = findPreviousAnswer(/name|full name|නම/i);
-    const previousPhone = findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i);
-    const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
-    const previousCity = findPreviousAnswer(/city|town|නගරය/i);
-    const previousAddress = findPreviousAnswer(/address|ලිපිනය/i);
-    const previousPostal = findPreviousAnswer(/postal|zip|තැපැල් කේතය/i);
+    const canReuseTemporaryDetails = !orderDetailsExpired;
+    const detectedProduct = canReuseTemporaryDetails ? findRecentStockProduct() : "";
+    const previousName = canReuseTemporaryDetails ? findPreviousAnswer(/name|full name|නම/i) : "";
+    const previousPhone = canReuseTemporaryDetails ? findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i) : "";
+    const previousEmail = canReuseTemporaryDetails ? findPreviousAnswer(/email|ඊමේල්/i) : "";
+    const previousCity = canReuseTemporaryDetails ? findPreviousAnswer(/city|town|නගරය/i) : "";
+    const previousAddress = canReuseTemporaryDetails ? findPreviousAnswer(/address|ලිපිනය/i) : "";
+    const previousPostal = canReuseTemporaryDetails ? findPreviousAnswer(/postal|zip|තැපැල් කේතය/i) : "";
+    orderDetailsExpired = false;
     const order = { quantity: 1 };
     if (previousName && previousName.length > 1) order.customer_name = previousName;
     if (previousPhone && previousPhone.replace(/\D/g, "").length >= 9) order.phone = previousPhone;
@@ -1613,13 +1644,15 @@
       chatHistory.forEach((m) => appendBubble(m.role, m.content));
     }
     lastOrderRepeatButton = null;
-    if (lastCompletedOrder) appendRepeatOrderButton();
+    if (lastCompletedOrder && !repeatOrderExpired) appendRepeatOrderButton();
   }
 
   function resetConversation() {
     orderConversation = null;
     lastCompletedOrder = null;
     lastOrderRepeatButton = null;
+    orderDetailsExpired = false;
+    repeatOrderExpired = false;
     lastActivityAt = Date.now();
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
@@ -1710,6 +1743,7 @@
       if (outgoingOrder) { orderConversation = null; syncOrderWrapVisibility(); }
       if (data && data.order && data.order.order_id) {
         lastCompletedOrder = { ...data.order };
+        repeatOrderExpired = false;
         syncOrderWrapVisibility();
       }
       setTyping(false);
