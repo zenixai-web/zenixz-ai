@@ -6836,6 +6836,52 @@ def my_google_docs_knowledge_save(
     return {"ok": True, "documents": clean, "source_count": len(clean), "content_copied": False}
 
 
+@app.get("/api/my/google/docs/preview/{document_id}")
+def my_google_docs_preview(
+    document_id: str,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Return a selected Google Doc's live text without persisting its content."""
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", str(document_id or "")):
+        raise HTTPException(status_code=400, detail="Invalid Google Doc ID")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    sources = entry.get("google_docs_sources") if isinstance(entry, dict) else []
+    selected = next(
+        (row for row in sources if isinstance(row, dict) and str(row.get("document_id") or "") == document_id),
+        None,
+    ) if isinstance(sources, list) else None
+    if not selected:
+        raise HTTPException(status_code=403, detail="Save this Google Doc selection before previewing it")
+    try:
+        access_token = _google_docs_access_for_client(cid)
+        url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(document_id, safe="")
+        request = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token}, method="GET")
+        with urllib.request.urlopen(request, timeout=20) as response:
+            document = json.loads(response.read(4 * 1024 * 1024).decode("utf-8"))
+        return {
+            "ok": True,
+            "document_id": document_id,
+            "title": str(document.get("title") or selected.get("title") or "Google Doc")[:160],
+            "text": _google_docs_document_text(document)[:60000],
+            "content_persisted": False,
+        }
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8", errors="replace"))
+        except Exception:
+            detail = {}
+        message = str((detail.get("error") or {}).get("message") or "Google Docs could not read this document")
+        raise HTTPException(status_code=502, detail=message)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not preview Google Doc: " + str(exc)[:240])
+
+
 @app.post("/api/my/google/disconnect/{service}")
 def my_google_disconnect(
     service: str,
@@ -6853,6 +6899,50 @@ def my_google_disconnect(
         raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
     _google_connection_doc(db, cid, service).delete()
     return {"ok": True, "service": service, "connected": False}
+
+
+@app.post("/api/my/google/orders-sheet/ensure")
+def my_google_orders_sheet_ensure(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Create the Orders spreadsheet on demand and backfill existing Firestore orders."""
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Order database is unavailable")
+    resolved_cid, entry = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    try:
+        config = _ensure_google_orders_spreadsheet(entry, resolved_cid)
+        orders = _load_client_orders_from_store(resolved_cid)
+        exported = 0
+        failed = []
+        for order in orders:
+            order_id = str(order.get("order_id") or order.get("oid") or "")
+            if _append_order_to_google_drive(entry, resolved_cid, order):
+                exported += 1
+            elif order_id:
+                failed.append(order_id)
+        _, latest = _resolve_client(db, client_id=resolved_cid)
+        latest_config = latest.get("google_orders_sheet") if isinstance(latest, dict) else config
+        latest_config = latest_config if isinstance(latest_config, dict) else config
+        return {
+            "ok": True,
+            "sheet": {
+                "name": str(latest_config.get("spreadsheet_name") or config.get("spreadsheet_name") or ""),
+                "url": str(latest_config.get("spreadsheet_url") or config.get("spreadsheet_url") or ""),
+                "created_at": str(latest_config.get("created_at") or config.get("created_at") or ""),
+            },
+            "orders_found": len(orders),
+            "orders_exported": exported,
+            "failed_order_ids": failed[:50],
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not create/sync Orders spreadsheet: " + str(exc)[:300])
 
 
 @app.get("/api/my/google/orders-sheet")
