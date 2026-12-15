@@ -3233,6 +3233,25 @@ def _verify_orders_pin(pin: str, salt: str, expected_hash: str) -> bool:
     except Exception:
         return False
 
+def _orders_password_hash(password: str) -> Dict[str, str]:
+    clean = str(password or "")
+    if len(clean) < 8 or len(clean) > 64:
+        raise HTTPException(status_code=400, detail="Orders password must be 8 to 64 characters.")
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", clean.encode("utf-8"), salt, 240000).hex()
+    return {"salt": base64.urlsafe_b64encode(salt).decode("ascii"), "hash": digest}
+
+
+def _verify_orders_password(password: str, salt: str, expected_hash: str) -> bool:
+    if not password or not salt or not expected_hash:
+        return False
+    try:
+        salt_bytes = base64.urlsafe_b64decode(salt.encode("ascii"))
+        actual = hashlib.pbkdf2_hmac("sha256", str(password).encode("utf-8"), salt_bytes, 240000).hex()
+        return hmac.compare_digest(actual, expected_hash)
+    except Exception:
+        return False
+
 
 def _google_inventory_config(entry: Dict[str, Any]) -> Dict[str, Any]:
     return entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
@@ -7071,7 +7090,7 @@ def my_google_orders_sheet_status(authorization: Optional[str] = Header(default=
     _, entry = _resolve_client(_get_db(), client_id=cid)
     entry = entry or {}
     config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
-    return {"ok": True, "sheet": {"name": str(config.get("spreadsheet_name") or ""), "url": str(config.get("spreadsheet_url") or ""), "created_at": str(config.get("created_at") or "")} if config.get("spreadsheet_id") else None, "pin_configured": bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt"))}
+    return {"ok": True, "sheet": {"name": str(config.get("spreadsheet_name") or ""), "url": str(config.get("spreadsheet_url") or ""), "created_at": str(config.get("created_at") or "")} if config.get("spreadsheet_id") else None, "pin_configured": bool(entry.get("google_orders_password_hash") and entry.get("google_orders_password_salt")) or bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt")), "password_configured": bool(entry.get("google_orders_password_hash") and entry.get("google_orders_password_salt"))}
 
 
 @app.post("/api/my/google/orders-sheet/pin")
@@ -7094,6 +7113,39 @@ def my_google_orders_sheet_set_pin(payload: Dict[str, Any], authorization: Optio
     return {"ok": True, "pin_configured": True}
 
 
+@app.post("/api/my/google/orders-sheet/password")
+def my_google_orders_sheet_set_password(
+    payload: Dict[str, Any],
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    entry = dict(entry)
+    old_hash = str(entry.get("google_orders_password_hash") or "")
+    old_salt = str(entry.get("google_orders_password_salt") or "")
+    legacy_hash = str(entry.get("google_orders_pin_hash") or "")
+    legacy_salt = str(entry.get("google_orders_pin_salt") or "")
+    current_password = str(payload.get("current_password") or "")
+    if old_hash:
+        if not _verify_orders_password(current_password, old_salt, old_hash):
+            raise HTTPException(status_code=403, detail="Current Orders password is incorrect.")
+    elif legacy_hash:
+        if not _verify_orders_pin(current_password, legacy_salt, legacy_hash):
+            raise HTTPException(status_code=403, detail="Enter your current Orders PIN to replace it with a password.")
+    hashed = _orders_password_hash(str(payload.get("password") or ""))
+    entry["google_orders_password_salt"] = hashed["salt"]
+    entry["google_orders_password_hash"] = hashed["hash"]
+    entry.pop("google_orders_pin_salt", None)
+    entry.pop("google_orders_pin_hash", None)
+    _save_client_record(cid, entry)
+    return {"ok": True, "password_configured": True}
+
+
 @app.post("/api/my/google/orders-sheet/open")
 def my_google_orders_sheet_open(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
     cid = _get_authed_client_id(authorization, x_client_token)
@@ -7102,8 +7154,16 @@ def my_google_orders_sheet_open(payload: Dict[str, Any], authorization: Optional
     _, entry = _resolve_client(_get_db(), client_id=cid)
     if not entry:
         raise HTTPException(status_code=404, detail="Client not found")
-    if not _verify_orders_pin(str(payload.get("pin") or ""), str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or "")):
-        raise HTTPException(status_code=403, detail="Incorrect PIN")
+    password = str(payload.get("password") or payload.get("pin") or "")
+    password_hash = str(entry.get("google_orders_password_hash") or "")
+    password_salt = str(entry.get("google_orders_password_salt") or "")
+    if password_hash and password_salt:
+        valid = _verify_orders_password(password, password_salt, password_hash)
+    else:
+        # Backward compatibility for existing clients who still have the old numeric PIN.
+        valid = _verify_orders_pin(password, str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or ""))
+    if not valid:
+        raise HTTPException(status_code=403, detail="Incorrect Orders password.")
     config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
     if not config.get("spreadsheet_id"):
         raise HTTPException(status_code=404, detail="The Orders spreadsheet will be created automatically after the first order.")
