@@ -204,7 +204,7 @@ def get_system_maintenance(
             pass
     return {
         "ok": True,
-        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
+        "maintenance_mode": bool(manual_active or scheduled_active),
         "maintenance_active": manual_active or scheduled_active,
         "maintenance_scheduled_active": scheduled_active,
         "maintenance_scheduled": scheduled_pending,
@@ -237,9 +237,9 @@ def save_system_maintenance(
         "maintenance_started_at": _utc_iso() if payload.maintenance_mode else "",
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
-        "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64],
+        "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
         "maintenance_duration_hours": payload.maintenance_duration_hours,
-        "maintenance_notice": payload.maintenance_notice.strip()[:500],
+        "maintenance_notice": payload.maintenance_notice.strip()[:500] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
         "updated_at": _utc_iso(),
     }
     try:
