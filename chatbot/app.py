@@ -3218,6 +3218,54 @@ def _select_relevant_ai_inventory(stock_map: Dict[str, Any], query_text: str) ->
 
 
 
+def _detect_customer_reply_language(message: str, history: Optional[List[Dict[str, Any]]] = None, selected_language: str = "", quick_action: str = "") -> str:
+    """Choose reply language from the customer's own words, including Romanized Sinhala."""
+    strong_singlish = {
+        "mama", "mam", "mn", "mage", "mge", "mata", "mta", "mt", "apita",
+        "oya", "oyata", "oyage", "oyala", "oyala", "kohomada", "kohomadha",
+        "kohomd", "kohmd", "mokakda", "mokak", "mokada", "monawada", "monada",
+        "kiyanna", "kiyannako", "kiyannada", "puluwanda", "puluwan", "plwn",
+        "karanna", "krnna", "karanne", "thiyenawa", "thiyenawada", "thiyenwd",
+        "ona", "oone", "onee", "oni", "ehema", "mehema", "meka", "eka",
+        "wisthara", "visthara", "vistara", "wistarayak", "poddak", "tikak",
+        "denawada", "denna", "ganna", "gannada", "hari", "nadda", "nae",
+    }
+
+    def classify(value: str) -> str:
+        raw = str(value or "").strip()
+        if not raw:
+            return ""
+        if re.search(r"[\\u0D80-\\u0DFF]", raw):
+            return "si"
+        words = re.findall(r"[a-z]+", raw.lower())
+        hits = sum(1 for word in words if word in strong_singlish)
+        if hits >= 1:
+            normalized = _normalize_singlish_query(raw)
+            if re.search(r"[\\u0D80-\\u0DFF]", normalized):
+                return "si"
+        return "en"
+
+    # A service/product quick-action label may be English even when the customer
+    # has been speaking Sinhala. In that case, follow their latest actual message.
+    if quick_action:
+        for item in reversed((history or [])[-8:]):
+            if isinstance(item, dict) and str(item.get("role") or "").lower() == "user":
+                detected = classify(str(item.get("content") or ""))
+                if detected:
+                    return detected
+
+    detected = classify(message)
+    if detected:
+        return detected
+    for item in reversed((history or [])[-6:]):
+        if isinstance(item, dict) and str(item.get("role") or "").lower() == "user":
+            detected = classify(str(item.get("content") or ""))
+            if detected:
+                return detected
+    selected = str(selected_language or "").strip().lower()
+    return selected if selected in ("si", "en") else "en"
+
+
 def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
     """Return true only when the client's own KB/basic info contains relevant offering details."""
     kb = str(entry.get("knowledge_base") or "").strip()
@@ -5981,12 +6029,15 @@ def chat_endpoint(payload: ChatIn, request: Request):
     cid = payload.client_id.strip().upper()
     msg_text = (payload.message or "").strip()
     session_id = (payload.session_id or "").strip()
-    response_language = str(payload.language or "").strip().lower()
-    if response_language not in ("si", "en"):
-        response_language = ""
+    selected_language = str(payload.language or "").strip().lower()
+    if selected_language not in ("si", "en"):
+        selected_language = ""
     quick_action = str(payload.quick_action or "").strip().lower()
     if quick_action not in ("services", "products"):
         quick_action = ""
+    response_language = _detect_customer_reply_language(
+        msg_text, payload.history, selected_language, quick_action
+    )
     customer_ip = _extract_client_ip(request)
     has_order = _has_order_submission(payload.order)
 
