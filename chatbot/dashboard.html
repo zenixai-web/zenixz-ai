@@ -2449,34 +2449,26 @@
  <div data-google-sheet-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Sheets to load or create spreadsheets.</div>
 </div>
 <div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
- <strong style="font-size:13px;">Google Docs — Create & Edit</strong>
- <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Docs first. To edit an existing document, paste its document ID from the Google Docs URL. New documents can be created here.</p>
- <label for="googleDocId">Google Docs Document ID</label>
- <input id="googleDocId" type="text" placeholder="Paste document ID from docs.google.com/document/d/..." style="width:100%;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
-  <button type="button" class="btn-ghost" data-google-doc-load>Load document</button>
-  <button type="button" class="btn-ghost" data-google-doc-create>Create new document</button>
-  <button type="button" class="btn" data-google-doc-save disabled>Save changes</button>
+ <strong style="font-size:13px;">Google Docs — Knowledge Base (Read only)</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Docs, refresh the document list, then load a document to read it. Documents cannot be edited here.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <select data-google-doc-select style="flex:1;min-width:190px;"><option value="">Select a Google Doc</option></select>
+  <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
+  <button type="button" class="btn" data-google-doc-load>Load document</button>
  </div>
- <label for="googleDocContent" style="margin-top:12px;">Document content</label>
- <textarea id="googleDocContent" rows="10" placeholder="Load a document or create a new one to edit its text..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
- <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to create or edit documents.</div>
+ <label for="googleDocContent" style="margin-top:12px;">Document content — Read only</label>
+ <textarea id="googleDocContent" rows="10" readonly placeholder="Select a Google Doc and choose Load document..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+ <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to list and read your Knowledge Base documents.</div>
 </div>
 <div class="google-sheet-picker" data-google-drive-editor style="margin-top:12px;">
- <strong style="font-size:13px;">Google Drive — Files & Folders</strong>
- <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Drive first. You can view files, create folders and rename files that Zenix AI is authorized to manage.</p>
- <div style="display:flex;gap:8px;flex-wrap:wrap;">
-  <input data-google-drive-folder-name type="text" placeholder="New folder name" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
-  <button type="button" class="btn-ghost" data-google-drive-create-folder>Create folder</button>
-  <button type="button" class="btn-ghost" data-google-drive-refresh>Refresh files</button>
+ <strong style="font-size:13px;">Google Drive — Automatic Orders Storage</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">No file or spreadsheet selection is needed. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
+ <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+  <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change PIN</button>
+  <button type="button" class="btn" data-google-orders-open disabled>Open Orders Spreadsheet</button>
  </div>
- <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
-  <input data-google-drive-file-id type="text" placeholder="File ID to rename" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
-  <input data-google-drive-new-name type="text" placeholder="New file name" style="flex:1;min-width:160px;box-sizing:border-box;min-height:40px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);">
-  <button type="button" class="btn-ghost" data-google-drive-rename>Rename file</button>
- </div>
- <div data-google-drive-files style="margin-top:10px;max-height:180px;overflow:auto;font-size:11px;color:var(--muted);">Connect Google Drive and select Refresh files.</div>
- <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Drive file listing and folder creation are available after connecting.</div>
+ <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
 </div></div>
 
 <section class="card" id="knowledgeSection" style="margin-bottom: 0;">
@@ -7655,11 +7647,10 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
 (function initGoogleDocsEditor(){
  const panel=document.querySelector("[data-google-doc-editor]");
  if(!panel)return;
- const idInput=panel.querySelector("#googleDocId");
+ const select=panel.querySelector("[data-google-doc-select]");
  const area=panel.querySelector("#googleDocContent");
+ const refreshButton=panel.querySelector("[data-google-doc-refresh]");
  const loadButton=panel.querySelector("[data-google-doc-load]");
- const createButton=panel.querySelector("[data-google-doc-create]");
- const saveButton=panel.querySelector("[data-google-doc-save]");
  const status=panel.querySelector("[data-google-doc-message]");
  const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
@@ -7677,7 +7668,10 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
    response=await request();
   }
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error&&data.error.message||data.detail||"Google Docs request failed ("+response.status+").");
+  if(!response.ok){
+   if(response.status===403)throw new Error("Google denied access to this document. Make sure the connected Docs account can view it, then disconnect and reconnect Google Docs.");
+   throw new Error(data.error&&data.error.message||data.detail||"Google Docs request failed ("+response.status+").");
+  }
   fetch(API_BASE+"/api/my/google/activity/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
   return data;
  }
@@ -7695,124 +7689,93 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   walk(doc.body||{});
   return parts.join("");
  }
- function cleanId(raw){
-  const value=String(raw||"").trim();
-  const match=value.match(/\/document\/d\/([a-zA-Z0-9_-]+)/);
-  return match?match[1]:value;
+ async function refreshDocs(){
+  refreshButton.disabled=true;note("Loading Google Docs list…");
+  try{
+   const files=[];let pageToken="";
+   do{
+    const params=new URLSearchParams({q:"mimeType='application/vnd.google-apps.document' and trashed=false",pageSize:"100",orderBy:"name",fields:"nextPageToken,files(id,name,modifiedTime)"});
+    if(pageToken)params.set("pageToken",pageToken);
+    const data=await api("https://www.googleapis.com/drive/v3/files?"+params.toString());
+    files.push(...(data.files||[]));pageToken=data.nextPageToken||"";
+   }while(pageToken);
+   select.innerHTML="";
+   const first=document.createElement("option");first.value="";first.textContent="Select a Google Doc";select.appendChild(first);
+   files.forEach(file=>{const option=document.createElement("option");option.value=file.id;option.textContent=(file.name||"Untitled")+(file.modifiedTime?" · "+new Date(file.modifiedTime).toLocaleDateString():"");select.appendChild(option);});
+   note(files.length+" Google Docs found. Select one and choose Load document.");
+   if(!files.length)note("No Google Docs found in the connected Google account.");
+  }catch(error){note(error.message||"Could not list Google Docs.",true);}
+  finally{refreshButton.disabled=false;}
  }
+ refreshButton.addEventListener("click",refreshDocs);
  loadButton.addEventListener("click",async()=>{
-  const id=cleanId(idInput.value);
-  if(!id){note("Enter a Google Docs document ID or URL.",true);return;}
-  loadButton.disabled=true;note("Loading Google document…");
+  const id=String(select.value||"").trim();
+  if(!id){note("Select a Google Doc first.",true);return;}
+  loadButton.disabled=true;note("Reading Google document…");
   try{
    const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
-   idInput.value=doc.documentId||id;
    area.value=documentText(doc);
-   saveButton.disabled=false;
-   note("Document loaded. Edit the text and select Save changes.");
-  }catch(error){note(error.message||"Could not load Google document.",true);}
+   note("Document loaded successfully · Read-only. Editing is disabled.");
+  }catch(error){note(error.message||"Could not read Google document.",true);}
   finally{loadButton.disabled=false;}
  });
- createButton.addEventListener("click",async()=>{
-  const title=window.prompt("Name your new Google document","New Zenix Document");
-  if(!title||!title.trim())return;
-  createButton.disabled=true;note("Creating Google document…");
-  try{
-   const doc=await api("https://docs.googleapis.com/v1/documents",{method:"POST",body:JSON.stringify({title:title.trim()})});
-   if(!doc.documentId)throw new Error("Google did not return a document ID.");
-   idInput.value=doc.documentId;
-   area.value="";
-   saveButton.disabled=false;
-   note("Document created. You can now enter text and save it.");
-  }catch(error){note(error.message||"Could not create Google document.",true);}
-  finally{createButton.disabled=false;}
- });
- saveButton.addEventListener("click",async()=>{
-  const id=cleanId(idInput.value);
-  if(!id){note("Document ID is missing.",true);return;}
-  saveButton.disabled=true;note("Saving Google document…");
-  try{
-   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
-   const end=doc.body&&doc.body.content&&doc.body.content.length?Number(doc.body.content[doc.body.content.length-1].endIndex||1)-1:1;
-   const requests=[];
-   if(end>1)requests.push({deleteContentRange:{range:{startIndex:1,endIndex:end}}});
-   if(area.value)requests.push({insertText:{location:{index:1},text:area.value}});
-   if(requests.length)await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id)+":batchUpdate",{method:"POST",body:JSON.stringify({requests})});
-   note("Google Doc saved successfully.");
-  }catch(error){note(error.message||"Could not save Google document.",true);}
-  finally{saveButton.disabled=false;}
- });
 })();
-(function initGoogleDriveEditor(){
+function initGoogleDriveEditor(){
  const panel=document.querySelector("[data-google-drive-editor]");
  if(!panel)return;
- const folderName=panel.querySelector("[data-google-drive-folder-name]");
- const fileId=panel.querySelector("[data-google-drive-file-id]");
- const newName=panel.querySelector("[data-google-drive-new-name]");
- const list=panel.querySelector("[data-google-drive-files]");
+ const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
+ const pinButton=panel.querySelector("[data-google-orders-pin]");
+ const openButton=panel.querySelector("[data-google-orders-open]");
  const status=panel.querySelector("[data-google-drive-message]");
- const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.drive;
+ const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
- async function api(url,options={}){
-  let token=tokenStore()&&tokenStore().accessToken;
-  if(!token)throw new Error("Connect Google Drive first.");
-  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
-  let response=await request();
-  if(response.status===401){
-   const refresh=await fetch(API_BASE+"/api/my/google/token/drive",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
-   const refreshed=await refresh.json().catch(()=>({}));
-   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Drive permission expired. Disconnect and reconnect Google Drive.");
-   token=refreshed.access_token;
-   window.__zenixGoogleReadOnlyTokens.drive={accessToken:token};
-   response=await request();
-  }
+ async function clientApi(path,method="GET",body){
+  const response=await fetch(API_BASE+path,{method,headers:authHeaders,...(body?{body:JSON.stringify(body)}:{})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error&&data.error.message||data.detail||"Google Drive request failed ("+response.status+").");
-  fetch(API_BASE+"/api/my/google/activity/drive",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
+  if(!response.ok)throw new Error(data.detail||"Could not access Orders spreadsheet settings.");
   return data;
  }
- async function refreshFiles(){
-  list.textContent="Loading Google Drive files…";
-  const data=await api("https://www.googleapis.com/drive/v3/files?"+new URLSearchParams({q:"trashed=false",pageSize:"50",orderBy:"modifiedTime desc",fields:"files(id,name,mimeType,modifiedTime,webViewLink)"}));
-  const files=data.files||[];
-  list.innerHTML="";
-  if(!files.length){list.textContent="No files returned by Google Drive.";return;}
-  files.forEach(file=>{
-   const row=document.createElement("div");
-   row.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);";
-   const label=document.createElement("span");
-   label.textContent=(file.name||"Untitled")+" · "+(file.mimeType||"Google file");
-   label.style.cssText="min-width:0;overflow-wrap:anywhere;";
-   const id=document.createElement("button");
-   id.type="button";id.className="btn-ghost";id.textContent="Use ID";
-   id.addEventListener("click",()=>{fileId.value=file.id||"";newName.value=file.name||"";});
-   row.append(label,id);list.appendChild(row);
-  });
-  note(files.length+" Drive file(s) loaded. Select Use ID to prepare a rename.");
+ async function loadStatus(){
+  try{
+   const data=await clientApi("/api/my/google/orders-sheet");
+   if(data.sheet){
+    sheetName.textContent=data.sheet.name||"Business Orders";
+    openButton.disabled=false;
+    note(data.pin_configured?"Orders spreadsheet is ready. Enter your PIN to open it.":"Orders spreadsheet is ready. Set a PIN before opening it.");
+   }else{
+    sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
+    openButton.disabled=true;
+    note("No spreadsheet has been created yet. Connect Google Drive; the first order will create it automatically.");
+   }
+  }catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}
  }
- panel.querySelector("[data-google-drive-refresh]").addEventListener("click",async()=>{
-  try{await refreshFiles();}catch(error){note(error.message||"Could not list Drive files.",true);list.textContent="Unable to load files.";}
- });
- panel.querySelector("[data-google-drive-create-folder]").addEventListener("click",async()=>{
-  const name=folderName.value.trim();if(!name){note("Enter a folder name first.",true);return;}
-  const button=panel.querySelector("[data-google-drive-create-folder]");button.disabled=true;
+ pinButton.addEventListener("click",async()=>{
+  const current=window.prompt("Enter your current Orders PIN. Leave blank only if you have never set a PIN.");
+  if(current===null)return;
+  const next=window.prompt("Create a new PIN (4–12 digits).");
+  if(next===null)return;
+  if(!/^\d{4,12}$/.test(next)){note("PIN must contain 4 to 12 digits.",true);return;}
+  pinButton.disabled=true;
   try{
-   const created=await api("https://www.googleapis.com/drive/v3/files",{method:"POST",body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder"})});
-   folderName.value="";note("Folder created: "+(created.name||name)+" · "+(created.id||""));
-   await refreshFiles();
-  }catch(error){note(error.message||"Could not create folder.",true);}
-  finally{button.disabled=false;}
+   await clientApi("/api/my/google/orders-sheet/pin","POST",{current_pin:current,pin:next});
+   note("Orders spreadsheet PIN saved securely.");
+  }catch(error){note(error.message||"Could not save PIN.",true);}
+  finally{pinButton.disabled=false;}
  });
- panel.querySelector("[data-google-drive-rename]").addEventListener("click",async()=>{
-  const id=fileId.value.trim(),name=newName.value.trim();if(!id||!name){note("Enter a file ID and a new name.",true);return;}
-  const button=panel.querySelector("[data-google-drive-rename]");button.disabled=true;
+ openButton.addEventListener("click",async()=>{
+  const pin=window.prompt("Enter your Orders spreadsheet PIN.");
+  if(pin===null)return;
+  openButton.disabled=true;
   try{
-   const updated=await api("https://www.googleapis.com/drive/v3/files/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({name})});
-   note("File renamed successfully: "+(updated.name||name));
-   await refreshFiles();
-  }catch(error){note(error.message||"Could not rename file. The file may not be authorized for this app.",true);}
-  finally{button.disabled=false;}
+   const data=await clientApi("/api/my/google/orders-sheet/open","POST",{pin});
+   const opened=window.open(data.url,"_blank","noopener");
+   if(!opened)note("Popup blocked. Allow pop-ups and try again.",true);
+  }catch(error){note(error.message||"Could not open Orders spreadsheet.",true);}
+  finally{openButton.disabled=false;}
  });
+ loadStatus();
+})();
+
 })(); 
   </script>
 </body>
