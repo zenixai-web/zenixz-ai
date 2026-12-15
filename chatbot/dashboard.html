@@ -7535,6 +7535,7 @@ async function loadStatus(){
    services.forEach(service=>{setStatus(service,!!(data.connected&&data.connected[service]));if(data.access_tokens&&data.access_tokens[service])tokens[service]={accessToken:data.access_tokens[service]};else delete tokens[service];});
    if(data.persistent_until_manual_disconnect)message("Each Google service stays connected to its selected account until you disconnect it.");
    if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]"))await window.__zenixRefreshGoogleSheets?.();
+   if(tokens.docs&&document.querySelector("[data-google-doc-editor]"))await window.__zenixRefreshGoogleDocs?.();
   }catch(e){setStatusUnavailable();message(e.message||"Google connection status is temporarily unavailable. Retry to check saved connections.",true);}
   finally{statusLoadPromise=null;}
  })();
@@ -7782,7 +7783,7 @@ function initGoogleDriveEditor(){
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=!data.password_configured;
-    note(data.password_configured?"Orders spreadsheet is ready. Enter your PIN to open it.":"Orders spreadsheet is ready. Set a password before opening it.");
+    note(data.password_configured?"Orders spreadsheet is ready. Enter your password to open it.":"Orders spreadsheet is ready. Set a password before opening it.");
    }else{
     sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
     openButton.disabled=true;
@@ -7805,11 +7806,11 @@ function initGoogleDriveEditor(){
   finally{pinButton.disabled=false;}
  });
  openButton.addEventListener("click",async()=>{
-  const pin=window.prompt("Enter your Orders spreadsheet password.");
-  if(pin===null)return;
+  const password=window.prompt("Enter your Orders spreadsheet password.");
+  if(password===null)return;
   openButton.disabled=true;
   try{
-   const data=await clientApi("/api/my/google/orders-sheet/open","POST",{pin});
+   const data=await clientApi("/api/my/google/orders-sheet/open","POST",{password});
    const opened=window.open(data.url,"_blank","noopener");
    if(!opened)note("Popup blocked. Allow pop-ups and try again.",true);
   }catch(error){note(error.message||"Could not open Orders spreadsheet.",true);}
