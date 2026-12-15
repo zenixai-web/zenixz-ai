@@ -6849,13 +6849,7 @@ def my_google_docs_preview(
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", str(document_id or "")):
         raise HTTPException(status_code=400, detail="Invalid Google Doc ID")
     _, entry = _resolve_client(_get_db(), client_id=cid)
-    sources = entry.get("google_docs_sources") if isinstance(entry, dict) else []
-    selected = next(
-        (row for row in sources if isinstance(row, dict) and str(row.get("document_id") or "") == document_id),
-        None,
-    ) if isinstance(sources, list) else None
-    if not selected:
-        raise HTTPException(status_code=403, detail="Save this Google Doc selection before previewing it")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
     try:
         access_token = _google_docs_access_for_client(cid)
         url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(document_id, safe="")
