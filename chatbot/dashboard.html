@@ -2474,7 +2474,6 @@
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
-  <button type="button" class="btn-ghost" data-google-orders-ensure>Create / Sync Orders Spreadsheet</button>
   <button type="button" class="btn" data-google-orders-open disabled>View Orders Spreadsheet</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
@@ -7819,7 +7818,6 @@ function initGoogleDriveEditor(){
  const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
  const pinButton=panel.querySelector("[data-google-orders-pin]");
  const openButton=panel.querySelector("[data-google-orders-open]");
- const ensureButton=panel.querySelector("[data-google-orders-ensure]");
  const status=panel.querySelector("[data-google-drive-message]");
  const dialog=panel.querySelector("[data-google-orders-password-dialog]");
  const dialogTitle=panel.querySelector("[data-google-orders-password-title]");
@@ -7874,15 +7872,6 @@ function initGoogleDriveEditor(){
   }catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}
  }
  pinButton.addEventListener("click",()=>showDialog("set"));
- ensureButton.addEventListener("click",async()=>{
-  ensureButton.disabled=true;ensureButton.textContent="Creating / Syncing…";
-  try{
-   const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
-   await loadStatus();
-   note("Orders spreadsheet ready. "+Number(data.orders_exported||0)+" existing order(s) synced to Google Drive.");
-  }catch(error){note(error.message||"Could not create/sync Orders spreadsheet. Check that Google Drive is connected.",true);}
-  finally{ensureButton.disabled=false;ensureButton.textContent="Create / Sync Orders Spreadsheet";}
- });
  openButton.addEventListener("click",()=>showDialog("open"));
  cancel.addEventListener("click",hideDialog);
  submit.addEventListener("click",async()=>{
