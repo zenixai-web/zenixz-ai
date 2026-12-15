@@ -63,7 +63,7 @@
         typing: "ටයිප් කරමින්...",
         attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
         resetTitle: "අලුත් චැට් එකක් (Reset)",
-        welcome: `ආයුබෝවන්! මම ${clientName} වෙනුවෙන් Zenix AI සහායක ලෙස ඔබට උදව් කරන්න සූදානම්. ඔබට අවශ්‍ය දේ මගෙන් අහන්න.`,
+        welcome: `ආයුබෝවන්! මම ${clientName}. ඔබට අවශ්‍ය දේ මගෙන් අහන්න.`,
         choiceTitle: "සේවා විස්තර දැනගන්න",
         choiceMsg: "සේවා විස්තර දැනගන්න",
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
@@ -80,7 +80,7 @@
         typing: "Typing...",
         attachTitle: "Attach file",
         resetTitle: "Reset chat",
-        welcome: `Hello! I’m the Zenix AI assistant for ${clientName}. How can I help you today?`,
+        welcome: `Hello! I’m ${clientName}. How can I help you today?`,
         choiceTitle: "Learn About Our Services",
         choiceMsg: "Learn About Our Services",
         productChoiceTitle: "Explore Our Products",
@@ -703,7 +703,7 @@
     if (!ui.panel || !appearance || typeof appearance !== "object") return;
     const a = appearance;
     if (a.botName) clientName = String(a.botName).slice(0, 120);
-    if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
+    if (ui.title) ui.title.textContent = a.botName || clientName;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
     if (ui.header && a.headerBg) ui.header.style.background = a.headerBg;
     if (ui.avatar) {
@@ -762,12 +762,6 @@
     if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
       ui.messagesEl.innerHTML = "";
       let welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName);
-      if (!/Zenix AI/i.test(welcomeText)) {
-        const brandIntro = lang === "si"
-          ? `මම Zenix AI සහායක. ${clientName} වෙනුවෙන් ඔබට උදව් කරන්න සූදානම්.`
-          : `I’m the Zenix AI assistant for ${clientName}. How can I help you today?`;
-        welcomeText = brandIntro + (welcomeText.trim() ? "\n" + welcomeText.trim() : "");
-      }
       appendBubble("bot", welcomeText);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
@@ -808,7 +802,7 @@
   function applyTexts() {
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
-    if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
+    if (ui.title) ui.title.textContent = appearance.botName || clientName;
     ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
     ui.input.placeholder = t.placeholder;
     updateComposerControls();
