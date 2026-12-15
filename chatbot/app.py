@@ -800,7 +800,10 @@ def _get_authed_client_id(
     if verified:
         cid = str(verified.get("client_id") or "").strip().upper()
         if cid:
-            _assert_client_service_available(cid)
+            _, client_record = _resolve_client(_get_db(), client_id=cid)
+            if client_record and client_record.get("suspended") is True:
+                raise HTTPException(status_code=403, detail="Account is suspended")
+            _assert_client_service_available(cid, client_record)
             return cid
     return None
 
