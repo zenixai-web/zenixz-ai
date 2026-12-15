@@ -2474,10 +2474,10 @@
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
-  <button type="button" class="btn" data-google-orders-open disabled>View Orders Spreadsheet</button>
+  <button type="button" class="btn" data-google-orders-open disabled>Preview</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
- <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">This password controls opening the Orders link from this dashboard. Google Drive still applies the connected Google account’s own file-sharing permissions.</p>
+ <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">This separate password unlocks a read-only Orders preview inside this dashboard. Order status changes remain in Order Tracking.</p>
  <div data-google-orders-password-dialog hidden style="margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);">
   <strong data-google-orders-password-title style="display:block;margin-bottom:8px;">Orders password</strong>
   <label data-google-orders-current-wrap>Current password / existing PIN</label>
@@ -7847,11 +7847,11 @@ function initGoogleDriveEditor(){
    newInput.autocomplete="new-password";newInput.placeholder="Create a strong password";
    submit.textContent="Save password";
   }else{
-   dialogTitle.textContent="Unlock Orders Spreadsheet";
+   dialogTitle.textContent="Unlock Orders Preview";
    currentWrap.hidden=true;currentInput.hidden=true;
    newLabel.textContent="Orders password";
    newInput.autocomplete="current-password";newInput.placeholder="Enter your Orders password";
-   submit.textContent="Unlock spreadsheet";
+   submit.textContent="Preview orders";
   }
   newInput.focus();
  }
@@ -7883,14 +7883,31 @@ function initGoogleDriveEditor(){
     await clientApi("/api/my/google/orders-sheet/password","POST",{current_password:currentInput.value,password});
     credentialConfigured=true;hideDialog();await loadStatus();note("Orders access password saved securely. Only its salted hash is stored by Zenix AI.");
    }else{
-    const opened=window.open("about:blank","_blank");
-    if(!opened)throw new Error("Allow pop-ups for zenixai.online and try again.");
-    opened.opener=null;
-    try{
-     const data=await clientApi("/api/my/google/orders-sheet/open","POST",{password:newInput.value});
-     opened.location.replace(data.url);
-     hideDialog();note("Orders spreadsheet opened.");
-    }catch(error){try{opened.close();}catch(_){}throw error;}
+    const data=await clientApi("/api/my/google/orders-sheet/preview","POST",{password:newInput.value});
+    hideDialog();
+    let modal=panel.querySelector("[data-orders-preview-modal]");
+    if(!modal){
+     modal=document.createElement("div");modal.dataset.ordersPreviewModal="1";
+     modal.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;padding:16px;";
+     modal.innerHTML='<section style="width:min(1100px,100%);max-height:88vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:18px;"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;"><strong data-preview-title>Orders Preview</strong><button type="button" class="btn-ghost" data-preview-close aria-label="Close preview" style="font-size:22px;padding:2px 12px;">×</button></header><div data-preview-content></div><p style="font-size:11px;color:var(--muted);margin-top:12px;">Read-only preview. Change order statuses from the existing Order Tracking section.</p></section>';
+     document.body.append(modal);
+     modal.querySelector("[data-preview-close]").addEventListener("click",()=>modal.remove());
+     modal.addEventListener("click",event=>{if(event.target===modal)modal.remove();});
+    }
+    modal.querySelector("[data-preview-title]").textContent=(data.sheet_name||"Orders")+" · "+(data.orders||[]).length+" orders";
+    const content=modal.querySelector("[data-preview-content]");content.replaceChildren();
+    const orders=data.orders||[];
+    if(!orders.length){content.textContent="No customer orders have been recorded yet."; }
+    else{
+     const table=document.createElement("table");table.style.minWidth="760px";
+     const fields=[["Order ID","order_id"],["Customer","customer_name","name"],["Phone","phone","customer_phone"],["Email","email","customer_email"],["Address","address","delivery_address","shipping_address"],["Product","product","item","product_name"],["Quantity","quantity","qty"],["Total","total","total_amount","amount"],["Payment","payment_method"],["Status","status","order_status"],["Created","created_at"]];
+     const head=document.createElement("thead"),hr=document.createElement("tr");
+     fields.forEach(([label])=>{const th=document.createElement("th");th.textContent=label;hr.append(th)});head.append(hr);table.append(head);
+     const body=document.createElement("tbody");
+     orders.forEach(order=>{const tr=document.createElement("tr");fields.forEach(([, ...keys])=>{const td=document.createElement("td");const key=keys.find(k=>order[k]!==undefined&&order[k]!==null&&String(order[k]).trim()!=="");td.textContent=key?String(order[key]):"—";tr.append(td)});body.append(tr)});
+     table.append(body);const wrap=document.createElement("div");wrap.style.cssText="overflow:auto;";wrap.append(table);content.append(wrap);
+    }
+    note("Read-only Orders preview opened. Latest order statuses are loaded from Zenix AI.");
    }
   }catch(error){note(error.message||"Could not complete the Orders password action.",true);}
   finally{submit.disabled=false;}
