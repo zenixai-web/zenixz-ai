@@ -1282,6 +1282,23 @@ def _is_client_active(entry: Dict[str, Any]) -> tuple[bool, str, bool]:
 
 
 
+def _client_knowledge_text(entry: Dict[str, Any]) -> str:
+    """Combine the client's manually saved KB with read-only Google Docs sources."""
+    parts = [str(entry.get("knowledge_base") or "").strip()]
+    sources = entry.get("google_docs_knowledge_sources")
+    if isinstance(sources, list):
+        for source in sources[:10]:
+            if isinstance(source, dict):
+                content = str(source.get("content") or "").strip()
+                if content:
+                    title = str(source.get("title") or "Google Doc").strip()[:160]
+                    parts.append(f"[Google Docs: {title}]\n{content}")
+    legacy = str(entry.get("google_docs_knowledge") or "").strip()
+    if legacy:
+        parts.append(legacy)
+    return "\n\n".join(part for part in parts if part)[:100000]
+
+
 def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> bool:
     if not active:
         return False
@@ -2688,7 +2705,7 @@ def _try_instant_faq_reply(
     forced_lang = str(response_language or "").strip().lower()
     is_si = (forced_lang != "en") if forced_lang in ("si", "en") else _is_sinhala_request(raw)
     store_name = str(entry.get("store_name") or cid).strip()
-    kb_text = str(entry.get("knowledge_base") or "").strip()
+    kb_text = _client_knowledge_text(entry)
 
     scenario_markers = (
         "උදාහරණ",
@@ -3441,7 +3458,7 @@ def _detect_customer_reply_language(message: str, history: Optional[List[Dict[st
 
 def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
     """Return true only when the client's own KB/basic info contains relevant offering details."""
-    kb = str(entry.get("knowledge_base") or "").strip()
+    kb = _client_knowledge_text(entry)
     basic = str(entry.get("basic_info") or "").strip()
     source = (kb + "\n" + basic).strip()
     if not source:
@@ -3459,7 +3476,7 @@ def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
 def _build_quick_action_reply(entry: Dict[str, Any], action: str, language: str = "") -> str:
     """Return a short, zero-token excerpt grounded only in this client's saved KB."""
     source = "\n".join([
-        str(entry.get("knowledge_base") or ""),
+        _client_knowledge_text(entry),
         str(entry.get("basic_info") or ""),
     ])
     lines = [re.sub(r"^\s*[-*•]+\s*", "", line).strip()
@@ -3482,7 +3499,7 @@ def _build_quick_action_reply(entry: Dict[str, Any], action: str, language: str 
 
 def _quick_action_has_knowledge(entry: Dict[str, Any], action: str) -> bool:
     """Return true only when the client's own KB/basic info contains relevant offering details."""
-    kb = str(entry.get("knowledge_base") or "").strip()
+    kb = _client_knowledge_text(entry)
     basic = str(entry.get("basic_info") or "").strip()
     source = (kb + "\n" + basic).strip()
     if not source:
@@ -3540,7 +3557,7 @@ def _call_ai_with_credit_check(
 ) -> tuple[str, bool, str, Dict[str, Any]]:
     quota = _get_client_quota(entry)
     remaining_usd = quota["ai_credits_usd"]
-    kb_instruction = str(entry.get("knowledge_base") or "").strip()
+    kb_instruction = _client_knowledge_text(entry)
     store_name = entry.get("store_name") or cid
     contact_phone = str(entry.get("contact_phone") or entry.get("whatsapp_number") or "").strip()
     business_area = str(entry.get("business_area") or entry.get("delivery_info") or "").strip()
@@ -6857,6 +6874,55 @@ def my_google_token(
         raise HTTPException(status_code=401, detail="Google connection is no longer valid. Please reconnect.")
     doc.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
     return {"ok": True, "access_token": access_token}
+
+
+@app.post("/api/my/google/docs/knowledge")
+def my_google_docs_knowledge_save(
+    payload: Dict[str, Any],
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    """Save read-only Google Docs text as an additional chatbot knowledge source."""
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    document_id = str(payload.get("document_id") or "").strip()
+    title = str(payload.get("title") or "Google Doc").strip()[:160]
+    content = str(payload.get("content") or "").strip()
+    if not document_id or len(document_id) > 256:
+        raise HTTPException(status_code=400, detail="A valid Google Docs document ID is required")
+    if not content:
+        raise HTTPException(status_code=400, detail="The Google Doc has no readable text to add")
+    if len(content) > 60000:
+        raise HTTPException(status_code=413, detail="This Google Doc is too large. Keep each synced document under 60,000 characters.")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    entry = dict(entry)
+    sources = entry.get("google_docs_knowledge_sources")
+    sources = [row for row in sources if isinstance(row, dict)] if isinstance(sources, list) else []
+    sources = [row for row in sources if str(row.get("document_id") or "") != document_id]
+    sources.append({
+        "document_id": document_id,
+        "title": title,
+        "content": content,
+        "updated_at": _utc_now_iso(),
+    })
+    sources = sources[-10:]
+    total_chars = sum(len(str(row.get("content") or "")) for row in sources)
+    while total_chars > 100000 and sources:
+        removed = sources.pop(0)
+        total_chars -= len(str(removed.get("content") or ""))
+    entry["google_docs_knowledge_sources"] = sources
+    _save_client_record(cid, entry)
+    return {
+        "ok": True,
+        "saved": True,
+        "document_id": document_id,
+        "title": title,
+        "source_count": len(sources),
+        "knowledge_characters": total_chars,
+    }
 
 
 @app.post("/api/my/google/disconnect/{service}")
