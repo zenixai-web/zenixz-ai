@@ -160,6 +160,7 @@ class SystemMaintenanceUpdate(BaseModel):
     maintenance_message: str = Field(default="", max_length=500)
     maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
     maintenance_scheduled_at: str = Field(default="", max_length=64)
+    maintenance_duration_hours: int = Field(default=3, ge=1, le=24)
     maintenance_notice: str = Field(default="", max_length=500)
 
 
@@ -182,12 +183,16 @@ def get_system_maintenance(
             scheduled_due = datetime.now(timezone.utc) >= scheduled_dt.astimezone(timezone.utc)
         except (TypeError, ValueError):
             scheduled_due = False
+    active = bool(raw.get("maintenance_mode", False)) or scheduled_due
     return {
         "ok": True,
-        "maintenance_mode": bool(raw.get("maintenance_mode", False)) or scheduled_due,
+        "maintenance_mode": active,
+        "maintenance_active": active,
+        "maintenance_scheduled": bool(scheduled_at and not scheduled_due),
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
-        "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or "")[:64],
+        "maintenance_scheduled_at": scheduled_at[:64],
+        "maintenance_duration_hours": max(1, min(24, int(raw.get("maintenance_duration_hours") or 3))),
         "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
     }
@@ -236,7 +241,7 @@ def save_maintenance_bypass(
         "ok": True,
         "maintenance_exempt_client_ids": saved_ids,
         "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or ""),
-        "maintenance_mode": bool(manual_active or scheduled_active),
+        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
     }
 
 
@@ -258,6 +263,7 @@ def save_system_maintenance(
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
         "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
+        "maintenance_duration_hours": payload.maintenance_duration_hours,
         "maintenance_notice": payload.maintenance_notice.strip()[:500] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
         "updated_at": _utc_iso(),
     }
