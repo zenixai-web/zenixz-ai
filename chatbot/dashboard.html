@@ -7796,7 +7796,7 @@ function initGoogleDriveEditor(){
   if(current===null)return;
   const next=window.prompt("Create a new Orders password (8–64 characters, no spaces).");
   if(next===null)return;
-  if(!/^\d{4,12}$/.test(next)){note("PIN must contain 4 to 12 digits.",true);return;}
+  if(!/^\S{8,64}$/.test(next)){note("Password must contain 8 to 64 characters with no spaces.",true);return;}
   pinButton.disabled=true;
   try{
    await clientApi("/api/my/google/orders-sheet/pin","POST",{current_password:current,password:next});
