@@ -6641,10 +6641,11 @@ def customer_orders_15m_by_ip(
 
 GOOGLE_CONNECTION_SERVICES = {
     # Each service is authorized independently so clients may use different Google accounts.
-    # Drive read access is retained; drive.file adds write access to files opened/created by Zenix.
-    "drive": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
-    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
-    "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.readonly",
+    # Drive can create/manage Zenix-created order files; Sheets can read/write selected inventory.
+    # Metadata-only Drive access is used only to list selectable Sheets and Docs by name/ID.
+    "drive": "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
+    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly",
+    "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.metadata.readonly",
     "gmail": "https://www.googleapis.com/auth/gmail.send",
 }
 GOOGLE_CONNECTION_IDLE_DAYS = 90
