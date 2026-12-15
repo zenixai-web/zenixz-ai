@@ -2455,6 +2455,7 @@
   <select data-google-doc-select style="flex:1;min-width:190px;"><option value="">Select a Google Doc</option></select>
   <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
   <button type="button" class="btn" data-google-doc-load>Load document</button>
+  <button type="button" class="btn-ghost" data-google-doc-add-kb disabled>Add to Knowledge Base</button>
  </div>
  <label for="googleDocContent" style="margin-top:12px;">Document content — Read only</label>
  <textarea id="googleDocContent" rows="10" readonly placeholder="Select a Google Doc and choose Load document..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
@@ -7651,8 +7652,10 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
  const area=panel.querySelector("#googleDocContent");
  const refreshButton=panel.querySelector("[data-google-doc-refresh]");
  const loadButton=panel.querySelector("[data-google-doc-load]");
+ const addKbButton=panel.querySelector("[data-google-doc-add-kb]");
  const status=panel.querySelector("[data-google-doc-message]");
  const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
+ let loadedDocument=null;
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
  async function api(url,options={}){
   let token=tokenStore()&&tokenStore().accessToken;
@@ -7669,8 +7672,9 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
   }
   const data=await response.json().catch(()=>({}));
   if(!response.ok){
-   if(response.status===403)throw new Error("Google denied access to this document. Make sure the connected Docs account can view it, then disconnect and reconnect Google Docs.");
-   throw new Error(data.error&&data.error.message||data.detail||"Google Docs request failed ("+response.status+").");
+   const googleMessage=(data.error&&data.error.message)||data.detail||("HTTP "+response.status);
+   if(response.status===403)throw new Error("Google Docs access denied: "+googleMessage+". Check that the Google account connected under Google Docs can open this document and that Google Docs API is enabled in the Google Cloud project.");
+   throw new Error(googleMessage||"Google Docs request failed ("+response.status+").");
   }
   fetch(API_BASE+"/api/my/google/activity/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
   return data;
@@ -7703,21 +7707,40 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
    const first=document.createElement("option");first.value="";first.textContent="Select a Google Doc";select.appendChild(first);
    files.forEach(file=>{const option=document.createElement("option");option.value=file.id;option.textContent=(file.name||"Untitled")+(file.modifiedTime?" · "+new Date(file.modifiedTime).toLocaleDateString():"");select.appendChild(option);});
    note(files.length+" Google Docs found. Select one and choose Load document.");
-   if(!files.length)note("No Google Docs found in the connected Google account.");
+   if(!files.length)note("No Google Docs found in the Google account connected under Google Docs.");
   }catch(error){note(error.message||"Could not list Google Docs.",true);}
   finally{refreshButton.disabled=false;}
  }
  refreshButton.addEventListener("click",refreshDocs);
+ select.addEventListener("change",()=>{loadedDocument=null;addKbButton.disabled=true;});
  loadButton.addEventListener("click",async()=>{
   const id=String(select.value||"").trim();
   if(!id){note("Select a Google Doc first.",true);return;}
-  loadButton.disabled=true;note("Reading Google document…");
+  loadButton.disabled=true;addKbButton.disabled=true;note("Reading Google document…");
   try{
    const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
-   area.value=documentText(doc);
-   note("Document loaded successfully · Read-only. Editing is disabled.");
-  }catch(error){note(error.message||"Could not read Google document.",true);}
+   const content=documentText(doc);
+   area.value=content;
+   loadedDocument={id,title:String(doc.title||select.options[select.selectedIndex]?.textContent||"Google Doc"),content};
+   addKbButton.disabled=!content.trim();
+   note("Document loaded successfully · Read-only. Use Add to Knowledge Base to let the chatbot use this content.");
+  }catch(error){loadedDocument=null;note(error.message||"Could not read Google document.",true);}
   finally{loadButton.disabled=false;}
+ });
+ addKbButton.addEventListener("click",async()=>{
+  if(!loadedDocument||!loadedDocument.content.trim()){note("Load a Google Doc before adding it to the Knowledge Base.",true);return;}
+  addKbButton.disabled=true;note("Saving Google Docs content to Knowledge Base…");
+  try{
+   const response=await fetch(API_BASE+"/api/my/google/docs/knowledge",{
+    method:"POST",
+    headers:{"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"},
+    body:JSON.stringify({document_id:loadedDocument.id,title:loadedDocument.title,content:loadedDocument.content})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.detail||"Could not save this Google Doc to the Knowledge Base.");
+   note("Added to Knowledge Base successfully. The chatbot can now use this read-only Google Docs content.");
+  }catch(error){note(error.message||"Could not add Google Doc to Knowledge Base.",true);}
+  finally{addKbButton.disabled=false;}
  });
 }
 function initGoogleDriveEditor(){
