@@ -3888,6 +3888,8 @@ class ClientSettingsUpdate(BaseModel):
 
 class KnowledgeSave(BaseModel):
     client_id: str = Field(..., min_length=1)
+    store_name: Optional[str] = None
+    order_notification_email: Optional[str] = None
     knowledge_base: Optional[str] = None
     contact_phone: Optional[str] = None
     whatsapp_number: Optional[str] = None
@@ -5563,6 +5565,10 @@ def save_knowledge(
         entry["business_reg_no"] = existing_br
         entry["br_number"] = existing_br
 
+    if payload.store_name is not None:
+        entry["store_name"] = payload.store_name.strip()[:160]
+    if payload.order_notification_email is not None:
+        entry["order_notification_email"] = payload.order_notification_email.strip().lower()[:254]
     if payload.knowledge_base is not None:
         entry["knowledge_base"] = payload.knowledge_base.strip()
     if payload.contact_phone is not None:
