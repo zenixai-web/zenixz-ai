@@ -5541,13 +5541,15 @@ if (optimizeKbBtn && kbInput) {
       const phone = String(document.getElementById("basicPhoneInput")?.value || "").trim();
       const delivery = String(document.getElementById("basicLocationInput")?.value || "").trim();
       const catalog = String(document.getElementById("basicCatalogInput")?.value || "").trim();
+      const storeName = String(document.getElementById("basicStoreNameInput")?.value || "").trim();
+      const notificationEmail = String(document.getElementById("orderNotificationEmailInput")?.value || "").trim();
       const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : ""].filter(Boolean).join("\\n\\n");
-      return { knowledge_base: knowledgeBase, basic_info: catalog, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
+      return { store_name: storeName, order_notification_email: notificationEmail, knowledge_base: knowledgeBase, basic_info: catalog, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
     }
     function collectDashboardPublishPayload() {
       const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
       const attachmentControl = currentMode === "basic" ? basicToggleAttachmentButton : document.getElementById("toggleAttachmentButton");
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), quick_card_count: Number(document.getElementById("appearanceQuickCardCount")?.value ?? 2), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { store_name: basicFields.store_name, order_notification_email: basicFields.order_notification_email, basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), quick_card_count: Number(document.getElementById("appearanceQuickCardCount")?.value ?? 2), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
@@ -7560,7 +7562,7 @@ async function loadStatus(){
  return statusLoadPromise;
 }
 window.addEventListener("message",event=>{
- if(event.origin!==window.location.origin||!event.data||event.data.type!==callbackMessage)return;
+ if(event.origin!==new URL(API_BASE).origin||!event.data||event.data.type!==callbackMessage)return;
  const service=String(event.data.service||"");
  if(services.includes(service)){
   const button=document.querySelector('[data-google-connect="'+service+'"]');
