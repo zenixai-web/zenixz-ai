@@ -2461,7 +2461,9 @@
   <button type="button" class="btn" data-google-doc-pick>Choose Google Docs</button>
   <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh selected documents</button>
   <button type="button" class="btn-ghost" data-google-doc-remove>Remove selected</button>
+  <button type="button" class="btn-ghost" data-google-doc-preview>Preview selected Doc</button>
  </div>
+ <pre data-google-doc-preview-content hidden style="white-space:pre-wrap;overflow:auto;max-height:280px;padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--panel);font:12px/1.55 inherit;margin:10px 0 0;"></pre>
  <label for="googleDocSourceSelect" style="margin-top:12px;">Selected documents (select rows to remove)</label>
  <select id="googleDocSourceSelect" data-google-doc-select multiple size="5" style="width:100%;min-height:110px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;"></select>
  <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to select read-only knowledge sources.</div>
@@ -7749,6 +7751,8 @@ refreshPickers();
  const refresh=panel.querySelector("[data-google-doc-refresh]");
  const remove=panel.querySelector("[data-google-doc-remove]");
  const status=panel.querySelector("[data-google-doc-message]");
+ const previewButton=panel.querySelector("[data-google-doc-preview]");
+ const previewContent=panel.querySelector("[data-google-doc-preview-content]");
  const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"};
  let sources=[];
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
@@ -7761,6 +7765,7 @@ refreshPickers();
  function render(){
   select.innerHTML="";
   sources.forEach(source=>{const option=document.createElement("option");option.value=source.document_id;option.textContent=source.title||"Google Doc";select.appendChild(option);});
+  previewButton.disabled=!sources.length;
  }
  async function loadSources(){
   try{
@@ -7794,6 +7799,34 @@ refreshPickers();
   finally{remove.disabled=false;}
  });
  refresh.addEventListener("click",loadSources);
+ previewButton.addEventListener("click",async()=>{
+  const selected=select.selectedOptions[0]||select.options[0];
+  if(!selected){note("Select a Google Doc to preview.",true);return;}
+  previewButton.disabled=true;note("Loading document content from Google Docs…");
+  try{
+   const tokenResponse=await api("/api/my/google/token/docs");
+   const token=String(tokenResponse.access_token||"");
+   if(!token)throw new Error("Could not refresh Google Docs access. Reconnect Google Docs.");
+   const response=await fetch("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(selected.value),{headers:{Authorization:"Bearer "+token}});
+   const doc=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error((doc.error&&doc.error.message)||"Google Docs content could not be loaded.");
+   const parts=[];
+   function walk(node){
+    if(!node||typeof node!=="object")return;
+    if(node.textRun&&typeof node.textRun.content==="string")parts.push(node.textRun.content);
+    if(Array.isArray(node.content))node.content.forEach(walk);
+    if(node.paragraph&&Array.isArray(node.paragraph.elements))node.paragraph.elements.forEach(walk);
+    if(node.table&&Array.isArray(node.table.tableRows))node.table.tableRows.forEach(walk);
+    if(node.tableRow&&Array.isArray(node.tableRow.tableCells))node.tableRow.tableCells.forEach(walk);
+    if(node.tableCell&&Array.isArray(node.tableCell.content))node.tableCell.content.forEach(walk);
+   }
+   walk(doc.body||doc);
+   previewContent.textContent=parts.join("").trim()||"This Google Doc contains no readable text.";
+   previewContent.hidden=false;
+   note("Previewing "+(doc.title||selected.textContent)+". Content is read directly from Google and is not stored in Zenix AI.");
+  }catch(error){note(error.message||"Could not preview this Google Doc.",true);}
+  finally{previewButton.disabled=false;}
+ });
  loadSources();
 })();
 function initGoogleDriveEditor(){
