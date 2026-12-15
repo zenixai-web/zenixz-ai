@@ -6645,6 +6645,7 @@ def google_oauth_callback(request: Request):
         },
     )
     refresh_token = str(tokens.get("refresh_token") or "")
+    granted_scopes = str(tokens.get("scope") or "").strip()
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
@@ -6662,7 +6663,8 @@ def google_oauth_callback(request: Request):
     doc.set({
         "service": service,
         "refresh_token_encrypted": encrypted,
-        "scopes": "openid email " + GOOGLE_CONNECTION_SERVICES[service],
+        "scopes": granted_scopes,
+        "requested_scopes": "openid email " + GOOGLE_CONNECTION_SERVICES[service],
         "connected_at": previous_data.get("connected_at") or now,
         "last_used_at": now,
         "updated_at": now,
