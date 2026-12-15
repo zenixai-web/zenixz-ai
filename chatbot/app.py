@@ -84,6 +84,7 @@ SESSION_TOKEN_SECRET = (
 )
 ADMIN_SECRET = os.environ.get("ZENIX_ADMIN_SECRET", "").strip()
 GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "").strip()
 GOOGLE_OAUTH_CLIENT_ID = (
     os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
     or os.environ.get("GOOGLE_CLIENT_ID", "").strip()
@@ -1301,21 +1302,74 @@ def _is_client_active(entry: Dict[str, Any]) -> tuple[bool, str, bool]:
 
 
 
-def _client_knowledge_text(entry: Dict[str, Any]) -> str:
-    """Combine the client's manually saved KB with read-only Google Docs sources."""
-    parts = [str(entry.get("knowledge_base") or "").strip()]
-    sources = entry.get("google_docs_knowledge_sources")
-    if isinstance(sources, list):
-        for source in sources[:10]:
-            if isinstance(source, dict):
-                content = str(source.get("content") or "").strip()
+def _google_docs_text_from_document(value: Any, output: List[str]) -> None:
+    """Collect Google Docs textRun content without persisting document contents."""
+    if isinstance(value, dict):
+        text_run = value.get("textRun")
+        if isinstance(text_run, dict) and isinstance(text_run.get("content"), str):
+            output.append(text_run["content"])
+        for key, child in value.items():
+            if key != "textRun":
+                _google_docs_text_from_document(child, output)
+    elif isinstance(value, list):
+        for child in value:
+            _google_docs_text_from_document(child, output)
+
+
+def _load_selected_google_docs_context(entry: Dict[str, Any]) -> str:
+    """Read selected Docs live for this answer; never copy their text into Firestore."""
+    selected = entry.get("google_docs_selected_sources")
+    if not isinstance(selected, list) or not selected:
+        return ""
+    cid = str(entry.get("client_id") or entry.get("id") or "").strip().upper()
+    if not cid:
+        return ""
+    db = _get_db()
+    if not db:
+        return ""
+    try:
+        connection = _google_connection_doc(db, cid, "docs").get()
+        data = connection.to_dict() if connection.exists else {}
+        encrypted = str((data or {}).get("refresh_token_encrypted") or "")
+        if not encrypted:
+            return ""
+        refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+        refreshed = _google_refresh_access_token(refresh_token)
+        access_token = str(refreshed.get("access_token") or "")
+        if not access_token:
+            return ""
+        parts = []
+        for source in selected[:10]:
+            if not isinstance(source, dict):
+                continue
+            document_id = str(source.get("document_id") or "").strip()
+            if not document_id or not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", document_id):
+                continue
+            url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(document_id, safe="")
+            request = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token})
+            try:
+                with urllib.request.urlopen(request, timeout=12) as response:
+                    document = json.loads(response.read(2 * 1024 * 1024).decode("utf-8", errors="replace"))
+                text_parts: List[str] = []
+                _google_docs_text_from_document(document.get("body") or {}, text_parts)
+                content = "".join(text_parts).strip()
                 if content:
-                    title = str(source.get("title") or "Google Doc").strip()[:160]
-                    parts.append(f"[Google Docs: {title}]\n{content}")
-    legacy = str(entry.get("google_docs_knowledge") or "").strip()
-    if legacy:
-        parts.append(legacy)
-    return "\n\n".join(part for part in parts if part)[:100000]
+                    title = str(document.get("title") or source.get("title") or "Google Doc").strip()[:160]
+                    parts.append(f"[Google Docs source: {title}]\\n{content[:60000]}")
+            except Exception as exc:
+                print(f"Live Google Docs retrieval skipped for {cid}/{document_id}: {type(exc).__name__}: {exc}")
+        connection.reference.set({"last_used_at": _utc_now_iso(), "updated_at": _utc_now_iso()}, merge=True)
+        return "\\n\\n".join(parts)[:100000]
+    except Exception as exc:
+        print(f"Live Google Docs context unavailable for {cid}: {type(exc).__name__}: {exc}")
+        return ""
+
+
+def _client_knowledge_text(entry: Dict[str, Any]) -> str:
+    """Combine local KB with live, read-only Google Docs context (not copied into the KB)."""
+    local_kb = str(entry.get("knowledge_base") or "").strip()
+    live_docs = _load_selected_google_docs_context(entry)
+    return "\\n\\n".join(part for part in (local_kb, live_docs) if part)[:100000]
 
 
 def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> bool:
@@ -6587,12 +6641,11 @@ def customer_orders_15m_by_ip(
 
 
 GOOGLE_CONNECTION_SERVICES = {
-    # Each service is authorized independently so clients may use different Google accounts.
-    # Drive read access is retained; drive.file adds write access to files opened/created by Zenix.
-    "drive": "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
-    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/drive.file",
-    "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.readonly",
-    "gmail": "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send",
+    # Least-privilege permissions for the four demo integrations. Each service can use a different Google account.
+    "drive": "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
+    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
+    "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.file",
+    "gmail": "https://www.googleapis.com/auth/gmail.send",
 }
 GOOGLE_CONNECTION_IDLE_DAYS = 90
 
@@ -6797,6 +6850,19 @@ def google_oauth_callback(request: Request):
     )
 
 
+@app.get("/api/my/google/picker-config")
+def my_google_picker_config(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    if not GOOGLE_API_KEY:
+        raise HTTPException(status_code=503, detail="Google Picker is not configured. Add GOOGLE_API_KEY to the test backend environment.")
+    return {"ok": True, "api_key": GOOGLE_API_KEY}
+
+
 @app.get("/api/my/google/status")
 def my_google_status(
     authorization: Optional[str] = Header(default=None),
@@ -6903,53 +6969,79 @@ def my_google_token(
     return {"ok": True, "access_token": access_token}
 
 
-@app.post("/api/my/google/docs/knowledge")
-def my_google_docs_knowledge_save(
+@app.get("/api/my/google/docs/sources")
+def my_google_docs_sources_get(
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    selected = (entry or {}).get("google_docs_selected_sources")
+    selected = [row for row in selected if isinstance(row, dict)] if isinstance(selected, list) else []
+    return {"ok": True, "sources": selected[:10], "max_sources": 10}
+
+
+@app.post("/api/my/google/docs/sources")
+def my_google_docs_sources_save(
     payload: Dict[str, Any],
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
-    """Save read-only Google Docs text as an additional chatbot knowledge source."""
+    """Store selected Google Docs IDs/titles only; fetch their text live for chatbot answers."""
     cid = _get_authed_client_id(authorization, x_client_token)
     if not cid:
         raise HTTPException(status_code=401, detail="Client login required")
-    document_id = str(payload.get("document_id") or "").strip()
-    title = str(payload.get("title") or "Google Doc").strip()[:160]
-    content = str(payload.get("content") or "").strip()
-    if not document_id or len(document_id) > 256:
-        raise HTTPException(status_code=400, detail="A valid Google Docs document ID is required")
-    if not content:
-        raise HTTPException(status_code=400, detail="The Google Doc has no readable text to add")
-    if len(content) > 60000:
-        raise HTTPException(status_code=413, detail="This Google Doc is too large. Keep each synced document under 60,000 characters.")
-    _, entry = _resolve_client(_get_db(), client_id=cid)
-    if not entry:
+    raw_sources = payload.get("sources")
+    if not isinstance(raw_sources, list):
+        raise HTTPException(status_code=400, detail="Choose one or more Google Docs")
+    if len(raw_sources) > 10:
+        raise HTTPException(status_code=403, detail="A maximum of 10 Google Docs can be selected.")
+    db = _get_db()
+    resolved_cid, entry = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not entry:
         raise HTTPException(status_code=404, detail="Client not found")
+    clean_sources = []
+    seen = set()
+    for source in raw_sources:
+        if not isinstance(source, dict):
+            continue
+        document_id = str(source.get("document_id") or source.get("id") or "").strip()
+        title = str(source.get("title") or source.get("name") or "Google Doc").strip()[:160]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", document_id):
+            raise HTTPException(status_code=400, detail="One of the selected Google Docs has an invalid ID.")
+        if document_id in seen:
+            continue
+        seen.add(document_id)
+        clean_sources.append({"document_id": document_id, "title": title})
+    connection = _google_connection_doc(db, resolved_cid, "docs").get() if db else None
+    connection_data = connection.to_dict() if connection and connection.exists else {}
+    encrypted = str((connection_data or {}).get("refresh_token_encrypted") or "")
+    if not encrypted:
+        raise HTTPException(status_code=400, detail="Connect Google Docs before selecting documents.")
+    try:
+        refresh_token = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+        token_data = _google_refresh_access_token(refresh_token)
+        access_token = str(token_data.get("access_token") or "")
+        if not access_token:
+            raise ValueError("Google did not return an access token")
+        for source in clean_sources:
+            url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(source["document_id"], safe="")
+            req = urllib.request.Request(url, headers={"Authorization": "Bearer " + access_token})
+            with urllib.request.urlopen(req, timeout=12) as response:
+                document = json.loads(response.read(512 * 1024).decode("utf-8", errors="replace"))
+            source["title"] = str(document.get("title") or source["title"])[:160]
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=403, detail="Google Docs could not read one of the selected documents. Check sharing access and reconnect Docs if needed.") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Could not verify selected Google Docs: " + str(exc)[:240]) from exc
     entry = dict(entry)
-    sources = entry.get("google_docs_knowledge_sources")
-    sources = [row for row in sources if isinstance(row, dict)] if isinstance(sources, list) else []
-    sources = [row for row in sources if str(row.get("document_id") or "") != document_id]
-    sources.append({
-        "document_id": document_id,
-        "title": title,
-        "content": content,
-        "updated_at": _utc_now_iso(),
-    })
-    sources = sources[-10:]
-    total_chars = sum(len(str(row.get("content") or "")) for row in sources)
-    while total_chars > 100000 and sources:
-        removed = sources.pop(0)
-        total_chars -= len(str(removed.get("content") or ""))
-    entry["google_docs_knowledge_sources"] = sources
-    _save_client_record(cid, entry)
-    return {
-        "ok": True,
-        "saved": True,
-        "document_id": document_id,
-        "title": title,
-        "source_count": len(sources),
-        "knowledge_characters": total_chars,
-    }
+    entry["google_docs_selected_sources"] = clean_sources
+    entry.pop("google_docs_knowledge_sources", None)
+    entry.pop("google_docs_knowledge", None)
+    _save_client_record(resolved_cid, entry)
+    return {"ok": True, "sources": clean_sources, "source_count": len(clean_sources), "stored_content": False}
 
 
 @app.post("/api/my/google/disconnect/{service}")
