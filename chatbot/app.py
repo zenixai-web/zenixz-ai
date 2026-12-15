@@ -7005,6 +7005,26 @@ def my_google_orders_sheet_set_pin(
     return {"ok": True, "password_configured": True}
 
 
+@app.post("/api/my/google/orders-sheet/preview")
+def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if not _verify_orders_pin(str(payload.get("password") or payload.get("pin") or ""), str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or "")):
+        raise HTTPException(status_code=403, detail="Incorrect Orders password")
+    config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
+    if not config.get("spreadsheet_id"):
+        raise HTTPException(status_code=404, detail="The Orders spreadsheet will be created automatically after the first order.")
+    orders = _load_client_orders_from_store(cid)
+    orders.sort(key=lambda row: str(row.get("created_at") or ""), reverse=True)
+    hidden = {"client_id", "customer_ip", "ip_address", "user_agent", "payment_proof_storage_path", "payment_proof_upload_id", "access_token", "refresh_token"}
+    safe_orders = [{str(k): v for k, v in order.items() if k not in hidden and isinstance(v, (str, int, float, bool, type(None)))} for order in orders[:500]]
+    return {"ok": True, "sheet_name": str(config.get("spreadsheet_name") or "Orders"), "orders": safe_orders, "count": len(safe_orders), "read_only": True}
+
+
 @app.post("/api/my/google/orders-sheet/open")
 def my_google_orders_sheet_open(
     payload: Dict[str, Any],
