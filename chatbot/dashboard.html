@@ -2449,24 +2449,23 @@
  <div data-google-sheet-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Sheets to load or create spreadsheets.</div>
 </div>
 <div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
- <strong style="font-size:13px;">Google Docs — Knowledge Base (Read only)</strong>
- <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Connect Google Docs, refresh the document list, then load a document to read it. Documents cannot be edited here.</p>
+ <strong style="font-size:13px;">Google Docs — Live Knowledge (Read only)</strong>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Select up to 10 Google Docs. Zenix AI reads their latest content directly from Google when answering customer questions. Document content is not copied into Firebase or the Zenix Knowledge Base.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap;">
-  <select data-google-doc-select style="flex:1;min-width:190px;"><option value="">Select a Google Doc</option></select>
-  <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
-  <button type="button" class="btn" data-google-doc-load>Load document</button>
-  <button type="button" class="btn-ghost" data-google-doc-add-kb disabled>Add to Knowledge Base</button>
+  <select data-google-doc-select multiple size="6" style="flex:1;min-width:220px;min-height:120px;"><option value="">Connect Google Docs to load documents</option></select>
+  <div style="display:flex;flex-direction:column;gap:8px;">
+   <button type="button" class="btn-ghost" data-google-doc-refresh>Refresh Docs</button>
+   <button type="button" class="btn" data-google-doc-save>Save selected documents</button>
+  </div>
  </div>
- <label for="googleDocContent" style="margin-top:12px;">Document content — Read only</label>
- <textarea id="googleDocContent" rows="10" readonly placeholder="Select a Google Doc and choose Load document..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
- <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs to list and read your Knowledge Base documents.</div>
+ <div data-google-doc-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Docs, select the reference documents, then save your selection.</div>
 </div>
 <div class="google-sheet-picker" data-google-drive-editor style="margin-top:12px;">
  <strong style="font-size:13px;">Google Drive — Automatic Orders Storage</strong>
- <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">No file or spreadsheet selection is needed. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
+ <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">Orders are automatically saved in a Business Name + Orders spreadsheet in this connected Google Drive. Set a password to gate opening it from this Zenix dashboard. Google Drive itself does not provide a per-file password through this integration. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-  <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change PIN</button>
+  <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
   <button type="button" class="btn" data-google-orders-open disabled>Open Orders Spreadsheet</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
@@ -7680,99 +7679,87 @@ window.__zenixRefreshGoogleSheets=()=>refreshPickers().catch(e=>note(e.message,t
  const panel=document.querySelector("[data-google-doc-editor]");
  if(!panel)return;
  const select=panel.querySelector("[data-google-doc-select]");
- const area=panel.querySelector("#googleDocContent");
  const refreshButton=panel.querySelector("[data-google-doc-refresh]");
- const loadButton=panel.querySelector("[data-google-doc-load]");
- const addKbButton=panel.querySelector("[data-google-doc-add-kb]");
+ const saveButton=panel.querySelector("[data-google-doc-save]");
  const status=panel.querySelector("[data-google-doc-message]");
  const tokenStore=()=>window.__zenixGoogleReadOnlyTokens&&window.__zenixGoogleReadOnlyTokens.docs;
- let loadedDocument=null;
  function note(text,error){status.textContent=text;status.style.color=error?"#dc2626":"var(--muted)";}
- async function api(url,options={}){
+ async function googleApi(url){
   let token=tokenStore()&&tokenStore().accessToken;
   if(!token)throw new Error("Connect Google Docs first.");
-  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
-  let response=await request();
+  let response=await fetch(url,{headers:{Authorization:"Bearer "+token}});
   if(response.status===401){
    const refresh=await fetch(API_BASE+"/api/my/google/token/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}});
-   const refreshed=await refresh.json().catch(()=>({}));
-   if(!refresh.ok||!refreshed.access_token)throw new Error(refreshed.detail||"Google Docs permission expired. Disconnect and reconnect Google Docs.");
-   token=refreshed.access_token;
+   const renewed=await refresh.json().catch(()=>({}));
+   if(!refresh.ok||!renewed.access_token)throw new Error(renewed.detail||"Google Docs permission expired. Disconnect and reconnect Google Docs.");
+   token=renewed.access_token;
    window.__zenixGoogleReadOnlyTokens.docs={accessToken:token};
-   response=await request();
+   response=await fetch(url,{headers:{Authorization:"Bearer "+token}});
   }
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){
-   const googleMessage=(data.error&&data.error.message)||data.detail||("HTTP "+response.status);
-   if(response.status===403)throw new Error("Google Docs access denied: "+googleMessage+". Check that the Google account connected under Google Docs can open this document and that Google Docs API is enabled in the Google Cloud project.");
-   throw new Error(googleMessage||"Google Docs request failed ("+response.status+").");
-  }
+  if(!response.ok)throw new Error((data.error&&data.error.message)||data.detail||("Google API request failed ("+response.status+")."));
   fetch(API_BASE+"/api/my/google/activity/docs",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||"")}}).catch(()=>{});
   return data;
  }
- function documentText(doc){
-  const parts=[];
-  function walk(value){
-   if(!value||typeof value!=="object")return;
-   if(value.textRun&&typeof value.textRun.content==="string")parts.push(value.textRun.content);
-   for(const [key,child] of Object.entries(value)){
-    if(key==="textRun")continue;
-    if(Array.isArray(child))child.forEach(walk);
-    else if(child&&typeof child==="object")walk(child);
-   }
-  }
-  walk(doc.body||{});
-  return parts.join("");
+ async function loadSaved(){
+  const response=await fetch(API_BASE+"/api/my/google/docs/knowledge",{headers:{"Authorization":"Bearer "+String(authPass.token||"")},cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.detail||"Could not load selected Google Docs.");
+  return Array.isArray(data.documents)?data.documents:[];
  }
  async function refreshDocs(){
-  refreshButton.disabled=true;note("Loading Google Docs list…");
+  refreshButton.disabled=true;saveButton.disabled=true;note("Loading Google Docs list…");
   try{
+   const saved=await loadSaved();
+   const selectedIds=new Set(saved.map(x=>String(x.document_id||"")));
    const files=[];let pageToken="";
    do{
     const params=new URLSearchParams({q:"mimeType='application/vnd.google-apps.document' and trashed=false",pageSize:"100",orderBy:"name",fields:"nextPageToken,files(id,name,modifiedTime)"});
     if(pageToken)params.set("pageToken",pageToken);
-    const data=await api("https://www.googleapis.com/drive/v3/files?"+params.toString());
+    const data=await googleApi("https://www.googleapis.com/drive/v3/files?"+params.toString());
     files.push(...(data.files||[]));pageToken=data.nextPageToken||"";
    }while(pageToken);
    select.innerHTML="";
-   const first=document.createElement("option");first.value="";first.textContent="Select a Google Doc";select.appendChild(first);
-   files.forEach(file=>{const option=document.createElement("option");option.value=file.id;option.textContent=(file.name||"Untitled")+(file.modifiedTime?" · "+new Date(file.modifiedTime).toLocaleDateString():"");select.appendChild(option);});
-   note(files.length+" Google Docs found. Select one and choose Load document.");
-   if(!files.length)note("No Google Docs found in the Google account connected under Google Docs.");
+   const savedById=new Map(saved.map(x=>[String(x.document_id||""),x]));
+   files.forEach(file=>{
+    const option=document.createElement("option");
+    option.value=file.id;
+    option.textContent=(file.name||"Untitled")+(file.modifiedTime?" · "+new Date(file.modifiedTime).toLocaleDateString():"");
+    option.selected=selectedIds.has(file.id);
+    select.appendChild(option);
+   });
+   saved.forEach(item=>{
+    const id=String(item.document_id||"");
+    if(id&&!files.some(file=>file.id===id)){
+     const option=document.createElement("option");option.value=id;option.textContent=(item.title||"Saved Google Doc")+" · Not currently listed";option.selected=true;select.appendChild(option);
+    }
+   });
+   note(files.length+" Google Docs available · "+saved.length+" document(s) currently selected. Select multiple documents (maximum 10).");
+   if(!files.length&&!saved.length)note("No Google Docs found in the connected Google account.");
+   saveButton.disabled=false;
   }catch(error){note(error.message||"Could not list Google Docs.",true);}
   finally{refreshButton.disabled=false;}
  }
- refreshButton.addEventListener("click",refreshDocs);
- select.addEventListener("change",()=>{loadedDocument=null;addKbButton.disabled=true;});
- loadButton.addEventListener("click",async()=>{
-  const id=String(select.value||"").trim();
-  if(!id){note("Select a Google Doc first.",true);return;}
-  loadButton.disabled=true;addKbButton.disabled=true;note("Reading Google document…");
-  try{
-   const doc=await api("https://docs.googleapis.com/v1/documents/"+encodeURIComponent(id));
-   const content=documentText(doc);
-   area.value=content;
-   loadedDocument={id,title:String(doc.title||select.options[select.selectedIndex]?.textContent||"Google Doc"),content};
-   addKbButton.disabled=!content.trim();
-   note("Document loaded successfully · Read-only. Use Add to Knowledge Base to let the chatbot use this content.");
-  }catch(error){loadedDocument=null;note(error.message||"Could not read Google document.",true);}
-  finally{loadButton.disabled=false;}
+ select.addEventListener("change",()=>{
+  const count=[...select.selectedOptions].length;
+  saveButton.disabled=count>10;
+  note(count>10?"Select no more than 10 Google Docs.":count+" document(s) selected. Save to apply.");
  });
- addKbButton.addEventListener("click",async()=>{
-  if(!loadedDocument||!loadedDocument.content.trim()){note("Load a Google Doc before adding it to the Knowledge Base.",true);return;}
-  addKbButton.disabled=true;note("Saving Google Docs content to Knowledge Base…");
+ saveButton.addEventListener("click",async()=>{
+  const chosen=[...select.selectedOptions].map(option=>({document_id:option.value,title:option.textContent.replace(/\s+·\s+Not currently listed$/,"").replace(/\s+·\s+Updated.*$/,"").trim()})).filter(x=>x.document_id);
+  if(chosen.length>10){note("You can select up to 10 Google Docs.",true);return;}
+  saveButton.disabled=true;note("Saving selected document references…");
   try{
-   const response=await fetch(API_BASE+"/api/my/google/docs/knowledge",{
-    method:"POST",
-    headers:{"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"},
-    body:JSON.stringify({document_id:loadedDocument.id,title:loadedDocument.title,content:loadedDocument.content})
-   });
+   const response=await fetch(API_BASE+"/api/my/google/docs/knowledge",{method:"POST",headers:{"Authorization":"Bearer "+String(authPass.token||""),"Content-Type":"application/json"},body:JSON.stringify({documents:chosen})});
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.detail||"Could not save this Google Doc to the Knowledge Base.");
-   note("Added to Knowledge Base successfully. The chatbot can now use this read-only Google Docs content.");
-  }catch(error){note(error.message||"Could not add Google Doc to Knowledge Base.",true);}
-  finally{addKbButton.disabled=false;}
+   if(!response.ok)throw new Error(data.detail||"Could not save selected Google Docs.");
+   note(chosen.length+" Google Doc(s) selected. Their latest content will be read from Google when the chatbot answers. No document text was copied into Firebase.");
+  }catch(error){note(error.message||"Could not save selected Google Docs.",true);}
+  finally{saveButton.disabled=false;}
  });
+ refreshButton.addEventListener("click",refreshDocs);
+ window.__zenixRefreshGoogleDocs=refreshDocs;
+ if(tokenStore())refreshDocs();
 })();
 function initGoogleDriveEditor(){
  const panel=document.querySelector("[data-google-drive-editor]");
@@ -7794,8 +7781,8 @@ function initGoogleDriveEditor(){
    const data=await clientApi("/api/my/google/orders-sheet");
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
-    openButton.disabled=!data.pin_configured;
-    note(data.pin_configured?"Orders spreadsheet is ready. Enter your PIN to open it.":"Orders spreadsheet is ready. Set a PIN before opening it.");
+    openButton.disabled=!data.password_configured;
+    note(data.password_configured?"Orders spreadsheet is ready. Enter your PIN to open it.":"Orders spreadsheet is ready. Set a password before opening it.");
    }else{
     sheetName.textContent="Orders spreadsheet will be created automatically after the first order.";
     openButton.disabled=true;
@@ -7804,21 +7791,21 @@ function initGoogleDriveEditor(){
   }catch(error){sheetName.textContent="Unable to load Orders spreadsheet status.";openButton.disabled=true;note(error.message||"Could not load Orders spreadsheet.",true);}
  }
  pinButton.addEventListener("click",async()=>{
-  const current=window.prompt("Enter your current Orders PIN. Leave blank only if you have never set a PIN.");
+  const current=window.prompt("Enter your current Orders password. Leave blank only if you have never set one.");
   if(current===null)return;
-  const next=window.prompt("Create a new PIN (4–12 digits).");
+  const next=window.prompt("Create a new Orders password (8–64 characters, no spaces).");
   if(next===null)return;
   if(!/^\d{4,12}$/.test(next)){note("PIN must contain 4 to 12 digits.",true);return;}
   pinButton.disabled=true;
   try{
-   await clientApi("/api/my/google/orders-sheet/pin","POST",{current_pin:current,pin:next});
+   await clientApi("/api/my/google/orders-sheet/pin","POST",{current_password:current,password:next});
    openButton.disabled=false;
-   note("Orders spreadsheet PIN saved securely.");
+   note("Orders access password saved securely.");
   }catch(error){note(error.message||"Could not save PIN.",true);}
   finally{pinButton.disabled=false;}
  });
  openButton.addEventListener("click",async()=>{
-  const pin=window.prompt("Enter your Orders spreadsheet PIN.");
+  const pin=window.prompt("Enter your Orders spreadsheet password.");
   if(pin===null)return;
   openButton.disabled=true;
   try{
