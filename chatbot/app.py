@@ -6849,7 +6849,6 @@ def my_google_docs_preview(
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,256}", str(document_id or "")):
         raise HTTPException(status_code=400, detail="Invalid Google Doc ID")
     _, entry = _resolve_client(_get_db(), client_id=cid)
-    _, entry = _resolve_client(_get_db(), client_id=cid)
     try:
         access_token = _google_docs_access_for_client(cid)
         url = "https://docs.googleapis.com/v1/documents/" + urllib.parse.quote(document_id, safe="")
@@ -6859,7 +6858,7 @@ def my_google_docs_preview(
         return {
             "ok": True,
             "document_id": document_id,
-            "title": str(document.get("title") or selected.get("title") or "Google Doc")[:160],
+            "title": str(document.get("title") or "Google Doc")[:160],
             "text": _google_docs_document_text(document)[:60000],
             "content_persisted": False,
         }
