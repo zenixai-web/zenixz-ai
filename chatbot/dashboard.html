@@ -7852,7 +7852,7 @@ function initGoogleDriveEditor(){
   modal=document.createElement("div");
   modal.dataset.googleOrdersDialog="1";
   modal.hidden=true;
-  modal.style.cssText="position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.76);backdrop-filter:blur(7px);";
+  modal.style.cssText="position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.76);backdrop-filter:blur(7px);";
   modal.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="orders-dialog-title" style="width:min(440px,100%);padding:22px;border:1px solid var(--border);border-radius:18px;background:var(--panel);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.42);"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:7px;"><div><div style="font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:5px;">ZENIX AI · ORDERS</div><strong data-orders-dialog-title id="orders-dialog-title" style="font-size:19px;">Set Orders Password</strong></div><button type="button" data-orders-dialog-close aria-label="Close" class="btn-ghost" style="font-size:20px;padding:2px 10px;">×</button></div><p data-orders-dialog-description style="font-size:12.5px;color:var(--muted);line-height:1.55;margin-bottom:16px;">Protect access to the read-only spreadsheet preview.</p><div data-orders-current-wrap style="margin-bottom:12px;"><label data-orders-current-label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">Current password</label><div style="display:flex;gap:6px;"><input data-orders-current type="password" autocomplete="current-password" style="min-width:0;flex:1;padding:11px 12px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:9px;"><button type="button" data-orders-current-toggle class="btn-ghost">Show</button></div></div><div data-orders-new-wrap style="margin-bottom:16px;"><label data-orders-new-label style="display:block;font-size:12px;color:var(--muted);margin-bottom:6px;">New password (8–64 characters)</label><div style="display:flex;gap:6px;"><input data-orders-new type="password" autocomplete="new-password" style="min-width:0;flex:1;padding:11px 12px;background:var(--panel-2);color:var(--text);border:1px solid var(--border);border-radius:9px;"><button type="button" data-orders-new-toggle class="btn-ghost">Show</button></div></div><div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;"><button type="button" data-orders-dialog-cancel class="btn-ghost">Cancel</button><button type="button" data-orders-dialog-submit class="btn">Save password</button></div><div data-orders-dialog-error role="alert" style="display:none;color:#ef4444;font-size:12px;margin-top:12px;"></div></section>';
   document.body.append(modal);
   modal.querySelector("[data-orders-dialog-close]").addEventListener("click",hideDialog);
@@ -7872,6 +7872,7 @@ function initGoogleDriveEditor(){
  function hideDialog(){
   if(!modal)return;
   modal.hidden=true;
+  modal.style.display="none";
   modal.querySelector("[data-orders-current]").value="";
   modal.querySelector("[data-orders-new]").value="";
   modal.querySelector("[data-orders-dialog-error]").style.display="none";
@@ -7915,6 +7916,7 @@ function initGoogleDriveEditor(){
    submit.textContent="Open preview";
   }
   modal.hidden=false;
+  modal.style.display="flex";
   const focusInput=mode==="set"&&credentialConfigured?current:next;
   if(mode==="open"&&!credentialConfigured)submit.focus();else focusInput.focus();
  }
@@ -7924,7 +7926,7 @@ function initGoogleDriveEditor(){
    credentialConfigured=!!data.password_configured;
    const hasSheet=!!data.sheet;
    createButton.hidden=hasSheet;
-   createButton.disabled=false;
+   createButton.disabled=hasSheet;
    removeSheetButton.hidden=!hasSheet;
    openButton.hidden=!hasSheet;
    openButton.disabled=!hasSheet;
@@ -7949,7 +7951,7 @@ function initGoogleDriveEditor(){
   let preview=panel.querySelector("[data-orders-preview-modal]");
   if(!preview){
    preview=document.createElement("div");preview.dataset.ordersPreviewModal="1";
-   preview.style.cssText="position:fixed;inset:0;z-index:10010;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;";
+   preview.style.cssText="position:fixed;inset:0;z-index:10030;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;";
    preview.innerHTML='<section style="width:min(1120px,100%);max-height:90vh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 24px 80px rgba(0,0,0,.4);"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;"><div><strong data-preview-title style="font-size:17px;">Orders Preview</strong><p data-preview-subtitle style="font-size:12px;color:var(--muted);margin-top:3px;">Read-only Google Sheets data</p></div><button type="button" class="btn-ghost" data-preview-close aria-label="Close preview" style="font-size:22px;padding:2px 12px;">×</button></header><div data-preview-content></div><p style="font-size:11px;color:var(--muted);margin-top:12px;">Read-only preview. Manage order statuses from the existing Order Tracking section.</p></section>';
    document.body.append(preview);
    preview.querySelector("[data-preview-close]").addEventListener("click",()=>preview.remove());
@@ -8030,6 +8032,8 @@ function initGoogleDriveEditor(){
   createButton.disabled=true;
   try{
    const data=await clientApi("/api/my/google/orders-sheet/ensure","POST",{});
+   createButton.disabled=true;
+   createButton.hidden=true;
    await loadStatus();
    note("Orders spreadsheet created: "+String(data.sheet&&data.sheet.name||"Business Orders")+". Preview is now available.");
   }catch(error){note(error.message||"Could not create Orders spreadsheet.",true);createButton.disabled=false;}
