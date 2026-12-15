@@ -3233,7 +3233,7 @@ def _detect_customer_reply_language(message: str, history: Optional[List[Dict[st
         "kiyanna", "kiyannako", "kiyannada", "puluwanda", "puluwan", "plwn",
         "karanna", "krnna", "karanne", "thiyenawa", "thiyenawada", "thiyenwd",
         "ona", "oone", "onee", "oni", "ehema", "mehema", "meka", "eka",
-        "wisthara", "visthara", "vistara", "wistarayak", "poddak", "tikak",
+        "wisthara", "visthara", "vistara", "wistarayak", "poddak", "tikak", "tika",
         "denawada", "denna", "ganna", "gannada", "hari", "nadda", "nae",
     }
 
@@ -3241,13 +3241,13 @@ def _detect_customer_reply_language(message: str, history: Optional[List[Dict[st
         raw = str(value or "").strip()
         if not raw:
             return ""
-        if re.search(r"[\\u0D80-\\u0DFF]", raw):
+        if re.search(r"[\u0D80-\u0DFF]", raw):
             return "si"
         words = re.findall(r"[a-z]+", raw.lower())
         hits = sum(1 for word in words if word in strong_singlish)
         if hits >= 1:
             normalized = _normalize_singlish_query(raw)
-            if re.search(r"[\\u0D80-\\u0DFF]", normalized):
+            if re.search(r"[\u0D80-\u0DFF]", normalized):
                 return "si"
         return "en"
 
@@ -3256,7 +3256,10 @@ def _detect_customer_reply_language(message: str, history: Optional[List[Dict[st
     if quick_action:
         for item in reversed((history or [])[-8:]):
             if isinstance(item, dict) and str(item.get("role") or "").lower() == "user":
-                detected = classify(str(item.get("content") or ""))
+                history_text = str(item.get("content") or "").strip()
+                if history_text.casefold() == str(message or "").strip().casefold():
+                    continue
+                detected = classify(history_text)
                 if detected:
                     return detected
 
