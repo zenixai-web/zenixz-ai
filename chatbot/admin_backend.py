@@ -411,7 +411,7 @@ SAFE_CLIENT_FIELDS = (
     "business_reg_no", "br_number", "plan", "plan_active", "is_premium",
     "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd", "stock_deduction_enabled",
     "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
-    "table_rows_used", "table_rows_limit", "last_login_ip", "stock_webapp_url",
+    "table_rows_used", "table_rows_limit", "registration_ip", "last_login_ip", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
     "bank_details", "bank_accounts", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
