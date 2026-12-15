@@ -7031,7 +7031,8 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
     _, entry = _resolve_client(_get_db(), client_id=cid)
     if not entry:
         raise HTTPException(status_code=404, detail="Client not found")
-    if not _verify_orders_pin(str(payload.get("password") or payload.get("pin") or ""), str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or "")):
+    configured = bool(entry.get("google_orders_pin_hash") and entry.get("google_orders_pin_salt"))
+    if configured and not _verify_orders_pin(str(payload.get("password") or payload.get("pin") or ""), str(entry.get("google_orders_pin_salt") or ""), str(entry.get("google_orders_pin_hash") or "")):
         raise HTTPException(status_code=403, detail="Incorrect Orders password")
     config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
     if not config.get("spreadsheet_id"):
