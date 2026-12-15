@@ -7925,7 +7925,7 @@ function initGoogleDriveEditor(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet");
    credentialConfigured=!!data.password_configured;
-   const hasSheet=!!(data.sheet&&data.sheet.spreadsheet_id);
+   const hasSheet=!!data.sheet;
    createButton.hidden=hasSheet;
    createButton.disabled=false;
    removeSheetButton.hidden=!hasSheet;
