@@ -3059,14 +3059,29 @@ def _google_sheets_api_call(access_token: str, url: str, method: str = "GET", pa
             detail = json.loads(exc.read().decode("utf-8", errors="replace"))
         except Exception:
             detail = {}
-        message = str((detail.get("error") or {}).get("message") or detail.get("error_description") or "Google Sheets API request failed")
-        if exc.code == 403 or "caller does not have permission" in message.lower() or "insufficientpermissions" in message.lower():
-            raise RuntimeError(
-                "GOOGLE_SHEETS_PERMISSION_DENIED: "
-                + message
-                + " — the Google account connected to Zenix AI must have Editor access to this spreadsheet. "
-                "Share the sheet with that Google account as Editor, then retry. If it already has Editor access, disconnect and reconnect Google Sheets in the dashboard to renew the write permission."
-            )
+        google_error = detail.get("error") if isinstance(detail.get("error"), dict) else {}
+        message = str(google_error.get("message") or detail.get("error_description") or "Google Sheets API request failed")
+        if exc.code == 403:
+            # Preserve Google's real reason. A Sheets API service-level ACCESS_DENIED
+            # is different from a spreadsheet ACL/Editor permission failure.
+            reasons = []
+            for item in google_error.get("errors", []) if isinstance(google_error.get("errors"), list) else []:
+                if isinstance(item, dict) and item.get("reason"):
+                    reasons.append(str(item.get("reason")))
+            for item in google_error.get("details", []) if isinstance(google_error.get("details"), list) else []:
+                if isinstance(item, dict):
+                    reason = item.get("reason")
+                    domain = item.get("domain")
+                    metadata = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+                    service = metadata.get("service")
+                    label = "/".join(str(x) for x in (domain, reason, service) if x)
+                    if label:
+                        reasons.append(label)
+            reason_text = "; ".join(dict.fromkeys(reasons))
+            suffix = (" [Google reason: " + reason_text + "]") if reason_text else ""
+            raise RuntimeError("GOOGLE_SHEETS_PERMISSION_DENIED: Google Sheets API returned HTTP 403: " + message + suffix)
+        if "caller does not have permission" in message.lower() or "insufficientpermissions" in message.lower():
+            raise RuntimeError("GOOGLE_SHEETS_PERMISSION_DENIED: " + message)
         raise RuntimeError(message)
     except Exception as exc:
         raise RuntimeError("Could not reach Google Sheets: " + str(exc))
