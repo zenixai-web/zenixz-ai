@@ -7284,6 +7284,34 @@ def my_google_orders_sheet_remove_password(payload: Dict[str, Any], authorizatio
     return {"ok": True, "password_configured": False}
 
 
+@app.post("/api/my/google/orders-sheet/remove-sheet")
+def my_google_orders_sheet_remove_sheet(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    db = _get_db()
+    _, entry = _resolve_client(db, client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    entry = dict(entry)
+    config = entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
+    spreadsheet_id = str(config.get("spreadsheet_id") or "").strip()
+    action = str(payload.get("action") or "").strip().lower()
+    if action not in ("platform_only", "drive_permanent"):
+        raise HTTPException(status_code=400, detail="Choose platform_only or drive_permanent.")
+    if not spreadsheet_id:
+        raise HTTPException(status_code=404, detail="No Orders spreadsheet is connected to this platform account.")
+    if action == "drive_permanent":
+        try:
+            access_token = _google_drive_access_for_client(cid)
+            _google_drive_api_call(access_token, "https://www.googleapis.com/drive/v3/files/" + urllib.parse.quote(spreadsheet_id, safe=""), "DELETE")
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail="Could not permanently delete the Google Drive spreadsheet: " + str(exc)[:250])
+    entry.pop("google_orders_sheet", None)
+    _save_client_record(cid, entry)
+    return {"ok": True, "removed": True, "deleted_from_drive": action == "drive_permanent", "next_step": "A new Orders spreadsheet can be created at any time."}
+
+
 @app.post("/api/my/google/orders-sheet/preview")
 def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
     cid = _get_authed_client_id(authorization, x_client_token)
