@@ -3045,6 +3045,20 @@ def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[s
     sheet_id = str(created.get("id") or "").strip()
     if not sheet_id:
         raise RuntimeError("Google Drive did not return the new Orders spreadsheet ID")
+    spreadsheet_meta = _google_sheets_api_call(
+        access_token,
+        "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "?fields=sheets(properties(sheetId,title))",
+    )
+    sheet_items = spreadsheet_meta.get("sheets") if isinstance(spreadsheet_meta.get("sheets"), list) else []
+    if sheet_items:
+        first_properties = sheet_items[0].get("properties") if isinstance(sheet_items[0], dict) else {}
+        first_sheet_id = int((first_properties or {}).get("sheetId", 0))
+        _google_sheets_api_call(
+            access_token,
+            "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + ":batchUpdate",
+            "POST",
+            {"requests": [{"updateSheetProperties": {"properties": {"sheetId": first_sheet_id, "title": "Orders"}, "fields": "title"}}]},
+        )
     header_range = "Orders!A1:M1"
     header_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:") + "?valueInputOption=RAW"
     _google_sheets_api_call(access_token, header_url, "PUT", {
