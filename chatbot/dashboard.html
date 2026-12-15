@@ -2473,11 +2473,12 @@
  <p style="font-size:11px;color:var(--muted);margin:5px 0 10px;">No file or spreadsheet selection is needed. Zenix AI automatically creates a spreadsheet named with your Business Name + Orders in this Google Drive when the first customer order arrives, then adds every new order to it.</p>
  <div data-google-orders-sheet-name style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:13px;">Checking Orders spreadsheet…</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-  <button type="button" class="btn-ghost" data-google-orders-pin>Set / Change Password</button>
+  <button type="button" class="btn-ghost" data-google-orders-pin>Set Password</button>
+  <button type="button" class="btn-ghost" data-google-orders-remove-password hidden>Remove Password</button>
   <button type="button" class="btn" data-google-orders-open disabled>Preview</button>
  </div>
  <div data-google-drive-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Drive. Orders are also safely stored in Zenix AI.</div>
- <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">This separate password unlocks a read-only Orders preview inside this dashboard. Order status changes remain in Order Tracking.</p>
+ <p style="font-size:10.5px;color:var(--muted);margin-top:6px;">Set a separate Orders password to protect the read-only preview. Removing it disables password protection for this preview.</p>
  <div data-google-orders-password-dialog hidden style="margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--panel-2);">
   <strong data-google-orders-password-title style="display:block;margin-bottom:8px;">Orders password</strong>
   <label data-google-orders-current-wrap>Current password / existing PIN</label>
@@ -7817,6 +7818,7 @@ function initGoogleDriveEditor(){
  const panel=document.querySelector("[data-google-drive-editor]");if(!panel)return;
  const sheetName=panel.querySelector("[data-google-orders-sheet-name]");
  const pinButton=panel.querySelector("[data-google-orders-pin]");
+  const removePasswordButton=panel.querySelector("[data-google-orders-remove-password]");
  const openButton=panel.querySelector("[data-google-orders-open]");
  const status=panel.querySelector("[data-google-drive-message]");
  const dialog=panel.querySelector("[data-google-orders-password-dialog]");
@@ -7839,7 +7841,7 @@ function initGoogleDriveEditor(){
  function showDialog(nextMode){
   mode=nextMode;dialog.hidden=false;currentInput.value="";newInput.value="";
   if(mode==="set"){
-   dialogTitle.textContent="Set / Change Orders Password";
+   dialogTitle.textContent=credentialConfigured?"Change Orders Password":"Set Orders Password";
    currentWrap.hidden=!credentialConfigured;
    currentInput.hidden=!credentialConfigured;
    currentWrap.textContent="Current password / existing PIN";
@@ -7859,7 +7861,9 @@ function initGoogleDriveEditor(){
  async function loadStatus(){
   try{
    const data=await clientApi("/api/my/google/orders-sheet");
-   credentialConfigured=!!data.pin_configured;
+   credentialConfigured=!!data.password_configured;
+   removePasswordButton.hidden=!credentialConfigured;
+   pinButton.textContent=credentialConfigured?"Change Password":"Set Password";
    if(data.sheet){
     sheetName.textContent=data.sheet.name||"Business Orders";
     openButton.disabled=!credentialConfigured;
