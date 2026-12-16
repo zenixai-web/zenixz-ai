@@ -4290,6 +4290,14 @@ def serve_dashboard_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/bot-studio.html")
+def serve_bot_studio_page():
+    path = _resolve_chatbot_asset("bot-studio.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="bot-studio.html not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/table-rows.html")
 def serve_table_rows_page():
     path = _resolve_chatbot_asset("table-rows.html")
