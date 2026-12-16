@@ -778,8 +778,24 @@
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
       ui.panel.style.borderRadius = radius;
     }
-    if (ui.messagesEl && a.canvasBg) ui.messagesEl.style.background = a.canvasBg;
-    if (ui.footer && a.canvasBg) ui.footer.style.background = a.canvasBg;
+    const canvasColor = String(a.canvasBg || "").trim();
+    const botBubbleColor = String(a.botBg || "").trim();
+    const textColor = String(a.fontColor || "").trim();
+    const userBubbleColor = String(a.userBg || "").trim();
+    // Keep every surface tied to the current dashboard colour controls.
+    if (canvasColor) {
+      ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
+      if (ui.messagesEl) ui.messagesEl.style.background = canvasColor;
+      if (ui.footer) ui.footer.style.background = canvasColor;
+    }
+    if (botBubbleColor) ui.panel.style.setProperty("--zx-bot-bg", botBubbleColor);
+    if (textColor) ui.panel.style.setProperty("--zx-font-color", textColor);
+    if (userBubbleColor) ui.panel.style.setProperty("--zx-user-bg", userBubbleColor);
+    if (ui.input) {
+      if (botBubbleColor) ui.input.style.background = botBubbleColor;
+      if (textColor) ui.input.style.color = textColor;
+    }
+    if (ui.sendBtn && userBubbleColor) ui.sendBtn.style.background = userBubbleColor;
     if (a.fontSize) ui.panel.querySelectorAll(".zx-msg, .zx-input, .zx-send-btn").forEach(el => { el.style.fontSize = a.fontSize; });
     if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
     if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
@@ -1312,6 +1328,26 @@
       #zenix-chat-panel.light .zx-powered-by { background:#f3f7ff;color:#52627b;border-top:1px solid #e3ebf8; }
       #zenix-chat-panel.dark .zx-powered-by { background:#0b1220;color:#9fb0ca;border-top:1px solid rgba(148,183,235,.1); }
       #zenix-chat-panel .zx-order-open { box-shadow:0 9px 22px rgba(79,70,229,.22); }
+      #zenix-chat-panel { min-height:0; min-width:0; overscroll-behavior:contain; }
+      #zenix-chat-panel .zx-messages { min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+      #zenix-chat-panel .zx-footer { flex:0 0 auto; min-width:0; }
+      #zenix-chat-panel .zx-input { min-width:0; max-width:100%; }
+      #zenix-chat-panel .zx-msg { overflow-wrap:anywhere; word-break:normal; }
+      #zenix-chat-panel .zx-header, #zenix-chat-panel .zx-header-actions { min-width:0; }
+      #zenix-chat-panel .zx-icon-btn { flex:0 0 auto; touch-action:manipulation; }
+      #zenix-chat-panel .zx-choice-card, #zenix-chat-panel .zx-order-open { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+      @media (max-width:640px) {
+        #zenix-chat-panel { inset:auto 0 0 0; width:100%; max-width:100%; height:100dvh; max-height:100dvh; border-radius:18px 18px 0 0; }
+        #zenix-chat-panel .zx-header { padding-top:max(11px,env(safe-area-inset-top)); }
+        #zenix-chat-panel .zx-messages { padding-left:13px; padding-right:13px; }
+        #zenix-chat-panel .zx-footer { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+      }
+      @media (max-width:360px) {
+        #zenix-chat-panel .zx-brand-title { max-width:104px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #zenix-chat-panel .zx-header-actions { gap:3px; }
+        #zenix-chat-panel .zx-icon-btn { min-width:28px; padding-left:5px; padding-right:5px; }
+        #zenix-chat-panel .zx-footer { gap:5px; }
+      }
       #zenix-chat-panel.light .zx-order-form { background:#f2f6ff;border:1px solid #d9e5f7;color:#17243b; }
       #zenix-chat-panel.light .zx-order-form input,
       #zenix-chat-panel.light .zx-order-form select { background:#fff;color:#17243b;border-color:#d4e0f2; }
@@ -2338,7 +2374,9 @@
       widgetOptions.hide_branding = message.appearance.hideBranding;
     }
     appearance = { ...appearance, ...message.appearance };
-    applyTexts();
+    // Re-apply visual styles as well as labels. Previously only applyTexts() ran,
+    // so live colour-picker changes arrived in the iframe but were not painted.
+    applyAppearance();
   });
 
   function restoreOrderRecoveryControls() {
