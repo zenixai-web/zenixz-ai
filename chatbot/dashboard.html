@@ -2341,13 +2341,13 @@
     </section>
 
     <section class="card" id="communicationChannelsSection" style="margin-top:18px;">
-      <h3 style="margin-bottom:6px;font-size:16px;">Communication Channels</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">ඔබගේ chatbot එක භාවිතා කරන සන්නිවේදන නාලිකා.</p>
+      <h3 style="margin-bottom:6px;font-size:16px;" id="communicationChannelsTitle">Communication Channels</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px;" id="communicationChannelsDesc">ඔබගේ chatbot එක භාවිතා කරන සන්නිවේදන නාලිකා.</p>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--border);border-radius:13px;padding:14px;background:var(--panel-2);">
-        <div style="width:42px;height:42px;border-radius:12px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;">Z</div>
-        <div style="flex:1;min-width:160px;"><strong>Web Chat</strong><div style="font-size:11px;color:var(--muted);margin-top:3px;">Website එකට Embed කළ හැකි chatbot channel එක.</div></div>
-        <button class="btn-ghost" type="button" onclick="document.getElementById('botStudioSection').scrollIntoView({behavior:'smooth'})">Config</button>
-        <button class="btn" type="button" onclick="document.getElementById('deploySettingsSection').scrollIntoView({behavior:'smooth'})">Deploy Settings</button>
+        <div style="width:46px;height:46px;flex:0 0 46px;border-radius:12px;background:#fff;border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;"><img src="/chatbot/Logo%203.png" alt="Zenix AI chatbot logo" style="width:100%;height:100%;object-fit:contain;padding:3px;" onerror="this.onerror=null;this.src='/Logo%203.png';"></div>
+        <div style="flex:1;min-width:160px;"><strong id="webChatTitle">Web Chat</strong><div style="font-size:11px;color:var(--muted);margin-top:3px;" id="webChatDesc">Website එකට Embed කළ හැකි chatbot channel එක.</div></div>
+        <button class="btn-ghost" type="button" id="webChatConfigBtn">Config</button>
+        <button class="btn" type="button" id="webChatDeployBtn">Deploy Settings</button>
       </div>
     </section>
 
@@ -2686,7 +2686,7 @@
     </section>
 
     <section class="card" id="botStudioSection" style="margin-top:18px;padding:0;overflow:hidden;">
-      <iframe id="botStudioFrame" src="./bot-studio.html" title="Zenix AI Bot Studio" loading="lazy" style="display:block;width:100%;height:920px;border:0;background:transparent;"></iframe>
+      <div style="padding:20px 22px;"><h3 style="margin:0 0 8px;">Bot Studio</h3><p style="color:var(--muted);font-size:13px;margin:0 0 14px;" id="botStudioDescription">Chatbot එකේ පෙනුම සහ settings වෙනස් කරන්න.</p><button type="button" class="btn" id="openBotStudioBtn">Open Bot Studio ↗</button></div>
     </section>
 
     <section class="card" id="botAppearanceSection" style="margin-top: 18px;">
@@ -3955,6 +3955,13 @@ if (optimizeKbBtn && kbInput) {
       modeBasicBtn.textContent = tr("modeBasicBtn");
       modeAdvancedBtn.textContent = tr("modeAdvancedBtn");
       document.getElementById("accountRuleBadge").textContent = tr("accountRuleBadge");
+      document.getElementById("communicationChannelsTitle").textContent = currentLang === "en" ? "Communication Channels" : "සන්නිවේදන නාලිකා";
+      document.getElementById("communicationChannelsDesc").textContent = currentLang === "en" ? "Channels available for your chatbot." : "ඔබගේ chatbot එක භාවිතා කරන සන්නිවේදන නාලිකා.";
+      document.getElementById("webChatTitle").textContent = "Web Chat";
+      document.getElementById("webChatDesc").textContent = currentLang === "en" ? "Add this chatbot to your website." : "ඔබගේ website එකට මේ chatbot එක එකතු කරන්න.";
+      document.getElementById("webChatConfigBtn").textContent = currentLang === "en" ? "Config" : "සැකසුම්";
+      document.getElementById("webChatDeployBtn").textContent = currentLang === "en" ? "Deploy Settings" : "ස්ථාපන සැකසුම්";
+      document.getElementById("botStudioDescription").textContent = currentLang === "en" ? "Customize your chatbot appearance and settings." : "ඔබගේ chatbot එකේ පෙනුම සහ සැකසුම් වෙනස් කරන්න.";
       document.getElementById("trialInfoBadge").textContent = tr("trialInfoBadge");
 
       if (isLocalPreview) {
@@ -4106,6 +4113,10 @@ if (optimizeKbBtn && kbInput) {
       }
     }
 
+    const openBotStudio = () => { const url = new URL("/bot-studio.html", window.location.origin); url.search = window.location.search; window.location.href = url.toString(); };
+    document.getElementById("openBotStudioBtn").addEventListener("click", openBotStudio);
+    document.getElementById("webChatConfigBtn").addEventListener("click", openBotStudio);
+    document.getElementById("webChatDeployBtn").addEventListener("click", () => document.getElementById("deploySettingsSection").scrollIntoView({behavior:"smooth"}));
     langEnBtn.addEventListener("click", () => setLanguage("en"));
     langSiBtn.addEventListener("click", () => setLanguage("si"));
     applyStaticTranslations();
