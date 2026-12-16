@@ -114,10 +114,12 @@
       .join("\n");
     const sinhalaCount = (customerText.match(/[\u0D80-\u0DFF]/g) || []).length;
     const englishCount = (customerText.match(/[A-Za-z]/g) || []).length;
+    const singlishWords = (customerText.match(/\b(mata|mage|oya|oyata|karanna|puluwan|kohomada|mokak|monawada|kiyala|thiyenawa|thiyenne|wenawa|nisa|mehema|ganna|balanna|karala|hari|hondai|istuthi|bohoma|denna|danna|neda|nehe|nathi|ekata|eka)\b/gi) || []).length;
 
     if (sinhalaCount >= 2 && sinhalaCount >= Math.max(3, englishCount * 0.08)) {
       return "si";
     }
+    if (singlishWords >= 2) return "si";
     if (englishCount >= 3) return "en";
     return fallback === "en" ? "en" : "si";
   }
