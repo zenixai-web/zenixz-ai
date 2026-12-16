@@ -2784,6 +2784,17 @@
               <span>Button</span>
             </label>
           </div>
+          <div class="field" style="margin-top:14px;max-width:420px;">
+            <label for="appCanvasPatternSelect">Chat Background Pattern</label>
+            <select id="appCanvasPatternSelect" style="width:100%;min-height:40px;">
+              <option value="soft-glow">Soft Glow — Premium</option>
+              <option value="dots">Subtle Dots</option>
+              <option value="grid">Fine Grid</option>
+              <option value="diagonal">Diagonal Lines</option>
+              <option value="none">Plain Background</option>
+            </select>
+            <small style="display:block;color:var(--muted);margin-top:5px;line-height:1.45;">Choose a subtle background texture. The customer chatbot preview updates instantly.</small>
+          </div>
         </div>
       </div>
 
@@ -6134,6 +6145,7 @@ if (optimizeKbBtn && kbInput) {
       const appBotBgIn = document.getElementById("appBotBgInput");
       const appFontColorIn = document.getElementById("appFontColorInput");
       const appUserBgIn = document.getElementById("appUserBgInput");
+      const appCanvasPatternSel = document.getElementById("appCanvasPatternSelect");
 
       const resetBtn = document.getElementById("resetBotAppearanceBtn");
       const backToEmuBtn = document.getElementById("backToEmulatorBtn");
@@ -6278,6 +6290,7 @@ if (optimizeKbBtn && kbInput) {
         avatarSvgUrl: "",
         headerBg: "#2563eb",
         canvasBg: "#0b1020",
+        canvasPattern: "soft-glow",
         botBg: "#161f38",
         fontColor: "#eef2ff",
         userBg: "#2563eb",
@@ -6343,9 +6356,25 @@ if (optimizeKbBtn && kbInput) {
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
 
-        if (realBotHeader) realBotHeader.style.background = cfg.headerBg || "#2563eb";
-        if (realBotBody) realBotBody.style.background = canvas;
-        if (realBotFooter) realBotFooter.style.background = canvas;
+        if (realBotHeader) {
+          realBotHeader.style.backgroundColor = cfg.headerBg || "#2563eb";
+          realBotHeader.style.backgroundImage = "linear-gradient(112deg, rgba(255,255,255,.15), transparent 58%, rgba(0,0,0,.09))";
+        }
+        if (realBotBody) {
+          const patternInk = appearancePreviewDark ? "rgba(191,219,254,.095)" : "rgba(30,64,110,.075)";
+          const patternMap = {
+            none: "none",
+            dots: "radial-gradient(circle, " + patternInk + " 1px, transparent 1.5px)",
+            grid: "linear-gradient(" + patternInk + " 1px, transparent 1px), linear-gradient(90deg, " + patternInk + " 1px, transparent 1px)",
+            "soft-glow": "radial-gradient(ellipse at 12% 8%, rgba(59,130,246,.16), transparent 48%), radial-gradient(ellipse at 88% 82%, rgba(124,58,237,.13), transparent 48%)",
+            diagonal: "repeating-linear-gradient(135deg, " + patternInk + " 0, " + patternInk + " 1px, transparent 1px, transparent 18px)"
+          };
+          const selectedPattern = String(cfg.canvasPattern || "soft-glow").toLowerCase();
+          realBotBody.style.backgroundColor = canvas;
+          realBotBody.style.backgroundImage = patternMap[selectedPattern] || patternMap["soft-glow"];
+          realBotBody.style.backgroundSize = selectedPattern === "dots" ? "20px 20px" : selectedPattern === "grid" ? "24px 24px" : "auto";
+        }
+        if (realBotFooter) realBotFooter.style.backgroundColor = canvas;
         const rbPow = document.getElementById("realBotPoweredByBar");
         if (rbPow) rbPow.style.background = canvas;
         if (realBotSendBtn) realBotSendBtn.style.background = userBg;
@@ -6415,6 +6444,7 @@ if (optimizeKbBtn && kbInput) {
           avatarSvgUrl: String((currentAvatarData !== null ? currentAvatarData : (getAppearanceState().avatarSvgUrl || ""))).trim(),
           headerBg: appHeaderBgIn ? appHeaderBgIn.value : defaultAppearance.headerBg,
           canvasBg: appCanvasBgIn ? appCanvasBgIn.value : defaultAppearance.canvasBg,
+          canvasPattern: appCanvasPatternSel ? appCanvasPatternSel.value : defaultAppearance.canvasPattern,
           botBg: appBotBgIn ? appBotBgIn.value : defaultAppearance.botBg,
           fontColor: appFontColorIn ? appFontColorIn.value : defaultAppearance.fontColor,
           userBg: appUserBgIn ? appUserBgIn.value : defaultAppearance.userBg,
@@ -6634,6 +6664,7 @@ if (optimizeKbBtn && kbInput) {
       if (appShapeSel) appShapeSel.value = initCfg.shape;
       if (appHeaderBgIn) appHeaderBgIn.value = initCfg.headerBg;
       if (appCanvasBgIn) appCanvasBgIn.value = initCfg.canvasBg;
+      if (appCanvasPatternSel) appCanvasPatternSel.value = initCfg.canvasPattern || defaultAppearance.canvasPattern;
       if (appBotBgIn) appBotBgIn.value = initCfg.botBg;
       if (appFontColorIn) appFontColorIn.value = initCfg.fontColor;
       if (appUserBgIn) appUserBgIn.value = initCfg.userBg;
@@ -6748,12 +6779,14 @@ if (optimizeKbBtn && kbInput) {
           const current = collectCurrentAppearanceForm();
           const colourDefaults = {
             headerBg: defaultAppearance.headerBg, canvasBg: defaultAppearance.canvasBg,
+            canvasPattern: defaultAppearance.canvasPattern,
             botBg: defaultAppearance.botBg, fontColor: defaultAppearance.fontColor,
             userBg: defaultAppearance.userBg
           };
           const resetColours = { ...current, ...colourDefaults };
           if (appHeaderBgIn) appHeaderBgIn.value = colourDefaults.headerBg;
           if (appCanvasBgIn) appCanvasBgIn.value = colourDefaults.canvasBg;
+          if (appCanvasPatternSel) appCanvasPatternSel.value = colourDefaults.canvasPattern || defaultAppearance.canvasPattern;
           if (appBotBgIn) appBotBgIn.value = colourDefaults.botBg;
           if (appFontColorIn) appFontColorIn.value = colourDefaults.fontColor;
           if (appUserBgIn) appUserBgIn.value = colourDefaults.userBg;
@@ -7045,7 +7078,7 @@ if (optimizeKbBtn && kbInput) {
         if (!frame || !frame.contentWindow || activePreviewType !== "appearance") return;
         try { frame.contentWindow.postMessage({ type: "ZENIX_PREVIEW_APPEARANCE", appearance: collectCurrentAppearanceForm() }, "*"); } catch (_) {}
       };
-      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appQuickCardEnIn, appProductCardSiIn, appProductCardEnIn, document.getElementById("appExtraCardSiInput"), document.getElementById("appExtraCardEnInput"), document.getElementById("appearanceQuickCardCount"), document.getElementById("appearanceShowQuickCards"), appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone")].forEach(el => {
+      [appNameIn, appSubTitleIn, appWelcomeIn, appQuickCardIn, appQuickCardEnIn, appProductCardSiIn, appProductCardEnIn, document.getElementById("appExtraCardSiInput"), document.getElementById("appExtraCardEnInput"), document.getElementById("appearanceQuickCardCount"), document.getElementById("appearanceShowQuickCards"), appFontSizeSel, appShapeSel, appHeaderBgIn, appCanvasBgIn, appCanvasPatternSel, appBotBgIn, appFontColorIn, appUserBgIn, document.getElementById("toggleAttachmentButton"), document.getElementById("appearanceShowLanguage"), document.getElementById("appearanceShowTheme"), document.getElementById("appearanceShowRefresh"), document.getElementById("appearanceShowMicrophone")].forEach(el => {
         if (el) { el.addEventListener("input", window.syncAppearanceToEmbedPreview); el.addEventListener("change", window.syncAppearanceToEmbedPreview); }
       });
 
