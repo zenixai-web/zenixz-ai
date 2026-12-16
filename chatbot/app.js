@@ -105,6 +105,23 @@
       .trim();
   }
 
+  function detectConversationLanguage(messages, fallback = "si") {
+    const internalOrderMessages = /^(please submit my order\.?|please submit my bank transfer order\.?|කරුණාකර මගේ order එක submit කරන්න\.?|කරුණාකර මගේ bank transfer order එක submit කරන්න\.?|payment proof eka samaga mage order eka submit karanna\.?|attached payment proof:|payment proof එක attach කළා:)/i;
+    const customerText = (Array.isArray(messages) ? messages : [])
+      .filter((message) => message && message.role === "user")
+      .map((message) => String(message.content || "").trim())
+      .filter((message) => message && !internalOrderMessages.test(message))
+      .join("\n");
+    const sinhalaCount = (customerText.match(/[\u0D80-\u0DFF]/g) || []).length;
+    const englishCount = (customerText.match(/[A-Za-z]/g) || []).length;
+
+    if (sinhalaCount >= 2 && sinhalaCount >= Math.max(3, englishCount * 0.08)) {
+      return "si";
+    }
+    if (englishCount >= 3) return "en";
+    return fallback === "en" ? "en" : "si";
+  }
+
   function saveLocalCache() {
     try {
       localStorage.setItem(
@@ -1683,6 +1700,12 @@
 
     appendBubble("user", combined);
     const historySnapshot = chatHistory.slice(-8);
+    const responseLanguage = outgoingOrder
+      ? detectConversationLanguage(
+          chatHistory.slice(-30).concat([{ role: "user", content: combined }]),
+          lang
+        )
+      : lang;
     chatHistory.push({ role: "user", content: combined });
     saveLocalCache();
 
@@ -1727,7 +1750,7 @@
             session_id: sessionId,
             message: finalMessage,
             history: historySnapshot,
-            language: lang,
+            language: responseLanguage,
             quick_action: quickAction || null,
             order: outgoingOrder,
           }),
@@ -1763,7 +1786,7 @@
           : t.errNet;
       if (uploaded) {
         const orderWasSaved = Boolean(outgoingOrder && data && data.order && data.order.order_id);
-        const uploadNotice = lang === "si"
+        const uploadNotice = responseLanguage === "si"
           ? (orderWasSaved
               ? `ස්තූතියි! Payment Proof එක සාර්ථකව ලැබුණා. ඔබගේ Order එකත් යොමු කර තිබෙනවා.\\n`
               : `Payment Proof එක සාර්ථකව upload වුණා: ${uploaded.file_name}.\\n`)
@@ -1781,7 +1804,7 @@
         reply += `\n\nOrder ID: ${data.order.order_id}`;
         if (customerPhone) reply += `\nPhone: ${customerPhone}`;
         if (customerEmail) reply += `\nEmail: ${customerEmail}`;
-        reply += lang === "si"
+        reply += responseLanguage === "si"
           ? "\nOrder updates ඔබ ලබාදුන් Email address එකට එවනු ලැබේ. කරුණාකර ඔබගේ Email inbox එක පරීක්ෂා කරන්න."
           : "\nFurther order updates will be sent to your email address. Please check your inbox.";
       }
