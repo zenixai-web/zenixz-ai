@@ -934,12 +934,12 @@
     });
     if (ui.input && a.fontColor) ui.input.style.color = a.fontColor;
     ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => {
-      if (a.botBg) el.style.background = a.botBg;
+      if (a.botBg) el.style.backgroundColor = a.botBg;
       if (a.fontColor) el.style.color = a.fontColor;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
     ui.panel.querySelectorAll(".zx-msg.user").forEach(el => {
-      if (a.userBg) el.style.background = a.userBg;
+      if (a.userBg) el.style.backgroundColor = a.userBg;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
     if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
