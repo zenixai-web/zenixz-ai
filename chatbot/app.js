@@ -623,6 +623,97 @@
       @keyframes zxOrderChoicesIn { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
       @media(prefers-reduced-motion:reduce) { .zx-order-payment-choices,.zx-product-confirm-card { animation:none!important; } .zx-order-payment-choices .zx-payment-choice { transition:none!important; } }
     `;
+
+    style.textContent += `
+      /* Premium chat layout and pattern layer */
+      #zenix-chat-panel { border-radius:24px; border:1px solid rgba(148,163,184,.22); }
+      #zenix-chat-panel .zx-header { min-height:62px; padding:13px 15px; }
+      #zenix-chat-panel .zx-brand-title { font-size:14px; font-weight:700; letter-spacing:-.015em; }
+      #zenix-chat-panel .zx-brand-sub { font-size:11px; letter-spacing:.01em; }
+      #zenix-chat-panel .zx-header-actions { gap:7px; }
+      #zenix-chat-panel .zx-icon-btn { height:34px; min-width:34px; border-radius:11px; font-size:12px; backdrop-filter:blur(8px); }
+      #zenix-chat-panel .zx-messages {
+        padding:20px 17px 18px; gap:14px; background-color:var(--zx-canvas-bg,#0b1020);
+        background-image:var(--zx-pattern-image,none); background-repeat:repeat;
+        background-blend-mode:soft-light; background-attachment:local;
+      }
+      #zenix-chat-panel .zx-msg {
+        max-width:min(88%, 330px); padding:13px 16px; border-radius:18px;
+        font-size:14px; line-height:1.68; letter-spacing:.005em;
+        overflow-wrap:anywhere; box-shadow:0 6px 18px rgba(2,8,23,.10);
+      }
+      #zenix-chat-panel .zx-msg.bot { border-bottom-left-radius:7px; }
+      #zenix-chat-panel .zx-msg.user {
+        border-bottom-right-radius:7px;
+        background-image:linear-gradient(145deg,rgba(255,255,255,.15),transparent 68%);
+        box-shadow:0 8px 20px rgba(37,99,235,.22);
+      }
+      #zenix-chat-panel .zx-choices {
+        margin:0 12px 10px; padding:10px; border-radius:16px;
+        border:1px solid rgba(148,163,184,.14);
+      }
+      #zenix-chat-panel .zx-choice-card {
+        min-height:46px; padding:12px 14px; border-radius:13px;
+        text-align:left; line-height:1.45; font-weight:650;
+      }
+      #zenix-chat-panel .zx-order-wrap { padding:0 13px 10px; }
+      #zenix-chat-panel .zx-order-open {
+        width:100%; min-height:52px; margin:0; border-radius:15px;
+        justify-content:center; gap:10px; font-size:14px;
+        background-image:linear-gradient(110deg,rgba(255,255,255,.16),transparent 65%);
+        box-shadow:0 9px 24px rgba(67,56,202,.25);
+      }
+      #zenix-chat-panel .zx-footer {
+        gap:9px; padding:12px 13px; min-height:64px;
+        backdrop-filter:blur(14px);
+      }
+      #zenix-chat-panel .zx-input {
+        min-width:0; height:43px; border-radius:13px; padding:10px 13px;
+        font-size:13px; line-height:1.4;
+      }
+      #zenix-chat-panel .zx-attach-btn,
+      #zenix-chat-panel .zx-mic-btn,
+      #zenix-chat-panel .zx-send-btn {
+        width:43px; min-width:43px; height:43px; border-radius:14px;
+      }
+      #zenix-chat-panel .zx-powered-by { padding:7px 10px 9px; font-size:10px; }
+      #zenix-chat-panel.light { border-color:rgba(100,125,165,.22); }
+      #zenix-chat-panel.light .zx-msg.bot {
+        box-shadow:0 6px 18px rgba(30,64,110,.07); border-color:rgba(100,125,165,.17);
+      }
+      #zenix-chat-panel.dark .zx-msg.bot {
+        box-shadow:0 7px 20px rgba(0,0,0,.18); border-color:rgba(148,183,235,.14);
+      }
+      #zenix-chat-panel .zx-messages::-webkit-scrollbar { display:block; width:5px; }
+      #zenix-chat-panel .zx-messages::-webkit-scrollbar-thumb { background:rgba(148,163,184,.28); border-radius:20px; }
+      @media (max-width:640px) {
+        #zenix-chat-panel {
+          right:0; bottom:0; inset:auto 0 0 0; width:100vw; max-width:100vw;
+          height:100dvh; max-height:100dvh; border-radius:20px 20px 0 0;
+          border-left:0; border-right:0; border-bottom:0;
+        }
+        #zenix-chat-panel .zx-header { padding:calc(12px + env(safe-area-inset-top)) 13px 12px; min-height:66px; }
+        #zenix-chat-panel .zx-messages { padding:17px 13px 14px; gap:12px; }
+        #zenix-chat-panel .zx-msg { max-width:91%; padding:12px 14px; font-size:14px; }
+        #zenix-chat-panel .zx-order-wrap { padding:0 11px 9px; }
+        #zenix-chat-panel .zx-order-open { min-height:50px; }
+        #zenix-chat-panel .zx-footer { padding:10px 11px max(11px,env(safe-area-inset-bottom)); gap:7px; }
+      }
+      @media (max-width:370px) {
+        #zenix-chat-panel .zx-header { gap:5px; padding-left:10px; padding-right:10px; }
+        #zenix-chat-panel .zx-header-actions { gap:4px; }
+        #zenix-chat-panel .zx-icon-btn { min-width:30px; height:32px; padding:0 5px; }
+        #zenix-chat-panel .zx-brand-title { max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #zenix-chat-panel .zx-footer { gap:5px; padding-left:8px; padding-right:8px; }
+        #zenix-chat-panel .zx-attach-btn,
+        #zenix-chat-panel .zx-mic-btn,
+        #zenix-chat-panel .zx-send-btn { width:38px; min-width:38px; height:40px; }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        #zenix-chat-panel, #zenix-chat-panel * { scroll-behavior:auto!important; transition:none!important; }
+      }
+    `;
+
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -764,7 +855,10 @@
     if (a.botName) clientName = String(a.botName).slice(0, 120);
     if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
-    if (ui.header && a.headerBg) ui.header.style.background = a.headerBg;
+    if (ui.header && a.headerBg) {
+      ui.header.style.backgroundColor = a.headerBg;
+      ui.header.style.backgroundImage = "linear-gradient(112deg, rgba(255,255,255,.15), transparent 58%, rgba(0,0,0,.09))";
+    }
     if (ui.avatar) {
       const avatarUrl = String(a.avatarSvgUrl || "").trim();
       if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
@@ -785,8 +879,22 @@
     // Keep every surface tied to the current dashboard colour controls.
     if (canvasColor) {
       ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
-      if (ui.messagesEl) ui.messagesEl.style.background = canvasColor;
-      if (ui.footer) ui.footer.style.background = canvasColor;
+      if (ui.messagesEl) ui.messagesEl.style.backgroundColor = canvasColor;
+      if (ui.footer) ui.footer.style.backgroundColor = canvasColor;
+    }
+    const patternName = String(a.canvasPattern || "soft-glow").toLowerCase();
+    const patternInk = ui.panel.classList.contains("light") ? "rgba(30,64,110,.075)" : "rgba(191,219,254,.095)";
+    const patternImages = {
+      none: "none",
+      dots: `radial-gradient(circle, ${patternInk} 1px, transparent 1.5px)`,
+      grid: `linear-gradient(${patternInk} 1px, transparent 1px), linear-gradient(90deg, ${patternInk} 1px, transparent 1px)`,
+      "soft-glow": "radial-gradient(ellipse at 12% 8%, rgba(59,130,246,.16), transparent 48%), radial-gradient(ellipse at 88% 82%, rgba(124,58,237,.13), transparent 48%)",
+      diagonal: `repeating-linear-gradient(135deg, ${patternInk} 0, ${patternInk} 1px, transparent 1px, transparent 18px)`,
+    };
+    if (ui.messagesEl) {
+      ui.messagesEl.style.setProperty("--zx-pattern-image", patternImages[patternName] || patternImages["soft-glow"]);
+      ui.messagesEl.style.backgroundSize = patternName === "dots" ? "20px 20px" : patternName === "grid" ? "24px 24px" : "auto";
+      ui.messagesEl.style.backgroundPosition = "center top";
     }
     if (botBubbleColor) ui.panel.style.setProperty("--zx-bot-bg", botBubbleColor);
     if (textColor) ui.panel.style.setProperty("--zx-font-color", textColor);
@@ -799,7 +907,7 @@
     if (a.fontSize) ui.panel.querySelectorAll(".zx-msg, .zx-input, .zx-send-btn").forEach(el => { el.style.fontSize = a.fontSize; });
     if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
     if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
-    if (ui.sendBtn && a.userBg) ui.sendBtn.style.background = a.userBg;
+    if (ui.sendBtn && a.userBg) ui.sendBtn.style.backgroundColor = a.userBg;
     if (ui.fab) {
       const scheme = String(a.chatIconScheme || "gradient").toLowerCase();
       const styles = {
@@ -2164,6 +2272,8 @@
     ui.themeBtn.addEventListener("click", () => {
       isDark = !isDark;
       applyTexts();
+      // Recompute pattern contrast after switching theme without changing saved colours.
+      applyAppearance();
       saveLocalCache();
     });
 
