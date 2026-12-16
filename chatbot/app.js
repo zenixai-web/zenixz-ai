@@ -627,15 +627,21 @@
     style.textContent += `
       /* Premium chat layout and pattern layer */
       #zenix-chat-panel { border-radius:24px; border:1px solid rgba(148,163,184,.22); }
-      #zenix-chat-panel .zx-header { min-height:62px; padding:13px 15px; }
+      #zenix-chat-panel .zx-header {
+        min-height:62px; padding:13px 15px; position:relative; z-index:2;
+        border-bottom:1px solid rgba(255,255,255,.30);
+        box-shadow:0 1px 0 rgba(15,23,42,.10),0 8px 22px rgba(30,64,175,.18);
+      }
       #zenix-chat-panel .zx-brand-title { font-size:14px; font-weight:700; letter-spacing:-.015em; }
       #zenix-chat-panel .zx-brand-sub { font-size:11px; letter-spacing:.01em; }
       #zenix-chat-panel .zx-header-actions { gap:7px; }
       #zenix-chat-panel .zx-icon-btn { height:34px; min-width:34px; border-radius:11px; font-size:12px; backdrop-filter:blur(8px); }
       #zenix-chat-panel .zx-messages {
-        padding:20px 17px 18px; gap:14px; background-color:var(--zx-canvas-bg,#0b1020);
-        background-image:var(--zx-pattern-image,none); background-repeat:repeat;
-        background-blend-mode:soft-light; background-attachment:local;
+        padding:22px 17px 20px; gap:14px; min-height:0; flex:1 1 auto;
+        background-color:var(--zx-canvas-bg,#0b1020);
+        background-image:var(--zx-pattern-image,none) !important;
+        background-repeat:repeat; background-blend-mode:soft-light;
+        background-attachment:local; border-top:1px solid rgba(148,163,184,.10);
       }
       #zenix-chat-panel .zx-msg {
         max-width:min(88%, 330px); padding:13px 16px; border-radius:18px;
@@ -656,16 +662,30 @@
         min-height:46px; padding:12px 14px; border-radius:13px;
         text-align:left; line-height:1.45; font-weight:650;
       }
-      #zenix-chat-panel .zx-order-wrap { padding:0 13px 10px; }
-      #zenix-chat-panel .zx-order-open {
-        width:100%; min-height:52px; margin:0; border-radius:15px;
-        justify-content:center; gap:10px; font-size:14px;
-        background-image:linear-gradient(110deg,rgba(255,255,255,.16),transparent 65%);
-        box-shadow:0 9px 24px rgba(67,56,202,.25);
+      #zenix-chat-panel .zx-order-wrap {
+        padding:12px 13px 10px; border-top:1px solid rgba(148,163,184,.16);
+        background:linear-gradient(180deg,rgba(37,99,235,.035),transparent);
       }
+      #zenix-chat-panel .zx-order-open {
+        display:flex; align-items:center; justify-content:center;
+        width:100%; min-height:54px; margin:0; border-radius:16px;
+        gap:11px; padding:13px 16px; font-size:14px; line-height:1.4;
+        color:#fff !important; border:1px solid rgba(199,210,254,.52) !important;
+        background:linear-gradient(112deg,#3730a3 0%,#4f46e5 52%,#6d5dfc 100%) !important;
+        background-image:linear-gradient(112deg,rgba(255,255,255,.20),transparent 60%) !important;
+        box-shadow:0 9px 24px rgba(67,56,202,.30),inset 0 1px 0 rgba(255,255,255,.18);
+        transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+      }
+      #zenix-chat-panel .zx-order-open:hover:not(:disabled) {
+        transform:translateY(-1px); filter:brightness(1.07);
+        box-shadow:0 12px 28px rgba(67,56,202,.36),inset 0 1px 0 rgba(255,255,255,.2);
+      }
+      #zenix-chat-panel .zx-order-open svg { stroke:#fff; }
       #zenix-chat-panel .zx-footer {
         gap:9px; padding:12px 13px; min-height:64px;
+        border-top:1px solid rgba(148,163,184,.20);
         backdrop-filter:blur(14px);
+        box-shadow:0 -5px 18px rgba(2,8,23,.06);
       }
       #zenix-chat-panel .zx-input {
         min-width:0; height:43px; border-radius:13px; padding:10px 13px;
@@ -892,7 +912,14 @@
       diagonal: `repeating-linear-gradient(135deg, ${patternInk} 0, ${patternInk} 1px, transparent 1px, transparent 18px)`,
     };
     if (ui.messagesEl) {
-      ui.messagesEl.style.setProperty("--zx-pattern-image", patternImages[patternName] || patternImages["soft-glow"]);
+      // Apply the selected texture as an inline background layer so legacy
+      // dark/light gradient rules cannot silently hide the dashboard selection.
+      const selectedPatternImage = patternImages[patternName] || patternImages["soft-glow"];
+      ui.messagesEl.style.setProperty("--zx-pattern-image", selectedPatternImage);
+      ui.messagesEl.style.backgroundColor = canvasColor || (ui.panel.classList.contains("light") ? "#f4f8ff" : "#0b1220");
+      ui.messagesEl.style.backgroundImage = selectedPatternImage;
+      ui.messagesEl.style.backgroundRepeat = patternName === "soft-glow" ? "no-repeat" : "repeat";
+      ui.messagesEl.style.backgroundBlendMode = "soft-light";
       ui.messagesEl.style.backgroundSize = patternName === "dots" ? "20px 20px" : patternName === "grid" ? "24px 24px" : "auto";
       ui.messagesEl.style.backgroundPosition = "center top";
     }
