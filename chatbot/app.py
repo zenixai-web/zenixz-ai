@@ -4241,7 +4241,7 @@ app.mount("/admin-api", admin_backend_app)
 
 def _resolve_chatbot_asset(rel_path: str) -> Optional[Path]:
     clean_rel = rel_path.lstrip("/").replace("\\", "/")
-    candidate_dirs = [CHATBOT_DIR, BASE_DIR]
+    candidate_dirs = [CHATBOT_DIR, BASE_DIR, BASE_DIR.parent]
     for base in candidate_dirs:
         base_resolved = base.resolve()
         target = (base_resolved / clean_rel).resolve()
@@ -4304,6 +4304,85 @@ def serve_brand_logo():
     if not path.exists():
         raise HTTPException(status_code=404, detail="Brand logo not found")
     return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
+
+def _serve_public_marketing_page(relative_path: str):
+    path = BASE_DIR.parent / relative_path
+    if not path.exists() or not path.is_file():
+        raise HTTPException(status_code=404, detail="Marketing page not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/pricing")
+@app.get("/pricing/")
+def serve_marketing_pricing_page():
+    return _serve_public_marketing_page("pricing/index.html")
+
+
+@app.get("/solutions")
+@app.get("/solutions/")
+def serve_marketing_solutions_page():
+    return _serve_public_marketing_page("solutions/index.html")
+
+
+@app.get("/ai-chatbot")
+@app.get("/ai-chatbot/")
+def serve_marketing_ai_chatbot_page():
+    return _serve_public_marketing_page("ai-chatbot/index.html")
+
+
+@app.get("/integrations")
+@app.get("/integrations/")
+def serve_marketing_integrations_page():
+    return _serve_public_marketing_page("integrations/index.html")
+
+
+@app.get("/services")
+@app.get("/services/")
+def serve_marketing_services_page():
+    return _serve_public_marketing_page("services/index.html")
+
+
+@app.get("/web-development")
+@app.get("/web-development/")
+def serve_marketing_web_development_page():
+    return _serve_public_marketing_page("web-development/index.html")
+
+
+@app.get("/domain-email")
+@app.get("/domain-email/")
+def serve_marketing_domain_email_page():
+    return _serve_public_marketing_page("domain-email/index.html")
+
+
+@app.get("/payment-gateway")
+@app.get("/payment-gateway/")
+def serve_marketing_payment_gateway_page():
+    return _serve_public_marketing_page("payment-gateway/index.html")
+
+
+@app.get("/chat-integration")
+@app.get("/chat-integration/")
+def serve_marketing_chat_integration_page():
+    return _serve_public_marketing_page("chat-integration/index.html")
+
+
+@app.get("/business-growth")
+@app.get("/business-growth/")
+def serve_marketing_business_growth_page():
+    return _serve_public_marketing_page("business-growth/index.html")
+
+
+@app.get("/contact")
+@app.get("/contact/")
+def serve_marketing_contact_page():
+    return _serve_public_marketing_page("contact/index.html")
+
+
+@app.get("/privacy")
+@app.get("/privacy/")
+def serve_marketing_privacy_page():
+    return _serve_public_marketing_page("privacy/index.html")
 
 
 @app.get("/home-preview.html")
