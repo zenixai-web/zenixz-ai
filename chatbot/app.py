@@ -4343,6 +4343,18 @@ def serve_marketing_services_page():
     return _serve_public_marketing_page("services/index.html")
 
 
+@app.get("/products")
+@app.get("/products/")
+def serve_marketing_products_page():
+    return _serve_public_marketing_page("products/index.html")
+
+
+@app.get("/about")
+@app.get("/about/")
+def serve_marketing_about_page():
+    return _serve_public_marketing_page("about/index.html")
+
+
 @app.get("/web-development")
 @app.get("/web-development/")
 def serve_marketing_web_development_page():
