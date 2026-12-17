@@ -207,3 +207,19 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
  .zx-talk-btn{gap:5px;padding-left:8px;font-size:9.5px}
  .zx-menu-toggle{width:33px;height:33px}
 }
+
+/* Zenix signature mark and consistent marketing brand lockup */
+.zx-brand{width:auto;height:auto;min-width:150px;justify-content:flex-start;gap:10px;overflow:visible}
+.zx-brand-symbol{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:visible}
+.zx-brand-symbol img{width:42px;height:42px;object-fit:contain;display:block;filter:drop-shadow(0 5px 9px rgba(31,101,218,.2))}
+.zx-brand-name{font-size:22px;line-height:1;font-weight:850;letter-spacing:-.055em;color:#14264a}
+.zx-brand-name span{background:linear-gradient(100deg,#2688ff,#13bad8);background-clip:text;color:transparent}
+.zx-footer .zx-brand{min-width:150px}
+.zx-nav-layout{grid-template-columns:170px minmax(0,1fr) 170px}
+.zx-glass-nav>a,.zx-nav-dropdown>button{padding:10px 12px;font-size:11px}
+.zx-nav-dropdown>button{font-family:inherit}
+.zx-talk-btn{background:linear-gradient(110deg,#1559ed,#2679f7 58%,#12b9d7);color:#fff;box-shadow:0 9px 22px rgba(31,102,222,.2)}
+.zx-talk-btn:hover{box-shadow:0 13px 28px rgba(31,102,222,.28)}
+.zx-brand:focus-visible,.zx-glass-nav a:focus-visible,.zx-btn:focus-visible{outline:3px solid rgba(35,132,255,.35);outline-offset:3px}
+@media(max-width:1100px){.zx-nav-layout{grid-template-columns:155px minmax(0,1fr) 160px}.zx-glass-nav>a,.zx-nav-dropdown>button{padding:9px 9px;font-size:10px}}
+@media(max-width:780px){.zx-brand{min-width:0;width:auto;height:auto}.zx-brand-symbol,.zx-brand-symbol img{width:38px;height:38px}.zx-brand-symbol{flex-basis:38px}.zx-brand-name{font-size:20px}.zx-nav-layout{grid-template-columns:1fr auto auto}.zx-glass-nav{top:68px}}
