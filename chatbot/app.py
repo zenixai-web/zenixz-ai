@@ -4282,6 +4282,14 @@ def serve_login_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/brand-logo.svg")
+def serve_brand_logo_svg():
+    path = BASE_DIR.parent / "brand-logo.svg"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Brand logo not found")
+    return FileResponse(path, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.get("/brand-logo.png")
 def serve_brand_logo():
     path = BASE_DIR.parent / "Logo 3.png"
