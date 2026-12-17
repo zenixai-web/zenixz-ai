@@ -133,3 +133,77 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
 @media(max-width:520px){.zx-shell{width:calc(100% - 28px)}.zx-brand{width:98px}.zx-brand img{width:98px;height:61px}.zx-nav-actions .zx-btn{padding:10px 12px}.zx-hero-actions .zx-btn{width:100%}.zx-proof{gap:11px}.zx-visual{min-height:310px}.zx-chat-head{padding:13px}.zx-chat-body{padding:13px}.zx-bubble{font-size:10px}.zx-strip-items{gap:12px 19px}.zx-strip-items span{font-size:10px}.zx-feature-grid,.zx-solution-grid,.zx-cards-2{grid-template-columns:1fr}.zx-feature-card{padding:21px}.zx-integration-grid{grid-template-columns:1fr 1fr;gap:9px}.zx-integration{padding:15px}.zx-integration p{font-size:9px}.zx-cta-panel{padding:37px 18px}.zx-footer-links{gap:13px}}
 @media(max-width:365px){.zx-integration-grid{grid-template-columns:1fr}.zx-nav-actions .zx-btn{font-size:10px;padding-inline:9px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+
+/* Floating glass navigation refresh */
+.zx-header{position:sticky;top:0;z-index:100;padding:12px 0 8px;background:transparent;border:0;pointer-events:none}
+.zx-nav-layout{pointer-events:auto;position:relative;width:min(1240px,calc(100% - 48px));min-height:72px;margin-inline:auto;padding:9px 15px 9px 12px;display:flex;align-items:center;justify-content:space-between;gap:18px;border:1px solid rgba(255,255,255,.92);border-radius:999px;background:rgba(255,255,255,.75);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);box-shadow:0 12px 36px rgba(33,83,153,.11),inset 0 1px 0 rgba(255,255,255,.98)}
+.zx-brand{height:auto;width:auto;min-width:138px;display:inline-flex;align-items:center;justify-content:flex-start;gap:9px;flex:0 0 auto}
+.zx-brand-symbol{width:37px;height:37px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#18c7e2,#176bf0 58%,#1738c9);box-shadow:0 7px 17px rgba(30,104,220,.2),inset 0 1px rgba(255,255,255,.5)}
+.zx-brand-symbol svg{width:31px;height:31px;display:block}
+.zx-brand-name{font-size:19px;line-height:1;font-weight:850;letter-spacing:-.055em;color:#13264a;white-space:nowrap}
+.zx-brand-name span{color:#176bf0}
+.zx-glass-nav{position:static;justify-self:auto;flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:2px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.zx-glass-nav>a,.zx-nav-dropdown>button{padding:11px 13px;border-radius:999px;font-size:11.5px;font-weight:720;color:#4a5972;transition:background .18s,color .18s}
+.zx-glass-nav>a:hover,.zx-nav-dropdown>button:hover,.zx-glass-nav>a[aria-current=page]{background:#edf4ff;color:#155fe8}
+.zx-glass-nav>a[aria-current=page]{box-shadow:inset 0 0 0 1px rgba(48,112,229,.08)}
+.zx-nav-dropdown{position:relative;flex:0 0 auto}
+.zx-nav-dropdown>button{background:none;border:0;white-space:nowrap;cursor:pointer}
+.zx-chevron{font-size:12px;margin-left:3px}
+.zx-dropdown-menu{z-index:150;top:calc(100% + 13px);left:50%;width:248px;padding:8px;border-radius:17px;border:1px solid rgba(224,234,248,.95);background:rgba(255,255,255,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 55px rgba(23,59,118,.16)}
+.zx-dropdown-menu a{display:block;padding:11px 12px;border-radius:10px;font-size:11.5px;color:#40516d}
+.zx-dropdown-menu a:hover,.zx-dropdown-menu a[aria-current=page]{background:#edf4ff;color:#155fe8}
+.zx-nav-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;flex:0 0 auto}
+.zx-login{font-size:11.5px;font-weight:760;color:#344665;white-space:nowrap;transition:color .18s}
+.zx-login:hover{color:#155fe8}
+.zx-talk-btn{min-height:43px;padding:6px 8px 6px 15px;gap:10px;background:linear-gradient(105deg,#145bea,#237cf7 60%,#11b9dc);color:#fff;border-radius:999px;box-shadow:0 9px 23px rgba(25,100,232,.22);font-size:11.5px}
+.zx-talk-btn:hover{box-shadow:0 13px 29px rgba(25,100,232,.3)}
+.zx-talk-icon{width:16px;height:16px;flex:0 0 16px}
+.zx-talk-arrow{width:29px;height:29px;padding:7px;display:block;border-radius:50%;background:rgba(255,255,255,.18);color:#fff}
+.zx-menu-toggle{display:none;border:1px solid #dfe9f7;border-radius:50%;width:40px;height:40px;background:rgba(255,255,255,.9);color:#24416d;font-size:17px}
+.zx-footer-brand{min-width:138px}
+.zx-footer .zx-brand-symbol{width:32px;height:32px;border-radius:11px}
+.zx-footer .zx-brand-symbol svg{width:27px;height:27px}
+.zx-footer .zx-brand-name{font-size:17px}
+.zx-footer-inner{align-items:center}
+.zx-footer-links{font-size:10.5px}
+@media(max-width:1060px){
+ .zx-nav-layout{width:min(1240px,calc(100% - 32px));min-height:66px;padding:8px 10px}
+ .zx-brand{min-width:126px}
+ .zx-brand-symbol{width:34px;height:34px;border-radius:12px}
+ .zx-brand-symbol svg{width:28px;height:28px}
+ .zx-brand-name{font-size:17px}
+ .zx-glass-nav{display:none;position:absolute;top:calc(100% + 11px);left:0;right:0;width:auto;min-width:0;max-width:none;justify-self:stretch;align-items:stretch;flex-direction:column;gap:3px;padding:10px;border:1px solid rgba(255,255,255,.96);border-radius:22px;background:rgba(255,255,255,.91);backdrop-filter:blur(25px);-webkit-backdrop-filter:blur(25px);box-shadow:0 22px 55px rgba(26,65,123,.17)}
+ .zx-glass-nav.open{display:flex}
+ .zx-glass-nav>a,.zx-nav-dropdown>button{width:100%;justify-content:space-between;text-align:left;padding:13px 14px;font-size:12px}
+ .zx-nav-dropdown{width:100%}
+ .zx-nav-dropdown .zx-dropdown-menu{position:static;display:none;width:100%;transform:none;opacity:1;visibility:visible;box-shadow:none;border:0;background:#f3f7ff;margin:4px 0 5px;padding:6px}
+ .zx-nav-dropdown.open .zx-dropdown-menu{display:block}
+ .zx-nav-dropdown:hover .zx-dropdown-menu{opacity:0;visibility:hidden}
+ .zx-nav-dropdown.open:hover .zx-dropdown-menu{opacity:1;visibility:visible}
+ .zx-nav-actions{gap:12px}
+ .zx-menu-toggle{display:grid;place-items:center}
+}
+@media(max-width:520px){
+ .zx-header{padding:7px 0 5px}
+ .zx-nav-layout{width:calc(100% - 22px);min-height:60px;padding:7px 8px 7px 10px;gap:8px}
+ .zx-brand{min-width:0;gap:7px}
+ .zx-brand-symbol{width:32px;height:32px;border-radius:11px}
+ .zx-brand-symbol svg{width:27px;height:27px}
+ .zx-brand-name{font-size:16px}
+ .zx-nav-actions{gap:8px}
+ .zx-login{font-size:10.5px}
+ .zx-talk-btn{min-height:39px;padding:5px 6px 5px 10px;gap:7px;font-size:10.5px}
+ .zx-talk-icon{width:14px;height:14px;flex-basis:14px}
+ .zx-talk-arrow{width:25px;height:25px;padding:6px}
+ .zx-menu-toggle{width:36px;height:36px;font-size:15px}
+ .zx-footer .zx-brand{min-width:0}
+}
+@media(max-width:370px){
+ .zx-brand-name{font-size:14px}
+ .zx-brand-symbol{width:29px;height:29px}
+ .zx-nav-actions{gap:6px}
+ .zx-login{font-size:10px}
+ .zx-talk-btn{gap:5px;padding-left:8px;font-size:9.5px}
+ .zx-menu-toggle{width:33px;height:33px}
+}
