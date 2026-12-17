@@ -4282,6 +4282,14 @@ def serve_login_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/design-preview.html")
+def serve_design_preview_page():
+    path = _resolve_chatbot_asset("design-preview.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="design-preview.html not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/dashboard.html")
 def serve_dashboard_page():
     path = _resolve_chatbot_asset("dashboard.html")
