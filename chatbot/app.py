@@ -4300,10 +4300,26 @@ def serve_brand_logo_svg():
 
 @app.get("/brand-logo.png")
 def serve_brand_logo():
-    path = BASE_DIR.parent / "Logo 3.png"
+    path = BASE_DIR.parent / "brand-logo.png"
     if not path.exists():
         raise HTTPException(status_code=404, detail="Brand logo not found")
-    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/favicon-z.png")
+def serve_zenix_favicon_png():
+    path = BASE_DIR.parent / "favicon-z.png"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Zenix favicon not found")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
+@app.get("/favicon-z.ico")
+def serve_zenix_favicon_ico():
+    path = BASE_DIR.parent / "favicon-z.ico"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Zenix favicon not found")
+    return FileResponse(path, media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
 
 
 def _serve_public_marketing_page(relative_path: str):
