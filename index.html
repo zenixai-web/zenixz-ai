@@ -1,69 +1,243 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f7fbff">
-<meta name="description" content="Zenix AI helps businesses automate customer conversations, collect orders, check stock and connect business tools.">
-<title>Zenix AI — AI for Your Business</title>
-<link rel="icon" type="image/svg+xml" href="/brand-logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7faff">
+<meta name="description" content="Zenix AI brings customer conversations, order collection, stock-aware replies and connected business workflows into one workspace.">
+<meta property="og:title" content="Zenix AI — A smarter way to run your business">
+<meta property="og:description" content="One AI workspace for customer support, orders, stock and business automation.">
+<meta property="og:type" content="website">
+<title>Zenix AI — A smarter way to run your business</title>
+<link rel="icon" type="image/png" href="/glossy-blue-zenix-logo.png">
 <style>
-:root{--ink:#101d36;--muted:#60708a;--blue:#145ce8;--cyan:#16bfd4;--line:#dce7f5;--pale:#f4f9ff;--navy:#0b1730;--max:1160px}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:82px}body{margin:0;color:var(--ink);font-family:"DM Sans",sans-serif;background:#fff}a{text-decoration:none;color:inherit}.shell{width:min(var(--max),calc(100% - 44px));margin:auto}
-.nav{height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px}.nav-wrap{position:sticky;top:0;z-index:20;background:#ffffffed;backdrop-filter:blur(16px);border-bottom:1px solid #e9eff8}.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:19px;letter-spacing:-.05em}.brand img{width:52px;height:52px;object-fit:contain}.brand span small{display:block;font-size:8px;letter-spacing:.16em;color:#71829c;margin-top:2px}.links{display:flex;gap:27px;font-size:13px;color:#50617b;font-weight:700}.links a:hover{color:var(--blue)}.actions{display:flex;gap:12px;align-items:center}.login{font-size:13px;font-weight:700;color:#40516d}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:12px;padding:13px 19px;font-size:13px;font-weight:800;transition:.2s}.btn:hover{transform:translateY(-2px)}.primary{color:#fff;background:linear-gradient(110deg,#155eea,#12bcd3);box-shadow:0 12px 25px #1d79dc35}.outline{border:1px solid #cbd9ed;background:white;color:#24436f}.menu{display:none;border:1px solid var(--line);background:white;border-radius:10px;padding:9px 12px;font-size:18px}
-.hero{position:relative;overflow:hidden;padding:42px 0 75px;background:radial-gradient(ellipse at 50% 5%,#e6f6ff 0,transparent 58%),linear-gradient(180deg,#f8fcff,#fff 80%)}.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}.hero:before{width:360px;height:360px;left:-230px;top:120px;background:#c6e9ff66}.hero:after{width:380px;height:380px;right:-250px;top:80px;background:#c5d7ff66}.hero-inner{position:relative;z-index:1;text-align:center;max-width:850px;margin:auto}.hero-logo{width:min(720px,94vw);height:auto;display:block;margin:0 auto 2px;filter:drop-shadow(0 20px 22px #174c9b12)}.eyebrow{display:inline-flex;align-items:center;gap:8px;border:1px solid #c9e4fa;background:#ffffffc9;border-radius:999px;padding:8px 13px;color:#2864a9;font-size:10px;font-weight:900;letter-spacing:.14em}.dot{width:7px;height:7px;background:#19c7a2;border-radius:50%;box-shadow:0 0 0 4px #19c7a21c}.hero h1{font:800 clamp(34px,5vw,57px)/1.1 Manrope,sans-serif;letter-spacing:-.06em;margin:22px auto 14px;max-width:790px}.grad{background:linear-gradient(100deg,#155de9,#09afc9 65%,#526be8);background-clip:text;color:transparent}.hero p{font-size:16px;line-height:1.8;color:var(--muted);max-width:720px;margin:0 auto}.hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:27px 0 25px}.proof{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;color:#61738f;font-size:11px;font-weight:700}.proof span:before{content:"✓";color:#08a98b;font-weight:900;margin-right:7px}
-.preview{padding:0 0 82px;background:#fff}.preview-card{max-width:880px;margin:auto;border:1px solid #dbe8f7;border-radius:22px;background:white;box-shadow:0 25px 70px #173d7014;overflow:hidden}.preview-top{display:flex;justify-content:space-between;align-items:center;padding:17px 21px;border-bottom:1px solid #edf2f8}.preview-brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800}.avatar{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#1764ec,#12bfd0);display:grid;place-items:center;color:white}.online{font-size:10px;color:#0ca985;font-weight:700}.sample{font-size:10px;color:#7890ad;letter-spacing:.1em;font-weight:800}.chat{padding:22px;display:grid;gap:13px;background:linear-gradient(180deg,#fbfdff,#f4f9ff)}.bubble{max-width:78%;padding:12px 15px;border-radius:15px;background:white;border:1px solid #e3ebf6;color:#334764;font-size:12px;line-height:1.65;box-shadow:0 4px 12px #1b3b6808}.bubble.right{margin-left:auto;color:white;background:linear-gradient(110deg,#2367e8,#596ce8);border:0}.product{display:flex;align-items:center;gap:12px;max-width:78%;background:white;border:1px solid #e1eaf6;padding:10px;border-radius:13px}.watch{width:42px;height:42px;border-radius:10px;background:#eaf3ff;display:grid;place-items:center;font-size:23px}.product b{font-size:12px}.product small{display:block;font-size:10px;color:#73839a;margin-top:4px}.section{padding:85px 0}.head{text-align:center;max-width:720px;margin:0 auto 40px}.kicker{color:#1769d9;font-size:10px;font-weight:900;letter-spacing:.17em}.head h2,.flow h2{font:800 clamp(29px,4vw,43px)/1.15 Manrope,sans-serif;letter-spacing:-.05em;margin:13px 0}.head p,.flow-copy{color:var(--muted);font-size:14px;line-height:1.8;margin:0}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.card{padding:24px;border:1px solid #e1eaf5;border-radius:17px;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:0 8px 25px #183d7008}.card-icon{width:43px;height:43px;border-radius:13px;background:#eaf3ff;color:#1767dc;display:grid;place-items:center;font-size:20px;margin-bottom:17px}.card h3{font-size:15px;margin:0 0 9px}.card p{font-size:12px;color:var(--muted);line-height:1.75;margin:0}.soft{background:#f5f9ff;border-top:1px solid #e8f0fa;border-bottom:1px solid #e8f0fa}.use{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.use article{background:white;border:1px solid #e0eaf6;border-radius:16px;padding:23px}.use strong{font-size:14px}.use p{font-size:12px;color:var(--muted);line-height:1.75;margin:11px 0 0}.flow{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}.steps{display:grid;gap:17px;margin-top:24px}.step{display:flex;gap:12px;align-items:flex-start}.num{width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:#e9f2ff;color:#1765d8;display:grid;place-items:center;font-size:11px;font-weight:900}.step b{font-size:12px}.step small{display:block;color:var(--muted);font-size:11px;line-height:1.6;margin-top:4px}.flowbox{padding:22px;border-radius:20px;background:linear-gradient(145deg,#0c1d3b,#153b70);box-shadow:0 20px 50px #0b2c5c24;color:white}.node{padding:15px;border:1px solid #ffffff25;border-radius:12px;background:#ffffff0c;display:flex;gap:12px;align-items:center}.node i{font-style:normal;width:34px;height:34px;border-radius:10px;background:#ffffff1b;display:grid;place-items:center}.node b{font-size:12px}.node small{display:block;color:#b9cbe5;font-size:10px;margin-top:4px}.arrow{text-align:center;color:#79c9f2;padding:7px}.integrations{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.integration{padding:20px;border:1px solid #e1eaf5;border-radius:15px;background:white}.gicon{width:39px;height:39px;border-radius:11px;background:#edf5ff;color:#1d65c9;display:grid;place-items:center;font-size:17px;font-weight:900;margin-bottom:13px}.integration h3{font-size:13px;margin:0 0 7px}.integration p{font-size:11px;color:var(--muted);line-height:1.65;margin:0}.cta{padding:0 0 82px}.cta-box{text-align:center;padding:50px 25px;border-radius:23px;color:white;background:radial-gradient(ellipse at 15% 0,#2b72db,transparent 50%),linear-gradient(115deg,#0b1b39,#153f7a);box-shadow:0 22px 55px #0b3d7c25}.cta-box h2{font:800 clamp(28px,4vw,42px)/1.15 Manrope,sans-serif;letter-spacing:-.05em;margin:13px 0}.cta-box p{max-width:600px;margin:0 auto 24px;color:#d2e2f8;font-size:13px;line-height:1.7}.cta-box .kicker{color:#8edff1}.footer{border-top:1px solid #e7eef7;padding:25px 0;color:#75859d;font-size:11px}.foot{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.footlinks{display:flex;gap:18px;flex-wrap:wrap}.foot .brand img{width:42px;height:42px}
-@media(max-width:850px){.links{gap:14px}.cards,.use{grid-template-columns:repeat(2,1fr)}.flow{grid-template-columns:1fr}.integrations{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:650px){.shell{width:calc(100% - 30px)}.nav{height:66px}.links{display:none;position:absolute;top:66px;left:0;right:0;padding:15px 22px;background:white;border-bottom:1px solid var(--line);flex-direction:column;gap:0}.links.open{display:flex}.links a{padding:12px 0;border-bottom:1px solid #edf2f8}.menu{display:block}.login{display:none}.actions .btn{padding:10px 12px;font-size:11px}.brand img{width:44px;height:44px}.hero{padding:30px 0 55px}.hero-logo{width:min(560px,94vw)}.hero p{font-size:14px}.hero-actions .btn{width:100%}.proof{gap:10px}.preview{padding-bottom:58px}.preview-card{border-radius:16px}.chat{padding:15px}.bubble,.product{max-width:92%}.section{padding:65px 0}.cards,.use{grid-template-columns:1fr}.integrations{grid-template-columns:repeat(2,1fr);gap:9px}.integration{padding:15px}.flowbox{padding:14px}.cta{padding-bottom:60px}.cta-box{padding:36px 18px}.foot{align-items:flex-start;flex-direction:column}}
+:root{--ink:#101a31;--muted:#64718a;--blue:#125cf4;--blue2:#287dff;--cyan:#16cce5;--line:#e7edf7;--paper:#fff;--wash:#f5f8ff;--navy:#0c1730;--radius:22px;--max:1220px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit}
+.shell{width:min(var(--max),calc(100% - 48px));margin:auto}
+.topbar{height:82px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);border-bottom:1px solid rgba(226,234,247,.85)}
+.brand{display:inline-flex;align-items:center;min-width:155px}
+.brand img{display:block;width:174px;height:auto;object-fit:contain}
+.navlinks{display:flex;align-items:center;gap:32px;color:#53617a;font-size:13px;font-weight:650}
+.navlinks a{transition:color .2s}
+.navlinks a:hover{color:var(--blue)}
+.header-actions{display:flex;align-items:center;gap:12px}
+.login{font-size:13px;font-weight:700;color:#34425c;padding:11px 9px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 21px;border-radius:12px;font-size:13px;font-weight:800;transition:transform .2s,box-shadow .2s,background .2s;border:1px solid transparent;cursor:pointer}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{color:white;background:linear-gradient(105deg,#1559ef,#267cff 58%,#16b9e1);box-shadow:0 12px 26px rgba(27,99,237,.2)}
+.btn-primary:hover{box-shadow:0 15px 32px rgba(27,99,237,.29)}
+.btn-outline{color:#263650;background:#fff;border-color:#dce5f3}
+.btn-outline:hover{border-color:#94b6f8;background:#f8fbff}
+.menu-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px 12px;color:var(--ink);font-size:18px}
+.hero{position:relative;isolation:isolate;overflow:hidden;padding:75px 0 66px;background:radial-gradient(ellipse at 50% 27%,rgba(208,228,255,.62),transparent 45%),linear-gradient(180deg,#fbfdff 0%,#fff 76%)}
+.hero:before{content:"";position:absolute;z-index:-1;width:780px;height:780px;left:50%;top:-425px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(77,151,255,.12),rgba(77,151,255,0) 68%)}
+.hero-inner{text-align:center;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid #d8e6ff;background:rgba(255,255,255,.82);border-radius:999px;padding:9px 14px;color:#3566bd;font-size:10px;letter-spacing:.15em;font-weight:850}
+.pulse{width:7px;height:7px;border-radius:50%;background:#16c9a5;box-shadow:0 0 0 5px rgba(22,201,165,.12)}
+h1{font-size:clamp(39px,5.3vw,67px);line-height:1.07;letter-spacing:-.065em;font-weight:820;max-width:900px;margin:25px auto 16px}
+h1 .blue{background:linear-gradient(100deg,#1458e9 10%,#1686f5 52%,#13b6d9 95%);background-clip:text;color:transparent}
+.hero-copy{max-width:700px;margin:0 auto;color:#65728a;font-size:16px;line-height:1.8}
+.logo-stage{position:relative;width:min(840px,94%);margin:20px auto 9px;min-height:285px;display:flex;align-items:center;justify-content:center}
+.logo-halo{position:absolute;z-index:-1;width:75%;height:55%;left:12.5%;top:25%;border-radius:50%;background:radial-gradient(ellipse,rgba(61,132,255,.17),rgba(23,190,224,.08) 48%,transparent 75%);filter:blur(25px)}
+.hero-logo{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 17px 21px rgba(35,93,184,.13))}
+.cube{position:absolute;width:58px;height:58px;border-radius:15px;background:linear-gradient(145deg,#fff 3%,#8fc5ff 30%,#2c72ee 70%,#1ad0e4);box-shadow:inset 8px 8px 14px rgba(255,255,255,.75),inset -8px -9px 16px rgba(15,65,188,.3),0 22px 30px rgba(38,100,210,.16);transform:rotate(28deg) skew(-5deg,-5deg);opacity:.68;animation:float 7s ease-in-out infinite}
+.cube:before{content:"";position:absolute;left:12%;right:12%;top:10%;height:20%;border-radius:50%;background:rgba(255,255,255,.72);filter:blur(6px);transform:rotate(-18deg)}
+.cube.c1{left:2%;top:18%;width:55px;height:55px;animation-delay:-2s}
+.cube.c2{right:3%;top:14%;width:76px;height:76px;animation-delay:-4s}
+.cube.c3{left:11%;bottom:5%;width:35px;height:35px;opacity:.48;animation-delay:-1s}
+.cube.c4{right:12%;bottom:1%;width:43px;height:43px;opacity:.55;animation-delay:-3s}
+.spark{position:absolute;width:17px;height:17px;background:linear-gradient(145deg,#58e8f1,#1769f5);border-radius:5px;transform:rotate(45deg);box-shadow:0 7px 18px #54b9ff55;opacity:.7}
+.spark.s1{left:17%;top:6%}.spark.s2{right:17%;top:3%;width:12px;height:12px}
+.hero-actions{display:flex;justify-content:center;gap:13px;flex-wrap:wrap;margin:15px 0 22px}
+.hero-note{font-size:11px;color:#8793a8}
+.quick-points{display:flex;justify-content:center;gap:14px 30px;flex-wrap:wrap;margin-top:30px}
+.quick-points span{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#53627d;font-weight:700}
+.check{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;background:#e8f7f2;color:#149d7b;font-size:11px;font-weight:900}
+.section{padding:94px 0}
+.section-soft{background:linear-gradient(180deg,#f7faff,#f2f7ff);border-top:1px solid #edf2fb;border-bottom:1px solid #eaf0fa}
+.section-head{max-width:730px;margin:0 auto 43px;text-align:center}
+.kicker{font-size:10px;letter-spacing:.17em;font-weight:900;color:#3973da;text-transform:uppercase}
+h2{font-size:clamp(29px,4vw,45px);line-height:1.14;letter-spacing:-.05em;margin:13px 0 12px;font-weight:820}
+.section-head p{font-size:14px;line-height:1.8;color:var(--muted);margin:0}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:17px}
+.feature{padding:26px 25px 27px;background:#fff;border:1px solid #e8eef8;border-radius:19px;box-shadow:0 10px 30px rgba(33,73,135,.045);min-height:215px;transition:transform .22s,border-color .22s,box-shadow .22s}
+.feature:hover{transform:translateY(-5px);border-color:#c5d8fb;box-shadow:0 18px 35px rgba(33,73,135,.09)}
+.feature-icon{width:47px;height:47px;border-radius:15px;display:grid;place-items:center;color:#155fe9;background:linear-gradient(145deg,#e8f1ff,#e7fbff);font-size:20px;font-weight:800;margin-bottom:18px}
+.feature h3{font-size:15px;margin:0 0 9px;letter-spacing:-.02em}
+.feature p{font-size:12px;line-height:1.8;color:#6a7891;margin:0}
+.workflow{display:grid;grid-template-columns:.9fr 1.1fr;gap:54px;align-items:center}
+.workflow-copy h2{max-width:490px;margin-top:14px}
+.workflow-copy>p{max-width:500px;color:#68768d;line-height:1.85;font-size:13px}
+.steps{display:grid;gap:17px;margin-top:25px}
+.step{display:flex;gap:13px;align-items:flex-start}
+.step-no{width:30px;height:30px;flex:0 0 30px;border-radius:10px;background:#e8f1ff;color:#1d62de;display:grid;place-items:center;font-size:11px;font-weight:900}
+.step b{font-size:12px;display:block;margin:2px 0 5px}
+.step small{font-size:11px;line-height:1.7;color:#718097;display:block}
+.workflow-board{border:1px solid #e0e9f7;border-radius:24px;padding:23px;background:linear-gradient(145deg,#fff,#f3f8ff);box-shadow:0 22px 60px rgba(34,79,145,.09);position:relative;overflow:hidden}
+.workflow-board:before{content:"";position:absolute;width:320px;height:320px;border-radius:50%;background:#dceaff;filter:blur(50px);right:-150px;top:-180px}
+.board-label{position:relative;display:flex;justify-content:space-between;align-items:center;margin-bottom:17px;font-size:10px;color:#77869d;font-weight:800;letter-spacing:.12em}
+.board-label span:last-child{color:#169978;letter-spacing:0}
+.node{position:relative;z-index:1;display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e5edf8;border-radius:14px;padding:14px 15px;box-shadow:0 7px 18px rgba(34,75,132,.045)}
+.node-icon{width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:linear-gradient(145deg,#e7f0ff,#e5fbff);display:grid;place-items:center;color:#1b66e9;font-size:15px;font-weight:900}
+.node b{font-size:11px;display:block}
+.node small{display:block;font-size:10px;color:#8290a5;margin-top:4px}
+.connector{text-align:center;color:#4281eb;font-size:18px;line-height:1.5}
+.integration-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.integration{background:#fff;border:1px solid #e6edf8;border-radius:17px;padding:21px;box-shadow:0 9px 22px rgba(33,73,135,.035)}
+.integration-tag{display:inline-flex;padding:7px 10px;background:#eff5ff;color:#3166be;border-radius:8px;font-size:10px;font-weight:850;letter-spacing:.04em;margin-bottom:14px}
+.integration h3{font-size:14px;margin:0 0 7px}
+.integration p{font-size:11px;line-height:1.75;color:#6d7b91;margin:0}
+.integration-note{max-width:800px;text-align:center;margin:22px auto 0;color:#78859a;font-size:11px;line-height:1.7}
+.cta{padding:0 0 90px}
+.cta-panel{position:relative;overflow:hidden;text-align:center;border-radius:25px;padding:54px 28px;background:radial-gradient(ellipse at 12% 0,rgba(51,135,255,.26),transparent 38%),radial-gradient(ellipse at 90% 100%,rgba(15,202,222,.2),transparent 42%),linear-gradient(120deg,#101d3a,#152d5a);color:#fff;box-shadow:0 24px 55px rgba(24,64,140,.17)}
+.cta-panel:after{content:"";position:absolute;width:260px;height:260px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-100px;top:-120px;box-shadow:0 0 0 25px rgba(255,255,255,.025),0 0 0 55px rgba(255,255,255,.02)}
+.cta-panel h2{position:relative;z-index:1;margin:10px auto 12px;max-width:700px}
+.cta-panel p{position:relative;z-index:1;color:#c2d2ed;font-size:13px;line-height:1.8;max-width:620px;margin:0 auto 23px}
+.cta-panel .btn{position:relative;z-index:1;background:#fff;color:#1458dc;box-shadow:0 9px 23px rgba(0,0,0,.13)}
+.footer{border-top:1px solid #edf1f7;padding:28px 0 34px;background:#fff}
+.footer-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.footer .brand img{width:155px}
+.footer-links{display:flex;gap:22px;flex-wrap:wrap;color:#728099;font-size:11px}
+.footer-links a:hover{color:#155fe9}
+.copyright{font-size:10px;color:#98a2b3}
+@keyframes float{0%,100%{transform:translateY(0) rotate(28deg) skew(-5deg,-5deg)}50%{transform:translateY(-17px) rotate(36deg) skew(-5deg,-5deg)}}
+@media(max-width:960px){.navlinks{gap:18px}.hero{padding-top:62px}.workflow{grid-template-columns:1fr;gap:31px}.workflow-copy h2{max-width:700px}.integration-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.shell{width:min(var(--max),calc(100% - 30px))}.topbar{height:70px}.brand img{width:145px}.menu-toggle{display:block}.navlinks{display:none;position:absolute;left:0;right:0;top:70px;flex-direction:column;align-items:stretch;gap:0;padding:12px 20px 18px;background:rgba(255,255,255,.98);border-bottom:1px solid var(--line)}.navlinks.open{display:flex}.navlinks a{padding:13px 3px;border-bottom:1px solid #edf1f7}.header-actions .login{display:none}.header-actions .btn{padding:10px 12px;font-size:11px}.hero{padding:54px 0 52px}.hero-copy{font-size:14px}.hero h1{font-size:clamp(37px,10.5vw,51px)}.logo-stage{width:100%;min-height:0;margin:17px auto 3px;padding:19px 0}.cube.c1{left:0;top:9%;width:31px;height:31px}.cube.c2{right:0;top:8%;width:43px;height:43px}.cube.c3{left:7%;bottom:6%;width:25px;height:25px}.cube.c4{right:8%;bottom:5%;width:27px;height:27px}.spark.s1{left:12%;top:0}.spark.s2{right:13%;top:1%}.hero-actions .btn{width:100%}.quick-points{gap:12px 18px}.quick-points span{font-size:11px}.section{padding:68px 0}.section-head{margin-bottom:27px}.features{grid-template-columns:1fr;gap:12px}.feature{min-height:0;padding:22px}.integration-grid{grid-template-columns:1fr 1fr;gap:9px}.integration{padding:16px}.integration p{font-size:10px}.workflow-board{padding:14px}.cta{padding-bottom:64px}.cta-panel{padding:38px 20px}.footer-inner{align-items:flex-start;flex-direction:column}.footer-links{gap:14px}}
+@media(max-width:390px){.integration-grid{grid-template-columns:1fr}.hero h1{font-size:36px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="nav-wrap"><div class="shell nav">
-<a class="brand" href="/"><img src="/brand-logo.svg" alt="Zenix AI"><span>Zenix AI<small>SMART BUSINESS AUTOMATION</small></span></a>
-<nav class="links" id="links"><a href="#features">Features</a><a href="#business">Use Cases</a><a href="#automation">Automation</a><a href="#integrations">Integrations</a></nav>
-<div class="actions"><a class="login" href="/chatbot/login">Sign in</a><a class="btn primary" href="/chatbot/login">Get started ↗</a><button class="menu" id="menu" aria-label="Open menu">☰</button></div>
-</div></header>
+<header class="header">
+  <div class="shell topbar">
+    <a class="brand" href="/" aria-label="Zenix AI home"><img src="/glossy-blue-zenix-logo.png" alt="Zenix AI original Glossy Blue logo"></a>
+    <nav class="navlinks" id="navlinks" aria-label="Main navigation">
+      <a href="#features">Platform</a><a href="#workflow">How it works</a><a href="#integrations">Integrations</a>
+    </nav>
+    <div class="header-actions">
+      <a class="login" href="/chatbot/login">Sign in</a>
+      <a class="btn btn-primary" href="/chatbot/login">Get started <span>↗</span></a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open navigation" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+
 <main>
-<section class="hero"><div class="shell hero-inner">
-<img class="hero-logo" src="/brand-logo.svg" alt="Zenix AI orbital logo">
-<span class="eyebrow"><i class="dot"></i> YOUR BUSINESS, POWERED BY AI</span>
-<h1>Make every customer conversation <span class="grad">count.</span></h1>
-<p>Zenix AI brings customer support, automated order collection, stock checking and business workflows together in one intelligent chatbot platform.</p>
-<div class="hero-actions"><a class="btn primary" href="/chatbot/login">Build your AI assistant →</a><a class="btn outline" href="#features">Explore the platform ↓</a></div>
-<div class="proof"><span>AI customer conversations</span><span>Automated order collection</span><span>Connected business tools</span></div>
-</div></section>
-<section class="preview"><div class="shell"><div class="preview-card"><div class="preview-top"><div class="preview-brand"><div class="avatar">✦</div><div>Zenix AI Assistant <div class="online">● Online · Smart Gadgets demo</div></div></div><span class="sample">SAMPLE CHAT</span></div><div class="chat"><div class="bubble">Hello! 👋 Welcome to Smart Gadgets. How can I help you today?</div><div class="bubble right">Do you have Smart Watch A in stock?</div><div class="bubble">Yes! Smart Watch A is available in the connected stock list.</div><div class="product"><div class="watch">⌚</div><div><b>Smart Watch A</b><small>In stock · Bluetooth calling · Fitness tracking · Demo product</small></div></div><div class="bubble right">I want to order one.</div><div class="bubble">Of course! I can guide you through the order and collect your details.</div></div></div></div></section>
-<section class="section" id="features"><div class="shell"><div class="head"><span class="kicker">THE ZENIX AI PLATFORM</span><h2>Not just answers.<br><span class="grad">Real business actions.</span></h2><p>Give customers helpful answers while your assistant takes care of repetitive steps and structured business tasks.</p></div>
-<div class="cards">
-<article class="card"><div class="card-icon">✧</div><h3>AI Customer Support</h3><p>Answer customer questions naturally using your business instructions, website pages and connected knowledge.</p></article>
-<article class="card"><div class="card-icon">🛒</div><h3>Automated Order Collection</h3><p>Collect products, quantities, customer contact details, delivery information and payment choices through a guided flow.</p></article>
-<article class="card"><div class="card-icon">▦</div><h3>Stock Checking</h3><p>Connect Google Sheets to check product information and availability from your selected stock worksheet.</p></article>
-<article class="card"><div class="card-icon">✉</div><h3>Order Email Updates</h3><p>Send configured customer order and status emails through the connected Gmail account.</p></article>
-<article class="card"><div class="card-icon">▤</div><h3>Business Knowledge</h3><p>Use documents, website pages and connected Google Docs to help the chatbot answer business questions.</p></article>
-<article class="card"><div class="card-icon">⌘</div><h3>Custom Workflows</h3><p>Shape advanced chatbot conversations and automate the steps that matter to your business.</p></article>
-</div></div></section>
-<section class="section soft" id="business"><div class="shell"><div class="head"><span class="kicker">MADE FOR EVERYDAY WORK</span><h2>One AI assistant. Many business tasks.</h2><p>Support customers and keep routine operations moving, even when your team is busy.</p></div><div class="use">
-<article><strong>🛍️ Online stores</strong><p>Answer product questions, check available stock, collect customer orders and guide buyers through the next steps.</p></article>
-<article><strong>🏢 Service businesses</strong><p>Explain services, share business information, answer common questions and collect customer enquiries.</p></article>
-<article><strong>📦 Order operations</strong><p>Keep order details organised, review order activity and send configured status updates to customers.</p></article>
-</div></div></section>
-<section class="section" id="automation"><div class="shell flow"><div><span class="kicker">FROM QUESTION TO ACTION</span><h2>Let your chatbot handle the steps, not just the replies.</h2><p class="flow-copy">A customer conversation can become a structured business task — from answering a product question to collecting an order and sending updates.</p><div class="steps">
-<div class="step"><span class="num">01</span><div><b>Understand the customer</b><small>Use your business instructions and knowledge sources.</small></div></div>
-<div class="step"><span class="num">02</span><div><b>Check product availability</b><small>Read product information from your connected stock sheet.</small></div></div>
-<div class="step"><span class="num">03</span><div><b>Collect the order</b><small>Capture customer, delivery and payment details.</small></div></div>
-<div class="step"><span class="num">04</span><div><b>Keep everyone informed</b><small>Use order records and configured email notifications.</small></div></div>
-</div></div>
-<div class="flowbox"><div class="node"><i>💬</i><div><b>Customer conversation</b><small>Product question · service request · order enquiry</small></div></div><div class="arrow">↓</div><div class="node"><i>✦</i><div><b>Zenix AI understands</b><small>Instructions · website · documents · Google Docs</small></div></div><div class="arrow">↓</div><div class="node"><i>▦</i><div><b>Connected business tools</b><small>Sheets stock · optional Drive order storage · email</small></div></div><div class="arrow">↓</div><div class="node"><i>✓</i><div><b>Business task completed</b><small>Order collected · status updated · customer informed</small></div></div></div>
-</div></section>
-<section class="section soft" id="integrations"><div class="shell"><div class="head"><span class="kicker">YOUR TOOLS, CONNECTED</span><h2>Bring your business information together.</h2><p>Connect the Google services you choose and use each one for its specific task.</p></div><div class="integrations">
-<article class="integration"><div class="gicon">D</div><h3>Google Drive</h3><p>Optionally store customer order records in your Drive workspace.</p></article>
-<article class="integration"><div class="gicon">▦</div><h3>Google Sheets</h3><p>Read stock details and manage supported stock updates in your selected sheet.</p></article>
-<article class="integration"><div class="gicon">▤</div><h3>Google Docs</h3><p>Use selected documents as a read-only source for chatbot knowledge.</p></article>
-<article class="integration"><div class="gicon">✉</div><h3>Gmail</h3><p>Send configured customer order and order-status emails.</p></article>
-</div></div></section>
-<section class="cta"><div class="shell"><div class="cta-box"><span class="kicker">READY TO GET STARTED?</span><h2>Give your business a smarter way to serve customers.</h2><p>Create your Zenix AI workspace, configure your assistant and connect the tools that support your business.</p><a class="btn primary" href="/chatbot/login">Get started with Zenix AI →</a></div></div></section>
+<section class="hero">
+  <div class="shell hero-inner">
+    <span class="eyebrow"><i class="pulse"></i> AI-POWERED BUSINESS AUTOMATION</span>
+    <h1>Give your business a <span class="blue">smarter way to work.</span></h1>
+    <p class="hero-copy">Customer conversations, order collection, stock-aware replies and business workflows — brought together in one practical AI workspace.</p>
+    <div class="logo-stage" aria-label="Zenix AI brand">
+      <div class="logo-halo"></div>
+      <span class="cube c1" aria-hidden="true"></span><span class="cube c2" aria-hidden="true"></span>
+      <span class="cube c3" aria-hidden="true"></span><span class="cube c4" aria-hidden="true"></span>
+      <span class="spark s1" aria-hidden="true"></span><span class="spark s2" aria-hidden="true"></span>
+      <img class="hero-logo" src="/glossy-blue-zenix-logo.png" alt="Zenix AI — Glossy Blue orbital logo">
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/chatbot/login">Explore your Zenix AI workspace <span>→</span></a>
+      <a class="btn btn-outline" href="#features">Discover the platform <span>↓</span></a>
+    </div>
+    <div class="hero-note">Designed for businesses that want customer service and daily operations to work smarter.</div>
+    <div class="quick-points">
+      <span><i class="check">✓</i> AI customer conversations</span>
+      <span><i class="check">✓</i> Guided order collection</span>
+      <span><i class="check">✓</i> Connected business tools</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="shell">
+    <div class="section-head">
+      <span class="kicker">THE ZENIX AI PLATFORM</span>
+      <h2>Not just answers.<br><span class="blue">Real business actions.</span></h2>
+      <p>Give your assistant the information and tools it needs to handle useful parts of the customer journey — while keeping your business in control.</p>
+    </div>
+    <div class="features">
+      <article class="feature"><div class="feature-icon">✦</div><h3>AI Customer Conversations</h3><p>Respond to customer questions using your business instructions, website content and connected knowledge sources.</p></article>
+      <article class="feature"><div class="feature-icon">↗</div><h3>Guided Order Collection</h3><p>When order collection is enabled, guide customers through product, quantity, contact, delivery and payment details.</p></article>
+      <article class="feature"><div class="feature-icon">▦</div><h3>Stock-Aware Replies</h3><p>Connect a Google Sheets stock list so the assistant can check product information and availability from your sheet.</p></article>
+      <article class="feature"><div class="feature-icon">⌘</div><h3>Custom Workflows</h3><p>Use workflow tools to shape how conversations move through the business steps you want to automate.</p></article>
+      <article class="feature"><div class="feature-icon">▤</div><h3>Business Knowledge</h3><p>Bring together instructions, website pages, uploaded documents and connected read-only Google Docs content.</p></article>
+      <article class="feature"><div class="feature-icon">✉</div><h3>Order Email Updates</h3><p>Send configured customer emails for new orders and status changes, with separate new-order notifications for the business account.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-soft" id="workflow">
+  <div class="shell workflow">
+    <div class="workflow-copy">
+      <span class="kicker">FROM CONVERSATION TO COMPLETION</span>
+      <h2>Help every customer move forward.</h2>
+      <p>Zenix AI connects customer conversations with the information and order steps your business chooses to enable. Your team can then review and manage the results from the dashboard.</p>
+      <div class="steps">
+        <div class="step"><span class="step-no">01</span><div><b>Understand the request</b><small>Answer questions using your business instructions and knowledge sources.</small></div></div>
+        <div class="step"><span class="step-no">02</span><div><b>Check the right information</b><small>Use a connected stock sheet for product details and availability.</small></div></div>
+        <div class="step"><span class="step-no">03</span><div><b>Collect the required details</b><small>Guide the customer through the order flow when order collection is enabled.</small></div></div>
+        <div class="step"><span class="step-no">04</span><div><b>Keep the order moving</b><small>Review order records, update status and send configured customer emails.</small></div></div>
+      </div>
+    </div>
+    <div class="workflow-board">
+      <div class="board-label"><span>EXAMPLE BUSINESS FLOW</span><span>● CONNECTED STEPS</span></div>
+      <div class="node"><div class="node-icon">◎</div><div><b>Customer starts a conversation</b><small>Product question · service enquiry · order request</small></div></div>
+      <div class="connector">↓</div>
+      <div class="node"><div class="node-icon">✦</div><div><b>Zenix AI responds with business knowledge</b><small>Instructions · website · documents · connected Docs</small></div></div>
+      <div class="connector">↓</div>
+      <div class="node"><div class="node-icon">▦</div><div><b>Checks connected business information</b><small>Stock spreadsheet · configured order workflow</small></div></div>
+      <div class="connector">↓</div>
+      <div class="node"><div class="node-icon">✓</div><div><b>Creates a useful next step</b><small>Order details collected · team notified · customer updated</small></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="integrations">
+  <div class="shell">
+    <div class="section-head">
+      <span class="kicker">YOUR TOOLS, YOUR CHOICE</span>
+      <h2>Connect the services<br><span class="blue">your workflow needs.</span></h2>
+      <p>Connect each supported Google service for its specific role. You choose which accounts and features to enable.</p>
+    </div>
+    <div class="integration-grid">
+      <article class="integration"><span class="integration-tag">OPTIONAL STORAGE</span><h3>Google Drive</h3><p>Optionally store and organise customer order records in an Orders spreadsheet or file. Drive is not used as the stock source.</p></article>
+      <article class="integration"><span class="integration-tag">STOCK SOURCE</span><h3>Google Sheets</h3><p>Read product and quantity information from your selected stock spreadsheet, with supported editing from the dashboard.</p></article>
+      <article class="integration"><span class="integration-tag">READ-ONLY KNOWLEDGE</span><h3>Google Docs</h3><p>Connect a document as a read-only knowledge source to help answer questions about your business.</p></article>
+      <article class="integration"><span class="integration-tag">EMAIL UPDATES</span><h3>Gmail</h3><p>Send configured customer order and order-status emails through the Gmail account you connect.</p></article>
+    </div>
+    <p class="integration-note">Each integration has a separate purpose. Connecting one service does not mean Zenix AI needs access to all of your Google data.</p>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="shell">
+    <div class="cta-panel">
+      <span class="kicker" style="color:#90c7ff">START BUILDING WITH ZENIX AI</span>
+      <h2>Make more room for the work that matters.</h2>
+      <p>Set up your assistant, add your business knowledge and connect the tools that support the way your business operates.</p>
+      <a class="btn" href="/chatbot/login">Get started with Zenix AI <span>→</span></a>
+    </div>
+  </div>
+</section>
 </main>
-<footer class="footer"><div class="shell foot"><a class="brand" href="/"><img src="/brand-logo.svg" alt="Zenix AI"><span>Zenix AI<small>SMART BUSINESS AUTOMATION</small></span></a><div class="footlinks"><a href="/privacy">Privacy Policy</a><a href="/contact">Contact</a><a href="mailto:support@zenixai.online">support@zenixai.online</a></div><span>© 2026 Zenix AI. All rights reserved.</span></div></footer>
-<script>const m=document.getElementById("menu"),l=document.getElementById("links");m.addEventListener("click",()=>{l.classList.toggle("open");m.textContent=l.classList.contains("open")?"✕":"☰"});l.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>{l.classList.remove("open");m.textContent="☰"}));</script>
-</body></html>
+
+<footer class="footer">
+  <div class="shell footer-inner">
+    <a class="brand" href="/" aria-label="Zenix AI home"><img src="/glossy-blue-zenix-logo.png" alt="Zenix AI"></a>
+    <div class="footer-links"><a href="/privacy">Privacy Policy</a><a href="/contact">Contact</a><a href="mailto:support@zenixai.online">support@zenixai.online</a></div>
+    <span class="copyright">© 2026 Zenix AI. All rights reserved.</span>
+  </div>
+</footer>
+<script>
+const toggle=document.getElementById("menuToggle");
+const nav=document.getElementById("navlinks");
+toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));toggle.textContent=open?"✕":"☰";});
+nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false");toggle.textContent="☰";}));
+</script>
+</body>
+</html>

@@ -4282,6 +4282,14 @@ def serve_login_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/glossy-blue-zenix-logo.png")
+def serve_glossy_blue_zenix_logo():
+    path = BASE_DIR.parent / "Glossy Blue Zenix AI Orbital Logo (1).png"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Zenix AI logo not found")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/brand-logo.svg")
 def serve_brand_logo_svg():
     path = BASE_DIR.parent / "brand-logo.svg"
