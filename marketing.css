@@ -261,3 +261,41 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
 @media(max-width:1060px){.zx-nav-layout{grid-template-columns:140px minmax(0,1fr) 140px;gap:8px}.zx-brand{width:140px}.zx-brand img.zx-brand-logo{width:140px}.zx-glass-nav>a,.zx-nav-dropdown>button{padding:9px 8px;font-size:10px}}
 @media(max-width:780px){.zx-nav-layout{grid-template-columns:1fr auto;min-height:62px}.zx-brand{width:140px;height:48px}.zx-brand img.zx-brand-logo{width:140px;height:46px}.zx-nav-actions{flex-direction:row;gap:8px}.zx-nav-actions .zx-login{font-size:10px}.zx-talk-btn{min-height:35px;padding:7px 10px}.zx-getstarted-nav{display:none}.zx-dashboard-preview{grid-template-columns:1fr}.zx-preview-sidebar{display:none}.zx-preview-main{padding:15px}.zx-preview-lower{grid-template-columns:1fr}.zx-preview-stats{gap:6px}.zx-preview-stats>div{padding:9px}.zx-preview-stats b{font-size:18px}.zx-preview-order{grid-template-columns:55px minmax(0,1fr) auto}.zx-preview-copy{flex-direction:column;align-items:flex-start}.zx-solution-preview-grid{grid-template-columns:1fr;max-width:500px;margin-inline:auto}.zx-trial-banner{align-items:flex-start;flex-wrap:wrap;padding:18px}.zx-trial-banner>div:nth-child(2){flex:1 1 calc(100% - 60px)}.zx-trial-banner .zx-btn{margin-left:59px}.zx-support-float{right:12px;bottom:12px;padding:8px}.zx-support-copy b{font-size:10px}.zx-support-copy small{font-size:8px}.zx-support-icon{width:34px;height:34px;flex-basis:34px}}
 @media(max-width:420px){.zx-brand{width:116px}.zx-brand img.zx-brand-logo{width:116px}.zx-nav-actions{gap:5px}.zx-nav-actions .zx-login{font-size:9px}.zx-talk-btn{padding:6px 8px;font-size:9px}.zx-preview-top{align-items:flex-start;flex-direction:column}.zx-preview-welcome{align-items:flex-start}.zx-preview-date{display:none}.zx-preview-order{grid-template-columns:52px minmax(0,1fr) auto}}
+
+/* Official Glossy Blue wordmark, compact CTA stack and polished customer support */
+.zx-brand{width:165px;min-width:0;height:56px;display:flex;align-items:center;justify-content:flex-start;overflow:visible}
+.zx-brand img.zx-brand-logo{width:164px;height:56px;max-width:100%;object-fit:contain;object-position:left center;display:block}
+.zx-nav-layout{grid-template-columns:170px minmax(0,1fr) 158px;gap:12px}
+.zx-nav-actions{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:5px}
+.zx-login{font-size:10px;font-weight:750}
+.zx-talk-btn{min-height:36px;padding:8px 14px;gap:10px;border-radius:999px;background:linear-gradient(110deg,#1459e8,#2679f8 58%,#0db8d7);box-shadow:0 8px 22px rgba(28,99,235,.22);font-size:11px}
+.zx-talk-btn .zx-talk-arrow{width:16px;height:16px;flex:0 0 16px}
+.zx-getstarted-nav{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#1b63d7;background:rgba(239,246,255,.9);border:1px solid #d9e8ff;font-size:10px;font-weight:850;padding:7px 13px;border-radius:999px;white-space:nowrap;box-shadow:0 3px 10px rgba(30,92,175,.06)}
+.zx-getstarted-nav:hover{background:#e6f1ff;color:#124bb4;transform:translateY(-1px)}
+.zx-getstarted-nav .zx-send-icon{width:13px;height:13px}
+.zx-glass-nav>a[aria-current="page"]{color:#145fe0;background:rgba(231,241,255,.75)}
+.zx-support-float{position:fixed;z-index:120;right:22px;bottom:22px;display:flex;align-items:center;gap:11px;padding:10px 15px 10px 10px;border:1px solid rgba(255,255,255,.94);border-radius:18px;background:rgba(255,255,255,.94);backdrop-filter:blur(20px) saturate(170%);-webkit-backdrop-filter:blur(20px) saturate(170%);box-shadow:0 14px 42px rgba(20,54,112,.19);color:#172d50;transition:transform .22s,box-shadow .22s,border-color .22s}
+.zx-support-float:hover{transform:translateY(-3px);box-shadow:0 18px 48px rgba(20,54,112,.24);border-color:#c9e0ff}
+.zx-support-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#1768ec,#10b9d7);color:#fff;flex:0 0 42px;box-shadow:0 5px 13px rgba(24,107,221,.2)}
+.zx-support-icon svg{width:22px;height:22px}
+.zx-support-copy{display:flex;flex-direction:column;gap:3px}
+.zx-support-copy b{font-size:11px;letter-spacing:.01em;color:#14284b}
+.zx-support-copy small{font-size:9px;color:#71839d}
+.zx-support-arrow{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#eef5ff;color:#2368d8;font-size:13px;margin-left:3px}
+.zx-workspace-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
+.zx-workspace-preview{min-width:0;border:1px solid #e0eafa;border-radius:18px;background:#fff;overflow:hidden;box-shadow:0 16px 42px rgba(24,62,120,.09)}
+.zx-workspace-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:linear-gradient(120deg,#f7fbff,#edf5ff);border-bottom:1px solid #e5edf8}
+.zx-workspace-preview-head b{font-size:11px;color:#1b3157}.zx-workspace-preview-head small{font-size:8px;letter-spacing:.1em;color:#7b8da7}
+.zx-workspace-preview-body{padding:14px;min-height:178px;background:#fbfdff}
+.zx-setting-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid #e7eef8;border-radius:9px;background:#fff;margin-bottom:8px}
+.zx-setting-row span{font-size:9px;color:#7788a0}.zx-setting-row b{font-size:10px;color:#203657}
+.zx-setting-switch{width:25px;height:14px;border-radius:99px;background:#d7e4f4;position:relative;flex:0 0 25px}.zx-setting-switch:after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #8da0ba}.zx-setting-switch.on{background:#2879ef}.zx-setting-switch.on:after{left:13px}
+.zx-mini-table{width:100%;border-collapse:collapse;font-size:9px;color:#344966}.zx-mini-table th{text-align:left;font-size:8px;color:#8090a7;background:#f2f6fc;padding:8px 6px}.zx-mini-table td{padding:9px 6px;border-bottom:1px solid #edf1f7}
+.zx-mini-status{display:inline-flex;padding:3px 6px;border-radius:20px;background:#fff4dc;color:#9b6a13;font-size:8px;font-weight:800}.zx-mini-status.ok{background:#e6f8f0;color:#16825a}
+.zx-stock-pill{display:inline-flex;padding:3px 6px;border-radius:6px;background:#eaf3ff;color:#2367c8;font-size:8px;font-weight:800}
+.zx-preview-note{font-size:9px;color:#8391a6;line-height:1.55;margin:10px 2px 0}
+.zx-workspace-preview h3{font-size:14px;color:#1b3154;margin:13px 14px 5px}.zx-workspace-preview p{font-size:10px;line-height:1.6;color:#71829b;margin:0 14px 15px}
+.zx-trial-banner{border:1px solid #dceaff;background:linear-gradient(110deg,#f4f9ff,#f8fdff 55%,#eefaff);box-shadow:0 14px 34px rgba(30,94,166,.07)}.zx-trial-label{color:#246bd7}
+@media(max-width:1100px){.zx-nav-layout{grid-template-columns:145px minmax(0,1fr) 148px;gap:8px}.zx-brand{width:145px}.zx-brand img.zx-brand-logo{width:145px}.zx-glass-nav>a,.zx-nav-dropdown>button{padding:9px 7px;font-size:9px}}
+@media(max-width:780px){.zx-nav-layout{grid-template-columns:1fr auto;min-height:78px}.zx-brand{width:132px;height:48px}.zx-brand img.zx-brand-logo{width:132px;height:48px}.zx-nav-actions{flex-direction:column;align-items:flex-end;gap:4px}.zx-nav-actions .zx-login{font-size:9px}.zx-talk-btn{min-height:30px;padding:6px 10px;font-size:9px}.zx-getstarted-nav{display:inline-flex;font-size:9px;padding:5px 9px}.zx-solution-preview-grid,.zx-workspace-preview-grid{grid-template-columns:1fr;max-width:520px;margin:24px auto 0}.zx-trial-banner{align-items:flex-start;flex-wrap:wrap;padding:18px}.zx-trial-banner>div:nth-child(2){flex:1 1 calc(100% - 60px)}.zx-trial-banner .zx-btn{margin-left:59px}.zx-support-float{right:12px;bottom:12px;padding:8px 11px 8px 8px;gap:8px}.zx-support-icon{width:36px;height:36px;flex-basis:36px;border-radius:12px}.zx-support-copy b{font-size:10px}.zx-support-copy small{font-size:8px}.zx-support-arrow{width:22px;height:22px}}
+@media(max-width:420px){.zx-brand{width:112px}.zx-brand img.zx-brand-logo{width:112px}.zx-nav-actions{gap:3px}.zx-nav-actions .zx-login{font-size:8px}.zx-talk-btn{padding:5px 8px;font-size:8px}.zx-getstarted-nav{padding:4px 7px;font-size:8px}.zx-support-float{right:9px;bottom:9px}.zx-support-copy b{font-size:9px}}
