@@ -4282,9 +4282,17 @@ def serve_login_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/brand-logo.png")
+def serve_brand_logo():
+    path = BASE_DIR.parent / "Logo 3.png"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Brand logo not found")
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @app.get("/home-preview.html")
 def serve_home_preview_page():
-    path = BASE_DIR / "index.html"
+    path = BASE_DIR.parent / "index.html"
     if not path.exists():
         raise HTTPException(status_code=404, detail="Homepage preview not found")
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
