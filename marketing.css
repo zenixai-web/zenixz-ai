@@ -361,7 +361,7 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
 .zx-support-copy b{font-size:10.5px}
 .zx-support-copy small{font-size:9px}
 .zx-ai-placeholder{position:fixed;z-index:121;right:22px;bottom:83px;display:flex;flex-direction:column;align-items:flex-end;gap:9px}
-.zx-ai-launcher{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border:1px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(16,35,70,.94);color:#fff;font:700 11px inherit;box-shadow:0 12px 34px rgba(13,36,82,.2);cursor:pointer;transition:transform .2s,box-shadow .2s}
+.zx-ai-launcher{display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border:1px solid rgba(255,255,255,.9);border-radius:999px;background:rgba(16,35,70,.94);color:#fff;font-family:inherit;font-size:11px;font-weight:700;box-shadow:0 12px 34px rgba(13,36,82,.2);cursor:pointer;transition:transform .2s,box-shadow .2s}
 .zx-ai-launcher:hover{transform:translateY(-2px);box-shadow:0 16px 38px rgba(13,36,82,.28)}
 .zx-ai-orb{width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#13c6df,#2868ef);color:white;font-size:15px;box-shadow:0 0 18px rgba(26,168,239,.3)}
 .zx-ai-online{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.12)}
