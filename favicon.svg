@@ -1,4 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs><linearGradient id="bg" x1="6" y1="4" x2="59" y2="61" gradientUnits="userSpaceOnUse"><stop stop-color="#18c6e4"/><stop offset=".47" stop-color="#1974f6"/><stop offset="1" stop-color="#1239c8"/></linearGradient><linearGradient id="shine" x1="10" y1="8" x2="48" y2="49" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-<rect x="2" y="2" width="60" height="60" rx="19" fill="url(#bg)"/><path d="M2 22C2 10.954 10.954 2 22 2h20C53.046 2 62 10.954 62 22v7C47 18 24 16 2 31z" fill="url(#shine)"/><path d="M45 18H18v7h16L17 43v5h29v-7H28l17-18z" fill="#fff"/><path d="M7 38c7 8 19 12 32 10 8-1 14-5 18-10" fill="none" stroke="#8ef6ff" stroke-width="2.4" stroke-linecap="round" opacity=".95"/><path d="m49 8 1.8 4.2L55 14l-4.2 1.8L49 20l-1.8-4.2L43 14l4.2-1.8z" fill="#eaffff"/>
+<defs>
+ <linearGradient id="g" x1="8" y1="4" x2="56" y2="61" gradientUnits="userSpaceOnUse"><stop stop-color="#72eaff"/><stop offset=".42" stop-color="#278cff"/><stop offset="1" stop-color="#1741c8"/></linearGradient>
+ <linearGradient id="shine" x1="13" y1="8" x2="46" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+</defs>
+<rect x="5" y="5" width="54" height="54" rx="18" fill="#0d3da8" opacity=".18" filter="url(#shadow)"/>
+<rect x="4" y="4" width="56" height="56" rx="18" fill="url(#g)"/>
+<path d="M4 24C4 12.954 12.954 4 24 4h16c11.046 0 20 8.954 20 20v5C43 17 22 16 4 32z" fill="url(#shine)"/>
+<path d="M45 17H19v7h15L18 42v5h28v-7H29l16-17z" fill="#fff"/>
+<path d="M8 37c7 10 20 14 33 10 6-2 10-5 14-10" fill="none" stroke="#9af8ff" stroke-width="2.8" stroke-linecap="round"/>
+<path d="m49 8 2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z" fill="#f1ffff"/>
+<path d="M10 19c7-9 22-12 34-6" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>
 </svg>
