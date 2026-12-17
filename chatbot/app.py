@@ -4282,6 +4282,14 @@ def serve_login_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/home-preview.html")
+def serve_home_preview_page():
+    path = BASE_DIR / "index.html"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Homepage preview not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/design-preview.html")
 def serve_design_preview_page():
     path = _resolve_chatbot_asset("design-preview.html")
