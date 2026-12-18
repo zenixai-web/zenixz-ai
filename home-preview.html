@@ -378,17 +378,41 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  .zx-ai-launcher{min-height:38px!important;padding:5px 9px 5px 6px!important;font-size:10px!important}
  .zx-ai-launcher .zx-ai-orb{width:25px!important;height:25px!important;flex-basis:25px!important}
 }
-</style><style id="zx-order-demo-and-desktop-smooth">
-/* Keep the original compact chatbot frame dimensions on every device. */
+</style>
+<style id="zx-locked-chat-demo">
+/* Lock the chatbot to one frame; content is never allowed to resize the card. */
+.zx-hero-grid{
+ grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)!important;
+ min-width:0!important;
+}
+.zx-hero-grid>*{min-width:0!important}
+.zx-visual{
+ min-width:0!important;
+ width:100%!important;
+}
+.zx-visual>div:last-child{
+ width:100%!important;
+ max-width:500px!important;
+ min-width:0!important;
+ margin-inline:auto!important;
+}
 .zx-chat-window{
- display:flex!important;flex-direction:column!important;
+ display:flex!important;
+ flex-direction:column!important;
  width:min(100%,500px)!important;
- height:auto!important;min-height:0!important;max-height:none!important;
+ max-width:500px!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ overflow:hidden!important;
  animation:none!important;
  transform:none!important;
  will-change:auto!important;
 }
-.zx-chat-window>.zx-chat-head,.zx-chat-window>.zx-chat-input{flex:0 0 auto!important}
+.zx-chat-head,.zx-chat-input{
+ flex:0 0 auto!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
 .zx-chat-window>.zx-demo-chat{
  display:flex!important;
  flex:0 0 340px!important;
@@ -397,20 +421,33 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  justify-content:flex-start!important;
  gap:5px!important;
  width:100%!important;
+ min-width:0!important;
+ min-inline-size:0!important;
  height:340px!important;
  min-height:340px!important;
  max-height:340px!important;
  padding:8px 10px!important;
- overflow:hidden!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ overflow-anchor:none!important;
+ scrollbar-width:none!important;
  box-sizing:border-box!important;
- background:linear-gradient(160deg,rgba(240,247,255,.94),rgba(255,255,255,.98) 54%,rgba(239,250,255,.96))!important;
+ background:linear-gradient(160deg,#f0f7ff 0%,#fff 54%,#effaff 100%)!important;
 }
+.zx-chat-window>.zx-demo-chat::-webkit-scrollbar{display:none!important}
 .zx-demo-chat [hidden],.zx-demo-step[hidden]{display:none!important}
-.zx-demo-step{flex:0 0 auto!important;min-width:0!important}
+.zx-demo-step{
+ flex:0 0 auto!important;
+ min-width:0!important;
+ max-width:100%!important;
+ box-sizing:border-box!important;
+}
 .zx-demo-message{
  display:block!important;
- width:max-content!important;
- max-width:92%!important;
+ width:fit-content!important;
+ min-width:0!important;
+ max-width:88%!important;
  min-height:0!important;
  padding:6px 8px!important;
  border-radius:12px!important;
@@ -418,28 +455,38 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  line-height:1.32!important;
  letter-spacing:0!important;
  overflow-wrap:anywhere!important;
+ word-break:normal!important;
+ box-sizing:border-box!important;
  box-shadow:0 3px 10px rgba(33,83,153,.055)!important;
 }
-.zx-demo-message.user{align-self:flex-end!important;max-width:91%!important}
+.zx-demo-message.user{
+ align-self:flex-end!important;
+ max-width:88%!important;
+ margin-left:auto!important;
+}
 .zx-demo-chat>.zx-demo-typing{
  display:flex!important;
  flex:0 0 20px!important;
  align-self:flex-start!important;
  align-items:center!important;
  gap:4px!important;
+ width:42px!important;
  height:20px!important;
  min-height:20px!important;
  padding:4px 8px!important;
+ box-sizing:border-box!important;
  border-radius:11px!important;
 }
 .zx-demo-chat>.zx-demo-typing[hidden]{display:none!important}
 .zx-demo-chat>.zx-demo-product{
  display:flex!important;
+ flex:0 0 auto!important;
  align-items:center!important;
  align-self:flex-start!important;
  gap:7px!important;
- width:max-content!important;
- max-width:96%!important;
+ width:min(100%,270px)!important;
+ min-width:0!important;
+ max-width:270px!important;
  min-height:36px!important;
  padding:5px 7px!important;
  border-radius:12px!important;
@@ -458,106 +505,123 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  border-radius:50%!important;
 }
 .zx-demo-chat .zx-product-icon svg{display:block!important;width:19px!important;height:19px!important;margin:0!important}
+.zx-demo-chat .zx-demo-product>span:nth-child(2){flex:1 1 auto!important;min-width:0!important}
 .zx-demo-chat .zx-product b{font-size:9.5px!important;line-height:1.2!important}
 .zx-demo-chat .zx-product small{font-size:8px!important;line-height:1.2!important;margin-top:2px!important}
-.zx-demo-chat .zx-product-stock{margin-left:3px!important;padding:4px 6px!important;font-size:7.5px!important}
+.zx-demo-chat .zx-product-stock{flex:0 0 auto!important;margin-left:2px!important;padding:4px 6px!important;font-size:7.5px!important}
 .zx-demo-order-card{
+ position:relative!important;
  display:block!important;
- width:min(100%,310px)!important;
- max-width:96%!important;
+ flex:0 0 auto!important;
+ align-self:flex-start!important;
+ width:min(100%,270px)!important;
+ min-width:0!important;
+ max-width:270px!important;
  padding:7px 8px!important;
- border:1px solid #cfe9dd!important;
+ border:1px solid #cfe5f3!important;
  border-radius:12px!important;
- background:linear-gradient(135deg,#f4fff8,#fff 65%,#f1fbff)!important;
- box-shadow:0 5px 14px rgba(26,130,93,.075)!important;
+ background:linear-gradient(135deg,#f1fbff 0%,#f5fff8 48%,#fff 100%)!important;
+ box-shadow:0 5px 14px rgba(26,108,150,.08)!important;
  box-sizing:border-box!important;
+ overflow:hidden!important;
  color:#2d4561!important;
 }
-.zx-demo-order-head{display:flex!important;align-items:center!important;gap:7px!important;padding-bottom:5px!important;border-bottom:1px solid #e4f1e9!important}
+.zx-demo-order-card>*{position:relative!important;z-index:1!important;min-width:0!important}
+.zx-demo-order-head{display:flex!important;align-items:center!important;gap:7px!important;padding-bottom:5px!important;border-bottom:1px solid #e1eef4!important}
 .zx-demo-order-check{display:grid!important;place-items:center!important;width:22px!important;height:22px!important;flex:0 0 22px!important;border-radius:50%!important;background:#dcf7e9!important;color:#13875e!important;font-size:11px!important;font-weight:900!important}
-.zx-demo-order-head>div{display:flex!important;flex:1!important;flex-direction:column!important;gap:1px!important;min-width:0!important}
+.zx-demo-order-head>div{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:1px!important;min-width:0!important}
 .zx-demo-order-head b{font-size:9px!important;line-height:1.15!important;color:#167b58!important}
-.zx-demo-order-head small{font-size:7.5px!important;line-height:1.2!important;color:#7c91a4!important}
-.zx-demo-order-status{padding:3px 5px!important;border-radius:999px!important;background:#e1f8eb!important;color:#16855b!important;font-size:7px!important;font-weight:850!important;white-space:nowrap!important}
-.zx-demo-order-product{display:flex!important;justify-content:space-between!important;gap:8px!important;padding:5px 0 2px!important;font-size:8.5px!important;line-height:1.2!important}
-.zx-demo-order-product span{color:#72839a!important}
-.zx-demo-order-product b{color:#2d4561!important}
-.zx-demo-order-card>p{margin:1px 0 0!important;color:#70839a!important;font-size:7.5px!important;line-height:1.25!important}
+.zx-demo-order-head small{font-size:7.5px!important;line-height:1.2!important;color:#7c91a4!important;overflow-wrap:anywhere!important}
+.zx-demo-order-status{flex:0 0 auto!important;padding:3px 5px!important;border-radius:999px!important;background:#e1f8eb!important;color:#16855b!important;font-size:7px!important;font-weight:850!important;white-space:nowrap!important}
+.zx-demo-order-product{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:5px 0 2px!important;font-size:8.5px!important;line-height:1.2!important}
+.zx-demo-order-product span{min-width:0!important;color:#72839a!important}
+.zx-demo-order-product b{flex:0 0 auto!important;color:#2d4561!important}
+.zx-demo-order-card>p{margin:1px 0 0!important;color:#70839a!important;font-size:7.5px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
 .zx-demo-sample-note{display:block!important;margin-top:3px!important;color:#9aa6b5!important;font-size:6.8px!important;line-height:1.2!important}
 .zx-demo-controls{
  display:flex!important;
  align-items:center!important;
- justify-content:space-between!important;
- gap:6px!important;
- min-height:24px!important;
- margin-top:7px!important;
-}
-.zx-demo-controls .zx-caption{margin:0!important;font-size:8px!important;line-height:1.2!important;white-space:nowrap!important;color:#8795aa!important}
-.zx-demo-control-row{display:flex!important;align-items:center!important;gap:5px!important;flex:0 0 auto!important}
-.zx-demo-control{
- display:inline-flex!important;
- align-items:center!important;
  justify-content:center!important;
- gap:4px!important;
- min-height:23px!important;
- padding:4px 7px!important;
- border:1px solid #dce8f8!important;
- border-radius:999px!important;
- background:#f5f9ff!important;
- color:#2d69c8!important;
- font-family:inherit!important;
- font-size:7.8px!important;
- font-weight:750!important;
- line-height:1!important;
- white-space:nowrap!important;
- cursor:pointer!important;
- transition:background .16s ease,border-color .16s ease,box-shadow .16s ease!important;
+ min-height:16px!important;
+ margin-top:6px!important;
+ text-align:center!important;
 }
-.zx-demo-control.primary{border-color:#cfe1fb!important;background:linear-gradient(110deg,#eef5ff,#eefcff)!important;color:#155fe8!important}
-.zx-demo-control:hover{background:#e7f2ff!important;border-color:#a9c8f4!important;box-shadow:0 3px 9px rgba(31,100,204,.1)!important}
-.zx-demo-control:active{transform:scale(.97)}
-.zx-demo-control:disabled{opacity:.5!important;cursor:default!important;box-shadow:none!important}
-.zx-demo-control:focus-visible{outline:2px solid #6ba5fa!important;outline-offset:2px!important}
-.zx-demo-step.is-arrived{animation:zxCompactMessagePop .27s cubic-bezier(.2,.8,.25,1) both}
-@keyframes zxCompactMessagePop{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:780px){
- .zx-hero-grid{grid-template-columns:1fr!important;gap:18px!important}
- .zx-visual{display:block!important;width:100%!important;min-height:0!important;height:auto!important;overflow:visible!important;padding:9px 0 5px!important}
- .zx-chat-window{width:100%!important;max-width:520px!important;margin:0 auto!important;transform:none!important}
- .zx-chat-window>.zx-demo-chat{flex-basis:330px!important;height:330px!important;min-height:330px!important;max-height:330px!important;padding:8px 9px!important;gap:5px!important}
- .zx-demo-message{font-size:9.6px!important;line-height:1.27!important;padding:5px 7px!important;max-width:94%!important}
- .zx-demo-chat>.zx-demo-product{min-height:34px!important;padding:4px 6px!important}
- .zx-demo-controls{margin-top:7px!important}
+.zx-demo-controls .zx-caption{
+ margin:0!important;
+ font-size:8px!important;
+ line-height:1.2!important;
+ color:#8998ad!important;
+ letter-spacing:.02em!important;
+}
+.zx-demo-step.is-arrived{animation:zxLockedBubblePop .25s cubic-bezier(.2,.8,.25,1) both}
+@keyframes zxLockedBubblePop{
+ from{opacity:0;transform:translateY(5px)}
+ to{opacity:1;transform:translateY(0)}
+}
+/* Desktop-only ambient polish: no moving/resizing of the chatbot frame. */
+@media(hover:hover) and (pointer:fine) and (min-width:1061px){
+ .zx-visual-halo{animation:zxDeskHalo 8s ease-in-out infinite;will-change:opacity}
+ .zx-chat-avatar{animation:zxDeskAvatar 4s ease-in-out infinite;will-change:box-shadow}
+ .zx-demo-order-card:before{
+  content:"";position:absolute;z-index:0;top:0;bottom:0;left:-45%;width:34%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.72),transparent);
+  transform:skewX(-18deg);animation:zxOrderShine 5.8s ease-in-out 1.4s infinite;
+  pointer-events:none;
+ }
+}
+@keyframes zxDeskHalo{0%,100%{opacity:.62}50%{opacity:.92}}
+@keyframes zxDeskAvatar{0%,100%{box-shadow:0 0 0 0 rgba(36,125,239,0)}50%{box-shadow:0 0 0 5px rgba(36,125,239,.09)}}
+@keyframes zxOrderShine{0%,64%,100%{left:-45%;opacity:0}72%{opacity:.9}88%{left:120%;opacity:0}}
+@media(max-width:1060px){
+ .zx-hero-grid{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+ .zx-visual{display:block!important;min-height:0!important;height:auto!important;padding:9px 0 5px!important;overflow:visible!important}
+ .zx-visual>div:last-child{width:100%!important;max-width:500px!important;margin:0 auto!important}
+ .zx-chat-window{width:100%!important;max-width:500px!important;min-width:0!important;transform:none!important}
+ .zx-chat-window>.zx-demo-chat{
+  flex-basis:330px!important;height:330px!important;min-height:330px!important;max-height:330px!important;
+  padding:8px 9px!important;gap:5px!important;
+ }
+ .zx-demo-message{font-size:9.6px!important;line-height:1.27!important;padding:5px 7px!important;max-width:88%!important}
+ .zx-demo-chat>.zx-demo-product{width:min(100%,260px)!important;max-width:260px!important;min-height:34px!important;padding:4px 6px!important}
+ .zx-demo-order-card{width:min(100%,260px)!important;max-width:260px!important;padding:6px 7px!important}
+ .zx-demo-controls{margin-top:6px!important}
  .zx-demo-controls .zx-caption{font-size:7.7px!important}
- .zx-demo-control{font-size:7.6px!important;padding:4px 6px!important}
 }
 @media(max-width:520px){
- .zx-chat-window>.zx-demo-chat{flex-basis:310px!important;height:310px!important;min-height:310px!important;max-height:310px!important;padding:7px 8px!important;gap:4px!important}
+ .zx-chat-window>.zx-demo-chat{
+  flex-basis:310px!important;height:310px!important;min-height:310px!important;max-height:310px!important;
+  padding:7px 8px!important;gap:4px!important;
+ }
  .zx-chat-head{padding:11px 12px!important}
  .zx-chat-brand{font-size:10.5px!important}
  .zx-chat-avatar{width:30px!important;height:30px!important}
- .zx-demo-message{font-size:9.1px!important;line-height:1.23!important;padding:5px 6px!important;max-width:95%!important;border-radius:10px!important}
- .zx-demo-chat>.zx-demo-product{min-height:32px!important;padding:4px 5px!important;gap:6px!important}
+ .zx-demo-message{font-size:9.1px!important;line-height:1.23!important;padding:5px 6px!important;max-width:89%!important;border-radius:10px!important}
+ .zx-demo-chat>.zx-demo-product{width:min(100%,245px)!important;max-width:245px!important;min-height:32px!important;padding:4px 5px!important;gap:6px!important}
  .zx-demo-chat .zx-product-icon{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;flex-basis:25px!important}
  .zx-demo-chat .zx-product-icon svg{width:17px!important;height:17px!important}
  .zx-demo-chat .zx-product b{font-size:8.6px!important}
  .zx-demo-chat .zx-product small{font-size:7.4px!important}
  .zx-demo-chat .zx-product-stock{font-size:7px!important;padding:3px 5px!important}
- .zx-demo-order-card{padding:6px 7px!important}
+ .zx-demo-order-card{width:min(100%,245px)!important;max-width:245px!important;padding:6px 7px!important}
  .zx-demo-order-head b{font-size:8.5px!important}
  .zx-demo-order-product{font-size:8px!important}
  .zx-demo-order-card>p{font-size:7px!important}
  .zx-demo-sample-note{font-size:6.4px!important}
- .zx-demo-controls{gap:4px!important;flex-wrap:nowrap!important}
+ .zx-demo-controls{margin-top:5px!important}
  .zx-demo-controls .zx-caption{font-size:7px!important}
- .zx-demo-control-row{gap:3px!important}
- .zx-demo-control{font-size:7px!important;min-height:21px!important;padding:3px 5px!important}
  .zx-chat-input{padding:8px 10px!important;gap:6px!important}
 }
+/* Low-power/mobile mode: retain compact reveal, disable ambient loops and blurs. */
+@media(max-width:780px), (prefers-reduced-motion:reduce){
+ .zx-visual-halo{animation:none!important;filter:none!important;opacity:.55!important}
+ .zx-cube{animation:none!important;box-shadow:0 7px 15px rgba(38,104,203,.1)!important}
+ .zx-chat-avatar{animation:none!important}
+ .zx-demo-order-card:before{display:none!important}
+ .zx-demo-step.is-arrived{animation:zxLockedBubblePop .18s ease-out both}
+}
 @media(prefers-reduced-motion:reduce){
- .zx-chat-window{animation:none!important;transform:none!important}
  .zx-demo-step.is-arrived{animation:none!important;opacity:1!important;transform:none!important}
- .zx-demo-control{transition:none!important}
+ .zx-demo-typing i{animation:none!important;opacity:.85!important}
 }
 </style><style id="zx-home-nav-clean">
 .zx-glass-nav>a[href="/"][aria-current="page"],
@@ -573,7 +637,7 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
 <div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Please order 1 for ABC Customer · 077 123 4567." hidden></div>
 <div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Delivery: No. 12, Sample Road, Colombo 05. Email: abc.customer@example.com. Payment: Cash on Delivery. Confirm Rs. 8,500?" hidden></div>
 <div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Confirm my order." hidden></div>
-<div class="zx-demo-order-card zx-demo-step" data-demo-step data-demo-kind="order" hidden><div class="zx-demo-order-head"><span class="zx-demo-order-check">✓</span><div><b>Order placed</b><small>DEMO-1048 · Confirmed</small></div><span class="zx-demo-order-status">Sample</span></div><div class="zx-demo-order-product"><span>Smart Watch A × 1</span><b>Rs. 8,500</b></div><p>ABC Customer · Colombo 05 · Cash on Delivery</p><small class="zx-demo-sample-note">Demo only — no real order was submitted.</small></div></div><div class="zx-chat-input"><span>Type a message…</span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span class="zx-chat-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></span></div></div><div class="zx-demo-controls"><p class="zx-caption">Sample order conversation</p><div class="zx-demo-control-row"><button type="button" class="zx-demo-control secondary" id="zxDemoSkip">Skip to order placed <span aria-hidden="true">→</span></button><button type="button" class="zx-demo-control primary" id="zxDemoReplay"><span aria-hidden="true">↻</span> Replay demo</button></div></div></div></div></div></section>
+<div class="zx-demo-order-card zx-demo-step" data-demo-step data-demo-kind="order" hidden><div class="zx-demo-order-head"><span class="zx-demo-order-check">✓</span><div><b>Order placed</b><small>DEMO-1048 · Confirmed</small></div><span class="zx-demo-order-status">Sample</span></div><div class="zx-demo-order-product"><span>Smart Watch A × 1</span><b>Rs. 8,500</b></div><p>ABC Customer · Colombo 05 · Cash on Delivery</p><small class="zx-demo-sample-note">Demo only — no real order was submitted.</small></div></div><div class="zx-chat-input"><span>Type a message…</span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span class="zx-chat-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></span></div></div><div class="zx-demo-controls"><p class="zx-caption">Live sample order conversation · example details</p></div></div></div></div></section>
 <section class="zx-strip"><div class="zx-shell"><p class="zx-strip-title">ONE WORKSPACE FOR CONNECTED BUSINESS OPERATIONS</p><div class="zx-strip-items">
 <span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v5a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3v-3.2A3.5 3.5 0 0 1 4 12.5Z"/><path d="M10 9h4m-4 3h7"/><path d="m19.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></i> AI Support</span>
 <span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="m15 3 2 2 3-3"/></svg></i> Order Collection</span>
@@ -642,33 +706,19 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  const root=document.getElementById("zxDemoChat");
  const typing=root&&root.querySelector("[data-demo-typing]");
  const steps=root?Array.from(root.querySelectorAll("[data-demo-step]")):[];
- const replay=document.getElementById("zxDemoReplay");
- const skip=document.getElementById("zxDemoSkip");
  if(!root||!steps.length)return;
 
- let runId=0,playing=false,fastMode=false,timer=null,pendingResolve=null;
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const lowPower=window.matchMedia&&window.matchMedia("(max-width: 780px)").matches;
+ const pause=(ms)=>new Promise(resolve=>window.setTimeout(resolve,(reduced||lowPower)?Math.min(ms,260):ms));
 
- function wait(ms){
-  return new Promise(resolve=>{
-   pendingResolve=resolve;
-   timer=window.setTimeout(()=>{
-    timer=null;
-    pendingResolve=null;
-    resolve();
-   },fastMode?Math.min(ms,35):ms);
+ function keepLatestVisible(){
+  window.requestAnimationFrame(function(){
+   root.scrollTop=root.scrollHeight;
   });
  }
- function releaseWait(){
-  if(timer!==null){
-   window.clearTimeout(timer);
-   timer=null;
-   const resolve=pendingResolve;
-   pendingResolve=null;
-   if(resolve)resolve();
-  }
- }
- function reset(){
-  steps.forEach(el=>{
+ async function playOnce(){
+  steps.forEach(function(el){
    el.hidden=true;
    el.classList.remove("is-arrived");
    if(el.dataset.demoText)el.textContent="";
@@ -677,52 +727,23 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
    typing.hidden=true;
    root.appendChild(typing);
   }
- }
- async function displayStep(el,id){
-  if(id!==runId)return false;
-  if(el.dataset.demoSpeaker==="bot"&&typing){
-   root.insertBefore(typing,el);
-   typing.hidden=false;
-   await wait(460);
-   if(id!==runId)return false;
-   typing.hidden=true;
-  }
-  if(el.dataset.demoText)el.textContent=el.dataset.demoText;
-  el.hidden=false;
-  el.classList.remove("is-arrived");
-  void el.offsetWidth;
-  el.classList.add("is-arrived");
-  await wait(300);
-  return id===runId;
- }
- async function play(id){
-  reset();
-  playing=true;
-  fastMode=false;
-  if(skip){skip.disabled=false;skip.textContent="Skip to order placed →";}
-  if(replay)replay.disabled=false;
   for(let i=0;i<steps.length;i++){
-   if(id!==runId)return;
-   const ok=await displayStep(steps[i],id);
-   if(!ok||id!==runId)return;
-   await wait(steps[i].dataset.demoKind==="order"?180:220);
+   const el=steps[i];
+   if(el.dataset.demoSpeaker==="bot"&&typing){
+    root.insertBefore(typing,el);
+    typing.hidden=false;
+    await pause(420);
+    typing.hidden=true;
+   }
+   if(el.dataset.demoText)el.textContent=el.dataset.demoText;
+   el.hidden=false;
+   el.classList.remove("is-arrived");
+   void el.offsetWidth;
+   el.classList.add("is-arrived");
+   keepLatestVisible();
+   await pause(el.dataset.demoKind==="order"?220:240);
   }
-  if(id!==runId)return;
-  playing=false;
-  if(skip){skip.disabled=true;skip.textContent="Order placed ✓";}
  }
- function restart(){
-  releaseWait();
-  runId++;
-  play(runId);
- }
- if(replay)replay.addEventListener("click",restart);
- if(skip)skip.addEventListener("click",function(){
-  if(!playing)return;
-  fastMode=true;
-  skip.textContent="Finishing…";
-  releaseWait();
- });
- restart();
+ playOnce();
 })();
 </script></body></html>
