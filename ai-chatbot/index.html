@@ -66,10 +66,370 @@
  .zx-platform-chat-bubble,.zx-platform-chat-bubble.is-visible,.zx-platform-chat-stock,.zx-platform-chat-stock.is-visible,.zx-platform-chat-typing i{animation:none!important;opacity:1!important;transform:none!important}
 }
 </style>
+<style id="zx-scroll-morphing-navigation">
+/* Desktop: open editorial header at the top, then morph into a translucent pill on scroll. */
+@media(min-width:1061px){
+ .zx-header{
+  position:sticky!important;top:0!important;z-index:500!important;
+  padding:9px 0 0!important;background:transparent!important;border:0!important;
+  pointer-events:none!important;
+ }
+ .zx-nav-layout{
+  pointer-events:auto!important;position:relative!important;
+  width:min(1320px,calc(100% - 64px))!important;
+  min-height:72px!important;margin:0 auto!important;
+  padding:7px 0!important;display:grid!important;
+  grid-template-columns:170px minmax(0,1fr) max-content!important;
+  align-items:center!important;gap:18px!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:none!important;
+  transform:translateY(0) scale(1)!important;
+  transition:
+   width .48s cubic-bezier(.2,.75,.25,1),
+   min-height .42s cubic-bezier(.2,.75,.25,1),
+   padding .42s ease,
+   border-color .38s ease,
+   background .38s ease,
+   box-shadow .42s ease,
+   transform .48s cubic-bezier(.2,.75,.25,1),
+   backdrop-filter .38s ease,
+   -webkit-backdrop-filter .38s ease!important;
+ }
+ .zx-brand{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:154px!important;min-width:0!important;height:56px!important;
+  overflow:visible!important;flex:0 0 auto!important;
+ }
+ .zx-brand img.zx-brand-logo{
+  display:block!important;width:154px!important;height:56px!important;
+  max-width:100%!important;object-fit:contain!important;
+  object-position:left center!important;mix-blend-mode:normal!important;
+ }
+ .zx-glass-nav{
+  position:static!important;display:flex!important;justify-self:center!important;
+  width:max-content!important;max-width:100%!important;min-width:0!important;
+  align-items:center!important;justify-content:center!important;
+  gap:4px!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ .zx-glass-nav>a:not(.zx-mobile-menu-brand),.zx-nav-dropdown>button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  padding:11px 13px!important;border:0!important;border-radius:999px!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#465773!important;font-size:12px!important;font-weight:720!important;
+  white-space:nowrap!important;transition:color .2s ease,background .2s ease!important;
+ }
+ .zx-glass-nav>a:hover,.zx-nav-dropdown>button:hover,
+ .zx-nav-dropdown.open>button{
+  background:rgba(225,238,255,.66)!important;color:#1766e8!important;
+ }
+ .zx-glass-nav>a[aria-current=page]{
+  position:relative!important;background:transparent!important;
+  color:#1766e8!important;box-shadow:none!important;
+ }
+ .zx-glass-nav>a[aria-current=page]:after{
+  content:"";position:absolute;left:calc(50% - 10px);bottom:4px;
+  width:20px;height:2px;border-radius:99px;background:#1766e8;
+ }
+ .zx-nav-layout>.zx-nav-actions{
+  display:flex!important;align-items:center!important;align-self:center!important;
+  justify-content:flex-end!important;gap:12px!important;
+  height:auto!important;min-height:0!important;white-space:nowrap!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-login,
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  position:static!important;top:auto!important;margin:0!important;transform:none!important;
+  flex:0 0 auto!important;line-height:1!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  min-height:39px!important;padding:0 17px!important;border-radius:999px!important;
+ }
+ .zx-header.is-scrolled .zx-nav-layout{
+  width:min(1320px,calc(100% - 48px))!important;
+  min-height:66px!important;padding:6px 14px 6px 12px!important;
+  border-color:rgba(255,255,255,.92)!important;
+  background:rgba(255,255,255,.76)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(165%)!important;
+  backdrop-filter:blur(22px) saturate(165%)!important;
+  box-shadow:0 13px 38px rgba(27,70,131,.12),inset 0 1px 0 rgba(255,255,255,.96)!important;
+  transform:translateY(3px) scale(.995)!important;
+ }
+ .zx-header.is-scrolled .zx-glass-nav>a[aria-current=page]{
+  background:rgba(231,241,255,.82)!important;
+  box-shadow:inset 0 0 0 1px rgba(48,112,229,.07)!important;
+ }
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-nav-layout{grid-template-columns:150px minmax(0,1fr) max-content!important;gap:10px!important}
+ .zx-glass-nav{gap:0!important}
+ .zx-glass-nav>a:not(.zx-mobile-menu-brand),.zx-nav-dropdown>button{padding-inline:9px!important;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-nav-layout,.zx-glass-nav>a,.zx-nav-dropdown>button{transition:none!important}
+}
+</style>
+<style id="zx-navigation-brand-tone-polish">
+/* Unify the navigation with Zenix's cool blue/white palette and give the logo a little breathing room. */
+@media(min-width:1061px){
+ .zx-header .zx-nav-layout{
+  background:rgba(248,251,255,.18)!important;
+  border-color:rgba(218,232,250,.12)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:blur(7px) saturate(145%)!important;
+  backdrop-filter:blur(7px) saturate(145%)!important;
+ }
+ .zx-header .zx-brand{
+  transform:translateX(8px)!important;
+  transition:transform .42s cubic-bezier(.2,.75,.25,1)!important;
+ }
+ .zx-header.is-scrolled .zx-nav-layout{
+  background:rgba(246,250,255,.84)!important;
+  border-color:rgba(210,228,250,.88)!important;
+  box-shadow:0 12px 34px rgba(31,79,145,.085),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(155%)!important;
+  backdrop-filter:blur(24px) saturate(155%)!important;
+ }
+ .zx-header .zx-glass-nav>a:not(.zx-mobile-menu-brand),
+ .zx-header .zx-nav-dropdown>button{
+  color:#405571!important;
+ }
+ .zx-header .zx-glass-nav>a:hover,
+ .zx-header .zx-nav-dropdown>button:hover,
+ .zx-header .zx-nav-dropdown.open>button{
+  background:rgba(224,238,255,.48)!important;
+  color:#1764df!important;
+ }
+ .zx-header .zx-glass-nav>a[aria-current=page],
+ .zx-header.is-scrolled .zx-glass-nav>a[aria-current=page]{
+  color:#1764df!important;
+  background:rgba(229,240,255,.62)!important;
+  box-shadow:inset 0 0 0 1px rgba(69,130,218,.055)!important;
+ }
+ .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-brand{transform:translateX(5px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-header .zx-brand{transition:none!important}
+}
+</style>
+<style id="zx-platform-mega-menu-preview">
+/* Platform mega menu — isolated to home-preview.html. */
+@media(min-width:1061px){
+ .zx-header .zx-platform-dropdown{position:relative!important;z-index:510!important}
+ .zx-header .zx-platform-mega{
+  position:absolute!important;top:calc(100% + 13px)!important;left:50%!important;
+  width:min(790px,calc(100vw - 44px))!important;max-width:790px!important;
+  display:grid!important;grid-template-columns:minmax(218px,.78fr) minmax(0,1.35fr)!important;
+  gap:0!important;padding:10px!important;margin:0!important;
+  border:1px solid rgba(211,226,247,.96)!important;border-radius:23px!important;
+  background:rgba(255,255,255,.97)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(155%)!important;backdrop-filter:blur(24px) saturate(155%)!important;
+  box-shadow:0 26px 72px rgba(24,62,120,.18),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transform:translate(-28%,11px)!important;
+  transition:opacity .22s ease,visibility .22s ease,transform .28s cubic-bezier(.2,.8,.2,1)!important;
+  z-index:520!important;
+ }
+ .zx-nav-dropdown:hover .zx-platform-mega,
+ .zx-nav-dropdown:focus-within .zx-platform-mega,
+ .zx-nav-dropdown.open .zx-platform-mega{
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  transform:translate(-28%,0)!important;
+ }
+ .zx-platform-mega:before{content:"";position:absolute;left:0;right:0;top:-15px;height:16px}
+ .zx-platform-mega-intro{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;
+  min-width:0;padding:23px 20px 17px;border-radius:16px;
+  background:linear-gradient(145deg,#edf5ff 0%,#f6faff 68%,#eef8ff 100%);
+  border:1px solid #e4eefb;
+ }
+ .zx-platform-mega-eyebrow{color:#6482ad;font-size:9px;font-weight:900;letter-spacing:.14em}
+ .zx-platform-mega-mark{display:grid;place-items:center;width:43px;height:43px;margin:18px 0 12px;border:1px solid #d8e7fc;border-radius:14px;background:rgba(255,255,255,.82);color:#256fe5;box-shadow:0 7px 17px rgba(35,100,194,.08)}
+ .zx-platform-mega-mark svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+ .zx-platform-mega-intro h2{margin:0;color:#172e51;font-size:20px;line-height:1.2;font-weight:850;letter-spacing:-.035em}
+ .zx-platform-mega-intro p{margin:10px 0 17px;color:#687c99;font-size:11px;line-height:1.75}
+ .zx-platform-mega-cta{display:inline-flex;align-items:center;gap:10px;padding:10px 13px;border-radius:999px;background:linear-gradient(105deg,#1764e8,#3189f5);color:#fff!important;font-size:10px;font-weight:800;box-shadow:0 8px 19px rgba(35,105,225,.2);transition:transform .2s,box-shadow .2s}
+ .zx-platform-mega-cta:hover{transform:translateY(-2px);box-shadow:0 12px 23px rgba(35,105,225,.26)}
+ .zx-platform-mega-foot{margin-top:auto;padding-top:16px;color:#8a9bb2;font-size:9px;font-weight:650;letter-spacing:.02em}
+ .zx-platform-mega-main{min-width:0;padding:17px 17px 12px 19px}
+ .zx-platform-mega-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 1px 13px}
+ .zx-platform-mega-heading span{color:#526b8e;font-size:9px;font-weight:900;letter-spacing:.1em}
+ .zx-platform-mega-heading small{color:#9aa9bc;font-size:8px;font-weight:800;letter-spacing:.09em}
+ .zx-platform-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .zx-platform-feature{display:flex;align-items:flex-start;gap:9px;min-width:0;min-height:77px;padding:11px 9px;border:1px solid #e7eef8;border-radius:13px;background:rgba(250,252,255,.92);transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+ .zx-platform-feature:hover{transform:translateY(-2px);border-color:#cbdcf5;background:#fff;box-shadow:0 8px 18px rgba(37,82,145,.07)}
+ .zx-platform-feature-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #e0ebfa;border-radius:10px;background:#eff5ff;color:#3478dc}
+ .zx-platform-feature-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+ .zx-platform-feature>span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+ .zx-platform-feature b{color:#263c5d;font-size:10px;line-height:1.3;font-weight:820}
+ .zx-platform-feature small{color:#8190a5;font-size:8.5px;line-height:1.55}
+ .zx-platform-mega-note{display:flex;align-items:center;gap:7px;margin:12px 2px 0;color:#8293aa;font-size:9px;line-height:1.5}
+ .zx-platform-mega-note span{color:#3982e8;font-size:12px}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-platform-mega{width:min(730px,calc(100vw - 36px))!important;transform:translate(-25%,11px)!important}
+ .zx-nav-dropdown:hover .zx-platform-mega,.zx-nav-dropdown:focus-within .zx-platform-mega,.zx-nav-dropdown.open .zx-platform-mega{transform:translate(-25%,0)!important}
+ .zx-platform-mega-intro{padding:19px 16px 15px}
+ .zx-platform-mega-main{padding:14px 12px 10px 15px}
+ .zx-platform-feature{min-height:72px;padding:9px 7px}
+}
+@media(max-width:1060px){
+ .zx-header .zx-platform-dropdown{width:100%!important}
+ .zx-header .zx-platform-mega{
+  position:static!important;top:auto!important;left:auto!important;right:auto!important;
+  width:100%!important;max-width:none!important;display:none!important;
+  grid-template-columns:1fr!important;gap:8px!important;padding:7px!important;margin:6px 0 2px!important;
+  border:1px solid #e4edf9!important;border-radius:17px!important;background:#f8fbff!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;
+ }
+ .zx-header .zx-platform-dropdown.open .zx-platform-mega{display:grid!important}
+ .zx-platform-mega-intro{padding:15px 14px 13px;border:1px solid #e5eefb;border-radius:13px;background:linear-gradient(145deg,#edf5ff,#f8fbff)}
+ .zx-platform-mega-eyebrow{color:#6482ad;font-size:8px;font-weight:900;letter-spacing:.13em}
+ .zx-platform-mega-mark{width:34px;height:34px;margin:10px 0 8px;border:1px solid #dce9fb;border-radius:11px;background:#fff;color:#256fe5}
+ .zx-platform-mega-mark svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.45}
+ .zx-platform-mega-intro h2{margin:0;color:#172e51;font-size:16px;font-weight:850}
+ .zx-platform-mega-intro p{margin:7px 0 11px;color:#687c99;font-size:10px;line-height:1.6}
+ .zx-platform-mega-cta{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:999px;background:#1768e8;color:#fff!important;font-size:10px;font-weight:800}
+ .zx-platform-mega-foot{margin-top:10px;color:#8a9bb2;font-size:8px}
+ .zx-platform-mega-main{padding:9px 5px 5px;min-width:0}
+ .zx-platform-mega-heading{display:flex;justify-content:space-between;gap:8px;margin:1px 2px 9px}
+ .zx-platform-mega-heading span{color:#526b8e;font-size:8px;font-weight:900;letter-spacing:.09em}
+ .zx-platform-mega-heading small{color:#9aa9bc;font-size:7px;font-weight:800}
+ .zx-platform-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .zx-platform-feature{display:flex;align-items:flex-start;gap:7px;min-width:0;min-height:62px;padding:8px 7px;border:1px solid #e7eef8;border-radius:11px;background:#fff}
+ .zx-platform-feature-icon{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border:1px solid #e0ebfa;border-radius:8px;background:#eff5ff;color:#3478dc}
+ .zx-platform-feature-icon svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.65}
+ .zx-platform-feature>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .zx-platform-feature b{color:#263c5d;font-size:9px;line-height:1.3;font-weight:820}
+ .zx-platform-feature small{color:#8190a5;font-size:8px;line-height:1.45}
+ .zx-platform-mega-note{display:flex;align-items:center;gap:6px;margin:8px 2px 0;color:#8293aa;font-size:8px;line-height:1.5}
+ .zx-platform-mega-note span{color:#3982e8;font-size:11px}
+}
+@media(max-width:520px){
+ .zx-platform-feature-grid{grid-template-columns:1fr!important}
+ .zx-platform-feature{min-height:0!important;padding:9px!important}
+ .zx-platform-feature small{font-size:8.5px!important}
+ .zx-platform-mega-intro{padding:13px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-platform-mega,.zx-platform-feature,.zx-platform-mega-cta{transition:none!important}
+ .zx-platform-feature:hover,.zx-platform-mega-cta:hover{transform:none!important}
+}
+</style>
+<style id="zx-platform-mega-expanded-content">
+/* Expand the preview mega menu so the full customer-to-order story is easy to scan. */
+@media(min-width:1061px){
+ .zx-header .zx-platform-mega{width:min(900px,calc(100vw - 44px))!important;max-width:900px!important}
+ .zx-platform-mega-intro{padding:24px 21px 18px!important}
+ .zx-platform-mega-intro p{font-size:11.5px!important;line-height:1.8!important}
+ .zx-platform-mega-main{padding:18px 18px 13px 20px!important}
+ .zx-platform-feature{min-height:84px!important;padding:11px 10px!important}
+ .zx-platform-feature b{font-size:10.5px!important}
+ .zx-platform-feature small{font-size:9px!important;line-height:1.6!important}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-platform-mega{width:min(820px,calc(100vw - 36px))!important}
+ .zx-platform-feature{min-height:82px!important;padding:9px 8px!important}
+ .zx-platform-feature small{font-size:8.5px!important}
+}
+@media(max-width:1060px){
+ .zx-platform-mega-intro p{font-size:10.5px!important;line-height:1.65!important}
+ .zx-platform-feature{min-height:68px!important;padding:9px 8px!important}
+ .zx-platform-feature small{font-size:8.5px!important;line-height:1.5!important}
+}
+</style>
+<style id="zx-platform-page-header-blend">
+/* Match the homepage navigation and let it blend naturally into the platform hero. */
+body{background:linear-gradient(180deg,#edf5ff 0%,#f5f9ff 360px,#fff 780px,#fff 100%)!important}
+.zx-header{background:transparent!important;border:0!important}
+.zx-chatbot-page-hero{
+ background:radial-gradient(ellipse at 72% 4%,rgba(69,144,255,.13),transparent 48%),linear-gradient(180deg,#edf5ff 0%,#f5f9ff 58%,#fff 100%)!important;
+}
+@media(max-width:1060px){
+ .zx-nav-layout{position:relative!important}
+ .zx-glass-nav{
+  z-index:160!important;background:#fff!important;background-color:#fff!important;
+  opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border:1px solid #e2eaf6!important;box-shadow:0 20px 48px rgba(20,50,95,.18)!important;
+ }
+ .zx-glass-nav.open{display:flex!important;opacity:1!important;background:#fff!important}
+ .zx-glass-nav.open::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:#fff}
+ .zx-mobile-nav-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important;background:#fff!important}
+ .zx-mobile-start{order:1!important}.zx-mobile-login{order:2!important}
+ .zx-nav-actions>.zx-login,.zx-nav-actions>.zx-getstarted-nav{display:none!important}
+}
+</style>
+<style id="zx-platform-chat-fixed-canvas">
+/* Fixed outer chat dimensions; new messages move inside the message viewport only. */
+.zx-platform-chat-preview{
+ width:min(100%,420px)!important;height:404px!important;min-height:404px!important;max-height:404px!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+.zx-platform-chat-preview-head{flex:0 0 auto!important;min-height:52px!important}
+.zx-platform-chat-messages{
+ flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;
+ scrollbar-width:none!important;scrollbar-color:transparent transparent!important;
+ padding:13px 2px 12px!important;gap:8px!important;scroll-behavior:smooth!important;
+}
+.zx-platform-chat-messages::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.zx-platform-chat-bubble{flex:0 0 auto!important;max-width:88%!important;overflow-wrap:anywhere!important}
+.zx-platform-chat-stock{flex:0 0 auto!important;max-width:90%!important}
+.zx-platform-chat-composer{flex:0 0 auto!important;min-height:47px!important}
+.zx-platform-chat-placeholder{min-width:0!important}
+.zx-platform-chat-attach{
+ display:grid!important;place-items:center!important;flex:0 0 30px!important;width:30px!important;height:30px!important;
+ border:1px solid #dce8f8!important;border-radius:9px!important;background:#f1f6ff!important;
+ color:#3e75c2!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+.zx-platform-chat-attach svg{display:block!important;width:16px!important;height:16px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.zx-platform-chat-composer>b{flex:0 0 29px!important}
+@media(max-width:900px){.zx-platform-chat-preview{width:min(100%,440px)!important;height:404px!important;min-height:404px!important;max-height:404px!important}}
+@media(max-width:520px){
+ .zx-platform-chat-preview{height:390px!important;min-height:390px!important;max-height:390px!important}
+ .zx-platform-chat-messages{padding:11px 1px 10px!important;gap:7px!important}
+ .zx-platform-chat-bubble{max-width:91%!important}
+ .zx-platform-chat-attach{width:28px!important;height:28px!important;flex-basis:28px!important}
+}
+@media(prefers-reduced-motion:reduce){.zx-platform-chat-messages{scroll-behavior:auto!important}}
+</style>
 </head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
 <a href="/">Home</a>
-<div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Platform <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/ai-chatbot/">AI Chatbot Platform</a></div></div>
+<div class="zx-nav-dropdown zx-platform-dropdown">
+<button type="button" aria-expanded="false" aria-controls="zxPlatformMega">Platform <span class="zx-chevron">⌄</span></button>
+<div class="zx-dropdown-menu zx-platform-mega" id="zxPlatformMega" role="region" aria-label="AI Chatbot Platform capabilities">
+  <div class="zx-platform-mega-intro">
+    <span class="zx-platform-mega-eyebrow">YOUR BUSINESS, CONNECTED IN ONE PLACE</span>
+    <span class="zx-platform-mega-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 14.3 9.7 20.8 12l-6.5 2.3L12 20.8l-2.3-6.5L3.2 12l6.5-2.3L12 3.2Z"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3Z"/></svg></span>
+    <h2>AI Chatbot Platform</h2>
+    <p>Go beyond answering questions. Handle customer enquiries, collect orders, keep track of order progress, check stock and manage connected business tools from one intuitive workspace.</p>
+    <a class="zx-platform-mega-cta" href="/ai-chatbot/">Explore AI Chatbot Platform <span aria-hidden="true">↗</span></a>
+    <span class="zx-platform-mega-foot">From the first customer question to the next order update.</span>
+  </div>
+  <div class="zx-platform-mega-main">
+    <div class="zx-platform-mega-heading"><span>MANAGE THE CUSTOMER JOURNEY</span><small>ONE PLATFORM · CONNECTED TOOLS</small></div>
+    <div class="zx-platform-feature-grid">
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4.2A2.5 2.5 0 0 1 4 13.5v-8Z"/><path d="M8 8h8M8 11.5h5"/></svg></span><span><b>AI Customer Conversations</b><small>Answer questions and support customer enquiries using your business information.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19M9 6h6m-6 3h6"/></svg></span><span><b>Business Knowledge Base</b><small>Bring together website content, uploaded files, instructions and connected Docs.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span><span><b>Guided Order Collection</b><small>Collect product choices, quantities, customer contacts, delivery details and payment preferences.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span><b>Stock &amp; Availability</b><small>Check product details and availability from your selected Google Sheets stock list.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5M14 17h-3a2 2 0 0 1-2-2v-1"/></svg></span><span><b>Custom Workflows</b><small>Set up guided conversation steps to match the process your business needs.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span><span><b>Google &amp; Email Connections</b><small>Connect Drive, Sheets, Docs and Gmail separately, and use configured email updates.</small></span></div>
+    <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M7 8h10M7 11h6M7 15h4"/><path d="m15 15 2 2 4-4"/></svg></span><span><b>Order Management &amp; Tracking</b><small>Review customer orders, find records and update order statuses from your dashboard.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h5"/><path d="m8 16 2 2 5-5"/></svg></span><span><b>Payment Proof Review</b><small>View submitted bank-transfer receipts alongside the related order details.</small></span></div>
+    </div>
+    <div class="zx-platform-mega-note"><span aria-hidden="true">✦</span> From enquiry to order follow-up — keep the key steps together in one workspace.</div>
+  </div>
+</div>
+</div>
 <div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Business Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions Overview</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain &amp; Business Email</a><a href="/chat-integration/">Chat Integration</a></div></div>
 <a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a>
 <div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div>
@@ -97,7 +457,7 @@
 <div class="zx-platform-chat-bubble customer" data-platform-chat-message="customer" hidden>I'd like to order one.</div>
 <div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot" hidden>Sure! I can guide you through the order details.</div>
 </div>
-<div class="zx-platform-chat-composer" aria-hidden="true"><span>Type a message…</span><i>⌁</i><b>➤</b></div>
+<div class="zx-platform-chat-composer" aria-hidden="true"><span class="zx-platform-chat-placeholder">Type a message…</span><span class="zx-platform-chat-attach" title="Attachment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-12-12L11.2 1.8a4.2 4.2 0 0 1 5.9 5.9l-9.1 9.1a2.7 2.7 0 0 1-3.8-3.8l8.1-8.1"/></svg></span><b>➤</b></div>
 <div class="zx-platform-chat-caption"><span>✦</span> A small look at the customer experience <small>Illustrative preview · sample conversation</small></div>
 </aside>
 </div></section>
@@ -123,24 +483,40 @@
  const typing=document.getElementById("zxPlatformChatTyping");
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
- const show=el=>{if(!el)return;el.hidden=false;el.classList.remove("is-visible");void el.offsetWidth;el.classList.add("is-visible");};
+ const scrollLatest=()=>requestAnimationFrame(()=>{root.scrollTop=root.scrollHeight;});
+ const show=el=>{
+  if(!el)return;
+  el.hidden=false;el.classList.remove("is-visible");void el.offsetWidth;el.classList.add("is-visible");scrollLatest();
+ };
  const hide=el=>{if(!el)return;el.hidden=true;el.classList.remove("is-visible");};
- if(reduced){messages.forEach(el=>{el.hidden=false;el.classList.add("is-visible")});if(stock){stock.hidden=false;stock.classList.add("is-visible")}if(typing)typing.hidden=true;return;}
- let run=0;
+ if(reduced){
+  messages.forEach(el=>{el.hidden=false;el.classList.add("is-visible")});
+  if(stock){stock.hidden=false;stock.classList.add("is-visible");}
+  if(typing)typing.hidden=true;
+  scrollLatest();return;
+ }
  const cycle=async()=>{
-  const current=++run;
-  while(current===run){
-   messages.forEach(hide);hide(stock);if(typing)typing.hidden=true;
+  while(true){
+   messages.forEach(hide);hide(stock);if(typing)typing.hidden=true;root.scrollTop=0;
    await wait(350);show(messages[0]);await wait(1050);
    show(messages[1]);await wait(650);
-   if(typing){typing.hidden=false;await wait(780);typing.hidden=true;}
+   if(typing){typing.hidden=false;scrollLatest();await wait(780);typing.hidden=true;}
    show(messages[2]);await wait(550);show(stock);await wait(500);
    show(messages[3]);await wait(650);
-   if(typing){typing.hidden=false;await wait(720);typing.hidden=true;}
+   if(typing){typing.hidden=false;scrollLatest();await wait(720);typing.hidden=true;}
    show(messages[4]);await wait(2200);
   }
  };
  cycle();
+})();
+</script>
+<script id="zx-scroll-morphing-navigation-script">
+(function(){
+ const header=document.querySelector(".zx-header");
+ if(!header)return;
+ const update=()=>header.classList.toggle("is-scrolled",window.scrollY>28);
+ update();
+ window.addEventListener("scroll",update,{passive:true});
 })();
 </script>
 </body></html>
