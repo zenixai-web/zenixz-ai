@@ -950,3 +950,26 @@ img {
  .zx-glass-nav{border-radius:26px!important}
  .zx-dropdown-menu{border-radius:17px!important}
 }
+
+
+
+/* Desktop dropdown hover bridge: keep the submenu open while the pointer moves into it. */
+@media(min-width:1061px){
+ .zx-nav-dropdown{position:relative!important}
+ .zx-nav-dropdown::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  top:100%;
+  width:276px;
+  height:15px;
+  transform:translateX(-50%);
+  background:transparent;
+  pointer-events:auto;
+  z-index:649;
+ }
+ .zx-nav-dropdown>.zx-dropdown-menu{
+  top:calc(100% + 10px)!important;
+  z-index:650!important;
+ }
+}
