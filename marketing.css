@@ -618,3 +618,31 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
  .zx-mobile-menu-brand{min-height:54px!important}
  .zx-mobile-menu-brand img{width:136px!important;height:43px!important}
 }
+
+
+/* Navigation refinement: single desktop bar; remove duplicate logo from the expanded mobile menu. */
+.zx-mobile-menu-brand{display:none!important}
+@media(min-width:1061px){
+ .zx-glass-nav{
+  border:0!important;
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  box-shadow:none!important;
+  padding:0!important;
+  border-radius:0!important;
+ }
+ .zx-glass-nav>a:not(.zx-mobile-menu-brand),.zx-nav-dropdown>button{
+  padding-left:11px!important;
+  padding-right:11px!important;
+ }
+}
+@media(max-width:1060px){
+ .zx-glass-nav{border-radius:28px!important}
+ .zx-glass-nav>a:not(.zx-mobile-menu-brand),.zx-nav-dropdown>button{border-radius:14px!important}
+ .zx-dropdown-menu{border-radius:18px!important}
+}
+@media(max-width:520px){
+ .zx-glass-nav{border-radius:26px!important}
+ .zx-dropdown-menu{border-radius:17px!important}
+}
