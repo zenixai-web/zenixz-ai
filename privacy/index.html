@@ -1,400 +1,48 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
-    <title>Privacy Policy — Zenix AI</title>
-    <link rel="stylesheet" href="/style.css">
-    <!-- Google Fonts & FontAwesome Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Custom Fixes for Mobile Responsiveness, Dropdown Styling & Login Icon -->
-    <style>
-        html, body {
-            overflow-x: hidden;
-            max-width: 100vw;
-        }
-
-        .brand-box img {
-            height: 65px;
-            width: auto;
-        }
-
-        /* Mobile Menu Toggle Button */
-        .mobile-menu-toggle {
-            display: none;
-            background: transparent;
-            border: none;
-            color: #ffffff;
-            font-size: 1.6rem;
-            cursor: pointer;
-            padding: 5px 10px;
-            z-index: 1001;
-            transition: transform 0.2s ease;
-        }
-
-        .mobile-menu-toggle:active {
-            transform: scale(0.9);
-        }
-
-        /* Header Dropdown Styling */
-        .nav-item.dropdown {
-            position: relative;
-            display: inline-block;
-        }
-
-        .nav-item.dropdown::after {
-            content: "";
-            position: absolute;
-            top: 100%;
-            left: 0;
-            width: 100%;
-            height: 16px;
-        }
-
-        .dropdown-link {
-            color: #e2e8f0;
-            text-decoration: none;
-        }
-
-        .dropdown-icon {
-            font-size: 0.75rem;
-            margin-left: 6px;
-            transition: transform 0.3s ease;
-        }
-
-        .nav-item.dropdown.open .dropdown-icon,
-        .nav-item.dropdown.active .dropdown-icon {
-            transform: rotate(180deg);
-        }
-
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            top: calc(100% + 8px);
-            left: 50%;
-            transform: translateX(-50%) translateY(5px);
-            min-width: 270px;
-            background: rgba(10, 12, 18, 0.98);
-            border: 1px solid rgba(6, 182, 212, 0.3);
-            border-radius: 12px;
-            padding: 10px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7);
-            z-index: 1050;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .nav-item.dropdown.open .dropdown-menu,
-        .nav-item.dropdown.active .dropdown-menu {
-            display: flex;
-        }
-
-        .dropdown-menu a {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 14px;
-            color: var(--text-secondary);
-            font-size: 0.88rem;
-            border-radius: 8px;
-            text-decoration: none;
-            transition: background 0.2s, color 0.2s, transform 0.2s;
-            white-space: nowrap;
-        }
-
-        .dropdown-menu a:hover {
-            background: rgba(6, 182, 212, 0.12);
-            color: #ffffff;
-            transform: translateX(4px);
-        }
-
-        /* Desktop Login Icon Only */
-        .nav-menu a.nav-login-btn {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 44px !important;
-            height: 44px !important;
-            padding: 0 !important;
-            border-radius: 50% !important;
-            overflow: hidden !important;
-            flex-shrink: 0 !important;
-            text-decoration: none !important;
-            border: none !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            transition: transform 0.2s ease;
-        }
-
-        .nav-menu a.nav-login-btn img {
-            width: 100% !important;
-            height: 100% !important;
-            object-fit: cover !important;
-            display: block !important;
-            border-radius: 50% !important;
-        }
-
-        .nav-menu a.nav-login-btn:hover {
-            transform: scale(1.06);
-        }
-
-        .nav-menu a.nav-login-btn .mobile-login-label {
-            display: none !important;
-        }
-
-        @media (max-width: 768px) {
-            .mobile-menu-toggle {
-                display: block;
-            }
-
-            .nav-container {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                padding: 10px 20px;
-            }
-
-            .nav-menu {
-                position: fixed;
-                top: 0;
-                right: -100%;
-                width: 80%;
-                max-width: 300px;
-                height: 100vh;
-                background: rgba(10, 12, 18, 0.98);
-                backdrop-filter: blur(15px);
-                border-left: 1px solid rgba(6, 182, 212, 0.3);
-                flex-direction: column;
-                align-items: flex-start;
-                padding: 80px 25px 30px;
-                gap: 20px;
-                transition: right 0.4s ease;
-                z-index: 1000;
-                box-shadow: -10px 0 30px rgba(0, 0, 0, 0.8);
-                overflow-y: auto;
-            }
-
-            .nav-menu.active {
-                right: 0;
-            }
-
-            .nav-menu > a:not(.nav-login-btn),
-            .dropdown-link {
-                font-size: 1rem;
-                width: 100%;
-                padding: 0;
-            }
-
-            .nav-item.dropdown {
-                width: 100%;
-            }
-
-            .dropdown-menu {
-                position: static;
-                transform: none;
-                box-shadow: none;
-                border: none;
-                background: rgba(255, 255, 255, 0.03);
-                margin-top: 10px;
-                padding-left: 10px;
-                min-width: 100%;
-            }
-
-            /* Mobile Menu: Icon on Left + "Login" Right Next to It */
-            .nav-menu a.nav-login-btn {
-                display: flex !important;
-                flex-direction: row !important;
-                align-items: center !important;
-                justify-content: flex-start !important;
-                gap: 12px !important;
-                width: 100% !important;
-                height: auto !important;
-                padding: 10px 12px !important;
-                margin-top: 6px !important;
-                border-radius: 8px !important;
-                background: rgba(6, 182, 212, 0.1) !important;
-                border: 1px solid rgba(6, 182, 212, 0.25) !important;
-                transform: none !important;
-            }
-
-            .nav-menu a.nav-login-btn img {
-                width: 30px !important;
-                height: 30px !important;
-                border-radius: 50% !important;
-                object-fit: cover !important;
-                flex-shrink: 0 !important;
-            }
-
-            .nav-menu a.nav-login-btn .mobile-login-label {
-                display: inline-block !important;
-                font-size: 1rem !important;
-                font-weight: 600 !important;
-                color: #e2e8f0 !important;
-                white-space: nowrap !important;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="snowfall-container" id="snowfallContainer" aria-hidden="true"></div>
-
-    <!-- Dynamic Tech Ambient Background -->
-    <div class="bg-glow-container">
-        <div class="bg-grid-overlay"></div>
-        <div class="glow-orb orb-1"></div>
-        <div class="glow-orb orb-2"></div>
-    </div>
-
-    <!-- Header Navigation with Mobile Support -->
-    <header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7fbff">
+<meta name="description" content="Privacy Policy explaining how Zenix AI handles account, business, order and integration data.">
+<title>Privacy Policy — Zenix AI</title><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5"><link rel="stylesheet" href="/marketing.css">
+<style>
+.legal-wrap{max-width:980px;margin:0 auto;padding:62px 22px 86px}
+.legal-heading{max-width:760px;margin:0 auto 30px;text-align:center}
+.legal-heading h1{font-size:clamp(36px,5.5vw,56px);line-height:1.08;letter-spacing:-.045em;margin:12px 0;color:#14264a}
+.legal-heading h1 span{background:linear-gradient(105deg,#1763ec,#12a9d2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.legal-intro{color:#687994;font-size:14px;line-height:1.85;margin:0 auto;max-width:720px}
+.legal-card{background:rgba(255,255,255,.94);border:1px solid #e1eaf7;border-radius:24px;padding:clamp(22px,4vw,42px);box-shadow:0 18px 52px rgba(28,67,126,.075)}
+.legal-section{padding:0 0 22px;margin:0 0 22px;border-bottom:1px solid #edf2f9}
+.legal-section:last-child{padding:0;margin:0;border:0}
+.legal-section h2{font-size:17px;line-height:1.45;color:#18345e;margin:0 0 9px;font-weight:800;letter-spacing:-.015em}
+.legal-section p{font-size:13px;line-height:1.9;color:#586b88;margin:0;overflow-wrap:anywhere}
+.legal-section a{color:#1766e9;text-decoration:none;font-weight:650}
+.legal-section a:hover{text-decoration:underline}
+@media(max-width:600px){.legal-wrap{padding:44px 16px 64px}.legal-card{border-radius:18px}.legal-section h2{font-size:16px}.legal-section p{font-size:12.5px}}
+</style></head><body>
+<header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
 <a href="/">Home</a>
 <div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Platform <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/ai-chatbot/">AI Chatbot Platform</a></div></div>
 <div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Business Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions Overview</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain &amp; Business Email</a><a href="/chat-integration/">Chat Integration</a></div></div>
 <a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a>
 <div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div>
-</nav><div class="zx-nav-actions"><a class="zx-btn zx-talk-btn" href="/contact/"><span>Let&#39;s Talk</span><svg class="zx-talk-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 5.5h15v11h-9l-5.5 3v-14Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></a><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header>
+</nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header>
+<main class="legal-wrap"><div class="legal-heading"><span class="zx-eyebrow">LEGAL &amp; DATA PROTECTION</span><h1>Privacy <span>Policy</span></h1><p class="legal-intro">Last updated: December 2026. This policy explains what information Zenix AI handles, why we use it, how it is protected, and the choices available to clients using the platform and its connected services.</p></div>
+<div class="legal-card"><section class="legal-section"><h2>1. 1. Information We Collect</h2><p>When you use Zenix AI or visit <strong>zenixai.online</strong>, we collect account registration details (such as email, client ID, username, name, business links, and an encrypted password), submitted business registration documents, chatbot order details (item, customer name, village/city, address, and order ID), uploaded payment slips, and basic technical logs (including IP address and usage metrics) needed to operate and secure the platform.</p></section>
+<section class="legal-section"><h2>2. 2. Manual Verification, Duplicate Accounts & Anti-Fraud Rules</h2><p>All business verification and account checks are reviewed <strong>manually</strong> by our team using clear scanned business registration documents recorded in our verification sheet and cross-checked against your account details and links. Because chatbot orders do not expose a personal WhatsApp number or direct phone line to buyers, buyers may lack direct contact proof during a dispute—requiring valid business registration helps stop fraudulent accounts from using bank transfers to scam customers and disappear. Please <strong>do not create multiple accounts at once</strong> or attempt to bypass verification; duplicate business registration numbers, mismatched details, or repeated free-trial attempts can be detected through our manual checks and IP tracking, and may cause inconvenience or account suspension.</p></section>
+<section class="legal-section"><h2>3. 3. Free Trial & Strict No-Refund Policy</h2><p>Eligible verified accounts may receive a limited <strong>free trial (up to 3 days with capped trial usage/orders)</strong> before making a payment so you can test the system and decide if it fits your business. Once a payment is made after or outside the trial, all setup fees and subscription payments are <strong>strictly non-refundable</strong>. If a technical issue occurs on our side, our team will work to fix and support the service rather than issuing cash refunds.</p></section>
+<section class="legal-section"><h2>4. 4. No VPN Usage & Prohibited Activity</h2><p>Using a <strong>VPN or proxy</strong> to access or operate Zenix AI services is not allowed and may trigger security blocks or account suspension. Fake payment slips, scams, illegal products, or abusive/automated attempts to drain credits will result in immediate account removal without notice.</p></section>
+<section class="legal-section"><h2>5. 5. Order Payments &amp; Payment Information</h2><p>Zenix AI does not currently provide an integrated payment gateway or process card payments. Where a business enables order collection, it may offer options such as Cash on Delivery or Bank Transfer and display the business's own payment instructions. Customers should verify payment details directly with the business before making a transfer. Zenix AI is not the recipient of those business payments.</p></section>
+<section class="legal-section"><h2>6. 6. Encryption &amp; Optional External Exports</h2><p>Sensitive platform records, including order information and uploaded payment proofs, are protected using encryption and access-control measures. The dashboard displays only the most recent 7 days of orders. Full order details are retained in internal database records for 30 days. Those internal records are accessible only to the Zenix AI team and are not directly visible to clients in the dashboard. If you need details older than the dashboard period, submit a support request. Our team will mark the request as Seen, verify the client identity and account ownership, and assess the reason for the request before deciding whether to release the relevant details. Information is not released automatically for every request.</p></section>
+<section class="legal-section"><h2>7. 7. Storage, Encryption &amp; Retention</h2><p>Zenix AI uses Firebase and Supabase infrastructure for platform data and related storage. We apply encryption and access-control measures to protect sensitive platform records, including order information and uploaded payment proofs. Data is decrypted for authorised display and processing within the platform; encryption does not eliminate every risk. The dashboard displays the latest 7 days of orders. Full order details remain in internal database records for 30 days and are accessible only to the Zenix AI team. Access to older order details requires a support request, a Seen acknowledgement, and verification of the client's identity, account ownership and reason for the request. Only relevant information approved after verification may be released. Where you enable the Google Sheets integration, daily orders are automatically sent to the Google Sheet you selected. You can view your own exported records there, and the retention and deletion of those spreadsheet records are controlled by you through your Google account and spreadsheet settings.</p></section>
+<section class="legal-section"><h2>8. 8. Account Identifiers &amp; Login Records</h2><p>Your registered email address and phone number are account identifiers and cannot normally be edited by the user in the dashboard. Business registration details are read-only after verification. We display relevant business and account information, together with available login/security information such as IP address and login records, so you can review activity. We use these records for authentication, fraud prevention, account security and support. Contact us if you believe an account detail is incorrect or a login was not yours; any correction is subject to verification.</p></section>
+<section class="legal-section"><h2>9. 9. Google Integrations &amp; Your Choices</h2><p>If you connect Google Drive, Sheets, Docs or Gmail, you choose which Google account and supported file or service to connect and grant the permissions shown by Google. Different Google accounts may be connected to different integrations where supported. For stock management, the platform may read the spreadsheet you select and use the relevant stock data to support product availability and order handling. When you enable the Google Sheets order integration, daily order information is automatically sent to the Google Sheet you selected. You can view and manage those exported records in that spreadsheet. Retention and deletion of the Google Sheet records are controlled by you through your Google account and spreadsheet settings. Where Gmail is connected, order updates may be sent to customers through that connected account. We do not claim to inspect every file in your Google Drive; access is limited by the integration, file selection and permissions you grant. You can disconnect an integration through the dashboard where that option is available.</p></section>
+<section class="legal-section"><h2>10. 10. Service Providers &amp; Data Sharing</h2><p>We do not sell customer personal information. Platform data is processed using infrastructure and service providers needed to operate Zenix AI, including Firebase and Supabase, and data is sent to Google only when you connect and use the relevant Google integration. Information may also be disclosed where required by law, to respond to a valid legal request, to protect users or the platform, or with your instruction. Because Google Sheets export and Gmail sending are optional connected features, information processed through those services is also subject to the connected Google account's settings and Google's terms and privacy practices.</p></section>
+<section class="legal-section"><h2>11. 11. Chat Messages &amp; Customer Orders</h2><p>Zenix AI does not currently provide a general chat-history archive for clients in the dashboard. This does not mean that information submitted as part of an order is not processed or stored: order fields and payment proofs may be processed to create, display, update and support an order. The business using the chatbot is responsible for its own customer privacy notice, lawful basis for collecting customer information, and the way it uses that information for fulfilment, delivery and support.</p></section>
+<section class="legal-section"><h2>12. 12. Security, Client Devices &amp; Optional Exports</h2><p>We take reasonable technical and organisational steps to protect data handled within Zenix AI. No online service can guarantee absolute security. If you choose to export order information to Google Sheets, share a spreadsheet, grant access to other people, or use an insecure device or Google account, you are responsible for those choices and for protecting that external account and device. We remain responsible for security incidents to the extent they result from our own systems or obligations under applicable law.</p></section>
+<section class="legal-section"><h2>13. 13. Cookies &amp; Tracking</h2><p>Essential cookies and basic analytics are used to maintain site functionality, security, and performance. Disabling cookies in your browser may affect how certain pages or features behave.</p></section>
+<section class="legal-section"><h2>14. 14. Contact Us</h2><p>For privacy inquiries, business verification, access or correction requests, or support, contact us at <a href="mailto:support@zenixai.online" >support@zenixai.online</a> or call <strong>+94 71 795 3018</strong>.</p></section></div></main>
+<footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer>
+<script src="/script.js"></script>
 
-    <!-- Page Header / Hero -->
-    <section class="hero-section" style="padding: 80px 0 40px;">
-        <div class="container hero-content">
-            <div class="hero-tag glow-badge fade-in">Legal & Compliance</div>
-            <h1 class="hero-title fade-in">Privacy <span class="shimmer-text">Policy</span></h1>
-            <p class="hero-desc fade-in">Last updated: December 2026. Data privacy, manual business verification rules, trial terms, and platform policies for Zenix AI.</p>
-        </div>
-    </section>
-
-    <!-- Privacy Content Section -->
-    <section class="services-section" style="border-top: none; padding-top: 10px;">
-        <div class="container">
-            <div class="feature-card reveal-on-scroll visible" style="background: rgba(13, 13, 18, 0.9); border-color: rgba(59, 130, 246, 0.25); text-align: left; padding: 40px;">
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px; margin-top: 0;"><i class="fa-solid fa-shield-halved" style="color: var(--accent-cyan);"></i> 1. Information We Collect</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    When you use Zenix AI or visit <strong>zenixai.online</strong>, we collect account registration details (such as email, client ID, username, name, business links, and an encrypted password), submitted business registration documents, chatbot order details (item, customer name, village/city, address, and order ID), uploaded payment slips, and basic technical logs (including IP address and usage metrics) needed to operate and secure the platform.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-user-check" style="color: var(--accent-cyan);"></i> 2. Manual Verification, Duplicate Accounts & Anti-Fraud Rules</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    All business verification and account checks are reviewed <strong>manually</strong> by our team using clear scanned business registration documents recorded in our verification sheet and cross-checked against your account details and links. Because chatbot orders do not expose a personal WhatsApp number or direct phone line to buyers, buyers may lack direct contact proof during a dispute—requiring valid business registration helps stop fraudulent accounts from using bank transfers to scam customers and disappear. Please <strong>do not create multiple accounts at once</strong> or attempt to bypass verification; duplicate business registration numbers, mismatched details, or repeated free-trial attempts can be detected through our manual checks and IP tracking, and may cause inconvenience or account suspension.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-clock-rotate-left" style="color: var(--accent-cyan);"></i> 3. Free Trial & Strict No-Refund Policy</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Eligible verified accounts may receive a limited <strong>free trial (up to 3 days with capped trial usage/orders)</strong> before making a payment so you can test the system and decide if it fits your business. Once a payment is made after or outside the trial, all setup fees and subscription payments are <strong>strictly non-refundable</strong>. If a technical issue occurs on our side, our team will work to fix and support the service rather than issuing cash refunds.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-ban" style="color: var(--accent-cyan);"></i> 4. No VPN Usage & Prohibited Activity</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Using a <strong>VPN or proxy</strong> to access or operate Zenix AI services is not allowed and may trigger security blocks or account suspension. Fake payment slips, scams, illegal products, or abusive/automated attempts to drain credits will result in immediate account removal without notice.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-credit-card" style="color: var(--accent-cyan);"></i> 5. Order Payments &amp; Payment Information</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Zenix AI does not currently provide an integrated payment gateway or process card payments. Where a business enables order collection, it may offer options such as Cash on Delivery or Bank Transfer and display the business's own payment instructions. Customers should verify payment details directly with the business before making a transfer. Zenix AI is not the recipient of those business payments.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-lock" style="color: var(--accent-cyan);"></i> 6. Encryption &amp; Optional External Exports</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Sensitive platform records, including order information and uploaded payment proofs, are protected using encryption and access-control measures. Authorised users can view the information needed to operate their accounts. The dashboard normally displays the most recent 7 days of orders. A separate short-term operational record may be retained for up to 3 days for verified support or recovery requests. These are different purposes and windows. If you choose to export selected order fields to a Google Sheet, that information is then also subject to the access settings and security of your Google account and spreadsheet. See the sections below for more information.
-                </p>
-
-                 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-database" style="color: var(--accent-cyan);"></i> 7. Storage, Encryption &amp; Retention</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Zenix AI uses Firebase and Supabase infrastructure for platform data and related storage. We apply encryption and access-control measures to protect sensitive platform records, including order information and uploaded payment proofs. Data is decrypted for authorised display and processing within the platform; encryption does not mean that information is inaccessible to the authorised business user or that every risk is eliminated. Access to secret keys and credentials is restricted and managed separately from ordinary user-facing settings. The dashboard normally shows the latest 7 days of orders. A separate short-term operational record may be retained for up to 3 days for verified support or recovery requests. These are different purposes and windows; they are not a promise that all data is deleted after 3 or 7 days. Other records may be retained as needed for account operation, security, dispute handling or legal obligations.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-user-lock" style="color: var(--accent-cyan);"></i> 8. Account Identifiers &amp; Login Records</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Your registered email address and phone number are account identifiers and cannot normally be edited by the user in the dashboard. Business registration details are read-only after verification. We display relevant business and account information, together with available login/security information such as IP address and login records, so you can review activity. We use these records for authentication, fraud prevention, account security and support. Contact us if you believe an account detail is incorrect or a login was not yours; any correction is subject to verification.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-brands fa-google" style="color: var(--accent-cyan);"></i> 9. Google Integrations &amp; Your Choices</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    If you connect Google Drive, Sheets, Docs or Gmail, you choose which Google account and supported file or service to connect and grant the permissions shown by Google. Different Google accounts may be connected to different integrations where supported. For stock management, the platform may read the spreadsheet you select and use the relevant stock data to support product availability and order handling. If you enable optional order export, selected order fields—such as order ID, product, customer name and date—may be written to the Google Sheet you choose. You can choose not to enable that export. Where Gmail is connected, order updates may be sent to customers through that connected account. We do not claim to inspect every file in your Google Drive; access is limited by the integration, file selection and permissions you grant. You can disconnect an integration through the dashboard where that option is available.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-share-nodes" style="color: var(--accent-cyan);"></i> 10. Service Providers &amp; Data Sharing</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    We do not sell customer personal information. Platform data is processed using infrastructure and service providers needed to operate Zenix AI, including Firebase and Supabase, and data is sent to Google only when you connect and use the relevant Google integration. Information may also be disclosed where required by law, to respond to a valid legal request, to protect users or the platform, or with your instruction. Because Google Sheets export and Gmail sending are optional connected features, information processed through those services is also subject to the connected Google account's settings and Google's terms and privacy practices.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-comments" style="color: var(--accent-cyan);"></i> 11. Chat Messages &amp; Customer Orders</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Zenix AI does not currently provide a general chat-history archive for clients in the dashboard. This does not mean that information submitted as part of an order is not processed or stored: order fields and payment proofs may be processed to create, display, update and support an order. The business using the chatbot is responsible for its own customer privacy notice, lawful basis for collecting customer information, and the way it uses that information for fulfilment, delivery and support.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-shield" style="color: var(--accent-cyan);"></i> 12. Security, Client Devices &amp; Optional Exports</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    We take reasonable technical and organisational steps to protect data handled within Zenix AI. No online service can guarantee absolute security. If you choose to export order information to Google Sheets, share a spreadsheet, grant access to other people, or use an insecure device or Google account, you are responsible for those choices and for protecting that external account and device. We remain responsible for security incidents to the extent they result from our own systems or obligations under applicable law.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-cookie-bite" style="color: var(--accent-cyan);"></i> 13. Cookies &amp; Tracking</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Essential cookies and basic analytics are used to maintain site functionality, security, and performance. Disabling cookies in your browser may affect how certain pages or features behave.
-                </p>
-
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan);"></i> 14. Contact Us</h3>
-                <p style="color: var(--text-secondary); line-height: 1.8;">
-                    For privacy inquiries, business verification, access or correction requests, or support, contact us at <a href="mailto:support@zenixai.online" style="color: var(--accent-cyan); text-decoration: none;">support@zenixai.online</a> or call <strong>+94 71 795 3018</strong>.
-                </p>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer>
-
-    <!-- JavaScript for Mobile Menu, Smooth Hover/Click Dropdown & Dynamic Icon Toggling -->
-    <script>
-(function(){
- const nav=document.getElementById("zxNav"),menu=document.getElementById("zxMenu");
- if(!nav||!menu)return;
- const dropdowns=Array.from(nav.querySelectorAll(".zx-nav-dropdown"));
- function closeDropdowns(except){dropdowns.forEach(item=>{if(item===except)return;item.classList.remove("open");const b=item.querySelector(":scope > button");if(b)b.setAttribute("aria-expanded","false");});}
- function closeMenu(){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu");menu.textContent="☰";closeDropdowns();}
- menu.addEventListener("click",function(e){e.stopPropagation();const open=!nav.classList.contains("open");nav.classList.toggle("open",open);menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close menu":"Open menu");menu.textContent=open?"×":"☰";if(!open)closeDropdowns();});
- dropdowns.forEach(item=>{const button=item.querySelector(":scope > button");if(!button)return;button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();const open=!item.classList.contains("open");closeDropdowns(item);item.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open));});});
- nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",function(){if(window.matchMedia("(max-width: 1060px)").matches)closeMenu();}));
- document.addEventListener("click",function(e){if(!e.target.closest(".zx-nav-layout"))closeMenu();});
- document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenu();});
- const path=location.pathname.replace(/\/$/,"")||"/";
- nav.querySelectorAll("a").forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,"")||"/";if(target===path)a.setAttribute("aria-current","page");});
-})();
-
-        (function initSnowfall() {
-            const container = document.getElementById('snowfallContainer');
-            if (!container) return;
-            const flakeCount = window.innerWidth <= 768 ? 28 : 55;
-            for (let i = 0; i < flakeCount; i++) {
-                const flake = document.createElement('span');
-                flake.className = 'snowflake';
-                const size = (Math.random() * 4 + 2).toFixed(1);
-                flake.style.width = `${size}px`;
-                flake.style.height = `${size}px`;
-                flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
-                flake.style.opacity = (Math.random() * 0.5 + 0.35).toFixed(2);
-                const duration = (Math.random() * 7 + 7).toFixed(2);
-                const delay = (Math.random() * -12).toFixed(2);
-                flake.style.animationDuration = `${duration}s`;
-                flake.style.animationDelay = `${delay}s`;
-                container.appendChild(flake);
-            }
-        })();
-    </script>
-    <script src="/script.js"></script>
-    <script
-        src="https://zenixz-ai-1.onrender.com/chatbot/app.js"
-        data-api-base="https://zenixz-ai-1.onrender.com"
-        data-client-id="CLT-9682"
-        data-client-key="zk_23a9cb9c2c35c6eb8aa040a6"
-        data-client-name="Zenix AI"
-        defer
-    ></script>
-</body>
-</html>
+</body></html>
