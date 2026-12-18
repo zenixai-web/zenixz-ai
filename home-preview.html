@@ -1207,16 +1207,16 @@ body.zx-scroll-reveal-ready .zx-scroll-reveal.is-visible{
 })();
 </script>
 <style id="zx-reference-chat-sidecards">
-/* Use the exact a9a left-copy / right-chat look; reserve a real side column for the cards. */
-.zx-visual>div:last-child{width:100%!important;max-width:558px!important}
+/* Keep the a9a hero composition and give the side cards more room. */
+.zx-visual>div:last-child{width:100%!important;max-width:584px!important}
 .zx-chat-stage{
   position:relative!important;z-index:2!important;
   display:grid!important;
-  grid-template-columns:minmax(0,390px) minmax(128px,154px)!important;
+  grid-template-columns:minmax(0,390px) minmax(154px,174px)!important;
   grid-template-rows:auto auto!important;
   align-items:center!important;align-content:center!important;
-  gap:10px 12px!important;
-  width:min(100%,558px)!important;max-width:558px!important;
+  gap:10px 14px!important;
+  width:min(100%,584px)!important;max-width:584px!important;
   margin-inline:auto!important;
 }
 .zx-chat-stage>.zx-chat-window{
@@ -1231,20 +1231,36 @@ body.zx-scroll-reveal-ready .zx-scroll-reveal.is-visible{
 .zx-chat-callouts{
   grid-column:2!important;grid-row:1 / span 2!important;
   display:flex!important;flex-direction:column!important;
-  align-self:center!important;gap:13px!important;min-width:0!important;
+  align-self:center!important;gap:15px!important;min-width:0!important;
 }
 .zx-float-note{
-  min-height:67px!important;padding:10px 9px!important;border-radius:15px!important;
-  gap:8px!important;box-sizing:border-box!important;cursor:default!important;
+  min-height:82px!important;padding:13px 12px!important;border-radius:17px!important;
+  gap:10px!important;box-sizing:border-box!important;cursor:default!important;
+  transform-origin:center!important;will-change:transform!important;
+  transition:border-color .25s ease,box-shadow .25s ease,background .25s ease!important;
 }
-.zx-float-note-mark{width:31px!important;height:31px!important;flex:0 0 31px!important;border-radius:10px!important}
-.zx-float-note-copy b{font-size:9.5px!important;line-height:1.25!important}
-.zx-float-note-copy small{font-size:8px!important;line-height:1.35!important}
-.zx-float-note:hover{animation:zxCardNudge .36s ease-out both!important;box-shadow:0 17px 34px rgba(30,75,139,.16)!important}
-@keyframes zxCardNudge{
-  0%,100%{transform:translateX(0) rotate(0)}
-  28%{transform:translateX(-2px) rotate(-.7deg)}
-  62%{transform:translateX(2px) rotate(.7deg)}
+.zx-float-note-mark{width:35px!important;height:35px!important;flex:0 0 35px!important;border-radius:11px!important}
+.zx-float-note-copy b{font-size:10px!important;line-height:1.3!important}
+.zx-float-note-copy small{font-size:8.6px!important;line-height:1.4!important}
+.zx-float-note-top{
+  animation:zxSideCardDriftA 6.2s ease-in-out infinite!important;
+}
+.zx-float-note-bottom{
+  animation:zxSideCardDriftB 6.8s ease-in-out -3.1s infinite!important;
+}
+.zx-float-note:hover{
+  border-color:rgba(143,184,241,.95)!important;
+  background:rgba(255,255,255,.98)!important;
+  box-shadow:0 18px 36px rgba(30,75,139,.17),inset 0 1px rgba(255,255,255,.98)!important;
+  animation-play-state:paused!important;
+}
+@keyframes zxSideCardDriftA{
+  0%,100%{transform:translate3d(-4px,0,0) rotate(-.25deg)}
+  50%{transform:translate3d(7px,-5px,0) rotate(.4deg)}
+}
+@keyframes zxSideCardDriftB{
+  0%,100%{transform:translate3d(4px,0,0) rotate(.25deg)}
+  50%{transform:translate3d(-7px,5px,0) rotate(-.4deg)}
 }
 .zx-chat-stage>.zx-chat-window>.zx-demo-chat{
   overflow:hidden!important;box-sizing:border-box!important;
@@ -1263,7 +1279,7 @@ body.zx-scroll-reveal-ready .zx-scroll-reveal.is-visible{
 .zx-demo-typing i:nth-child(3){animation-delay:.28s!important}
 @keyframes zxTypingPulse{0%,60%,100%{transform:translateY(0);opacity:.38}30%{transform:translateY(-4px);opacity:1}}
 @media(max-width:1000px){
-  .zx-chat-stage{width:min(100%,558px)!important}
+  .zx-chat-stage{width:min(100%,584px)!important}
 }
 @media(max-width:780px){
   .zx-visual>div:last-child{width:100%!important;max-width:410px!important}
@@ -1280,20 +1296,33 @@ body.zx-scroll-reveal-ready .zx-scroll-reveal.is-visible{
     display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
     gap:8px!important;margin-top:3px!important;
   }
-  .zx-float-note{min-height:59px!important;padding:9px 8px!important}
+  .zx-float-note{min-height:70px!important;padding:10px 9px!important;gap:7px!important}
+  .zx-float-note-mark{width:29px!important;height:29px!important;flex-basis:29px!important}
+  .zx-float-note-copy b{font-size:9px!important}
+  .zx-float-note-copy small{font-size:8px!important}
+  .zx-float-note-top{animation:zxSideCardMobileA 6s ease-in-out infinite!important}
+  .zx-float-note-bottom{animation:zxSideCardMobileB 6.4s ease-in-out -3s infinite!important}
+}
+@keyframes zxSideCardMobileA{
+  0%,100%{transform:translate3d(-2px,0,0)}
+  50%{transform:translate3d(3px,-3px,0)}
+}
+@keyframes zxSideCardMobileB{
+  0%,100%{transform:translate3d(2px,0,0)}
+  50%{transform:translate3d(-3px,3px,0)}
 }
 @media(max-width:520px){
   .zx-chat-stage{width:100%!important;max-width:100%!important}
   .zx-chat-stage>.zx-chat-window{max-width:100%!important;border-radius:19px!important}
   .zx-chat-callouts{gap:6px!important}
-  .zx-float-note{min-height:56px!important;padding:8px 6px!important;gap:6px!important}
+  .zx-float-note{min-height:66px!important;padding:8px 6px!important;gap:6px!important}
   .zx-float-note-mark{width:27px!important;height:27px!important;flex-basis:27px!important}
   .zx-float-note-copy b{font-size:8.5px!important}
-  .zx-float-note-copy small{font-size:7.3px!important}
+  .zx-float-note-copy small{font-size:7.5px!important}
 }
 @media(prefers-reduced-motion:reduce){
-  .zx-float-note,.zx-float-note:hover,.zx-demo-chat>.zx-demo-message.is-arrived,.zx-demo-typing i{
-    animation:none!important;
+  .zx-float-note,.zx-float-note-top,.zx-float-note-bottom,.zx-demo-chat>.zx-demo-message.is-arrived,.zx-demo-typing i{
+    animation:none!important;transform:none!important;
   }
 }
 </style></body></html>
