@@ -31,6 +31,7 @@ PUBLIC_PAGES = [
     "products/index.html",
     "services/index.html",
     "solutions/index.html",
+    "terms/index.html",
     "web-development/index.html",
 ]
 
