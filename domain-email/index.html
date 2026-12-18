@@ -242,43 +242,23 @@
     </div>
 
     <!-- Header Navigation with Mobile Support -->
-    <header class="site-header">
-        <div class="nav-container">
-            <a href="/" class="brand-box">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2137 736" role="img" aria-label="Zenix AI logo" style="width:164px;height:56px;display:block;object-fit:contain"><defs><filter id="zx-logo-bg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1 .5 .5 0 0"/></filter></defs><image x="0" y="0" width="2137" height="736" href="/glossy-blue-zenix-logo.png" preserveAspectRatio="none" filter="url(#zx-logo-bg)"/></svg>
-            </a>
-
-            <!-- Mobile Toggle Button (☰ -> ✖) -->
-            <button class="mobile-menu-toggle" id="mobileMenuBtn" aria-label="Toggle Menu">
-                <i class="fa-solid fa-bars" id="menuIcon"></i>
-            </button>
-
-            <nav class="nav-menu" id="navMenu">
-                <a href="/">Home</a>
-                
-                <!-- Services Dropdown -->
-                <div class="nav-item dropdown" id="servicesDropdown">
-                    <a href="javascript:void(0)" id="dropdownToggle" style="color: var(--accent-cyan); display: flex; justify-content: space-between; align-items: center;" class="dropdown-link">
-                        Services <i class="fa-solid fa-chevron-down dropdown-icon" id="arrowIcon" style="font-size: 0.75rem; margin-left: 6px; transition: transform 0.3s ease;"></i>
-                    </a>
-                    <div class="dropdown-menu">
-                        <a href="/web-development"><i class="fa-solid fa-laptop-code"></i> Web Development</a>
-                        <a href="/ai-chatbot"><i class="fa-solid fa-brain"></i> Advanced AI Chatbots</a>
-                        <a href="/domain-email"><i class="fa-solid fa-envelope-circle-check"></i> Domain & Custom Email</a>
-                        <a href="/payment-gateway"><i class="fa-solid fa-credit-card"></i> Payment Gateways</a>
-                        <a href="/chat-integration"><i class="fa-solid fa-comments"></i> WhatsApp & Telegram</a>
-                        <a href="/business-growth"><i class="fa-solid fa-chart-line"></i> Growth & AI Strategy</a>
-                    </div>
-                </div>
-
-                <a href="/solutions">Solutions</a>
-                <a href="/pricing">Pricing</a>
-                <a href="/contact">Contact</a>
-            </nav>
-        </div>
-        <script src="https://cdn.botpress.cloud/webchat/v5.0/inject.js"></script>
-        <script src="https://files.bpcontent.cloud/2026/11/08/15/20261108153622-13FZQ1WJ.js" defer></script>
-    </header>
+    <header class="zx-header"><div class="zx-shell zx-nav-layout">
+<a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a>
+<nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
+<a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
+<a href="/">Home</a>
+<div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Platform <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu">
+<a href="/ai-chatbot/">AI Chatbot Platform</a><a href="/ai-chatbot/#platform-preview">Dashboard Preview</a><a href="/ai-chatbot/#bot-studio-preview">Bot Studio Preview</a><a href="/integrations/">Google Integrations</a><a href="/chatbot/workflow-editor.html">Advanced Workflows</a>
+</div></div>
+<a href="/products/">Products</a>
+<div class="zx-nav-dropdown"><button type="button" aria-expanded="false">IT Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu">
+<a href="/solutions/">Business Solutions</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain &amp; Business Email</a><a href="/chat-integration/">Chat Integrations</a><a href="/payment-gateway/">Payment Gateway</a><a href="/business-growth/">Business Growth</a>
+</div></div>
+<a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a>
+<div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div>
+</nav>
+<div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" type="button" aria-label="Open menu" aria-expanded="false">☰</button></div>
+</div></header>
 
     <!-- Page Hero Section -->
     <section class="hero-section" style="padding: 60px 0 30px;">
@@ -371,39 +351,20 @@
 
     <!-- JavaScript for Mobile Menu & Dynamic Icon Toggling -->
     <script>
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const menuIcon = document.getElementById('menuIcon');
-        const navMenu = document.getElementById('navMenu');
-        const dropdownToggle = document.getElementById('dropdownToggle');
-        const servicesDropdown = document.getElementById('servicesDropdown');
-        const arrowIcon = document.getElementById('arrowIcon');
-
-        // Toggle Mobile Menu & Change Icon (☰ <-> ✖)
-        mobileMenuBtn.addEventListener('click', () => {
-            navMenu.classList.toggle('active');
-            
-            if (navMenu.classList.contains('active')) {
-                menuIcon.classList.remove('fa-bars');
-                menuIcon.classList.add('fa-xmark');
-            } else {
-                menuIcon.classList.remove('fa-xmark');
-                menuIcon.classList.add('fa-bars');
-            }
-        });
-
-        // Toggle Dropdown & Rotate Arrow Icon on Mobile
-        dropdownToggle.addEventListener('click', (e) => {
-            if (window.innerWidth <= 768) {
-                e.preventDefault();
-                servicesDropdown.classList.toggle('active');
-
-                if (servicesDropdown.classList.contains('active')) {
-                    arrowIcon.style.transform = 'rotate(180deg)';
-                } else {
-                    arrowIcon.style.transform = 'rotate(0deg)';
-                }
-            }
-        });
+(function(){
+ const nav=document.getElementById("zxNav"),menu=document.getElementById("zxMenu");
+ if(!nav||!menu)return;
+ const dropdowns=Array.from(nav.querySelectorAll(".zx-nav-dropdown"));
+ function closeDropdowns(except){dropdowns.forEach(item=>{if(item===except)return;item.classList.remove("open");const b=item.querySelector(":scope > button");if(b)b.setAttribute("aria-expanded","false");});}
+ function closeMenu(){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu");menu.textContent="☰";closeDropdowns();}
+ menu.addEventListener("click",function(e){e.stopPropagation();const open=!nav.classList.contains("open");nav.classList.toggle("open",open);menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close menu":"Open menu");menu.textContent=open?"×":"☰";if(!open)closeDropdowns();});
+ dropdowns.forEach(item=>{const button=item.querySelector(":scope > button");if(!button)return;button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();const open=!item.classList.contains("open");closeDropdowns(item);item.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open));});});
+ nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",function(){if(window.matchMedia("(max-width: 1060px)").matches)closeMenu();}));
+ document.addEventListener("click",function(e){if(!e.target.closest(".zx-nav-layout"))closeMenu();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenu();});
+ const path=location.pathname.replace(/\/$/,"")||"/";
+ nav.querySelectorAll("a").forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,"")||"/";if(target===path)a.setAttribute("aria-current","page");});
+})();
 
         (function initSnowfall() {
             const container = document.getElementById('snowfallContainer');
