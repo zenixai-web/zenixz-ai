@@ -511,3 +511,6 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
  .zx-solution-card,.zx-solution-icon,.zx-solution-card:after,.zx-demo-message.is-typing:after,.zx-demo-typing i,.zx-demo-product{animation:none!important;transition:none!important}
  .zx-demo-message.is-typing:after{display:none}
 }
+
+
+.zx-solution-meta{display:block;margin-top:auto;padding-top:17px;color:#8a9ab1;font-size:8.5px;font-weight:850;letter-spacing:.1em;line-height:1.5}
