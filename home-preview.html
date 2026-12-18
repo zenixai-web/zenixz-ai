@@ -759,121 +759,141 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
 }
 </style>
 <style id="zx-premium-home-refresh">
-/* Homepage-only premium refresh: preserve the existing Zenix brand, navigation and page content. */
-.zx-hero{
-  padding:clamp(64px,7.2vw,98px) 0 86px!important;
+/* Full homepage hero redesign: spacious editorial intro + framed product demonstration. */
+.zx-hero-premium{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  padding:clamp(50px,6vw,78px) 0 82px!important;
   background:
-    radial-gradient(ellipse at 78% 35%,rgba(54,143,255,.20),transparent 35%),
-    radial-gradient(ellipse at 14% 8%,rgba(26,105,237,.10),transparent 34%),
-    linear-gradient(180deg,#eff6ff 0%,#f8fbff 58%,#fff 100%)!important;
+    radial-gradient(ellipse at 12% 18%,rgba(72,143,255,.14),transparent 31%),
+    radial-gradient(ellipse at 88% 26%,rgba(15,187,217,.11),transparent 30%),
+    linear-gradient(180deg,#eff6ff 0%,#f8fbff 52%,#fff 100%)!important;
 }
-.zx-hero-grid{
-  grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)!important;
-  gap:clamp(30px,5vw,66px)!important;
+.zx-hero-premium:before{
+  content:"";position:absolute;z-index:-1;width:700px;height:700px;right:-410px;top:-380px;
+  border:1px solid rgba(45,124,235,.11);border-radius:50%;
+  box-shadow:0 0 0 48px rgba(45,124,235,.025),0 0 0 100px rgba(45,124,235,.018);
 }
-.zx-hero-grid>div:first-child{position:relative;z-index:2;max-width:640px}
-.zx-eyebrow{
-  padding:9px 15px!important;
-  border-color:rgba(190,214,250,.9)!important;
-  background:rgba(255,255,255,.78)!important;
-  box-shadow:0 7px 22px rgba(46,97,164,.055)!important;
-  backdrop-filter:blur(12px)!important;
+.zx-home-intro{max-width:940px;margin:0 auto 42px;text-align:center;position:relative;z-index:1}
+.zx-home-intro .zx-eyebrow{justify-content:center;margin:0 auto}
+.zx-home-intro h1{
+  max-width:900px;margin:22px auto 17px!important;
+  font-size:clamp(42px,5.4vw,68px)!important;line-height:1.045!important;
+  letter-spacing:-.071em!important;font-weight:880!important;
 }
-.zx-hero h1{
-  font-size:clamp(45px,5.35vw,71px)!important;
-  line-height:1.025!important;
-  letter-spacing:-.072em!important;
-  margin:23px 0 19px!important;
-  max-width:660px!important;
+.zx-home-intro .zx-lead{max-width:720px;margin:0 auto!important;font-size:15px!important;line-height:1.85!important}
+.zx-home-actions{justify-content:center;margin:25px 0 19px!important}
+.zx-home-actions .zx-btn{min-height:48px!important;padding:13px 20px!important;border-radius:13px!important;font-size:12px!important}
+.zx-home-actions .zx-btn-primary{box-shadow:0 12px 26px rgba(27,99,230,.24),inset 0 1px rgba(255,255,255,.23)!important}
+.zx-home-actions .zx-btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 17px 31px rgba(27,99,230,.28)!important}
+.zx-home-actions .zx-btn-ghost{background:rgba(255,255,255,.9)!important;border-color:#dce7f7!important}
+.zx-home-proof{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 22px;color:#62738d;font-size:10.5px;font-weight:700}
+.zx-home-proof span{display:flex;align-items:center;gap:7px}
+.zx-product-stage{
+  position:relative;width:min(1120px,100%);margin:0 auto;overflow:hidden;
+  border:1px solid rgba(202,220,245,.95);border-radius:27px;
+  background:#fff;box-shadow:0 30px 85px rgba(29,72,133,.15),0 7px 22px rgba(37,83,150,.06),inset 0 1px rgba(255,255,255,.98);
 }
-.zx-lead{max-width:565px!important;font-size:16px!important;line-height:1.82!important;color:#5e6f89!important}
-.zx-hero-actions{gap:13px!important;margin:30px 0 25px!important}
-.zx-hero-actions .zx-btn{min-height:49px!important;padding:14px 20px!important;border-radius:14px!important;font-size:12px!important}
-.zx-hero-actions .zx-btn-primary{box-shadow:0 12px 26px rgba(27,99,230,.24),inset 0 1px rgba(255,255,255,.22)!important}
-.zx-hero-actions .zx-btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 17px 32px rgba(27,99,230,.29)!important}
-.zx-hero-actions .zx-btn-ghost{background:rgba(255,255,255,.82)!important;border-color:#dce7f7!important;box-shadow:0 5px 16px rgba(33,74,133,.045)!important}
-.zx-proof{gap:12px 17px!important;font-size:10.5px!important}
-.zx-proof span{white-space:nowrap}
-.zx-visual{min-height:500px!important;overflow:visible!important}
-.zx-visual-halo{
-  inset:8% 0!important;
-  background:radial-gradient(ellipse,rgba(65,149,255,.25),rgba(26,190,222,.10) 48%,transparent 72%)!important;
-  filter:blur(30px)!important;
+.zx-stage-browserbar{
+  min-height:47px;display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px;
+  padding:0 18px;border-bottom:1px solid #e7eef8;background:linear-gradient(180deg,#fff,#f9fbff);
 }
-.zx-chat-window{
-  width:min(100%,520px)!important;
-  border:1px solid rgba(255,255,255,.98)!important;
-  border-radius:27px!important;
-  background:rgba(255,255,255,.92)!important;
-  box-shadow:0 34px 85px rgba(23,69,136,.18),0 0 0 9px rgba(77,151,245,.055),inset 0 1px rgba(255,255,255,.98)!important;
-  transform:perspective(1400px) rotateY(-2deg) rotateX(.7deg)!important;
+.zx-browser-dots{display:flex;align-items:center;gap:6px}
+.zx-browser-dots i{width:8px;height:8px;border-radius:50%;background:#d4dfed}
+.zx-browser-dots i:first-child{background:#fb9c98}.zx-browser-dots i:nth-child(2){background:#f4c76c}.zx-browser-dots i:nth-child(3){background:#68c99a}
+.zx-browser-title{text-align:center;color:#8190a7;font-size:10px;font-weight:700}
+.zx-browser-title span{padding:0 5px;color:#c0cada}
+.zx-browser-tag{justify-self:end;padding:5px 8px;border-radius:6px;background:#edf4ff;color:#4b75b6;font-size:8px;font-weight:850;letter-spacing:.08em}
+.zx-stage-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(320px,.88fr);align-items:stretch}
+.zx-stage-chat-panel{min-width:0;padding:23px 25px 18px;background:linear-gradient(145deg,#f7faff 0%,#eef5ff 100%)}
+.zx-stage-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px}
+.zx-stage-panel-heading>div{display:flex;flex-direction:column;gap:4px}
+.zx-stage-kicker{display:block;color:#6f8db9;font-size:8px;font-weight:900;letter-spacing:.14em}
+.zx-stage-panel-heading b{color:#1e3558;font-size:14px;font-weight:850;letter-spacing:-.02em}
+.zx-stage-sample{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #dce9f8;border-radius:999px;background:#fff;color:#7a8ca7;font-size:9px;font-weight:750}
+.zx-stage-sample i{width:6px;height:6px;border-radius:50%;background:#22bd91}
+.zx-stage-chat-panel .zx-chat-window{
+  width:100%!important;max-width:590px!important;margin:0 auto;border:1px solid #e1eaf6!important;
+  border-radius:19px!important;background:#fff!important;box-shadow:0 12px 32px rgba(37,79,139,.09)!important;
+  transform:none!important;backdrop-filter:none!important;
 }
-.zx-chat-head{padding:17px 19px!important;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,251,255,.93))!important}
-.zx-chat-avatar{box-shadow:0 7px 17px rgba(26,100,224,.22)!important}
-.zx-chat-body{background:linear-gradient(180deg,#f5f9ff 0%,#fff 100%)!important}
-.zx-demo-controls{padding-top:12px!important}
-.zx-caption{display:inline-flex!important;align-items:center;gap:7px;padding:7px 11px!important;border:1px solid #e1eafa!important;border-radius:999px!important;background:rgba(255,255,255,.82)!important;color:#70819b!important}
-.zx-float-note{
-  position:absolute;z-index:5;display:flex;align-items:center;gap:10px;
-  min-width:220px;padding:12px 15px;border:1px solid rgba(255,255,255,.97);
-  border-radius:16px;background:rgba(255,255,255,.88);
-  box-shadow:0 16px 38px rgba(30,75,139,.13),inset 0 1px rgba(255,255,255,.98);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  pointer-events:none;animation:zxFloatNote 6.5s ease-in-out infinite;
+.zx-stage-chat-panel .zx-chat-head{padding:12px 15px!important}
+.zx-stage-chat-panel .zx-chat-avatar{width:31px!important;height:31px!important;border-radius:10px!important}
+.zx-stage-chat-panel .zx-chat-body{padding:14px!important;background:#f9fbff!important}
+.zx-stage-chat-panel .zx-demo-chat{height:310px!important;min-height:310px!important;max-height:310px!important}
+.zx-stage-chat-panel .zx-chat-input{padding:10px 13px!important}
+.zx-stage-chat-panel .zx-demo-controls{padding-top:10px!important;text-align:center}
+.zx-stage-chat-panel .zx-caption{display:inline-block!important;margin:0!important;padding:5px 9px!important;border:1px solid #e2eaf5!important;border-radius:999px!important;background:rgba(255,255,255,.8)!important;color:#7c8ca4!important;font-size:8px!important}
+.zx-stage-capabilities{
+  position:relative;overflow:hidden;padding:36px 34px 30px;
+  color:#fff;background:
+    radial-gradient(ellipse at 100% 0%,rgba(30,134,239,.28),transparent 43%),
+    linear-gradient(145deg,#132544 0%,#10203b 62%,#132b4d 100%);
 }
-.zx-float-note-top{top:40px;right:-16px}
-.zx-float-note-bottom{bottom:38px;left:-17px;animation-delay:-3.1s}
-.zx-float-note-mark{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;border-radius:11px;font-size:15px;font-weight:900}
-.zx-float-check{background:linear-gradient(145deg,#e4f8f1,#e4f3ff);color:#168e78}
-.zx-float-spark{background:linear-gradient(145deg,#e9f1ff,#e5fbff);color:#246ee6}
-.zx-float-note-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
-.zx-float-note-copy b{color:#203858;font-size:10.5px;font-weight:850;letter-spacing:-.01em}
-.zx-float-note-copy small{color:#8492a8;font-size:9px;line-height:1.35}
-@keyframes zxFloatNote{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-
-/* Give existing feature cards a more considered, premium finish. */
-.zx-trial-banner{
-  border:1px solid #dce8f8!important;border-radius:23px!important;
-  background:linear-gradient(120deg,rgba(255,255,255,.98),rgba(239,246,255,.96))!important;
-  box-shadow:0 18px 42px rgba(31,76,139,.075),inset 0 1px rgba(255,255,255,.98)!important;
+.zx-stage-capabilities:after{content:"";position:absolute;right:-118px;bottom:-158px;width:300px;height:300px;border:1px solid rgba(111,172,255,.17);border-radius:50%;box-shadow:0 0 0 28px rgba(111,172,255,.035),0 0 0 62px rgba(111,172,255,.025);pointer-events:none}
+.zx-stage-capabilities .zx-stage-kicker{color:#8fb8f4}
+.zx-stage-capabilities h2{position:relative;z-index:1;margin:12px 0 10px;color:#fff;font-size:clamp(24px,2.3vw,31px);line-height:1.12;letter-spacing:-.052em;font-weight:850}
+.zx-stage-description{position:relative;z-index:1;margin:0 0 20px;color:#b7c6db;font-size:11px;line-height:1.75}
+.zx-capability-list{position:relative;z-index:1;display:grid;gap:10px}
+.zx-capability-item{
+  display:grid;grid-template-columns:22px 34px minmax(0,1fr);align-items:center;gap:10px;
+  min-height:61px;padding:9px 10px;border:1px solid rgba(173,203,243,.13);
+  border-radius:13px;background:rgba(255,255,255,.055);transition:background .2s,border-color .2s,transform .2s;
 }
-.zx-feature-card,.zx-solution-card,.zx-integration{
-  border-color:#e0e9f6!important;border-radius:20px!important;
-  box-shadow:0 10px 28px rgba(32,74,132,.055)!important;
+.zx-capability-item:hover{transform:translateX(3px);border-color:rgba(155,197,255,.32);background:rgba(255,255,255,.09)}
+.zx-capability-number{color:#819cbe;font-size:9px;font-weight:850;font-variant-numeric:tabular-nums}
+.zx-capability-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,rgba(94,157,255,.22),rgba(19,192,220,.12));color:#a9d0ff}
+.zx-capability-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.zx-capability-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.zx-capability-copy b{color:#f4f8ff;font-size:10.5px;font-weight:800}
+.zx-capability-copy small{color:#aebed4;font-size:9px;line-height:1.45}
+.zx-stage-link{position:relative;z-index:1;display:inline-flex;align-items:center;gap:9px;margin-top:19px;color:#a8ceff;font-size:10px;font-weight:850}
+.zx-stage-link span{font-size:15px;transition:transform .2s}
+.zx-stage-link:hover span{transform:translateX(4px)}
+.zx-stage-footer{display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:42px;padding:8px 20px;border-top:1px solid #e8eef7;background:#fff}
+.zx-stage-footer>span{color:#93a0b3;font-size:8px;font-weight:900;letter-spacing:.12em}
+.zx-stage-footer>div{display:flex;align-items:center;gap:8px;color:#75859c;font-size:9px;font-weight:700}
+.zx-stage-footer i{width:3px;height:3px;border-radius:50%;background:#2b83e9}
+@media(max-width:900px){
+  .zx-home-intro{margin-bottom:31px}
+  .zx-stage-grid{grid-template-columns:minmax(0,1fr) minmax(275px,.82fr)}
+  .zx-stage-capabilities{padding:28px 23px 25px}
+  .zx-capability-item{grid-template-columns:18px 31px minmax(0,1fr);gap:8px;padding:8px}
+  .zx-stage-chat-panel{padding:18px 16px 15px}
 }
-.zx-feature-card{padding:25px!important;background:linear-gradient(150deg,#fff 0%,#fbfdff 100%)!important}
-.zx-feature-card:hover,.zx-solution-card:hover,.zx-integration:hover{
-  transform:translateY(-4px)!important;border-color:#b9d1f5!important;
-  box-shadow:0 18px 38px rgba(32,77,145,.105)!important;
-}
-.zx-feature-ico{border:1px solid rgba(207,225,251,.8)!important;box-shadow:inset 0 1px rgba(255,255,255,.9)!important}
-.zx-section-head h2{letter-spacing:-.055em!important}
-.zx-cta-panel{border:1px solid rgba(203,222,249,.8)!important;box-shadow:0 22px 55px rgba(26,76,145,.09)!important}
-@media(max-width:1000px){
-  .zx-hero-grid{grid-template-columns:1fr!important;gap:16px!important}
-  .zx-hero-grid>div:first-child{max-width:760px}
-  .zx-visual{min-height:470px!important}
-  .zx-chat-window{transform:none!important}
-}
-@media(max-width:780px){
-  .zx-hero{padding:50px 0 55px!important}
-  .zx-hero h1{font-size:clamp(39px,8.6vw,58px)!important}
-  .zx-lead{font-size:14px!important}
-  .zx-hero-actions{margin:23px 0 20px!important}
-  .zx-visual{min-height:350px!important}
-  .zx-float-note{display:none!important}
+@media(max-width:760px){
+  .zx-hero-premium{padding:44px 0 58px!important}
+  .zx-home-intro{margin-bottom:25px}
+  .zx-home-intro h1{font-size:clamp(38px,8.3vw,56px)!important}
+  .zx-home-intro .zx-lead{font-size:13px!important}
+  .zx-stage-grid{grid-template-columns:1fr}
+  .zx-stage-capabilities{padding:27px 23px 25px}
+  .zx-stage-capabilities h2{max-width:520px}
+  .zx-capability-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .zx-capability-item{grid-template-columns:18px 30px minmax(0,1fr);min-height:75px}
+  .zx-stage-footer{align-items:flex-start;flex-direction:column;gap:5px;padding:10px 15px}
 }
 @media(max-width:520px){
-  .zx-hero{padding:43px 0 48px!important}
-  .zx-hero h1{font-size:clamp(37px,10vw,48px)!important;letter-spacing:-.065em!important}
-  .zx-hero-actions .zx-btn{min-height:47px!important}
-  .zx-proof{gap:9px 12px!important}
-  .zx-visual{min-height:315px!important}
-  .zx-chat-window{border-radius:21px!important}
+  .zx-hero-premium{padding:37px 0 48px!important}
+  .zx-home-intro h1{font-size:clamp(35px,9.5vw,47px)!important;letter-spacing:-.067em!important}
+  .zx-home-actions{gap:9px!important}
+  .zx-home-actions .zx-btn{width:100%!important;justify-content:center!important}
+  .zx-home-proof{gap:8px 12px;font-size:9px}
+  .zx-product-stage{border-radius:19px}
+  .zx-stage-browserbar{min-height:39px;padding:0 11px;grid-template-columns:auto 1fr auto;gap:5px}
+  .zx-browser-title{font-size:8px}
+  .zx-browser-tag{font-size:7px;padding:4px 6px}
+  .zx-stage-chat-panel{padding:14px 10px 12px}
+  .zx-stage-panel-heading b{font-size:12px}
+  .zx-stage-chat-panel .zx-demo-chat{height:290px!important;min-height:290px!important;max-height:290px!important;padding:11px!important}
+  .zx-stage-chat-panel .zx-chat-head{padding:10px!important}
+  .zx-stage-chat-panel .zx-chat-input{padding:8px 10px!important}
+  .zx-capability-list{grid-template-columns:1fr;gap:8px}
+  .zx-capability-item{min-height:60px}
+  .zx-stage-capabilities{padding:24px 16px 22px}
+  .zx-stage-footer>div{flex-wrap:wrap;gap:7px;font-size:8px}
 }
 @media(prefers-reduced-motion:reduce){
-  .zx-float-note{animation:none!important}
-  .zx-feature-card,.zx-solution-card,.zx-integration,.zx-hero-actions .zx-btn{transition:none!important}
+  .zx-capability-item,.zx-stage-link span{transition:none!important}
 }
 </style></head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
@@ -883,7 +903,36 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
 <a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a>
 <div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div>
 </nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header><main>
-<section class="zx-hero"><div class="zx-shell zx-hero-grid"><div><span class="zx-eyebrow"><i class="zx-pulse"></i> YOUR AI WORKSPACE FOR BUSINESS</span><h1>Make every customer conversation <span class="zx-gradient">move your business forward.</span></h1><p class="zx-lead">Answer customer questions, collect orders, check stock and connect the tools your business already uses — from one AI-powered workspace.</p><div class="zx-hero-actions"><a class="zx-btn zx-btn-primary" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-btn zx-btn-ghost" href="/ai-chatbot/">Explore the platform <span>→</span></a></div><div class="zx-proof"><span><i class="zx-check">✓</i> Customer conversations</span><span><i class="zx-check">✓</i> Guided order collection</span><span><i class="zx-check">✓</i> Connected business tools</span></div></div><div class="zx-visual"><div class="zx-visual-halo"></div><span class="zx-cube one"></span><span class="zx-cube two"></span><span class="zx-cube three"></span><span class="zx-cube four"></span><div><div class="zx-chat-window"><div class="zx-chat-head"><div class="zx-chat-brand"><span class="zx-chat-avatar">✦</span><span>Zenix AI Assistant <small class="zx-chat-online">● Online · Example conversation</small></span></div><span style="color:#9aa7ba;font-size:15px">↻　⋯</span></div><div class="zx-chat-body zx-demo-chat" id="zxDemoChat" aria-live="polite"><div class="zx-demo-typing" data-demo-typing hidden aria-label="Zenix AI is typing"><i></i><i></i><i></i></div>
+<section class="zx-hero zx-hero-premium">
+  <div class="zx-shell">
+    <div class="zx-home-intro">
+      <span class="zx-eyebrow"><i class="zx-pulse"></i> AI CUSTOMER CONVERSATIONS &amp; BUSINESS WORKFLOWS</span>
+      <h1>More than a chatbot.<br><span class="zx-gradient">A smarter way to run your business.</span></h1>
+      <p class="zx-lead">Support customers, collect orders, check product availability and connect the tools your business already uses — all from one AI-powered workspace.</p>
+      <div class="zx-hero-actions zx-home-actions">
+        <a class="zx-btn zx-btn-primary" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="zx-btn zx-btn-ghost" href="/ai-chatbot/">Explore the platform <span>→</span></a>
+      </div>
+      <div class="zx-home-proof">
+        <span><i class="zx-check">✓</i> Customer support</span>
+        <span><i class="zx-check">✓</i> Guided order collection</span>
+        <span><i class="zx-check">✓</i> Connected Google tools</span>
+      </div>
+    </div>
+
+    <div class="zx-product-stage">
+      <div class="zx-stage-browserbar">
+        <span class="zx-browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="zx-browser-title">Zenix AI <span>/</span> Assistant preview</span>
+        <span class="zx-browser-tag">PRODUCT PREVIEW</span>
+      </div>
+      <div class="zx-stage-grid">
+        <div class="zx-stage-chat-panel">
+          <div class="zx-stage-panel-heading">
+            <div><span class="zx-stage-kicker">SEE IT IN ACTION</span><b>A customer conversation</b></div>
+            <span class="zx-stage-sample"><i></i> Sample</span>
+          </div>
+          <div class="zx-chat-window"><div class="zx-chat-head"><div class="zx-chat-brand"><span class="zx-chat-avatar">✦</span><span>Zenix AI Assistant <small class="zx-chat-online">● Online · Example conversation</small></span></div><span style="color:#9aa7ba;font-size:15px">↻　⋯</span></div><div class="zx-chat-body zx-demo-chat" id="zxDemoChat" aria-live="polite"><div class="zx-demo-typing" data-demo-typing hidden aria-label="Zenix AI is typing"><i></i><i></i><i></i></div>
 <div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Hello! Welcome to Smart Gadgets." hidden></div>
 <div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Do you have Smart Watch A?" hidden></div>
 <div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Yes — it's in stock for Rs. 8,500." hidden></div>
@@ -891,10 +940,46 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
 <div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Please order 1 for ABC Customer · 077 123 4567." hidden></div>
 <div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Delivery: No. 12, Sample Road, Colombo 05. Email: abc.customer@example.com. Payment: Cash on Delivery. Confirm Rs. 8,500?" hidden></div>
 <div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Confirm my order." hidden></div>
-<div class="zx-demo-order-card zx-demo-step" data-demo-step data-demo-kind="order" hidden><div class="zx-demo-order-head"><span class="zx-demo-order-check">✓</span><div><b>Order placed</b><small>DEMO-1048 · Confirmed</small></div><span class="zx-demo-order-status">Sample</span></div><div class="zx-demo-order-product"><span>Smart Watch A × 1</span><b>Rs. 8,500</b></div><p>ABC Customer · Colombo 05 · Cash on Delivery</p><small class="zx-demo-sample-note">Demo only — no real order was submitted.</small></div></div><div class="zx-chat-input"><span>Type a message…</span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span class="zx-chat-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></span></div></div><div class="zx-demo-controls"><p class="zx-caption">Live sample order conversation · example details</p></div></div>
-<div class="zx-float-note zx-float-note-top" aria-hidden="true"><span class="zx-float-note-mark zx-float-check">✓</span><span class="zx-float-note-copy"><b>Connected business tools</b><small>Knowledge · Orders · Integrations</small></span></div>
-<div class="zx-float-note zx-float-note-bottom" aria-hidden="true"><span class="zx-float-note-mark zx-float-spark">✦</span><span class="zx-float-note-copy"><b>Business-ready AI</b><small>Answers that move work forward</small></span></div></div></div></section>
-<section class="zx-strip"><div class="zx-shell"><p class="zx-strip-title">ONE WORKSPACE FOR CONNECTED BUSINESS OPERATIONS</p><div class="zx-strip-items">
+<div class="zx-demo-order-card zx-demo-step" data-demo-step data-demo-kind="order" hidden><div class="zx-demo-order-head"><span class="zx-demo-order-check">✓</span><div><b>Order placed</b><small>DEMO-1048 · Confirmed</small></div><span class="zx-demo-order-status">Sample</span></div><div class="zx-demo-order-product"><span>Smart Watch A × 1</span><b>Rs. 8,500</b></div><p>ABC Customer · Colombo 05 · Cash on Delivery</p><small class="zx-demo-sample-note">Demo only — no real order was submitted.</small></div></div><div class="zx-chat-input"><span>Type a message…</span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span class="zx-chat-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></span></div></div>
+          <div class="zx-demo-controls"><p class="zx-caption">Illustrative sample conversation · no real order is submitted</p></div>
+        </div>
+
+        <aside class="zx-stage-capabilities">
+          <span class="zx-stage-kicker">ONE WORKSPACE. CONNECTED TASKS.</span>
+          <h2>From the first question to the next business step.</h2>
+          <p class="zx-stage-description">Give your assistant the tools and information it needs to help customers and support your daily operations.</p>
+          <div class="zx-capability-list">
+            <div class="zx-capability-item">
+              <span class="zx-capability-number">01</span>
+              <span class="zx-capability-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v5a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3v-3.2A3.5 3.5 0 0 1 4 12.5Z"/><path d="M9 9h6m-6 3h4"/></svg></span>
+              <span class="zx-capability-copy"><b>AI customer support</b><small>Respond with your business knowledge and instructions.</small></span>
+            </div>
+            <div class="zx-capability-item">
+              <span class="zx-capability-number">02</span>
+              <span class="zx-capability-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 3v4m8-4v4M4 10h16m-11 4h3m-3 3h6"/></svg></span>
+              <span class="zx-capability-copy"><b>Guided order collection</b><small>Capture customer, delivery and payment details when enabled.</small></span>
+            </div>
+            <div class="zx-capability-item">
+              <span class="zx-capability-number">03</span>
+              <span class="zx-capability-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg></span>
+              <span class="zx-capability-copy"><b>Stock-aware replies</b><small>Check product information in a connected Google Sheet.</small></span>
+            </div>
+            <div class="zx-capability-item">
+              <span class="zx-capability-number">04</span>
+              <span class="zx-capability-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="13" width="7" height="7" rx="1.5"/><path d="M10 7h3a3 3 0 0 1 3 3v3"/></svg></span>
+              <span class="zx-capability-copy"><b>Connected Google tools</b><small>Bring supported Drive, Sheets, Docs and Gmail connections together.</small></span>
+            </div>
+          </div>
+          <a class="zx-stage-link" href="/ai-chatbot/">Discover the platform <span>→</span></a>
+        </aside>
+      </div>
+      <div class="zx-stage-footer">
+        <span>DESIGNED FOR YOUR BUSINESS</span>
+        <div><i></i> Support <i></i> Orders <i></i> Stock <i></i> Integrations</div>
+      </div>
+    </div>
+  </div>
+</section><section class="zx-strip"><div class="zx-shell"><p class="zx-strip-title">ONE WORKSPACE FOR CONNECTED BUSINESS OPERATIONS</p><div class="zx-strip-items">
 <span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v5a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3v-3.2A3.5 3.5 0 0 1 4 12.5Z"/><path d="M10 9h4m-4 3h7"/><path d="m19.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></i> AI Support</span>
 <span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="m15 3 2 2 3-3"/></svg></i> Order Collection</span>
 <span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11M6 6.5h.01M12 6.5h.01M18 6.5h.01"/></svg></i> Stock Checking</span>
