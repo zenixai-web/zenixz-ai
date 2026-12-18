@@ -189,7 +189,92 @@ body{background:linear-gradient(180deg,#edf5ff 0,#f5f9ff 310px,#fff 760px,#fff 1
  .zx-demo-typing i,.zx-mini-typing i{animation:none!important;opacity:1}
  .zx-google-app{transition:none!important}
 }
-</style></head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><svg class="zx-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2137 736" role="img" aria-label="Zenix AI logo"><defs><filter id="zx-logo-bg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1 .5 .5 0 0"/></filter></defs><image x="0" y="0" width="2137" height="736" href="/glossy-blue-zenix-logo.png" preserveAspectRatio="none" filter="url(#zx-logo-bg)"/></svg></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation"><a href="/">Home</a><div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Platform <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/ai-chatbot/">AI Chatbot Platform</a><a href="/ai-chatbot/#platform-preview">Dashboard Preview</a><a href="/ai-chatbot/#bot-studio-preview">Bot Studio Preview</a><a href="/integrations/">Google Integrations</a><a href="/chatbot/workflow-editor.html">Advanced Workflows</a></div></div><a href="/products/">Products</a><div class="zx-nav-dropdown"><button type="button" aria-expanded="false">IT Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain & Business Email</a><a href="/chat-integration/">Chat Integrations</a><a href="/payment-gateway/">Payment Gateway</a><a href="/business-growth/">Business Growth</a></div></div><a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a><div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div></nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header><main>
+</style>
+<style id="zx-final-hero-chat-cta">
+/* Let the large hero orbit continue above the hero instead of being cut at the section edge. */
+html,body{width:100%;max-width:100%;overflow-x:clip!important}
+body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#fff 1120px,#fff 100%)!important}
+.zx-header,.zx-hero{background:transparent!important}
+.zx-hero{
+ position:relative!important;isolation:isolate!important;
+ overflow-x:clip!important;overflow-y:visible!important;
+}
+.zx-hero:before{
+ width:680px!important;height:680px!important;right:-240px!important;top:-350px!important;
+ border-color:rgba(42,142,247,.16)!important;
+ box-shadow:0 0 0 38px rgba(48,139,245,.03),0 0 0 88px rgba(48,139,245,.026),0 0 0 142px rgba(48,139,245,.018)!important;
+}
+.zx-hero:after{
+ bottom:-230px!important;left:-250px!important;
+ box-shadow:0 0 0 32px rgba(28,194,220,.035),0 0 0 72px rgba(28,194,220,.025)!important;
+}
+@media(max-width:780px){
+ .zx-hero:before{width:520px!important;height:520px!important;right:-315px!important;top:-250px!important}
+ .zx-hero:after{width:350px!important;height:350px!important;left:-240px!important;bottom:-190px!important}
+}
+/* Stable chatbot viewport: messages pop into the same canvas and the last reply remains visible. */
+.zx-demo-chat{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:6px!important;
+ height:340px!important;min-height:340px!important;max-height:340px!important;
+ padding:10px 12px!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+.zx-demo-chat [hidden]{display:none!important}
+.zx-demo-chat>.zx-demo-message{
+ width:max-content;max-width:91%!important;min-height:0!important;flex:0 0 auto!important;
+ padding:7px 10px!important;font-size:10.5px!important;line-height:1.38!important;
+ letter-spacing:0!important;overflow-wrap:anywhere;
+}
+.zx-demo-chat>.zx-demo-message.user{align-self:flex-end!important}
+.zx-demo-chat>.zx-demo-typing{
+ flex:0 0 23px!important;min-height:23px!important;height:23px!important;
+ padding:5px 10px!important;gap:4px!important;
+}
+.zx-demo-chat>.zx-demo-product{
+ flex:0 0 auto!important;width:max-content;max-width:94%!important;
+ min-height:43px!important;padding:6px 8px!important;gap:8px!important;
+}
+.zx-demo-chat .zx-product-icon{width:33px!important;height:33px!important;flex:0 0 33px!important}
+.zx-demo-chat .zx-product-icon svg{width:25px!important;height:25px!important}
+.zx-demo-chat .zx-product b{font-size:10px!important}
+.zx-demo-chat .zx-product small{font-size:9px!important;line-height:1.3!important}
+.zx-demo-chat .zx-product-stock{font-size:8px!important;padding:4px 6px!important}
+@media(max-width:780px){
+ .zx-demo-chat{height:330px!important;min-height:330px!important;max-height:330px!important;padding:9px 10px!important;gap:6px!important}
+ .zx-demo-chat>.zx-demo-message{max-width:93%!important;font-size:10.25px!important;line-height:1.35!important;padding:7px 9px!important}
+}
+@media(max-width:520px){
+ .zx-demo-chat{height:310px!important;min-height:310px!important;max-height:310px!important;padding:8px 9px!important;gap:5px!important}
+ .zx-demo-chat>.zx-demo-message{max-width:94%!important;font-size:10px!important;line-height:1.32!important;padding:6px 8px!important}
+ .zx-demo-chat>.zx-demo-product{max-width:98%!important;min-height:40px!important;padding:5px 7px!important;gap:6px!important}
+ .zx-demo-chat .zx-product-icon{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .zx-demo-chat .zx-product-icon svg{width:23px!important;height:23px!important}
+}
+/* CTA text and content remain centered; no extra highlight box around the small label. */
+.zx-cta{background:transparent!important}
+.zx-cta-panel{
+ width:100%!important;max-width:1200px!important;margin:0 auto!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;text-align:center!important;
+}
+.zx-cta-panel>.zx-kicker{
+ display:block!important;width:max-content!important;max-width:100%!important;
+ margin:0 auto 10px!important;padding:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ text-align:center!important;
+}
+.zx-cta-panel>h2,.zx-cta-panel>p,.zx-cta-panel>.zx-btn{
+ margin-left:auto!important;margin-right:auto!important;text-align:center!important;
+}
+.zx-cta-panel>h2{max-width:760px!important}
+.zx-cta-panel>p{max-width:650px!important}
+@media(max-width:520px){
+ .zx-cta{padding-bottom:58px!important}
+ .zx-cta-panel{padding:36px 18px!important;border-radius:20px!important}
+ .zx-cta-panel>h2{font-size:clamp(26px,7vw,34px)!important}
+}
+</style>
+</head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><svg class="zx-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2137 736" role="img" aria-label="Zenix AI logo"><defs><filter id="zx-logo-bg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1 .5 .5 0 0"/></filter></defs><image x="0" y="0" width="2137" height="736" href="/glossy-blue-zenix-logo.png" preserveAspectRatio="none" filter="url(#zx-logo-bg)"/></svg></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation"><a href="/">Home</a><div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Platform <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/ai-chatbot/">AI Chatbot Platform</a><a href="/ai-chatbot/#platform-preview">Dashboard Preview</a><a href="/ai-chatbot/#bot-studio-preview">Bot Studio Preview</a><a href="/integrations/">Google Integrations</a><a href="/chatbot/workflow-editor.html">Advanced Workflows</a></div></div><a href="/products/">Products</a><div class="zx-nav-dropdown"><button type="button" aria-expanded="false">IT Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain & Business Email</a><a href="/chat-integration/">Chat Integrations</a><a href="/payment-gateway/">Payment Gateway</a><a href="/business-growth/">Business Growth</a></div></div><a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a><div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div></nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header><main>
 <section class="zx-hero"><div class="zx-shell zx-hero-grid"><div><span class="zx-eyebrow"><i class="zx-pulse"></i> YOUR AI WORKSPACE FOR BUSINESS</span><h1>Make every customer conversation <span class="zx-gradient">move your business forward.</span></h1><p class="zx-lead">Answer customer questions, collect orders, check stock and connect the tools your business already uses — from one AI-powered workspace.</p><div class="zx-hero-actions"><a class="zx-btn zx-btn-primary" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-btn zx-btn-ghost" href="/ai-chatbot/">Explore the platform <span>→</span></a></div><div class="zx-proof"><span><i class="zx-check">✓</i> Customer conversations</span><span><i class="zx-check">✓</i> Guided order collection</span><span><i class="zx-check">✓</i> Connected business tools</span></div></div><div class="zx-visual"><div class="zx-visual-halo"></div><span class="zx-cube one"></span><span class="zx-cube two"></span><span class="zx-cube three"></span><span class="zx-cube four"></span><div><div class="zx-chat-window"><div class="zx-chat-head"><div class="zx-chat-brand"><span class="zx-chat-avatar">✦</span><span>Zenix AI Assistant <small class="zx-chat-online">● Online · Example conversation</small></span></div><span style="color:#9aa7ba;font-size:15px">↻　⋯</span></div><div class="zx-chat-body zx-demo-chat" id="zxDemoChat" aria-live="polite"><div class="zx-demo-typing" data-demo-typing hidden aria-label="Zenix AI is typing"><i></i><i></i><i></i></div><div class="zx-bubble zx-demo-message" data-demo-item data-demo-text="Hello! Welcome. What can I help you find today?" hidden></div>
 <div class="zx-bubble user zx-demo-message" data-demo-item data-demo-text="Do you have Smart Watch A?" hidden></div>
 <div class="zx-demo-typing" data-demo-typing hidden aria-label="Zenix AI is typing"><i></i><i></i><i></i></div>
@@ -266,14 +351,18 @@ body{background:linear-gradient(180deg,#edf5ff 0,#f5f9ff 310px,#fff 760px,#fff 1
 (function(){
  const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
  function createDemo(root){
-  if(!root)return {start:function(){},stop:function(){}};
+  if(!root)return {start:function(){}};
   const items=Array.from(root.querySelectorAll("[data-demo-item]"));
   const typing=Array.from(root.querySelectorAll("[data-demo-typing]"));
   const product=items.find(el=>el.classList.contains("zx-demo-product")||el.classList.contains("zx-mini-product"));
   const messages=items.filter(el=>el!==product);
-  let token=0,active=false;
+  let token=0,started=false;
   function reset(){
-   items.forEach(el=>{el.hidden=true;el.classList.remove("is-typing","is-arrived");if(el.dataset.demoText)el.textContent="";});
+   items.forEach(el=>{
+    el.hidden=true;
+    el.classList.remove("is-typing","is-arrived");
+    if(el.dataset.demoText)el.textContent="";
+   });
    typing.forEach(el=>el.hidden=true);
   }
   async function showTyping(index,id){
@@ -292,29 +381,36 @@ body{background:linear-gradient(180deg,#edf5ff 0,#f5f9ff 310px,#fff 760px,#fff 1
    el.classList.add("is-arrived");
    await wait(360);
   }
-  async function loop(id){
-   while(id===token){
-    reset();
-    await showTyping(0,id);
-    await popMessage(messages[0],id);
-    await wait(650);
-    await popMessage(messages[1],id);
-    await wait(280);
-    await showTyping(1,id);
-    await popMessage(messages[2],id);
-    await wait(330);
-    if(product&&id===token){product.hidden=false;product.classList.remove("is-arrived");void product.offsetWidth;product.classList.add("is-arrived");}
-    await wait(760);
-    await popMessage(messages[3],id);
-    await wait(280);
-    await showTyping(2,id);
-    await popMessage(messages[4],id);
-    await wait(2200);
+  async function play(id){
+   reset();
+   await showTyping(0,id);
+   await popMessage(messages[0],id);
+   await wait(580);
+   await popMessage(messages[1],id);
+   await wait(220);
+   await showTyping(1,id);
+   await popMessage(messages[2],id);
+   await wait(300);
+   if(product&&id===token){
+    product.hidden=false;
+    product.classList.remove("is-arrived");
+    void product.offsetWidth;
+    product.classList.add("is-arrived");
    }
+   await wait(650);
+   await popMessage(messages[3],id);
+   await wait(220);
+   await showTyping(2,id);
+   await popMessage(messages[4],id);
+   /* Keep the complete conversation, including the final answer, visible. */
   }
   return {
-   start:function(){if(active)return;active=true;token++;loop(token);},
-   stop:function(){active=false;token++;reset();}
+   start:function(){
+    if(started)return;
+    started=true;
+    token++;
+    play(token);
+   }
   };
  }
  const hero=createDemo(document.getElementById("zxDemoChat"));
@@ -327,10 +423,12 @@ body{background:linear-gradient(180deg,#edf5ff 0,#f5f9ff 310px,#fff 760px,#fff 1
  function toggle(open){
   panel.hidden=!open;
   button.setAttribute("aria-expanded",String(open));
-  if(open)mini.start();else mini.stop();
+  if(open)mini.start();
  }
  button.addEventListener("click",function(){toggle(panel.hidden);});
  if(close)close.addEventListener("click",function(){toggle(false);});
- document.addEventListener("keydown",function(event){if(event.key==="Escape"&&!panel.hidden)toggle(false);});
+ document.addEventListener("keydown",function(event){
+  if(event.key==="Escape"&&!panel.hidden)toggle(false);
+ });
 })();
-</script></body></html></body></html>
+</script></body></html>
