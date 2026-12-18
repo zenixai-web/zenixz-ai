@@ -279,8 +279,8 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
 /* Chat widget has one fixed frame from the first typing indicator to the final reply. */
 .zx-chat-window{
  display:flex!important;flex-direction:column!important;
- height:calc(340px + 112px)!important;min-height:calc(340px + 112px)!important;
- max-height:calc(340px + 112px)!important;box-sizing:border-box!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ box-sizing:border-box!important;
 }
 .zx-chat-window>.zx-chat-head,.zx-chat-window>.zx-chat-input{flex:0 0 auto!important}
 .zx-chat-window>.zx-demo-chat{
@@ -289,11 +289,11 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  overflow:hidden!important;box-sizing:border-box!important;
 }
 @media(max-width:780px){
- .zx-chat-window{height:calc(330px + 104px)!important;min-height:calc(330px + 104px)!important;max-height:calc(330px + 104px)!important}
+ .zx-chat-window{height:auto!important;min-height:0!important;max-height:none!important}
  .zx-chat-window>.zx-demo-chat{flex-basis:330px!important;height:330px!important;min-height:330px!important;max-height:330px!important}
 }
 @media(max-width:520px){
- .zx-chat-window{height:calc(310px + 96px)!important;min-height:calc(310px + 96px)!important;max-height:calc(310px + 96px)!important}
+ .zx-chat-window{height:auto!important;min-height:0!important;max-height:none!important}
  .zx-chat-window>.zx-demo-chat{flex-basis:310px!important;height:310px!important;min-height:310px!important;max-height:310px!important}
 }
 /* The Smart Watch symbol is centred in a true circular icon holder. */
