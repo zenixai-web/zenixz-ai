@@ -381,7 +381,9 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
 </style><style id="zx-order-demo-and-desktop-smooth">
 /* Keep the original compact chatbot frame dimensions on every device. */
 .zx-chat-window{
+ display:flex!important;flex-direction:column!important;
  width:min(100%,500px)!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
  animation:none!important;
  transform:none!important;
  will-change:auto!important;
@@ -679,7 +681,7 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
  async function displayStep(el,id){
   if(id!==runId)return false;
   if(el.dataset.demoSpeaker==="bot"&&typing){
-   root.appendChild(typing);
+   root.insertBefore(typing,el);
    typing.hidden=false;
    await wait(460);
    if(id!==runId)return false;
@@ -697,7 +699,7 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
   reset();
   playing=true;
   fastMode=false;
-  if(skip)skip.disabled=false;
+  if(skip){skip.disabled=false;skip.textContent="Skip to order placed →";}
   if(replay)replay.disabled=false;
   for(let i=0;i<steps.length;i++){
    if(id!==runId)return;
@@ -707,7 +709,7 @@ body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#ff
   }
   if(id!==runId)return;
   playing=false;
-  if(skip)skip.disabled=true;
+  if(skip){skip.disabled=true;skip.textContent="Order placed ✓";}
  }
  function restart(){
   releaseWait();
