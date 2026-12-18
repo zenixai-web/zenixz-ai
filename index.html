@@ -54,11 +54,13 @@
    node.textContent="";
    const value=node.dataset.demoText||"";
    const speed=window.innerWidth<600?27:31;
+   node.classList.add("is-typing");
    for(let i=0;i<value.length;i++){
-     if(run!==activeRun)return;
+     if(run!==activeRun){node.classList.remove("is-typing");return;}
      node.textContent=value.slice(0,i+1);
      await wait(speed);
    }
+   node.classList.remove("is-typing");
  };
  const reset=()=>{
    items.forEach(item=>{item.hidden=true;if(item.dataset.demoText)item.textContent="";});
