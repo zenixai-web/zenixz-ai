@@ -375,3 +375,22 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
 @media(max-width:1060px){.zx-nav-actions{gap:10px}.zx-nav-actions .zx-login{font-size:11px}.zx-getstarted-nav{display:inline-flex;font-size:11px;padding:7px 9px;background:linear-gradient(105deg,#155bea,#2478fa 58%,#11b9dc);color:#fff}.zx-getstarted-nav .zx-send-icon{width:12px;height:12px}}
 @media(max-width:780px){.zx-nav-actions{flex-direction:row;gap:8px}.zx-nav-actions .zx-login{font-size:10px}.zx-getstarted-nav{display:inline-flex}.zx-ai-placeholder{right:12px;bottom:78px}.zx-support-float{right:12px;bottom:14px}}
 @media(prefers-reduced-motion:reduce){.zx-send-icon,.zx-visual-halo,.zx-cube,.zx-chat-window,.zx-bubble,.zx-chat-send{animation:none!important;transition:none!important}}
+
+/* Keep Sign In immediately to the left of Get Started on every viewport. */
+.zx-nav-actions{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:11px;white-space:nowrap}
+.zx-nav-actions .zx-login{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.zx-nav-actions .zx-getstarted-nav{flex:0 0 auto}
+@media(max-width:780px){
+ .zx-nav-actions{flex-direction:row;flex-wrap:nowrap;gap:7px}
+ .zx-nav-actions .zx-login{display:inline-flex;font-size:10px;padding:6px 2px}
+ .zx-nav-actions .zx-getstarted-nav{font-size:10px;padding:7px 9px}
+}
+@media(max-width:360px){
+ .zx-nav-layout{grid-template-columns:minmax(78px,1fr) auto;gap:6px}
+ .zx-brand{width:88px}
+ .zx-brand img{width:88px}
+ .zx-nav-actions{gap:5px}
+ .zx-nav-actions .zx-login{font-size:9.5px}
+ .zx-nav-actions .zx-getstarted-nav{font-size:9.5px;padding:6px 7px}
+ .zx-menu-toggle{width:36px;height:36px}
+}
