@@ -48,6 +48,25 @@
 @media(prefers-reduced-motion:reduce){
  .zx-mini-message.is-typing:after,.zx-mini-typing i{animation:none!important}
 }
+
+/* Screenshot refinements: blend the hero colour behind the header and tighten its height. */
+.zx-header{
+ background:linear-gradient(180deg,#edf5ff 0%,#f4f9ff 100%)!important;
+ padding:5px 0 3px!important;
+}
+.zx-nav-layout{min-height:62px!important}
+.zx-brand{height:58px!important}
+.zx-brand-logo{height:58px!important}
+@media(min-width:1061px){
+ .zx-nav-layout>.zx-nav-actions{align-items:center!important;align-self:center!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-login,
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  height:34px!important;min-height:34px!important;padding-top:0!important;padding-bottom:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  line-height:1!important;vertical-align:middle!important;margin:0!important;top:0!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{transform:translateY(-1px)!important}
+}
 </style></head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><svg class="zx-brand-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2137 736" role="img" aria-label="Zenix AI logo"><defs><filter id="zx-logo-bg" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 -1 .5 .5 0 0"/></filter></defs><image x="0" y="0" width="2137" height="736" href="/glossy-blue-zenix-logo.png" preserveAspectRatio="none" filter="url(#zx-logo-bg)"/></svg></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation"><a href="/">Home</a><div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Platform <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/ai-chatbot/">AI Chatbot Platform</a><a href="/ai-chatbot/#platform-preview">Dashboard Preview</a><a href="/ai-chatbot/#bot-studio-preview">Bot Studio Preview</a><a href="/integrations/">Google Integrations</a><a href="/chatbot/workflow-editor.html">Advanced Workflows</a></div></div><a href="/products/">Products</a><div class="zx-nav-dropdown"><button type="button" aria-expanded="false">IT Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain & Business Email</a><a href="/chat-integration/">Chat Integrations</a><a href="/payment-gateway/">Payment Gateway</a><a href="/business-growth/">Business Growth</a></div></div><a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a><div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login?mode=login">Sign In</a></div></nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login?mode=login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header><main>
 <section class="zx-hero"><div class="zx-shell zx-hero-grid"><div><span class="zx-eyebrow"><i class="zx-pulse"></i> YOUR AI WORKSPACE FOR BUSINESS</span><h1>Make every customer conversation <span class="zx-gradient">move your business forward.</span></h1><p class="zx-lead">Answer customer questions, collect orders, check stock and connect the tools your business already uses — from one AI-powered workspace.</p><div class="zx-hero-actions"><a class="zx-btn zx-btn-primary" href="/chatbot/login">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-btn zx-btn-ghost" href="/ai-chatbot/">Explore the platform <span>→</span></a></div><div class="zx-proof"><span><i class="zx-check">✓</i> Customer conversations</span><span><i class="zx-check">✓</i> Guided order collection</span><span><i class="zx-check">✓</i> Connected business tools</span></div></div><div class="zx-visual"><div class="zx-visual-halo"></div><span class="zx-cube one"></span><span class="zx-cube two"></span><span class="zx-cube three"></span><span class="zx-cube four"></span><div><div class="zx-chat-window"><div class="zx-chat-head"><div class="zx-chat-brand"><span class="zx-chat-avatar">✦</span><span>Zenix AI Assistant <small class="zx-chat-online">● Online · Example conversation</small></span></div><span style="color:#9aa7ba;font-size:15px">↻　⋯</span></div><div class="zx-chat-body zx-demo-chat" id="zxDemoChat" aria-live="polite">
 <div class="zx-bubble zx-demo-message" data-demo-item data-demo-text="Hello! Welcome. What can I help you find today?">Hello! Welcome. What can I help you find today?</div>
@@ -117,7 +136,7 @@
    if(!el||id!==token)return;
    el.hidden=false;el.textContent="";el.classList.add("is-typing");
    const value=el.dataset.demoText||"";
-   const speed=window.innerWidth<=600?25:30;
+   const speed=reduced?16:(window.innerWidth<=600?25:30);
    for(let i=0;i<value.length;i++){
     if(id!==token){el.classList.remove("is-typing");return;}
     el.textContent=value.slice(0,i+1);
@@ -156,7 +175,6 @@
   }
   return {
    start:function(){
-    if(reduced){staticView();return;}
     if(active)return;
     active=true;token++;loop(token);
    },
