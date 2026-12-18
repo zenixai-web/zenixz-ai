@@ -4415,10 +4415,16 @@ def serve_marketing_privacy_page():
 
 @app.get("/home-preview.html")
 def serve_home_preview_page():
-    path = BASE_DIR.parent / "index.html"
+    # Serve the dedicated preview artifact instead of the site index so the
+    # Render preview always has an explicit, independently versioned entry.
+    path = BASE_DIR.parent / "home-preview.html"
     if not path.exists():
         raise HTTPException(status_code=404, detail="Homepage preview not found")
-    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+    return FileResponse(
+        path,
+        media_type="text/html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
 
 
 @app.get("/design-preview.html")
