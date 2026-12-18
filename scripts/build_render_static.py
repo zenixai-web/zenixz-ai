@@ -38,6 +38,7 @@ PUBLIC_PAGES = [
 PUBLIC_FILES = [
     "home-preview.html",
     "marketing.css",
+    "navigation.css",
     "style.css",
     "script.js",
     "favicon.svg",
