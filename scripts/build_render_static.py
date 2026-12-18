@@ -59,7 +59,7 @@ def rewrite_backend_links(path: Path) -> None:
     html = path.read_text(encoding="utf-8")
     # Keep authentication and workflow tools on the existing FastAPI backend.
     html = re.sub(
-        r'((?:href|src|action)\\s*=\\s*["\\'])/(chatbot/[^"\\']*)(["\\'])',
+        r'((?:href|src|action)\s*=\s*["\'])/(chatbot/[^"\']*)(["\'])',
         lambda match: (
             match.group(1) + BACKEND_BASE + "/" + match.group(2) + match.group(3)
         ),
