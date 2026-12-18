@@ -303,17 +303,48 @@
 
                 <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-lock" style="color: var(--accent-cyan);"></i> 6. Encryption, Webhooks & Client-Side Responsibility</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
-                    Sensitive data and passwords stored on our system are encrypted so unauthorized parties cannot decrypt them from our side, and dashboard orders/slips follow our refresh and 30-day retention rules. However, once order variables are sent to a client's <strong>Webhook URL</strong> (such as a Google Sheet or external endpoint), Zenix AI is <strong>not responsible</strong> for leaks, hacks, malware, or security issues on the client's own computer, account, or third-party tools.
+                    Sensitive data and passwords stored on our system are encrypted so unauthorized parties cannot decrypt them from our side, and order records and payment proofs are protected by platform access controls and encryption measures. The dashboard normally displays the most recent 7 days of orders. For limited support and recovery purposes, a separate short-term operational record may be retained for up to 3 days, subject to verification of the requester. These display and recovery windows are different and do not mean that every record is permanently stored for only those periods. However, once order variables are sent to a client's <strong>Webhook URL</strong> (such as a Google Sheet or external endpoint), Zenix AI is <strong>not responsible</strong> for leaks, hacks, malware, or security issues on the client's own computer, account, or third-party tools.
                 </p>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-cookie-bite" style="color: var(--accent-cyan);"></i> 7. Cookies & Tracking</h3>
+                 
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-database" style="color: var(--accent-cyan);"></i> 7. Storage, Encryption &amp; Retention</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    Zenix AI uses Firebase and Supabase infrastructure for platform data and related storage. We apply encryption and access-control measures to protect sensitive platform records, including order information and uploaded payment proofs. Data is decrypted for authorised display and processing within the platform; encryption does not mean that information is inaccessible to the authorised business user or that every risk is eliminated. Access to secret keys and credentials is restricted and managed separately from ordinary user-facing settings. The dashboard normally shows the latest 7 days of orders. A separate short-term operational record may be retained for up to 3 days for verified support or recovery requests. These are different purposes and windows; they are not a promise that all data is deleted after 3 or 7 days. Other records may be retained as needed for account operation, security, dispute handling or legal obligations.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-user-lock" style="color: var(--accent-cyan);"></i> 8. Account Identifiers &amp; Login Records</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    Your registered email address and phone number are account identifiers and cannot normally be edited by the user in the dashboard. Business registration details are read-only after verification. We display relevant business and account information, together with available login/security information such as IP address and login records, so you can review activity. We use these records for authentication, fraud prevention, account security and support. Contact us if you believe an account detail is incorrect or a login was not yours; any correction is subject to verification.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-brands fa-google" style="color: var(--accent-cyan);"></i> 9. Google Integrations &amp; Your Choices</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    If you connect Google Drive, Sheets, Docs or Gmail, you choose which Google account and supported file or service to connect and grant the permissions shown by Google. Different Google accounts may be connected to different integrations where supported. For stock management, the platform may read the spreadsheet you select and use the relevant stock data to support product availability and order handling. If you enable optional order export, selected order fields—such as order ID, product, customer name and date—may be written to the Google Sheet you choose. You can choose not to enable that export. Where Gmail is connected, order updates may be sent to customers through that connected account. We do not claim to inspect every file in your Google Drive; access is limited by the integration, file selection and permissions you grant. You can disconnect an integration through the dashboard where that option is available.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-share-nodes" style="color: var(--accent-cyan);"></i> 10. Service Providers &amp; Data Sharing</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    We do not sell customer personal information. Platform data is processed using infrastructure and service providers needed to operate Zenix AI, including Firebase and Supabase, and data is sent to Google only when you connect and use the relevant Google integration. Information may also be disclosed where required by law, to respond to a valid legal request, to protect users or the platform, or with your instruction. Because Google Sheets export and Gmail sending are optional connected features, information processed through those services is also subject to the connected Google account's settings and Google's terms and privacy practices.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-comments" style="color: var(--accent-cyan);"></i> 11. Chat Messages &amp; Customer Orders</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    Zenix AI does not currently provide a general chat-history archive for clients in the dashboard. This does not mean that information submitted as part of an order is not processed or stored: order fields and payment proofs may be processed to create, display, update and support an order. The business using the chatbot is responsible for its own customer privacy notice, lawful basis for collecting customer information, and the way it uses that information for fulfilment, delivery and support.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-shield" style="color: var(--accent-cyan);"></i> 12. Security, Client Devices &amp; Optional Exports</h3>
+                <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
+                    We take reasonable technical and organisational steps to protect data handled within Zenix AI. No online service can guarantee absolute security. If you choose to export order information to Google Sheets, share a spreadsheet, grant access to other people, or use an insecure device or Google account, you are responsible for those choices and for protecting that external account and device. We remain responsible for security incidents to the extent they result from our own systems or obligations under applicable law.
+                </p>
+
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-cookie-bite" style="color: var(--accent-cyan);"></i> 13. Cookies &amp; Tracking</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8; margin-bottom: 25px;">
                     Essential cookies and basic analytics are used to maintain site functionality, security, and performance. Disabling cookies in your browser may affect how certain pages or features behave.
                 </p>
 
-                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan);"></i> 8. Contact Us</h3>
+                <h3 style="color: var(--text-primary); font-size: 1.4rem; margin-bottom: 12px;"><i class="fa-solid fa-envelope-circle-check" style="color: var(--accent-cyan);"></i> 14. Contact Us</h3>
                 <p style="color: var(--text-secondary); line-height: 1.8;">
-                    For privacy inquiries, business verification, or support, contact us at <a href="mailto:support@zenixai.online" style="color: var(--accent-cyan); text-decoration: none;">support@zenixai.online</a> or call <strong>+94 71 795 3018</strong>.
+                    For privacy inquiries, business verification, access or correction requests, or support, contact us at <a href="mailto:support@zenixai.online" style="color: var(--accent-cyan); text-decoration: none;">support@zenixai.online</a> or call <strong>+94 71 795 3018</strong>.
                 </p>
 
             </div>
