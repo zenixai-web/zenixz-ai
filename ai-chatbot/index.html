@@ -400,6 +400,37 @@ body{background:linear-gradient(180deg,#edf5ff 0%,#f5f9ff 360px,#fff 780px,#fff 
 }
 @media(prefers-reduced-motion:reduce){.zx-platform-chat-messages{scroll-behavior:auto!important}}
 </style>
+<style id="zx-platform-chat-order-stop">
+/* Final demo state: hold the same chat canvas and finish on the order confirmation. */
+.zx-platform-chat-order{
+ flex:0 0 auto!important;width:90%!important;max-width:90%!important;overflow:hidden!important;
+ padding:10px!important;border:1px solid #dce9f7!important;border-radius:13px!important;
+ background:linear-gradient(145deg,#fff,#f7fbff)!important;box-shadow:0 7px 17px rgba(35,80,140,.055)!important;
+ opacity:0;transform:translateY(6px);
+}
+.zx-platform-chat-order.is-visible{animation:zxPlatformChatPop .32s cubic-bezier(.2,.8,.25,1) both}
+.zx-platform-chat-order-head{display:flex!important;align-items:center!important;gap:8px!important}
+.zx-platform-chat-order-check{display:grid!important;place-items:center!important;flex:0 0 25px!important;width:25px!important;height:25px!important;border-radius:8px!important;background:#e7f8f0!important;color:#159772!important;font-size:12px!important;font-weight:900!important}
+.zx-platform-chat-order-head>span:nth-child(2){display:flex!important;flex-direction:column!important;gap:2px!important;min-width:0!important}
+.zx-platform-chat-order-head b{font-size:9px!important;color:#233b5c!important}
+.zx-platform-chat-order-head small{font-size:8px!important;color:#8492a7!important}
+.zx-platform-chat-order-head em{margin-left:auto!important;padding:4px 7px!important;border-radius:999px!important;background:#e8f8f1!important;color:#168965!important;font-size:7px!important;font-weight:850!important;font-style:normal!important;white-space:nowrap!important}
+.zx-platform-chat-order-line{display:flex!important;justify-content:space-between!important;gap:8px!important;margin-top:9px!important;padding:8px 0!important;border-top:1px solid #edf2f8!important;border-bottom:1px solid #edf2f8!important;color:#687c96!important;font-size:8.5px!important}
+.zx-platform-chat-order-line b{color:#213b60!important}
+.zx-platform-chat-order p{margin:7px 0 3px!important;color:#6f8097!important;font-size:8px!important;line-height:1.5!important}
+.zx-platform-chat-order-note{display:block!important;color:#9aa7b8!important;font-size:7px!important;line-height:1.45!important}
+.zx-platform-chat-composer .zx-platform-chat-placeholder{flex:1 1 auto!important;min-width:0!important;padding:9px 11px!important}
+.zx-platform-chat-composer .zx-platform-chat-attach{
+ display:grid!important;place-items:center!important;flex:0 0 30px!important;
+ width:30px!important;min-width:30px!important;height:30px!important;padding:0!important;
+ border:1px solid #dce8f8!important;border-radius:9px!important;background:#f1f6ff!important;color:#3e75c2!important;
+}
+.zx-platform-chat-composer .zx-platform-chat-attach svg{display:block!important;width:16px!important;height:16px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+@media(max-width:520px){
+ .zx-platform-chat-order{width:93%!important;max-width:93%!important;padding:9px!important}
+ .zx-platform-chat-composer .zx-platform-chat-attach{width:28px!important;min-width:28px!important;height:28px!important;flex-basis:28px!important}
+}
+</style>
 </head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
 <a href="/">Home</a>
@@ -409,7 +440,7 @@ body{background:linear-gradient(180deg,#edf5ff 0%,#f5f9ff 360px,#fff 780px,#fff 
   <div class="zx-platform-mega-intro">
     <span class="zx-platform-mega-eyebrow">YOUR BUSINESS, CONNECTED IN ONE PLACE</span>
     <span class="zx-platform-mega-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 14.3 9.7 20.8 12l-6.5 2.3L12 20.8l-2.3-6.5L3.2 12l6.5-2.3L12 3.2Z"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3Z"/></svg></span>
-    <h2>AI Chatbot Platform</h2>
+    <h2><a class="zx-platform-mega-title-link" href="/ai-chatbot/">AI Chatbot Platform</a></h2>
     <p>Go beyond answering questions. Handle customer enquiries, collect orders, keep track of order progress, check stock and manage connected business tools from one intuitive workspace.</p>
     <a class="zx-platform-mega-cta" href="/ai-chatbot/">Explore AI Chatbot Platform <span aria-hidden="true">↗</span></a>
     <span class="zx-platform-mega-foot">From the first customer question to the next order update.</span>
@@ -449,15 +480,23 @@ body{background:linear-gradient(180deg,#edf5ff 0%,#f5f9ff 360px,#fff 780px,#fff 
 <span class="zx-platform-chat-demo-tag">CHAT PREVIEW</span>
 </div>
 <div class="zx-platform-chat-messages" id="zxPlatformChatDemo" aria-live="polite">
-<div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot">Hello! Welcome to Smart Gadgets. How can I help you today?</div>
+<div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot" hidden>Hello! Welcome to Smart Gadgets. How can I help you today?</div>
 <div class="zx-platform-chat-bubble customer" data-platform-chat-message="customer" hidden>Is Smart Watch A available?</div>
 <div class="zx-platform-chat-typing" id="zxPlatformChatTyping" hidden aria-label="Assistant is typing"><i></i><i></i><i></i></div>
 <div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot" hidden>Yes — Smart Watch A is in stock. Would you like to place an order?</div>
 <div class="zx-platform-chat-stock" hidden><span class="zx-platform-stock-icon">✓</span><span><b>Smart Watch A</b><small>Example stock lookup</small></span><em>In stock</em></div>
 <div class="zx-platform-chat-bubble customer" data-platform-chat-message="customer" hidden>I'd like to order one.</div>
-<div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot" hidden>Sure! I can guide you through the order details.</div>
+<div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot" hidden>Great. I've prepared the sample order details. Please confirm to complete the demo.</div>
+<div class="zx-platform-chat-bubble customer" data-platform-chat-message="customer" hidden>Confirm my order.</div>
+<div class="zx-platform-chat-typing" id="zxPlatformChatTypingFinal" hidden aria-label="Assistant is confirming the order"><i></i><i></i><i></i></div>
+<div class="zx-platform-chat-bubble bot" data-platform-chat-message="bot" hidden>Your order has been placed successfully!</div>
+<div class="zx-platform-chat-order" hidden>
+  <div class="zx-platform-chat-order-head"><span class="zx-platform-chat-order-check">✓</span><span><b>Order placed</b><small>DEMO-1048 · Sample order</small></span><em>Confirmed</em></div>
+  <div class="zx-platform-chat-order-line"><span>Smart Watch A × 1</span><b>Rs. 8,500</b></div>
+  <p>ABC Customer · Colombo 05 · Cash on Delivery</p>
+  <small class="zx-platform-chat-order-note">Demo only — no real order was submitted.</small>
 </div>
-<div class="zx-platform-chat-composer" aria-hidden="true"><span class="zx-platform-chat-placeholder">Type a message…</span><span class="zx-platform-chat-attach" title="Attachment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><b>➤</b></div>
+</div><div class="zx-platform-chat-composer" aria-hidden="true"><span class="zx-platform-chat-placeholder">Type a message…</span><span class="zx-platform-chat-attach" title="Attachment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><b>➤</b></div>
 <div class="zx-platform-chat-caption"><span>✦</span> A small look at the customer experience <small>Illustrative preview · sample conversation</small></div>
 </aside>
 </div></section>
@@ -480,34 +519,34 @@ body{background:linear-gradient(180deg,#edf5ff 0%,#f5f9ff 360px,#fff 780px,#fff 
  if(!root)return;
  const messages=Array.from(root.querySelectorAll("[data-platform-chat-message]"));
  const stock=root.querySelector(".zx-platform-chat-stock");
- const typing=document.getElementById("zxPlatformChatTyping");
+ const order=root.querySelector(".zx-platform-chat-order");
+ const typing=root.querySelector("#zxPlatformChatTyping");
+ const finalTyping=root.querySelector("#zxPlatformChatTypingFinal");
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const wait=ms=>new Promise(resolve=>window.setTimeout(resolve,ms));
  const scrollLatest=()=>requestAnimationFrame(()=>{root.scrollTop=root.scrollHeight;});
- const show=el=>{
-  if(!el)return;
-  el.hidden=false;el.classList.remove("is-visible");void el.offsetWidth;el.classList.add("is-visible");scrollLatest();
- };
+ const show=el=>{if(!el)return;el.hidden=false;el.classList.remove("is-visible");void el.offsetWidth;el.classList.add("is-visible");scrollLatest();};
  const hide=el=>{if(!el)return;el.hidden=true;el.classList.remove("is-visible");};
  if(reduced){
   messages.forEach(el=>{el.hidden=false;el.classList.add("is-visible")});
   if(stock){stock.hidden=false;stock.classList.add("is-visible");}
-  if(typing)typing.hidden=true;
+  if(order){order.hidden=false;order.classList.add("is-visible");}
+  if(typing)typing.hidden=true;if(finalTyping)finalTyping.hidden=true;
   scrollLatest();return;
  }
- const cycle=async()=>{
-  while(true){
-   messages.forEach(hide);hide(stock);if(typing)typing.hidden=true;root.scrollTop=0;
-   await wait(350);show(messages[0]);await wait(1050);
-   show(messages[1]);await wait(650);
-   if(typing){typing.hidden=false;scrollLatest();await wait(780);typing.hidden=true;}
-   show(messages[2]);await wait(550);show(stock);await wait(500);
-   show(messages[3]);await wait(650);
-   if(typing){typing.hidden=false;scrollLatest();await wait(720);typing.hidden=true;}
-   show(messages[4]);await wait(2200);
-  }
+ const playOnce=async()=>{
+  messages.forEach(hide);hide(stock);hide(order);hide(typing);hide(finalTyping);root.scrollTop=0;
+  await wait(250);show(messages[0]);await wait(1000);
+  show(messages[1]);await wait(550);
+  if(typing){typing.hidden=false;scrollLatest();await wait(760);typing.hidden=true;}
+  show(messages[2]);await wait(430);show(stock);await wait(550);
+  show(messages[3]);await wait(470);show(messages[4]);await wait(600);
+  show(messages[5]);await wait(500);
+  if(finalTyping){finalTyping.hidden=false;scrollLatest();await wait(760);finalTyping.hidden=true;}
+  show(messages[6]);await wait(450);show(order);
+  // Deliberately stop here; the completed sample order remains visible until refresh.
  };
- cycle();
+ playOnce();
 })();
 </script>
 <script id="zx-scroll-morphing-navigation-script">
