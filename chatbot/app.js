@@ -1191,7 +1191,7 @@
     const t = i18n[lang] || i18n.si;
     if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
     ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
-    ui.input.placeholder = t.placeholder;
+    ui.input.placeholder = appearance.placeholder || t.placeholder;
     updateComposerControls();
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
