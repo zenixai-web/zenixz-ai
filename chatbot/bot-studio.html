@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f131a"><title>Zenix AI — Bot Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--page:#f4f6fb;--panel:#fff;--ink:#172033;--muted:#718096;--line:#e4e9f1;--blue:#2563eb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-size:14px}button,input,textarea,select{font:inherit}button{cursor:pointer}
+:root{--page:#0d1117;--panel:#171c24;--ink:#edf2f8;--muted:#9aa6b5;--line:#2b3441;--blue:#3478f6;--font-sans:"Google Sans","Inter","Noto Sans Sinhala",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-family:var(--font-sans)}
+*{box-sizing:border-box;font-family:var(--font-sans)}body{margin:0;background:var(--page);color:var(--ink);font-size:14px;font-family:var(--font-sans);-webkit-font-smoothing:antialiased}button,input,textarea,select{font:inherit}button{cursor:pointer}
 .app{min-height:100vh;display:grid;grid-template-columns:220px minmax(360px,1fr) 360px;grid-template-rows:62px}
 .top{grid-column:1/-1;position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:0 20px;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:760}.mark{width:34px;height:34px;display:grid;place-items:center;color:white;border-radius:11px;background:linear-gradient(135deg,#2563eb,#7655e8)}
@@ -373,6 +376,101 @@ input[type=color]{background:#202a36!important;border:1px solid #3a4758!importan
  .nav{width:auto;min-width:max-content}
 }
 
+
+/* Final UI consistency pass — dashboard typography and clearer editor ergonomics. */
+:root{--font-sans:"Google Sans","Inter","Noto Sans Sinhala",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html,body,.app,.top,.side,.main,.preview,.card,.appearance-panel,.nav,.btn,
+button,input,textarea,select,label,.caption,.help,.sub,.crumb,.group,.toggle,
+.ptop,.setting-copy,.setting-control,.field,.feature-tabs,.theme-tile,.header-tile,
+.option-card,.launcher-style,.quickrow,.status,.note{
+ font-family:var(--font-sans)!important;
+}
+.top{
+ background:rgba(18,23,32,.94)!important;
+ border-bottom:1px solid #2b3441!important;
+ box-shadow:0 6px 24px rgba(0,0,0,.14);
+ backdrop-filter:blur(14px);
+}
+.side{
+ position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;
+ scrollbar-width:thin;scrollbar-color:#354253 transparent;
+}
+.main{max-width:940px;padding:30px 30px 58px}
+.preview{padding:23px 17px}
+.head{align-items:center;margin-bottom:24px}
+.head h1{font-size:24px;letter-spacing:-.55px;font-weight:750}
+.crumb{font-size:10px;letter-spacing:.35px;text-transform:uppercase;color:#8290a4!important}
+.sub{font-size:12px;line-height:1.65;color:#a4afbd!important}
+.card,.appearance-panel{
+ border-radius:17px!important;border-color:#2b3543!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.15)!important;
+ transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.card:hover,.appearance-panel:hover{
+ border-color:#394a60!important;box-shadow:0 13px 33px rgba(0,0,0,.20)!important;
+}
+.ct{padding:18px 20px 13px!important;border-bottom-color:#2b3543!important}
+.ct b{font-size:13px!important;letter-spacing:.05px}
+.ct p{font-size:10.5px!important;line-height:1.5;color:#92a0b1!important}
+.cb{padding:19px 20px!important}
+.field{margin-bottom:17px!important}
+.field label,label{font-size:11px!important;font-weight:650!important;color:#cbd5e1!important}
+input[type=text],input[type=url],textarea,select{
+ min-height:40px;border-radius:10px!important;padding:10px 12px!important;
+ background:#101720!important;color:#edf2f8!important;border:1px solid #354151!important;
+ font-size:12px!important;line-height:1.5;
+}
+textarea{min-height:86px!important}
+input[type=text]:focus,input[type=url]:focus,textarea:focus,select:focus{
+ border-color:#4788f7!important;box-shadow:0 0 0 3px rgba(52,120,246,.18)!important;
+}
+input::placeholder,textarea::placeholder{color:#77869a!important}
+.btn{min-height:37px;border-radius:10px!important;padding:9px 14px!important;font-size:11px!important;font-weight:700!important}
+.btn:not(.primary):hover{background:#293544!important;border-color:#46576e!important;color:#fff!important}
+.btn.primary,.primary{background:linear-gradient(120deg,#3478f6,#5b4fe0)!important;border-color:#3478f6!important;color:#fff!important;box-shadow:0 5px 15px rgba(52,120,246,.2)!important}
+.nav{min-height:42px;border-radius:11px!important;margin:3px 0;padding:10px 12px!important}
+.nav.active{box-shadow:inset 3px 0 0 #3478f6,0 4px 12px rgba(0,0,0,.12)!important}
+.toggle{padding:14px 0!important;border-bottom-color:#2b3543!important}
+.toggle b{font-size:11.5px!important;color:#edf2f8!important}
+.toggle small{font-size:10px!important;line-height:1.45;color:#95a2b3!important}
+.switch{width:42px!important;height:23px!important;flex-basis:42px!important}
+.switch .track:before{width:17px!important;height:17px!important;top:2px!important;left:2px!important}
+.switch input:checked+.track:before{transform:translateX(19px)!important}
+.switch input:focus-visible+.track{outline:3px solid rgba(59,130,246,.4);outline-offset:2px}
+.quickrow{gap:8px!important;margin:9px 0!important}
+.quickrow input{min-height:38px!important}
+.setting-row{padding:17px 0!important;border-bottom-color:#2b3543!important}
+.setting-copy b{font-size:12px!important;color:#edf2f8!important}
+.setting-copy small{font-size:10px!important;line-height:1.5;color:#95a2b3!important}
+.theme-tile,.header-tile,.option-card,.launcher-style{
+ min-height:74px!important;border-radius:13px!important;
+}
+.theme-tile:hover,.header-tile:hover,.option-card:hover,.launcher-style:hover{border-color:#4a5d75!important;transform:translateY(-1px)}
+.theme-tile.active,.header-tile.active,.option-card.active,.launcher-style.active{
+ box-shadow:0 0 0 1px rgba(52,120,246,.25),0 5px 15px rgba(0,0,0,.12)!important;
+}
+.avatar{border-radius:50%!important;width:64px!important;height:64px!important}
+.upload{font-size:11px!important}
+.preview{background:#111720!important}
+.ptop{padding:0 4px 14px!important;border-bottom-color:#2a3442!important}
+.ptop b{font-size:12px!important;color:#eaf1f8!important}
+.device{box-shadow:0 20px 50px rgba(0,0,0,.36)!important}
+.previewbuttons{gap:8px!important}
+.previewbuttons button{min-height:34px;border-radius:9px!important;padding:8px 12px!important}
+.caption{max-width:340px;font-size:9px;line-height:1.6;color:#8c9bad!important}
+button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,255,.5);outline-offset:2px}
+@media(max-width:1100px){.main{padding:23px 21px 44px}}
+@media(max-width:850px){.side{position:relative;top:auto;height:auto;overflow:visible}.main{max-width:none}}
+@media(max-width:620px){
+ .main{padding:19px 13px 34px}
+ .head h1{font-size:21px}
+ .cb{padding:15px!important}
+ .ct{padding:15px 15px 11px!important}
+ .setting-row{align-items:flex-start;gap:12px}
+ .setting-control{min-width:0}
+ .preview{padding:16px 10px}
+}
+
 </style>
 </head>
 <body>
@@ -400,7 +498,7 @@ input[type=color]{background:#202a36!important;border:1px solid #3a4758!importan
   </div>
   <div class="setting-row">
     <div class="setting-copy"><b>Font</b><small>Select the primary font family for your interface.</small></div>
-    <div class="setting-control"><select id="fontFamily"><option value="Inter">Inter</option><option value="Roboto">Roboto</option><option value="Arial">Arial</option><option value="Noto Sans Sinhala">Noto Sans Sinhala</option><option value="system-ui">System UI</option></select></div>
+    <div class="setting-control"><select id="fontFamily"><option value="Google Sans" selected>Google Sans · Dashboard</option></select></div>
   </div>
   <div class="setting-row">
     <div class="setting-copy"><b>Theme Mode</b><small>Choose between light and dark appearance modes.</small></div>
@@ -444,7 +542,8 @@ input[type=color]{background:#202a36!important;border:1px solid #3a4758!importan
 <div class="toggle"><div><b>Dark / Light Mode</b><small>Allow customers to change theme</small></div><label class="switch"><input id="showTheme" type="checkbox" checked><span class="track"></span></label></div>
 <div class="toggle"><div><b>Refresh / Reset</b><small>Show the reset conversation icon</small></div><label class="switch"><input id="showRefresh" type="checkbox" checked><span class="track"></span></label></div>
 <div class="toggle"><div><b>Microphone / Voice</b><small>Show the voice input icon</small></div><label class="switch"><input id="showMic" type="checkbox" checked><span class="track"></span></label></div>
-<div class="toggle"><div><b>Bot Avatar beside messages</b><small>Show the circular bot logo beside assistant messages</small></div><label class="switch"><input id="showBotMessageAvatar" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Bot Profile Picture in Header</b><small>Show or hide the round bot photo beside the name at the top of the chat.</small></div><label class="switch"><input id="showHeaderAvatar" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Bot Avatar beside messages</b><small>Show the same circular bot logo beside assistant messages.</small></div><label class="switch"><input id="showBotMessageAvatar" type="checkbox" checked><span class="track"></span></label></div>
 <div class="toggle"><div><b>Customer Avatar</b><small>Show a customer profile icon beside customer messages</small></div><label class="switch"><input id="showCustomerAvatar" type="checkbox" checked><span class="track"></span></label></div>
 <div class="toggle"><div><b>Powered by Zenix AI</b><small>Show platform branding footer</small></div><label class="switch"><input id="showBranding" type="checkbox" checked><span class="track"></span></label></div>
 <div class="toggle"><div><b>Order Button</b><small>Show order action in chat</small></div><label class="switch"><input id="showOrder" type="checkbox" checked><span class="track"></span></label></div>
@@ -499,12 +598,12 @@ input[type=color]{background:#202a36!important;border:1px solid #3a4758!importan
 </div><div class="toast" id="toast">Saved</div>
 <script>
 const $=id=>document.getElementById(id);
-const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Inter",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#171d27",canvasColor:"#10151d",botColor:"#1b2431",textColor:"#edf2f8",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
+const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Google Sans",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#171d27",canvasColor:"#10151d",botColor:"#1b2431",textColor:"#edf2f8",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
 let state={...defaults},theme="dark",lang="si",avatar="",savedAppearance={},dashboardData=null,isDirty=false,isConnected=false;
 const paletteDefaults={dark:{headerColor:"#17243a",canvasColor:"#0d1420",botColor:"#1a2638",textColor:"#edf2f8",userColor:"#315fe8"},light:{headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#f3f5f7",textColor:"#202938",userColor:"#202938"}};
 let palettes=JSON.parse(JSON.stringify(paletteDefaults));
 const colorIds=["headerColor","canvasColor","botColor","textColor","userColor"];
-const ids=["botName","description","welcome","welcomeEn","statusText","statusTextEn","placeholder","placeholderEn","shape","fontSize","fontFamily","pattern","primaryColor","headerColor","canvasColor","botColor","textColor","userColor","showLanguage","showTheme","showRefresh","showAttachment","showMic","showBranding","showOrder","showQuick","showBotMessageAvatar","showCustomerAvatar","showServiceCard","showProductCard","showExtraCard","messageFeedback","messageNotificationSound","useBotAvatarForLauncher","featureKb","featureProducts","featureOrders","featureUploads","apiUrl","clientId","placement"];
+const ids=["botName","description","welcome","welcomeEn","statusText","statusTextEn","placeholder","placeholderEn","shape","fontSize","fontFamily","pattern","primaryColor","headerColor","canvasColor","botColor","textColor","userColor","showLanguage","showTheme","showRefresh","showAttachment","showMic","showBranding","showOrder","showQuick","showHeaderAvatar","showBotMessageAvatar","showCustomerAvatar","showServiceCard","showProductCard","showExtraCard","messageFeedback","messageNotificationSound","useBotAvatarForLauncher","featureKb","featureProducts","featureOrders","featureUploads","apiUrl","clientId","placement"];
 const authPass=(()=>{try{return JSON.parse(sessionStorage.getItem("zenix_auth_pass")||"null")}catch{return null}})();
 const ACTIVE_CLIENT_ID=String(authPass?.client_id||"").trim().toUpperCase();
 const token=String(authPass?.token||"").trim();
@@ -656,7 +755,7 @@ function mapAppearanceToForm(data){
   placeholderEn:a.placeholderEn||defaults.placeholderEn,
   shape:a.shape==="pill"?"25px":a.shape==="sharp"?"8px":a.shape==="leaf"?"21px":"15px",
   fontSize:a.fontSize||defaults.fontSize,
-  fontFamily:a.fontFamily||defaults.fontFamily,
+  fontFamily:"Google Sans",
   pattern:"plain",
   primaryColor:a.primaryColor||a.headerBg||defaults.primaryColor,
   headerStyle:a.headerStyle||defaults.headerStyle,
@@ -673,6 +772,7 @@ function mapAppearanceToForm(data){
   showBranding:!(a.hideBranding??data.widget_options?.hide_branding??false),
   showOrder:data.order_workflow_enabled!==false,
   showQuick:a.showChoiceCards??data.widget_options?.show_choice_cards??true,
+  showHeaderAvatar:a.showHeaderAvatar??true,
   showBotMessageAvatar:a.showBotMessageAvatar??true,
   showCustomerAvatar:a.showCustomerAvatar??true,
   showServiceCard:a.showServiceCard??true,
@@ -744,7 +844,8 @@ function collectServerAppearance(){
   showProductCard:Boolean(x.showProductCard),
   showExtraCard:Boolean(x.showExtraCard),
   fontSize:x.fontSize,
-  fontFamily:x.fontFamily,
+  fontFamily:"Google Sans",
+  showHeaderAvatar:Boolean(x.showHeaderAvatar),
   defaultTheme:theme,
   headerStyle:x.headerStyle,
   primaryColor:x.primaryColor,
