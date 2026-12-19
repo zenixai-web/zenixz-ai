@@ -1554,7 +1554,8 @@
     });
     if (ui.avatar) {
       const customAvatar = String(a.avatarSvgUrl || "").trim();
-      const avatarUrl = customAvatar && /^(https?:\/\/|data:image\/)/i.test(customAvatar)
+      const isLegacySvgBrand = /brand-mark\.svg(?:[?#]|$)/i.test(customAvatar);
+      const avatarUrl = customAvatar && !isLegacySvgBrand && /^(https?:\/\/|data:image\/)/i.test(customAvatar)
         ? customAvatar
         : DEFAULT_BOT_LOGO_URL;
       ui.avatar.replaceChildren();
