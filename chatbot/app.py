@@ -5512,14 +5512,14 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "chatIconScheme", "userGuide", "usageRules"}
+    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "chatIconScheme", "userGuide", "usageRules"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
         if value is None:
             continue
         value = str(value).strip()
-        max_len = 1200 if key == "welcomeMsg" else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else 160))
+        max_len = 1200 if key == "welcomeMsg" else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else (500 if key == "description" else 160)))
         if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
             raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
         if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
