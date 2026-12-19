@@ -1475,7 +1475,7 @@
     }
     ui.messagesEl.appendChild(row);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
-    if (!isUser && appearance.messageNotificationSound === true) {
+    if (!isUser && chatHistory.length > 0 && appearance.messageNotificationSound === true) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
