@@ -471,6 +471,74 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
  .preview{padding:16px 10px}
 }
 
+
+/* Live preview and save-state interaction polish */
+.actions #discardChanges:disabled,.actions #save:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.45)}
+.reset-defaults-btn{white-space:nowrap;min-height:36px;background:#202833!important;color:#cbd7e6!important;border:1px solid #354354!important}
+.reset-defaults-btn:hover{background:#29384a!important;border-color:#4b6380!important;color:#fff!important}
+.head:has(.reset-defaults-btn){align-items:center}
+#fontFamily{min-width:205px}
+.modal-backdrop{
+ position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;
+ padding:22px;background:rgba(3,7,13,.62);backdrop-filter:blur(10px) saturate(.72);
+ -webkit-backdrop-filter:blur(10px) saturate(.72);
+}
+.modal-backdrop.open{display:flex;animation:studioBackdropIn .18s ease-out}
+.studio-modal{
+ width:min(560px,100%);max-height:min(82vh,760px);overflow:auto;
+ padding:25px 25px 21px;border:1px solid #344253;border-radius:20px;
+ background:linear-gradient(155deg,#1a222d,#121821);color:#edf3fa;
+ box-shadow:0 28px 90px rgba(0,0,0,.58),0 4px 20px rgba(0,0,0,.24);
+ animation:studioModalIn .2s cubic-bezier(.2,.8,.2,1);
+}
+.modal-icon{
+ width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+ background:rgba(59,130,246,.16);border:1px solid rgba(82,145,255,.28);
+ color:#8db9ff;font-size:19px;font-weight:800;margin-bottom:15px;
+}
+.studio-modal h2{font-size:18px;line-height:1.3;letter-spacing:-.35px;margin:0 0 7px;color:#f7f9fc}
+.studio-modal>p{margin:0 0 17px;font-size:11px;line-height:1.65;color:#a6b3c3}
+.modal-changes-heading{
+ display:flex;justify-content:space-between;align-items:center;
+ margin:0 0 8px;color:#dbe5f0;font-size:11px;font-weight:750;
+}
+.modal-changes-heading span{
+ min-width:24px;height:22px;padding:0 6px;border-radius:20px;
+ display:inline-flex;align-items:center;justify-content:center;
+ color:#b8d4ff;background:rgba(59,130,246,.16);font-size:10px;
+}
+.modal-changes{
+ list-style:none;margin:0;padding:2px 4px 2px 0;
+ max-height:290px;overflow:auto;display:flex;flex-direction:column;gap:7px;
+ scrollbar-width:thin;scrollbar-color:#43536a transparent;
+}
+.modal-changes li{
+ padding:10px 11px;border:1px solid #2f3c4d;border-radius:11px;
+ background:#151e29;min-width:0;
+}
+.modal-changes .change-name{font-size:10px;color:#dce6f2;font-weight:700;margin-bottom:5px}
+.modal-changes .change-values{display:flex;align-items:center;gap:7px;min-width:0;font-size:10px;line-height:1.45}
+.change-before{color:#8d9bad;text-decoration:line-through;overflow-wrap:anywhere;min-width:0}
+.change-arrow{color:#71839a;flex:0 0 auto}
+.change-after{color:#a9ccff;font-weight:650;overflow-wrap:anywhere;min-width:0}
+.modal-no-changes{font-size:10px;color:#9ba9bb!important;text-align:center}
+.modal-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:15px;border-top:1px solid #2c3949}
+.modal-actions .btn{min-height:38px;padding:9px 13px!important;border-radius:10px!important;font-size:10px!important}
+.modal-actions .btn.danger{background:#2c2024!important;color:#ffc1c7!important;border:1px solid #6b343e!important}
+.modal-actions .btn.danger:hover{background:#40252c!important;color:#fff!important}
+.modal-actions .btn.primary{background:linear-gradient(120deg,#3478f6,#6550dc)!important;color:#fff!important;border-color:transparent!important}
+.modal-actions button[hidden]{display:none!important}
+@keyframes studioBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes studioModalIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:620px){
+ .actions{gap:5px}.actions #discardChanges{font-size:9px;padding:8px}
+ .reset-defaults-btn{align-self:flex-start;font-size:9px;padding:8px}
+ .studio-modal{padding:20px 16px 16px;border-radius:17px}
+ .modal-actions{display:grid;grid-template-columns:1fr 1fr}
+ .modal-actions .primary{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){.modal-backdrop,.studio-modal{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -1126,7 +1194,49 @@ $("avatarFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\
 $("removeAvatar").onclick=()=>{avatar="";isDirty=true;update()};
 $("useBotAvatarForLauncher").addEventListener("change",()=>{state.useBotAvatarForLauncher=$("useBotAvatarForLauncher").checked;isDirty=true;update()});
 
-$("save").onclick=async()=>{const btn=$("save");btn.disabled=true;btn.textContent="Saving…";try{await saveToServer();toast("Changes saved to your Zenix AI account");setConnection("All changes saved",true)}catch(e){toast("Save failed: "+e.message);setConnection("Save failed",false)}finally{btn.disabled=false;btn.textContent="Save Changes"}};
+$("save").onclick=async()=>{
+ const btn=$("save");
+ if(!isDirty)return;
+ btn.disabled=true;btn.textContent="Saving…";
+ try{
+  await saveToServer();
+  toast("Changes saved to your Zenix AI account");
+  setConnection("All changes saved",true);
+ }catch(e){
+  toast("Save failed: "+e.message);setConnection("Save failed",false);
+ }finally{
+  btn.textContent="Save Changes";syncDirtyState();
+ }
+};
+$("discardChanges").onclick=()=>{if(isDirty)showStudioModal("discard")};
+$("resetDefaults").onclick=()=>showStudioModal("reset");
+$("modalKeep").onclick=()=>{pendingSection=null;closeStudioModal()};
+$("modalSave").onclick=async()=>{
+ const btn=$("modalSave");btn.disabled=true;btn.textContent="Saving…";
+ try{
+  await saveToServer();
+  const target=pendingSection;pendingSection=null;closeStudioModal();
+  toast("Changes saved to your Zenix AI account");
+  if(target)section(target,true);
+ }catch(err){
+  toast("Save failed: "+err.message);
+ }finally{
+  btn.disabled=false;btn.textContent="Save & continue";
+ }
+};
+$("modalDiscard").onclick=()=>{
+ restoreSavedSnapshot();
+ const target=pendingSection;pendingSection=null;closeStudioModal();
+ toast("Unsaved changes discarded");
+ if(target)section(target,true);
+};
+$("modalReset").onclick=resetToDefaults;
+$("studioModal").addEventListener("click",event=>{
+ if(event.target===$("studioModal")){pendingSection=null;closeStudioModal()}
+});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&$("studioModal").classList.contains("open")){pendingSection=null;closeStudioModal()}
+});
 $("export").onclick=()=>{const payload={client_id:ACTIVE_CLIENT_ID,appearance:collectServerAppearance(),exported_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="zenix-ai-"+ACTIVE_CLIENT_ID.toLowerCase()+"-settings.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $("downloadJson").onclick=()=>$("export").click();
 $("copyEmbed").onclick=async()=>{try{await navigator.clipboard.writeText($("embedCode").textContent);toast("Embed code copied")}catch(e){toast("Clipboard unavailable")}};
@@ -1142,7 +1252,7 @@ $("botMenuItem").onclick=()=>{$("chatMenu").classList.remove("open");toast("Bot:
 $("langBtn").onclick=()=>{lang=lang==="si"?"en":"si";update()};
 $("orderBtn").onclick=()=>message(lang==="si"?"ඇණවුමක් ලබාදෙන්න":"Place an order");
 $("closeBtn").onclick=()=>toast("This control is shown as part of the widget preview");
-window.addEventListener("beforeunload",e=>{if(isDirty){e.preventDefault();e.returnValue=""}});
+window.addEventListener("beforeunload",e=>{if(syncDirtyState()){e.preventDefault();e.returnValue=""}});
 renderQuick();update();loadWorkspace();
 </script>
 </body>
