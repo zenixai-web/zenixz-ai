@@ -5512,7 +5512,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "launcherStyle", "chatIconScheme", "userGuide", "usageRules"}
+    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "welcomeMsgEn", "subTitleEn", "placeholderEn", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "showServiceCard", "showProductCard", "showExtraCard", "launcherStyle", "chatIconScheme", "userGuide", "usageRules"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -5530,7 +5530,7 @@ def save_client_appearance(
             raise HTTPException(status_code=400, detail="Invalid header style")
         if key == "launcherStyle" and value not in ("bubble", "custom-element"):
             raise HTTPException(status_code=400, detail="Invalid launcher style")
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher"):
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "showServiceCard", "showProductCard", "showExtraCard"):
             clean[key] = value.lower() in ("true", "1", "yes")
         elif key == "quickCardCount":
             try:
