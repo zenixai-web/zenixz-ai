@@ -543,6 +543,99 @@
     .auth-route-switch a:hover { color:#a8c0ff; text-decoration:underline; }
     .auth-route-switch.hidden { display:none !important; }
 
+  
+    /* ZENIX AUTH EXPERIENCE — visual layer only */
+    body {
+      min-height:100vh;
+      min-height:100dvh;
+      display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(390px,520px);
+      align-items:center;
+      justify-items:stretch;
+      gap:clamp(32px,6vw,100px);
+      width:min(100%,1500px);
+      margin:0 auto;
+      padding:clamp(24px,5vw,76px);
+      background:
+        radial-gradient(ellipse at 15% 18%,rgba(36,117,255,.24),transparent 42%),
+        radial-gradient(ellipse at 82% 85%,rgba(0,205,255,.12),transparent 34%),
+        linear-gradient(135deg,#050b18 0%,#09152b 48%,#07101f 100%);
+      color:#f4f8ff;
+    }
+    body::before {
+      content:"";
+      position:fixed;inset:0;pointer-events:none;opacity:.22;
+      background-image:linear-gradient(rgba(160,190,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(160,190,255,.06) 1px,transparent 1px);
+      background-size:54px 54px;
+      mask-image:linear-gradient(90deg,#000,transparent 85%);
+    }
+    .bg-art{opacity:.48}
+    .auth-brand-panel{
+      position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;
+      width:100%;max-width:650px;min-height:540px;padding:clamp(12px,3vw,44px);
+    }
+    .auth-brand-logo{display:block;width:min(230px,52vw);height:auto;object-fit:contain;object-position:left center;margin:0 0 38px;filter:drop-shadow(0 12px 30px rgba(40,130,255,.22))}
+    .auth-brand-eyebrow{display:inline-flex;align-items:center;gap:9px;color:#9fcaff;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-bottom:18px}
+    .auth-brand-eyebrow::before{content:"";width:24px;height:1px;background:#55aaff;box-shadow:0 0 12px #55aaff}
+    .auth-brand-panel h2{max-width:620px;font-size:clamp(38px,5vw,68px);line-height:1.04;letter-spacing:-.055em;font-weight:800;color:#f7faff;margin:0 0 20px}
+    .auth-brand-panel h2 span{background:linear-gradient(100deg,#69b9ff,#8d8bff 60%,#4de0ed);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .auth-brand-copy{max-width:510px;color:#a9bad5;font-size:clamp(14px,1.2vw,17px);line-height:1.8;margin:0 0 30px}
+    .auth-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:530px}
+    .auth-feature{display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid rgba(140,180,240,.14);border-radius:14px;background:rgba(14,31,58,.48);color:#dceaff;font-size:12px;font-weight:650;backdrop-filter:blur(12px)}
+    .auth-feature i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:rgba(57,139,255,.16);color:#78bdff;font-style:normal;font-size:15px}
+    .auth-brand-foot{margin-top:42px;color:#7085a6;font-size:10px;font-weight:750;letter-spacing:.18em}
+    .login-shell{
+      width:100%;max-width:520px;justify-self:center;align-self:center;
+      padding:clamp(24px,3.2vw,42px);border:1px solid rgba(160,190,245,.18);
+      border-radius:26px;background:linear-gradient(145deg,rgba(17,31,58,.96),rgba(9,20,40,.97));
+      box-shadow:0 32px 100px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    }
+    .brand-pill{display:inline-flex;margin:0 0 22px;padding:7px 12px;border-radius:999px;background:rgba(56,139,255,.12);border:1px solid rgba(95,168,255,.25);color:#a9d1ff;font-size:10px;letter-spacing:.13em}
+    .mode-tabs{display:none!important}
+    #signInHeading,.login-shell h1{font-size:clamp(25px,3vw,32px);letter-spacing:-.035em;line-height:1.2;margin:0 0 10px;color:#f6f9ff}
+    #signInSection::before{content:"SECURE WORKSPACE ACCESS";display:block;margin:0 0 9px;color:#77baff;font-size:10px;font-weight:800;letter-spacing:.16em}
+    #registerSection::before{content:"CREATE YOUR ZENIX ACCOUNT";display:block;margin:0 0 9px;color:#77baff;font-size:10px;font-weight:800;letter-spacing:.16em}
+    .field{margin-bottom:17px}
+    label{color:#b9c9e2;font-size:12px;font-weight:650;margin-bottom:8px}
+    input{min-height:49px;padding:13px 15px;border-radius:12px;background:rgba(4,13,29,.7);border:1px solid rgba(155,185,230,.18);color:#f5f8ff;font-size:14px}
+    input::placeholder{color:#7184a4}
+    input:focus{border-color:#4c9cff;box-shadow:0 0 0 3px rgba(56,139,255,.13)}
+    .password-input-wrap input,.input-wrap input{padding-right:68px}
+    .toggle-pw{right:12px;color:#8ec4ff}
+    .pw-top-instruction,.otp-notice,.mail-preview{background:rgba(43,117,211,.1);border:1px solid rgba(90,163,255,.22);border-radius:13px;color:#c8dcf8}
+    .btn{min-height:50px;border-radius:13px;background:linear-gradient(100deg,#2478ed,#3b9bff);box-shadow:0 10px 25px rgba(29,111,230,.22);font-size:14px;font-weight:750}
+    .btn:hover:not(:disabled){background:linear-gradient(100deg,#398bff,#55b0ff);box-shadow:0 14px 30px rgba(29,111,230,.3)}
+    .btn-secondary{min-height:44px;border-radius:12px;border-color:rgba(150,185,235,.2);color:#b9c9e2}
+    .text-link-btn,.footer-nav a,.footer-nav button{color:#8ec4ff}
+    .auth-route-switch{margin:23px 0 2px;padding-top:19px;border-top:1px solid rgba(150,185,235,.13);font-size:13px;color:#9eb0cc}
+    .auth-route-switch a{color:#79baff}
+    .footer-nav{margin-top:24px;padding-top:17px;border-top:1px solid rgba(150,185,235,.1);font-size:12px}
+    .error-popup-box{border-radius:14px}
+    .field-error-popup{border-radius:12px}
+    .pw-rules-list{color:#94a9c9}
+    .pw-rules-list li.valid{color:#70e5b0}
+    @media(max-width:980px){
+      body{grid-template-columns:minmax(0,1fr) minmax(350px,460px);gap:20px;padding:24px}
+      .auth-brand-panel{padding:10px;min-height:460px}
+      .auth-brand-panel h2{font-size:clamp(34px,5vw,52px)}
+      .auth-feature-list{grid-template-columns:1fr}
+    }
+    @media(max-width:760px){
+      body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;padding:20px 16px 30px}
+      .auth-brand-panel{min-height:0;max-width:520px;margin:0 auto;padding:10px 4px 14px}
+      .auth-brand-logo{width:150px;margin-bottom:17px}
+      .auth-brand-eyebrow{font-size:9px;margin-bottom:9px}
+      .auth-brand-panel h2{font-size:clamp(30px,8vw,43px);margin-bottom:9px}
+      .auth-brand-copy{font-size:12px;line-height:1.55;margin-bottom:13px}
+      .auth-feature-list{display:none}
+      .auth-brand-foot{display:none}
+      .login-shell{max-width:520px;margin:0 auto;padding:23px 20px;border-radius:21px}
+      .brand-pill{margin-bottom:17px}
+      .footer-nav{margin-top:19px}
+    }
+    @media(max-width:380px){body{padding:14px 10px 22px}.login-shell{padding:20px 15px}.auth-brand-panel h2{font-size:29px}}
+
   </style>
 </head>
 <body>
@@ -570,10 +663,24 @@
     <circle cx="210" cy="640" r="190" fill="none" stroke="rgba(79,124,255,0.08)" stroke-width="1.5" />
   </svg>
 
+  <aside class="auth-brand-panel" aria-label="About Zenix AI">
+    <img class="auth-brand-logo" src="/glossy-blue-zenix-logo.png" alt="Zenix AI">
+    <span class="auth-brand-eyebrow">AI BUSINESS PLATFORM</span>
+    <h2>Make your business <span>work smarter.</span></h2>
+    <p class="auth-brand-copy">Bring customer conversations, business knowledge and everyday operations together in one intelligent workspace.</p>
+    <div class="auth-feature-list">
+      <div class="auth-feature"><i>✦</i><span>AI customer conversations</span></div>
+      <div class="auth-feature"><i>▣</i><span>Guided order collection</span></div>
+      <div class="auth-feature"><i>▦</i><span>Connected stock information</span></div>
+      <div class="auth-feature"><i>⌘</i><span>Business workflows</span></div>
+    </div>
+    <div class="auth-brand-foot">INTELLIGENCE FOR MODERN BUSINESSES</div>
+  </aside>
+
   <main class="login-shell">
     <span class="brand-pill">Zenix AI Dashboard</span>
 
-    <div class="mode-tabs" role="tablist">
+    <div class="mode-tabs hidden" role="tablist" aria-hidden="true">
       <button type="button" class="tab-btn active" id="tabSignIn">Sign In</button>
       <button type="button" class="tab-btn" id="tabRegister">Create Account</button>
     </div>
