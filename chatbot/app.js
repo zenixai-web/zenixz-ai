@@ -739,6 +739,51 @@
       @media (prefers-reduced-motion:reduce) {
         #zenix-chat-panel, #zenix-chat-panel * { scroll-behavior:auto!important; transition:none!important; }
       }
+      /* Compact payment recovery controls and mobile-first order form spacing. */
+      #zenix-chat-panel .zx-payment-recovery,
+      #zenix-chat-panel .zx-proof-attach-action {
+        box-sizing:border-box; width:100%; min-height:39px; height:auto;
+        margin:7px 0 2px; padding:8px 11px; border-radius:11px;
+        font-size:11.5px; font-weight:650; line-height:1.35;
+        letter-spacing:0; white-space:normal; overflow-wrap:anywhere;
+        box-shadow:0 3px 9px rgba(37,99,235,.12);
+      }
+      #zenix-chat-panel .zx-payment-recovery-message {
+        padding:10px 12px; margin-top:7px; font-size:12px; line-height:1.55;
+        border-radius:12px;
+      }
+      #zenix-chat-panel .zx-order-form { gap:7px; margin-top:7px; padding:10px; border-radius:12px; }
+      #zenix-chat-panel .zx-order-form label { gap:4px; font-size:10.5px; }
+      #zenix-chat-panel .zx-order-form input,
+      #zenix-chat-panel .zx-order-form select {
+        min-height:37px; padding:8px 9px; border-radius:9px; font-size:11.5px;
+      }
+      #zenix-chat-panel .zx-order-form input[type=file] { min-height:35px; padding:6px; }
+      #zenix-chat-panel .zx-order-form-actions { gap:7px; }
+      #zenix-chat-panel .zx-order-form-actions button { min-height:38px; padding:8px 10px; border-radius:9px; font-size:11px; }
+      #zenix-chat-panel .zx-order-proof-preview {
+        gap:8px; margin-top:7px; padding:7px; border-radius:10px;
+        font-size:11px; line-height:1.4; min-width:0;
+      }
+      #zenix-chat-panel .zx-order-proof-preview img { width:48px; height:48px; flex:0 0 48px; }
+      #zenix-chat-panel .zx-order-open { min-height:45px; padding:10px 12px; font-size:12px; border-radius:13px; }
+      @media (max-width:640px) {
+        #zenix-chat-panel .zx-order-wrap { padding:0 10px 8px; }
+        #zenix-chat-panel .zx-payment-choices { gap:7px; }
+        #zenix-chat-panel .zx-payment-choice { min-height:40px; padding:9px 10px; font-size:11.5px; border-radius:10px; }
+        #zenix-chat-panel .zx-payment-recovery,
+        #zenix-chat-panel .zx-proof-attach-action { min-height:37px; margin-top:6px; padding:7px 9px; font-size:11px; }
+        #zenix-chat-panel .zx-payment-recovery-message { padding:9px 10px; font-size:11.5px; line-height:1.5; }
+        #zenix-chat-panel .zx-order-bank-account { padding:9px; font-size:11.5px; line-height:1.6; overflow-wrap:anywhere; }
+        #zenix-chat-panel .zx-order-form { grid-template-columns:1fr 1fr; gap:6px; padding:9px; }
+      }
+      @media (max-width:360px) {
+        #zenix-chat-panel .zx-order-form { grid-template-columns:1fr; }
+        #zenix-chat-panel .zx-order-form label.full,
+        #zenix-chat-panel .zx-order-form-actions { grid-column:1; }
+        #zenix-chat-panel .zx-payment-recovery,
+        #zenix-chat-panel .zx-proof-attach-action { font-size:10.5px; }
+      }
     `;
 
 
@@ -2844,7 +2889,25 @@
         fd.append("session_id", sessionId);
         fd.append("purpose", outgoingOrder ? "payment_proof" : "attachment");
         fd.append("file", fileToUpload);
-        const upRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: fd });
+        const uploadController = new AbortController();
+        const uploadTimeout = setTimeout(() => uploadController.abort(), 105000);
+        let upRes;
+        try {
+          upRes = await fetch(`${API_BASE}/api/customer/upload`, {
+            method: "POST",
+            body: fd,
+            signal: uploadController.signal,
+          });
+        } catch (uploadError) {
+          if (uploadError && uploadError.name === "AbortError") {
+            throw new Error(lang === "si"
+              ? "Payment Proof upload එකට වැඩි වේලාවක් ගතවුණා. ඔබගේ Order details ආරක්ෂිතයි. නැවත උත්සාහ කරන්න."
+              : "The Payment Proof upload timed out. Your order details are preserved. Please try again.");
+          }
+          throw uploadError;
+        } finally {
+          clearTimeout(uploadTimeout);
+        }
         const upData = await upRes.json().catch(() => ({}));
         if (!upRes.ok || !upData.upload) throw new Error(upData.detail || "File upload failed");
         uploaded = upData.upload;
@@ -3194,10 +3257,12 @@
     if (ui.orderOpen) {
       ui.orderOpen.addEventListener("click", () => {
         const label = lang === "si" ? "ඇණවුමක් ලබාදෙන්න" : "Place an order";
+        if (orderConversation) return;
+        if (ui.orderOpen) ui.orderOpen.hidden = true;
         pushOrderTurn("user", label);
         startOrderConversation(false);
       });
-      if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; syncOrderWrapVisibility(); if (ui.orderForm) ui.orderForm.hidden = true; });
+      if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; if (ui.orderForm) ui.orderForm.hidden = true; syncOrderWrapVisibility(); saveLocalCache(); });
       const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
       if (proofPick && ui.orderProof) proofPick.addEventListener("click", () => ui.orderProof.click());
       if (ui.orderProof) ui.orderProof.addEventListener("change", () => {
@@ -3391,6 +3456,7 @@
       });
       ui.messagesEl.appendChild(retryBtn);
     }
+    syncOrderWrapVisibility();
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
 
