@@ -697,6 +697,82 @@ function syncDirtyState(){
  if(discard)discard.disabled=!isDirty;
  return isDirty;
 }
+function renderChangedSettings(){
+ const list=$("modalChanges");
+ if(!list)return;
+ list.replaceChildren();
+ const changes=getChangedSettings();
+ $("modalChangeCount").textContent=String(changes.length);
+ if(!changes.length){
+  const item=document.createElement("li");item.className="modal-no-changes";item.textContent="No unsaved changes.";list.append(item);return;
+ }
+ changes.forEach(change=>{
+  const item=document.createElement("li");
+  const top=document.createElement("div");top.className="change-name";top.textContent=change.label;
+  const values=document.createElement("div");values.className="change-values";
+  const before=document.createElement("span");before.className="change-before";before.textContent=change.before;
+  const arrow=document.createElement("span");arrow.className="change-arrow";arrow.textContent="→";
+  const after=document.createElement("span");after.className="change-after";after.textContent=change.after;
+  values.append(before,arrow,after);item.append(top,values);list.append(item);
+ });
+}
+function showStudioModal(mode){
+ modalMode=mode;
+ const backdrop=$("studioModal");
+ if(!backdrop)return;
+ renderChangedSettings();
+ const titles={
+  navigation:["You have unsaved changes","Save these changes before leaving this section, discard them, or keep editing."],
+  discard:["Discard unsaved changes?","Your saved settings will remain unchanged. The preview will return to the last saved version."],
+  reset:["Restore default settings?","This resets the appearance and customer controls to Zenix AI defaults. Your bot name, messages and uploaded avatar will be kept."]
+ };
+ const copy=titles[mode]||titles.navigation;
+ $("studioModalTitle").textContent=copy[0];
+ $("studioModalDescription").textContent=copy[1];
+ $("modalSave").hidden=mode!=="navigation";
+ $("modalDiscard").hidden=mode==="reset";
+ $("modalReset").hidden=mode!=="reset";
+ $("modalDiscard").textContent=mode==="navigation"?"Discard & continue":"Discard changes";
+ backdrop.classList.add("open");
+ backdrop.setAttribute("aria-hidden","false");
+ $("modalKeep").focus();
+}
+function closeStudioModal(){
+ $("studioModal").classList.remove("open");
+ $("studioModal").setAttribute("aria-hidden","true");
+ modalMode=null;
+}
+function restoreSavedSnapshot(){
+ if(!savedFormSnapshot)return;
+ const snapshot=cloneSettings(savedFormSnapshot);
+ state={...defaults,...snapshot};
+ theme=snapshot.theme||"dark";
+ palettes=cloneSettings(snapshot.palettes||paletteDefaults);
+ avatar=snapshot.avatar||"";
+ ids.forEach(id=>setValue(id,state[id]));
+ loadPalette(theme);
+ renderQuick();
+ update();
+ syncDirtyState();
+}
+function resetToDefaults(){
+ const keep={
+  botName:state.botName,description:state.description,welcome:state.welcome,welcomeEn:state.welcomeEn,
+  statusText:state.statusText,statusTextEn:state.statusTextEn,placeholder:state.placeholder,placeholderEn:state.placeholderEn,
+  quickActions:[...state.quickActions],quickActionsEn:[...state.quickActionsEn],avatar,
+  apiUrl:API_BASE,clientId:ACTIVE_CLIENT_ID,placement:state.placement||"right"
+ };
+ state={...defaults,...keep};
+ theme=defaults.theme||"dark";
+ palettes=cloneSettings(paletteDefaults);
+ ids.forEach(id=>setValue(id,state[id]));
+ loadPalette(theme);
+ renderQuick();
+ update();
+ closeStudioModal();
+ toast("Default settings loaded. Press Save Changes to apply them.");
+}
+
 function section(id,force=false){
  if(!document.getElementById(id))return;
  if(!force&&id!==activeSection&&syncDirtyState()){
@@ -829,6 +905,7 @@ function setValue(id,value){const e=$(id);if(!e||value===undefined||value===null
 function mapAppearanceToForm(data){
  const a=data.appearance&&typeof data.appearance==="object"?data.appearance:{};
  savedAppearance={...a};
+ savedFormSnapshot=null;
  const store=data.store_name||data.business_name||ACTIVE_CLIENT_ID;
  state={...defaults,...state,
   botName:a.botName||store,
@@ -879,8 +956,14 @@ function mapAppearanceToForm(data){
  };
  avatar=state.avatar;
  theme=a.defaultTheme==="light"?"light":"dark";
- palettes.dark={headerColor:state.headerColor,canvasColor:state.canvasColor,botColor:state.botColor,textColor:state.textColor,userColor:state.userColor};
- palettes.light={headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#f3f5f8",textColor:"#202938",userColor:state.primaryColor};
+ const storedPalettes=a.themePalettes&&typeof a.themePalettes==="object"?a.themePalettes:{};
+ palettes={
+  dark:{...paletteDefaults.dark,...(storedPalettes.dark||{})},
+  light:{...paletteDefaults.light,...(storedPalettes.light||{})}
+ };
+ if(!storedPalettes[theme]){
+  palettes[theme]={...palettes[theme],headerColor:state.headerColor,canvasColor:state.canvasColor,botColor:state.botColor,textColor:state.textColor,userColor:state.userColor};
+ }
  ids.forEach(id=>setValue(id,state[id]));
  loadPalette(theme);
  renderQuick();
@@ -902,7 +985,39 @@ function mapAppearanceToForm(data){
  const integrations=$("integrations");
  if(integrations){const p=integrations.querySelector(".sub");const keys=Object.keys(data.integrations||{}).filter(k=>data.integrations[k]);if(p)p.textContent=keys.length?"Connected integration settings were found: "+keys.join(", ")+". Google account connections and source management remain available in the main client dashboard.":"Your saved account has no integration metadata to display yet. Connect Drive, Sheets, Docs or Gmail in the main client dashboard."}
 }
-async function loadWorkspace(){if(!ACTIVE_CLIENT_ID||!token){setConnection("Sign in required",false);$("workspaceNote").innerHTML="<b>Session required</b><br>Please sign in to your Zenix AI client account before opening Bot Studio.";toast("Please sign in to your client dashboard");$("save").disabled=true;return}try{setConnection("Loading saved workspace…",false);const res=await fetch(API_BASE+"/api/my/dashboard?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID),{headers:{Authorization:"Bearer "+token},cache:"no-store"});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw new Error(data.detail||"Could not load your saved client settings");dashboardData=data;mapAppearanceToForm(data);isConnected=true;isDirty=false;loadLiveChatPreview();setConnection("Workspace connected",true);$("workspaceNote").innerHTML="<b>Live workspace connected</b><br>Saved settings are loaded from your Zenix AI account. Save Changes writes directly to your account.";if(data.embed_html){$("embedCode").textContent=data.embed_html}if(data.is_premium!==true){$("showBranding").checked=true;$("showBranding").disabled=true;const brandingLabel=$("showBranding").closest(".toggle");if(brandingLabel){const hint=brandingLabel.querySelector("small");if(hint)hint.textContent="Available on eligible paid plans only."}} }catch(err){isConnected=false;setConnection("Connection failed",false);$("workspaceNote").textContent="Could not load saved workspace: "+err.message;$("save").disabled=true;toast("Workspace load failed: "+err.message)}}
+async function loadWorkspace(){
+ if(!ACTIVE_CLIENT_ID||!token){
+  setConnection("Sign in required",false);
+  $("workspaceNote").innerHTML="<b>Session required</b><br>Please sign in to your Zenix AI client account before opening Bot Studio.";
+  toast("Please sign in to your client dashboard");$("save").disabled=true;return;
+ }
+ try{
+  setConnection("Loading saved workspace…",false);
+  const res=await fetch(API_BASE+"/api/my/dashboard?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw new Error(data.detail||"Could not load your saved client settings");
+  dashboardData=data;
+  mapAppearanceToForm(data);
+  isConnected=true;
+  loadLiveChatPreview();
+  setConnection("Workspace connected",true);
+  $("workspaceNote").innerHTML="<b>Live workspace connected</b><br>Saved settings are loaded from your Zenix AI account. Changes appear in the preview immediately. Save Changes writes them to your account.";
+  if(data.embed_html)$("embedCode").textContent=data.embed_html;
+  if(data.is_premium!==true){
+   $("showBranding").checked=true;$("showBranding").disabled=true;
+   const brandingLabel=$("showBranding").closest(".toggle");
+   if(brandingLabel){const hint=brandingLabel.querySelector("small");if(hint)hint.textContent="Available on eligible paid plans only."}
+  }
+  savedFormSnapshot=currentSnapshot();
+  syncDirtyState();
+  pushPreviewAppearance();
+ }catch(err){
+  isConnected=false;savedFormSnapshot=null;
+  setConnection("Connection failed",false);
+  $("workspaceNote").textContent="Could not load saved workspace: "+err.message;
+  $("save").disabled=true;toast("Workspace load failed: "+err.message);
+ }
+}
 function collectServerAppearance(){
  const x=read();
  const previous={...savedAppearance};
@@ -959,7 +1074,19 @@ function collectServerAppearance(){
   chatIconScheme:x.chatIconScheme
  };
 }
-async function saveToServer(){if(!isConnected||!token)throw new Error("Your client workspace is not connected");const appearance=collectServerAppearance();const res=await fetch(API_BASE+"/api/client/appearance",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({client_id:ACTIVE_CLIENT_ID,appearance})});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw new Error(data.detail||"Unable to save settings");savedAppearance=data.appearance||appearance;dashboardData.appearance=savedAppearance;isDirty=false;loadLiveChatPreview(true);return data}
+async function saveToServer(){
+ if(!isConnected||!token)throw new Error("Your client workspace is not connected");
+ const appearance=collectServerAppearance();
+ const res=await fetch(API_BASE+"/api/client/appearance",{method:"PUT",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({client_id:ACTIVE_CLIENT_ID,appearance})});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok||!data.ok)throw new Error(data.detail||"Unable to save settings");
+ savedAppearance=data.appearance||appearance;
+ dashboardData.appearance=savedAppearance;
+ savedFormSnapshot=currentSnapshot();
+ syncDirtyState();
+ pushPreviewAppearance();
+ return data;
+}
 ids.forEach(id=>{if($(id)){$(id).addEventListener("input",()=>{isDirty=true;update()});$(id).addEventListener("change",()=>{isDirty=true;update()})}});
 document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{savePalette();theme=b.dataset.theme;loadPalette(theme);document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x===b));isDirty=true;update()}));
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{const sets={midnight:["#17243a","#0d1420","#1a2638","#edf2f8","#315fe8"],ocean:["#123344","#091923","#173343","#eaf7fb","#087eaa"],violet:["#38264f","#171222","#2b203b","#f5edff","#7049df"],emerald:["#143b32","#0d1e19","#1a342b","#e8fff5","#07865e"]};sets[b.dataset.preset].forEach((v,i)=>$(colorIds[i]).value=v);isDirty=true;update()}));
