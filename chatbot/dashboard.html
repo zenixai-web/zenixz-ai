@@ -6653,6 +6653,7 @@ if (optimizeKbBtn && kbInput) {
 
       function applyLiveAppearanceToRealWidget(cfg) {
         if (!realBotShell) return;
+        cfg = normalizeLegacyAppearance(cfg);
         const bName = String(cfg.botName || defaultAppearance.botName).trim();
         const bSub = String(cfg.subTitle || defaultAppearance.subTitle).trim();
         const bWelcome = String(cfg.welcomeMsg || defaultAppearance.welcomeMsg).trim();
