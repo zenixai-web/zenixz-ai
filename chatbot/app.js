@@ -1579,7 +1579,9 @@
       if (ui.messagesEl) ui.messagesEl.style.backgroundColor = canvasColor;
       if (ui.footer) ui.footer.style.backgroundColor = canvasColor;
     }
-    const patternName = String(a.canvasPattern || "none").toLowerCase();
+    let patternName = String(a.canvasPattern || "none").toLowerCase();
+    const sourceCanvas = String(activePalette.canvasColor || a.canvasBg || "").toLowerCase();
+    if (patternName === "soft-glow" && ["#0b1020","#0c1426","#0d1420","#10151d"].includes(sourceCanvas)) patternName = "none";
     const patternInk = ui.panel.classList.contains("light") ? "rgba(30,64,110,.075)" : "rgba(191,219,254,.095)";
     const patternImages = {
       none: "none",
