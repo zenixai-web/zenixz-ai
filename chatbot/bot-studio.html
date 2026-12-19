@@ -826,7 +826,7 @@ function installBrowserBackGuard(){
    return;
   }
   pendingBrowserBack=false;
-  history.back();
+  // The browser has already completed the Back navigation when popstate fires.
  });
 }
 function continueBrowserBack(){
