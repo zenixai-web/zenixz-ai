@@ -714,7 +714,71 @@
       .auth-brand-logo{width:165px;max-height:100px;margin-bottom:17px}
     }
 
-</style>
+
+    /* ZENIX AUTH — REFINED LIGHT BRAND EXPERIENCE */
+    body{
+      background:
+        radial-gradient(ellipse at 8% 12%,rgba(63,137,245,.13),transparent 34%),
+        radial-gradient(ellipse at 88% 82%,rgba(26,191,213,.10),transparent 32%),
+        linear-gradient(135deg,#f8fbff 0%,#eef5ff 55%,#fbfdff 100%);
+      color:#152744;
+    }
+    body::before{opacity:.22;background-size:56px 56px;mask-image:linear-gradient(90deg,#000 0%,transparent 75%)}
+    .auth-brand-panel{
+      min-height:570px;max-width:690px;padding:clamp(28px,4vw,58px);
+      border:1px solid rgba(255,255,255,.92);border-radius:34px;
+      background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(239,246,255,.86));
+      box-shadow:0 30px 90px rgba(37,83,145,.10),inset 0 1px 0 #fff;
+    }
+    .auth-brand-logo{width:min(300px,62vw);max-height:170px;margin:0 0 42px;filter:drop-shadow(0 10px 20px rgba(38,100,190,.10))}
+    .auth-brand-eyebrow{font-size:10px;letter-spacing:.19em;color:#4777b4;margin-bottom:20px}
+    .auth-brand-eyebrow::before{width:30px;background:#2b83eb;box-shadow:0 0 10px rgba(43,131,235,.35)}
+    .auth-brand-panel h2{max-width:600px;font-size:clamp(42px,5.1vw,67px);line-height:1.04;letter-spacing:-.065em;font-weight:820;color:#142844;margin-bottom:20px}
+    .auth-brand-panel h2 span{background:linear-gradient(100deg,#1766dc 0%,#288ee9 55%,#13aabd 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .auth-brand-copy{max-width:490px;font-size:15px;line-height:1.75;color:#657891;margin-bottom:28px}
+    .auth-feature-list{gap:10px;max-width:540px}
+    .auth-feature{padding:12px 13px;border-radius:15px;background:rgba(255,255,255,.88);border:1px solid #e1ebf8;color:#304762;box-shadow:0 8px 20px rgba(43,83,137,.045);font-size:11.5px}
+    .auth-feature i{width:32px;height:32px;flex-basis:32px;border-radius:11px;background:linear-gradient(145deg,#e8f2ff,#f0fbff);color:#2879db}
+    .auth-brand-foot{margin-top:35px;color:#8495ac;letter-spacing:.16em}
+    .login-shell{
+      max-width:510px;padding:clamp(28px,3.3vw,44px);
+      border:1px solid rgba(255,255,255,.98);border-radius:28px;
+      background:#fff;box-shadow:0 30px 85px rgba(36,76,132,.13),0 3px 12px rgba(36,76,132,.035);
+    }
+    .brand-pill{padding:7px 12px;margin-bottom:24px;background:#eff6ff;border:1px solid #dceaff;color:#3975bf;font-size:10px;letter-spacing:.12em}
+    #signInHeading,.login-shell h1{font-size:clamp(26px,2.7vw,32px);letter-spacing:-.045em;color:#162b49;margin-bottom:22px}
+    #signInSection::before,#registerSection::before{color:#3679c9;font-size:9px;letter-spacing:.17em;margin-bottom:10px}
+    label{font-size:12px;color:#52657f;font-weight:700;margin-bottom:8px}
+    input{min-height:51px;border-radius:13px;background:#f8faff;border:1px solid #dfe8f3;color:#172b48;padding:13px 15px}
+    input:focus{border-color:#4c91e9;box-shadow:0 0 0 4px rgba(59,130,246,.10)}
+    .btn{min-height:52px;border-radius:13px;background:linear-gradient(105deg,#1769df,#328ef0);box-shadow:0 12px 24px rgba(36,111,229,.17)}
+    .btn:hover:not(:disabled){background:linear-gradient(105deg,#155fcf,#287fdf)}
+    .auth-route-switch{color:#74849a}
+    .auth-route-switch a,.text-link-btn,.footer-nav a,.footer-nav button{color:#1769df}
+    .footer-nav{border-color:#edf1f7}
+    .pw-top-instruction,.otp-notice,.mail-preview{background:#f2f7ff;border-color:#dceaff;color:#425d7d}
+    .pw-rules-list{color:#72839b}
+    .error-popup-box{color:#9f2525}
+    @media(max-width:980px){
+      body{grid-template-columns:minmax(0,1fr) minmax(350px,460px);gap:22px;padding:24px}
+      .auth-brand-panel{min-height:500px;padding:28px}
+      .auth-brand-panel h2{font-size:clamp(37px,5vw,52px)}
+    }
+    @media(max-width:760px){
+      body{gap:16px;padding:18px 15px 28px}
+      .auth-brand-panel{min-height:0;padding:23px 20px 20px;border-radius:24px}
+      .auth-brand-logo{width:190px;max-height:105px;margin-bottom:22px}
+      .auth-brand-eyebrow{margin-bottom:12px}
+      .auth-brand-panel h2{font-size:clamp(34px,8.8vw,46px);line-height:1.06;margin-bottom:12px}
+      .auth-brand-copy{font-size:12.5px;line-height:1.6;margin-bottom:0}
+      .auth-feature-list{display:none}
+      .auth-brand-foot{display:none}
+      .login-shell{padding:25px 21px;border-radius:23px}
+      .brand-pill{margin-bottom:18px}
+    }
+    @media(max-width:380px){.auth-brand-panel{padding:19px 16px}.auth-brand-logo{width:165px}.login-shell{padding:21px 16px}}
+
+  </style>
 </head>
 <body>
   <div id="errorPopupWrap" class="error-popup-wrap hidden" role="alert" aria-live="assertive">
@@ -743,9 +807,9 @@
 
   <aside class="auth-brand-panel" aria-label="About Zenix AI">
     <img class="auth-brand-logo" src="/chatbot/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI">
-    <span class="auth-brand-eyebrow">ZENIX AI BUSINESS PLATFORM</span>
-    <h2>Welcome to <span>Data Go.</span></h2>
-    <p class="auth-brand-copy">Bring customer conversations, business knowledge and everyday operations together in one intelligent workspace.</p>
+    <span class="auth-brand-eyebrow">YOUR BUSINESS, CONNECTED</span>
+    <h2>Your business.<br><span>One intelligent workspace.</span></h2>
+    <p class="auth-brand-copy">Sign in to manage customer conversations, business knowledge, orders and connected tools — all from one place.</p>
     <div class="auth-feature-list">
       <div class="auth-feature"><i>✦</i><span>AI customer conversations</span></div>
       <div class="auth-feature"><i>▣</i><span>Guided order collection</span></div>
