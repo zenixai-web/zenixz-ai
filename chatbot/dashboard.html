@@ -6755,7 +6755,7 @@ if (optimizeKbBtn && kbInput) {
         logo.style.setProperty("mask-image", "radial-gradient(circle, #000 99%, transparent 100%)", "important");
         logo.style.setProperty("-webkit-mask-image", "radial-gradient(circle, #000 99%, transparent 100%)", "important");
         const source = String(value || "").trim();
-        logo.src = source && /^(https?:\\/\\/|data:image\\/)/i.test(source)
+        logo.src = source && (source.startsWith("https://") || source.startsWith("http://") || source.startsWith("data:image/"))
           ? source
           : "/chatbot/Logo%203.png";
       }
