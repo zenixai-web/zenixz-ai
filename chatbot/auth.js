@@ -214,10 +214,10 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       for (const rec of Object.values(records)) {
         const ownerEmail = normalizeEmail(rec.owner_email || rec.email);
         if (targetEmail && ownerEmail === targetEmail) {
-          return "මෙම Email Address එකෙන් දැනටමත් Account එකක් සාදා ඇත.";
+          return "An account with this email address already exists. Please log in instead.";
         }
         if (targetBr && normalizeBr(rec.business_reg_no) === targetBr) {
-          return "මෙම Business Registration Number එකෙන් දැනටමත් Account එකක් සාදා ඇත.";
+          return "An account with this Business Registration Number already exists.";
         }
       }
       return "";
@@ -410,10 +410,6 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       const value = String(regPassInput.value || "");
       const checks = {
         length: value.length >= 8,
-        upper: /[A-Z]/.test(value),
-        lower: /[a-z]/.test(value),
-        number: /[0-9]/.test(value),
-        symbol: /[^A-Za-z0-9]/.test(value)
       };
       document.querySelectorAll("#regPwRules [data-rule]").forEach((li) => {
         li.classList.toggle("valid", Boolean(checks[li.dataset.rule]));
@@ -625,9 +621,9 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         }
       }
 
-      const sentMsg = `✨ OTP Code sent to your email (${targetEmail}).`;
+      const sentMsg = `OTP code sent successfully to ${targetEmail}.`;
       document.getElementById("otpEmailNotice").innerHTML = `
-        ${sentMsg} Email එක පරීක්ෂා කර 6-digit OTP code එක enter කරන්න.
+        ${sentMsg} Please check your inbox and enter the 6-digit verification code.
         <div class="otp-timer-text" id="otpCountdownText">Resend available in 30s</div>
       `;
       startOtpResendCooldown(30);
@@ -1128,7 +1124,8 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       const storeName = document.getElementById("regStoreInput").value.trim();
       const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
       const brVal = document.getElementById("regBrInput").value.trim().toUpperCase();
-      const passwordCheck = validateStrongPassword(regPassInput.value);
+      const signupPassword = String(regPassInput.value || "").trim();
+      const passwordCheck = { valid: signupPassword.length >= 8, formatted: signupPassword, missing: signupPassword.length >= 8 ? [] : ["At least 8 characters"] };
       const confirmPassword = String(regPassConfirmInput.value || "");
 
       if (!storeName || !emailVal || !brVal || !regPassInput.value || !confirmPassword) {
@@ -1171,7 +1168,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       try {
         const existingRemote = await lookupBackendAccount(emailVal);
         if (existingRemote && existingRemote.client_id) {
-          showErrorPopup("මෙම Email Address එකෙන් දැනටමත් Account එකක් සාදා ඇත.");
+          showErrorPopup("An account with this email address already exists. Please log in instead.");
           return;
         }
 
