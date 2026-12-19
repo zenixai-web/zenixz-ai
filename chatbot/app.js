@@ -1645,9 +1645,6 @@
         : DEFAULT_BOT_LOGO_URL;
       ui.fab.replaceChildren();
       if (useAvatar) {
-        const imageUrl = launcherImage && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
-          ? launcherImage
-          : DEFAULT_BOT_LOGO_URL;
         const img = document.createElement("img");
         img.src = imageUrl;
         img.alt = "Open chat";
