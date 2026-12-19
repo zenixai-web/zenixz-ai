@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f5f7fb"><title>Zenix AI — Bot Studio</title>
+<meta name="theme-color" content="#0f131a"><title>Zenix AI — Bot Studio</title>
 <style>
 :root{--page:#f4f6fb;--panel:#fff;--ink:#172033;--muted:#718096;--line:#e4e9f1;--blue:#2563eb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font-size:14px}button,input,textarea,select{font:inherit}button{cursor:pointer}
@@ -220,6 +220,154 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
   object-fit: cover !important;
   clip-path: circle(50% at 50% 50%) !important;
 }
+
+/* Zenix AI Bot Studio — deep charcoal editor theme */
+:root{
+ --page:#0d1117!important;--panel:#171c24!important;--ink:#edf2f8!important;
+ --muted:#9aa6b5!important;--line:#2b3441!important;--blue:#3478f6!important;
+ color-scheme:dark;
+}
+html,body{background:#0d1117!important;color:#edf2f8!important}
+body{background:radial-gradient(ellipse at 50% -18%,rgba(52,120,246,.09),transparent 42%),#0d1117!important}
+.top{background:#121720!important;border-bottom:1px solid #293241!important;color:#f1f5f9!important}
+.brand{color:#f5f8fc!important}
+.brand span{color:#98a5b5!important}
+.mark{box-shadow:0 5px 16px rgba(52,120,246,.28)}
+.side{background:#121720!important;border-right:1px solid #293241!important}
+.group{color:#6f7d90!important}
+.nav{
+ width:100%;min-height:40px;margin:3px 0;padding:10px 11px;
+ border:1px solid transparent!important;border-radius:11px!important;
+ background:transparent!important;color:#aab5c4!important;
+ font-size:11px;font-weight:650;letter-spacing:.05px;
+ transition:background .16s,border-color .16s,color .16s,transform .16s;
+}
+.nav:hover{
+ transform:translateX(2px)!important;background:#1b2430!important;
+ border-color:#2b394b!important;color:#f4f7fb!important;
+}
+.nav.active{
+ background:linear-gradient(100deg,rgba(52,120,246,.22),rgba(52,120,246,.10))!important;
+ border-color:rgba(72,139,255,.34)!important;color:#a9cbff!important;
+ box-shadow:inset 3px 0 0 #3478f6,0 4px 12px rgba(0,0,0,.10);
+}
+.nav-icon{color:#78879a!important}
+.nav.active .nav-icon{color:#76aaff!important}
+.note{background:#18212c!important;border-color:#2d3949!important;color:#a6b2c1!important}
+.main{background:transparent!important}
+.crumb{color:#78879a!important}
+h1,h2,h3,.head h1{color:#f1f5f9!important}
+.sub,.help,.caption{color:#9aa6b5!important}
+.card,.appearance-panel{
+ background:#171c24!important;border:1px solid #2b3441!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.17)!important;color:#edf2f8!important;
+}
+.ct{border-bottom-color:#2a3340!important}
+.ct b,.toggle b,.setting-copy b{color:#eaf0f7!important}
+.ct p,.toggle small,.setting-copy small{color:#929fb0!important}
+.cb{color:#e8eef6!important}
+label,.field label{color:#cbd5e1!important}
+input[type=text],input[type=url],textarea,select,.quickrow input{
+ background:#10161f!important;color:#edf2f8!important;border-color:#354151!important;
+}
+input::placeholder,textarea::placeholder{color:#77869a!important}
+input:focus,textarea:focus,select:focus{
+ border-color:#4385f7!important;box-shadow:0 0 0 3px rgba(52,120,246,.17)!important;
+}
+input[readonly]{background:#151c26!important;color:#9eabba!important}
+.btn,.preset,.quickrow button,.previewbuttons button{
+ background:#202833!important;color:#d8e1ec!important;border:1px solid #354151!important;
+ box-shadow:0 2px 7px rgba(0,0,0,.12);
+}
+.btn:hover,.preset:hover,.previewbuttons button:hover{
+ background:#293443!important;border-color:#4a5c72!important;color:#fff!important;
+}
+.btn.primary,.primary{
+ background:linear-gradient(135deg,#3478f6,#2864d9)!important;
+ border-color:#3478f6!important;color:#fff!important;
+ box-shadow:0 5px 15px rgba(52,120,246,.23)!important;
+}
+.btn.primary:hover{filter:brightness(1.09)}
+.status{background:rgba(25,164,119,.14)!important;color:#52d6a6!important}
+.colors .color,.color{background:#141b24!important;border-color:#303b49!important}
+.color label,.hex{color:#a5b1c0!important}
+input[type=color]{background:#202a36!important;border:1px solid #3a4758!important;border-radius:7px}
+.presets .preset{background:#202833!important;color:#bfcada!important}
+.toggles .toggle{border-bottom-color:#2b3441!important}
+.switch .track{background:#455264!important}
+.switch input:checked+.track{background:#3478f6!important}
+.seg{background:#10161f!important}
+.seg button{color:#a7b3c2!important}
+.seg button.active{background:#2a3543!important;color:#fff!important;box-shadow:0 2px 7px #0006!important}
+.feature-tabs{background:#111821!important;border:1px solid #2c3746!important}
+.feature-tabs button{color:#9ba8b8!important}
+.feature-tabs button.active{background:#263344!important;color:#eaf2fc!important;box-shadow:0 2px 8px #0005!important}
+.feature-card .cb{background:transparent!important}
+.sample-message,.sample-upload,.sample-sound{
+ background:#111923!important;border-color:#344152!important;color:#dce5ef!important;
+}
+.sample-avatar{background:#3478f6!important;color:#fff!important}
+.sample-bubble{background:#263241!important;color:#dce5ef!important}
+.sample-feedback{color:#a8b5c5!important}
+.sample-upload>span:first-child{border-color:#405166!important;color:#91a7c4!important}
+.sample-upload i{background:#526174!important}
+.sample-upload small{color:#9aa8b9!important}
+.sample-sound i{background:#7895bc!important}
+.appearance-panel{padding-left:22px!important;padding-right:22px!important}
+.setting-row{border-bottom-color:#2a3441!important}
+.setting-copy b{color:#edf3fa!important}
+.setting-copy small{color:#94a2b3!important}
+.setting-control select{background:#101720!important;color:#e4ebf4!important;border-color:#3a4657!important}
+.primary-colour-control input[type=color]{background:#202a36!important;border-color:#3b4858!important}
+#primaryColorHex{color:#c4cfdd!important}
+.icon-reset{background:#202833!important;color:#bdc9d8!important;border-color:#3a4656!important}
+.theme-tile,.header-tile,.option-card,.launcher-style{
+ background:#151c25!important;color:#b9c5d4!important;border-color:#374353!important;
+}
+.theme-tile.active,.header-tile.active,.option-card.active,.launcher-style.active{
+ background:rgba(52,120,246,.15)!important;color:#b7d3ff!important;
+ border-color:#4385f7!important;box-shadow:0 0 0 1px rgba(52,120,246,.22)!important;
+}
+.theme-mini.light-mini{background:#f7f8fa!important;border-color:#d4dbe5!important}
+.theme-mini.dark-mini{background:#10141b!important;border-color:#3a4553!important}
+.theme-mini i{background:#5e6a79!important}
+.header-mini{background:#202a36!important;border-color:#3b4858!important}
+.header-mini i,.header-mini em{background:#7a8ba1!important}
+.solid-mini{background:#526c92!important}
+.header-mini.solid-mini i,.header-mini.solid-mini em{background:#e1e8f0!important}
+.advanced-colours{color:#bdc9d8!important;border-top:1px solid #2b3441!important}
+.advanced-colours summary{color:#dbe5f1!important}
+.advanced-colours summary:hover{color:#8db7ff!important}
+.embed-setting-control pre,pre{background:#0c121a!important;color:#b9d6ff!important;border:1px solid #2b3747!important}
+.avatar{background:#1d2a3b!important;border-color:#3b5272!important;color:#93b9ff!important}
+.upload{color:#7eafff!important}
+.preview{
+ background:#111720!important;border-left:1px solid #2a3442!important;
+ color:#edf2f8!important;
+}
+.ptop{border-bottom-color:#2a3442!important}
+.ptop b{color:#eaf1f8!important}
+.ptop span{color:#8e9bad!important}
+.device{background:linear-gradient(145deg,#222c39,#121821)!important;border-color:#394556!important;box-shadow:0 22px 55px rgba(0,0,0,.38)!important}
+.previewbuttons button{background:#202a36!important;border-color:#394656!important;color:#bdc9d8!important}
+.caption{color:#8492a5!important}
+.launcher-stage{color:#edf2f8!important}
+.launcher-image-preview{background:#202a36!important;border-color:#3a4656!important;color:#bdc9d8!important}
+.avatar-launcher-option{color:#c5d0de!important}
+.option-card small{color:#8998aa!important}
+.disabled-option{opacity:.43!important}
+.chatmenu{background:#151e29!important;color:#e7edf5!important;border-color:#344253!important}
+.chatmenu button:hover{background:#233247!important}
+.toast{background:#3478f6!important;color:#fff!important;box-shadow:0 10px 30px #0008!important}
+#overview .cb{color:#edf2f8!important}
+@media(max-width:850px){
+ .preview{background:#111720!important;border-top-color:#2a3442!important}
+}
+@media(max-width:620px){
+ .side{background:#121720!important;border-bottom-color:#2b3441!important}
+ .nav{width:auto;min-width:max-content}
+}
+
 </style>
 </head>
 <body>
@@ -279,7 +427,7 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
       <div class="color"><label>Text</label><div class="cinput"><input id="textColor" type="color" value="#eff5ff"><span class="hex" data-hex="textColor"></span></div></div>
       <div class="color"><label>User Bubble</label><div class="cinput"><input id="userColor" type="color" value="#345ee9"><span class="hex" data-hex="userColor"></span></div></div>
     </div>
-    <div class="field" style="margin-top:14px"><label>Background Pattern</label><select id="pattern"><option value="glow">Soft Glow</option><option value="dots">Subtle Dots</option><option value="grid">Fine Grid</option><option value="diagonal">Diagonal Lines</option><option value="plain">Plain</option></select></div>
+    <input id="pattern" type="hidden" value="plain">
     <div class="presets"><button class="preset" data-preset="midnight">Midnight Blue</button><button class="preset" data-preset="ocean">Ocean</button><button class="preset" data-preset="violet">Violet</button><button class="preset" data-preset="emerald">Emerald</button><button class="preset" id="resetColors">Reset</button></div>
   </details>
 </div>
@@ -342,7 +490,7 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 </div><div class="toast" id="toast">Saved</div>
 <script>
 const $=id=>document.getElementById(id);
-const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",statusText:"AI Assistant • Online",placeholder:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Inter",pattern:"glow",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#f3f5f8",textColor:"#202938",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],apiUrl:"",clientId:"",placement:"right",avatar:""};
+const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",statusText:"AI Assistant • Online",placeholder:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Inter",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#171d27",canvasColor:"#10151d",botColor:"#1b2431",textColor:"#edf2f8",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],apiUrl:"",clientId:"",placement:"right",avatar:""};
 let state={...defaults},theme="dark",lang="si",avatar="",savedAppearance={},dashboardData=null,isDirty=false,isConnected=false;
 const paletteDefaults={dark:{headerColor:"#17243a",canvasColor:"#0d1420",botColor:"#1a2638",textColor:"#edf2f8",userColor:"#315fe8"},light:{headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#f3f5f7",textColor:"#202938",userColor:"#202938"}};
 let palettes=JSON.parse(JSON.stringify(paletteDefaults));
@@ -353,7 +501,7 @@ const ACTIVE_CLIENT_ID=String(authPass?.client_id||"").trim().toUpperCase();
 const token=String(authPass?.token||"").trim();
 function resolveApiBase(){const host=location.hostname.toLowerCase();if(host==="zenixai.online"||host.endsWith(".zenixai.online"))return "https://zenixz-ai-1.onrender.com";if(host==="test-complaints.onrender.com"||host==="zenixz-ai-1.onrender.com")return location.origin;if(host==="localhost"||host==="127.0.0.1")return location.port==="8000"?location.origin:"http://127.0.0.1:8000";return "https://zenixz-ai-1.onrender.com"}
 const API_BASE=resolveApiBase();
-function setConnection(textValue,ok){$("connectionStatus").textContent=textValue;$("connectionStatus").style.background=ok?"#eaf7f1":"#fff2e8";$("connectionStatus").style.color=ok?"#16805f":"#a65a1a"}
+function setConnection(textValue,ok){$("connectionStatus").textContent=textValue;$("connectionStatus").style.background=ok?"rgba(25,164,119,.14)":"rgba(245,158,11,.14)";$("connectionStatus").style.color=ok?"#52d6a6":"#f3b35d"}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
 function savePalette(){colorIds.forEach(id=>{if($(id))palettes[theme][id]=$(id).value})}
 function loadPalette(t){colorIds.forEach(id=>$(id).value=palettes[t][id]||paletteDefaults[t][id])}
@@ -361,7 +509,7 @@ function read(){const x={...state};ids.forEach(id=>{const e=$(id);if(e)x[id]=e.t
 function section(id){document.querySelectorAll(".section").forEach(e=>e.classList.toggle("active",e.id===id));document.querySelectorAll(".nav").forEach(e=>e.classList.toggle("active",e.dataset.page===id));const target=document.getElementById(id);if(target)target.scrollIntoView({block:"nearest",behavior:"smooth"})}
 document.querySelectorAll(".nav").forEach(e=>e.addEventListener("click",()=>section(e.dataset.page)));
 function renderQuick(){const box=$("quickList");box.replaceChildren();(state.quickActions||[]).forEach((v,i)=>{const row=document.createElement("div");row.className="quickrow";const input=document.createElement("input");input.type="text";input.maxLength=160;input.value=v;input.setAttribute("aria-label","Quick action "+(i+1));input.addEventListener("input",()=>{isDirty=true;update()});const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Remove quick action");del.addEventListener("click",()=>{row.remove();isDirty=true;update()});row.append(input,del);box.append(row)})}
-function pattern(){const p=$("pattern").value;if(p==="dots")return "radial-gradient(circle,rgba(165,190,235,.16) 1px,transparent 1.5px)";if(p==="grid")return "linear-gradient(rgba(165,190,235,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(165,190,235,.11) 1px,transparent 1px)";if(p==="diagonal")return "repeating-linear-gradient(135deg,rgba(165,190,235,.10) 0,rgba(165,190,235,.10) 1px,transparent 1px,transparent 18px)";if(p==="plain")return "none";return "radial-gradient(ellipse at 15% 8%,rgba(69,126,255,.18),transparent 45%),radial-gradient(ellipse at 90% 85%,rgba(130,85,240,.15),transparent 45%)"}
+function pattern(){return "none"}
 function setPreviewAvatar(el,src,fallback){
  if(!el)return;
  el.replaceChildren();
@@ -476,7 +624,7 @@ function mapAppearanceToForm(data){
   shape:a.shape==="pill"?"25px":a.shape==="sharp"?"8px":a.shape==="leaf"?"21px":"15px",
   fontSize:a.fontSize||defaults.fontSize,
   fontFamily:a.fontFamily||defaults.fontFamily,
-  pattern:a.canvasPattern==="dots"?"dots":a.canvasPattern==="grid"?"grid":a.canvasPattern==="diagonal"?"diagonal":a.canvasPattern==="none"?"plain":"glow",
+  pattern:"plain",
   primaryColor:a.primaryColor||a.headerBg||defaults.primaryColor,
   headerStyle:a.headerStyle||defaults.headerStyle,
   headerColor:a.headerBg||defaults.headerColor,
@@ -523,7 +671,7 @@ function mapAppearanceToForm(data){
    let extra=info.querySelector("#workspaceMeta");
    if(!extra){extra=document.createElement("div");extra.id="workspaceMeta";extra.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:18px";info.append(extra)}
    const rows=[["Business",store],["Client ID",ACTIVE_CLIENT_ID],["Account",data.email||"—"],["Plan",String(data.plan||"normal").toUpperCase()],["Knowledge Base",String(data.knowledge_base||"").trim()?"Configured":"Not configured"],["Order Collection",data.order_workflow_enabled?"Enabled":"Disabled"]];
-   extra.replaceChildren(...rows.map(([k,v])=>{const card=document.createElement("div");card.style.cssText="padding:12px;border:1px solid var(--line);border-radius:10px;background:#f8faff";const label=document.createElement("small");label.style.cssText="display:block;color:#8290a3;font-size:9px;margin-bottom:5px";label.textContent=k;const value=document.createElement("b");value.style.cssText="font-size:11px;overflow-wrap:anywhere";value.textContent=v;card.append(label,value);return card}))
+   extra.replaceChildren(...rows.map(([k,v])=>{const card=document.createElement("div");card.style.cssText="padding:12px;border:1px solid var(--line);border-radius:10px;background:#1c2430;color:#e8eef7";const label=document.createElement("small");label.style.cssText="display:block;color:#8290a3;font-size:9px;margin-bottom:5px";label.textContent=k;const value=document.createElement("b");value.style.cssText="font-size:11px;overflow-wrap:anywhere";value.textContent=v;card.append(label,value);return card}))
   }
  }
  const kb=$("knowledge");
@@ -560,7 +708,7 @@ function collectServerAppearance(){
   avatarSvgUrl:x.avatar||"",
   headerBg:x.headerStyle==="minimal"?(theme==="light"?"#ffffff":"#171d27"):x.headerColor,
   canvasBg:x.canvasColor,
-  canvasPattern:x.pattern==="plain"?"none":x.pattern==="glow"?"soft-glow":x.pattern==="diagonal"?"diagonal":x.pattern,
+  canvasPattern:"none",
   botBg:x.botColor,
   fontColor:x.textColor,
   userBg:x.userColor,
