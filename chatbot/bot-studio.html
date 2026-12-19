@@ -475,7 +475,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 </head>
 <body>
 <div class="app">
-<header class="top"><div class="brand"><div class="mark">Z</div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn" id="export">Export settings</button><button class="btn primary" id="save">Save Changes</button></div></header>
+<header class="top"><div class="brand"><div class="mark">Z</div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn" id="discardChanges" type="button" disabled>Discard Changes</button><button class="btn" id="export">Export settings</button><button class="btn primary" id="save" disabled>Save Changes</button></div></header>
 <aside class="side">
 <div class="group">Workspace</div><button class="nav" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Overview</button><button class="nav" data-page="integrations"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.7 10.5 6.6-3M8.7 13.5l6.6 3"/></svg></span>Integrations</button><button class="nav" data-page="knowledge"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7M9 15h5"/></svg></span>Knowledge Base</button><button class="nav" data-page="monitor"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Monitor</button>
 <div class="group">Webchat</div><button class="nav active" data-page="identity"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 5V3m6 2V3M9 11h.01M15 11h.01M9 15h6"/></svg></span>Bot Identity</button><button class="nav" data-page="appearance"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></span>Bot Appearance</button><button class="nav" data-page="controls"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span>Chat Controls</button><button class="nav" data-page="quick"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8m-4-4h8"/></svg></span>Quick Actions</button><button class="nav" data-page="features"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></span>Features</button><button class="nav" data-page="deploy"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4L8 7"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span>Deploy Settings</button>
@@ -490,7 +490,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <div class="grid2"><div class="field"><label>Input Placeholder · Sinhala</label><input id="placeholder" type="text" value="ඔබේ පණිවිඩය මෙතන ලියන්න..."></div><div class="field"><label>Input Placeholder · English</label><input id="placeholderEn" type="text" value="Type your message here..."></div></div></div></div></section>
 <section class="section" id="appearance">
 <div class="crumb">Webchat / Bot Appearance</div>
-<div class="head"><div><h1>Bot Appearance</h1><p class="sub">Set the visual style customers see in your webchat. Changes update the live preview instantly.</p></div></div>
+<div class="head"><div><h1>Bot Appearance</h1><p class="sub">Set the visual style customers see in your webchat. Changes update the live preview instantly.</p></div><button class="btn reset-defaults-btn" id="resetDefaults" type="button">↺ Reset to defaults</button></div>
 <div class="appearance-panel">
   <div class="setting-row">
     <div class="setting-copy"><b>Primary Color</b><small>Choose the main brand colour used by your webchat interface.</small></div>
@@ -498,7 +498,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
   </div>
   <div class="setting-row">
     <div class="setting-copy"><b>Font</b><small>Select the primary font family for your interface.</small></div>
-    <div class="setting-control"><select id="fontFamily"><option value="Google Sans" selected>Google Sans · Dashboard</option></select></div>
+    <div class="setting-control"><select id="fontFamily"><option value="Google Sans" selected>Google Sans · Dashboard</option><option value="Inter">Inter</option><option value="Noto Sans Sinhala">Noto Sans Sinhala</option></select></div>
   </div>
   <div class="setting-row">
     <div class="setting-copy"><b>Theme Mode</b><small>Choose between light and dark appearance modes.</small></div>
@@ -595,11 +595,28 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <div class="quickpreview" id="quickPreview"></div><div class="orderbar" id="orderBar"><button id="orderBtn"><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span id="orderBtnLabel">ඇණවුමක් ලබාදෙන්න</span></button></div>
 <div class="compose"><button id="attachBtn" aria-label="Attach file" title="Attach file"><svg viewBox="0 0 24 24"><path d="m21.4 11.1-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatInput" placeholder="Type your message here..."><button id="micBtn" aria-label="Voice message" title="Voice message"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button><button id="sendBtn" aria-label="Send message" title="Send message" style="display:none"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div><div class="powered" id="powered">Powered by <b style="color:#5d8fff">Zenix AI</b></div>
 </div><iframe id="liveChatPreview" class="live-chat-frame" title="Live chatbot preview" allow="microphone; clipboard-write"></iframe></div><div class="launcher-stage"><div class="launcher-preview" id="launcherPreview" aria-label="Chat launcher preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div></div><div class="previewbuttons"><button id="clearPreview">Clear chat</button><button id="refreshPreview">Refresh preview</button></div><div class="caption live-preview-caption">Live chatbot connected to the Test workspace. Messages and orders submitted here use Test data. Save Changes to apply unsaved appearance settings.</div></aside>
-</div><div class="toast" id="toast">Saved</div>
+</div>
+<div class="modal-backdrop" id="studioModal" aria-hidden="true">
+  <section class="studio-modal" role="dialog" aria-modal="true" aria-labelledby="studioModalTitle">
+    <div class="modal-icon" aria-hidden="true">!</div>
+    <h2 id="studioModalTitle">You have unsaved changes</h2>
+    <p id="studioModalDescription">These changes have not been saved to your Zenix AI account yet.</p>
+    <div class="modal-changes-heading">Changes in this session <span id="modalChangeCount">0</span></div>
+    <ul class="modal-changes" id="modalChanges"></ul>
+    <div class="modal-actions">
+      <button class="btn" id="modalKeep" type="button">Keep editing</button>
+      <button class="btn danger" id="modalDiscard" type="button">Discard changes</button>
+      <button class="btn" id="modalReset" type="button" hidden>Reset defaults</button>
+      <button class="btn primary" id="modalSave" type="button">Save & continue</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast">Saved</div>
 <script>
 const $=id=>document.getElementById(id);
 const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Google Sans",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#171d27",canvasColor:"#10151d",botColor:"#1b2431",textColor:"#edf2f8",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
 let state={...defaults},theme="dark",lang="si",avatar="",savedAppearance={},dashboardData=null,isDirty=false,isConnected=false;
+let savedFormSnapshot=null,pendingSection=null,activeSection="identity",modalMode=null,previewReady=false;
 const paletteDefaults={dark:{headerColor:"#17243a",canvasColor:"#0d1420",botColor:"#1a2638",textColor:"#edf2f8",userColor:"#315fe8"},light:{headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#f3f5f7",textColor:"#202938",userColor:"#202938"}};
 let palettes=JSON.parse(JSON.stringify(paletteDefaults));
 const colorIds=["headerColor","canvasColor","botColor","textColor","userColor"];
@@ -614,15 +631,82 @@ function loadLiveChatPreview(force=false){
  const frame=$("liveChatPreview");
  if(!frame||!ACTIVE_CLIENT_ID)return;
  if(!force&&frame.dataset.loadedClient===ACTIVE_CLIENT_ID&&frame.getAttribute("src"))return;
+ previewReady=false;
+ frame.dataset.ready="false";
  frame.dataset.loadedClient=ACTIVE_CLIENT_ID;
  frame.src="/chatbot/bot-studio-live-preview.html?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID)+"&v="+Date.now();
 }
+function pushPreviewAppearance(){
+ const frame=$("liveChatPreview");
+ if(!frame?.contentWindow||!previewReady||!isConnected)return;
+ try{
+  const appearance=collectServerAppearance();
+  frame.contentWindow.postMessage({type:"ZENIX_PREVIEW_APPEARANCE",appearance},location.origin);
+ }catch(err){
+  console.warn("Live preview appearance sync failed:",err);
+ }
+}
+window.addEventListener("message",event=>{
+ const frame=$("liveChatPreview");
+ if(!frame||event.source!==frame.contentWindow||event.origin!==location.origin)return;
+ if(event.data?.type==="ZENIX_PREVIEW_WIDGET_READY"){
+  previewReady=true;
+  frame.dataset.ready="true";
+  pushPreviewAppearance();
+ }
+});
 function setConnection(textValue,ok){$("connectionStatus").textContent=textValue;$("connectionStatus").style.background=ok?"rgba(25,164,119,.14)":"rgba(245,158,11,.14)";$("connectionStatus").style.color=ok?"#52d6a6":"#f3b35d"}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
 function savePalette(){colorIds.forEach(id=>{if($(id))palettes[theme][id]=$(id).value})}
 function loadPalette(t){colorIds.forEach(id=>$(id).value=palettes[t][id]||paletteDefaults[t][id])}
 function read(){const x={...state};ids.forEach(id=>{const e=$(id);if(e)x[id]=e.type==="checkbox"?e.checked:e.value});const rows=[...$("quickList").querySelectorAll(".quickrow")];const pairs=rows.map(row=>({si:row.querySelector('[data-lang="si"]')?.value.trim()||"",en:row.querySelector('[data-lang="en"]')?.value.trim()||""})).filter(pair=>pair.si||pair.en).slice(0,3);x.quickActions=pairs.map(pair=>pair.si);x.quickActionsEn=pairs.map(pair=>pair.en);x.avatar=avatar;x.palettes=JSON.parse(JSON.stringify(palettes));x.theme=theme;return x}
-function section(id){document.querySelectorAll(".section").forEach(e=>e.classList.toggle("active",e.id===id));document.querySelectorAll(".nav").forEach(e=>e.classList.toggle("active",e.dataset.page===id));const target=document.getElementById(id);if(target)target.scrollIntoView({block:"nearest",behavior:"smooth"})}
+function cloneSettings(value){return JSON.parse(JSON.stringify(value))}
+function currentSnapshot(){const value=read();value.theme=theme;value.avatar=avatar;return cloneSettings(value)}
+const changeLabels={
+ botName:"Bot display name",description:"Bot description",welcome:"Sinhala welcome message",welcomeEn:"English welcome message",
+ statusText:"Sinhala status text",statusTextEn:"English status text",placeholder:"Sinhala input placeholder",placeholderEn:"English input placeholder",
+ shape:"Message shape",fontSize:"Message font size",fontFamily:"Font family",primaryColor:"Primary brand colour",headerStyle:"Header style",
+ headerColor:"Header colour",canvasColor:"Chat background colour",botColor:"Bot message colour",textColor:"Message text colour",userColor:"Customer message colour",
+ showLanguage:"Language switcher",showTheme:"Theme switcher",showRefresh:"Reset chat button",showAttachment:"File attachment",showMic:"Microphone button",
+ showBranding:"Zenix AI branding",showOrder:"Order button",showQuick:"Quick action cards",showHeaderAvatar:"Header profile picture",
+ showBotMessageAvatar:"Bot avatar beside messages",showCustomerAvatar:"Customer avatar",showServiceCard:"Services quick card",
+ showProductCard:"Products quick card",showExtraCard:"Extra quick card",messageFeedback:"Message feedback",messageNotificationSound:"Notification sound",
+ useBotAvatarForLauncher:"Use bot avatar for launcher",launcherStyle:"Chat launcher style",chatIconScheme:"Launcher design",
+ quickActions:"Sinhala quick action labels",quickActionsEn:"English quick action labels",avatar:"Bot avatar image",theme:"Default theme",palettes:"Theme colour palettes"
+};
+function formatChangeValue(key,value){
+ if(value===undefined||value===null||value==="")return "Not set";
+ if(typeof value==="boolean")return value?"On":"Off";
+ if(key==="avatar")return value?"Custom image":"Default logo";
+ if(key==="palettes")return "Custom Light / Dark colours";
+ if(typeof value==="object")return JSON.stringify(value);
+ const text=String(value);
+ return text.length>74?text.slice(0,71)+"…":text;
+}
+function getChangedSettings(){
+ if(!savedFormSnapshot)return [];
+ const now=currentSnapshot();
+ return Object.keys(changeLabels).filter(key=>JSON.stringify(now[key])!==JSON.stringify(savedFormSnapshot[key]))
+  .map(key=>({key,label:changeLabels[key],before:formatChangeValue(key,savedFormSnapshot[key]),after:formatChangeValue(key,now[key])}));
+}
+function syncDirtyState(){
+ if(!savedFormSnapshot){isDirty=false}
+ else isDirty=getChangedSettings().length>0;
+ const save=$("save"),discard=$("discardChanges");
+ if(save)save.disabled=!isConnected||!isDirty;
+ if(discard)discard.disabled=!isDirty;
+ return isDirty;
+}
+function section(id,force=false){
+ if(!document.getElementById(id))return;
+ if(!force&&id!==activeSection&&syncDirtyState()){
+  pendingSection=id;showStudioModal("navigation");return;
+ }
+ activeSection=id;
+ document.querySelectorAll(".section").forEach(e=>e.classList.toggle("active",e.id===id));
+ document.querySelectorAll(".nav").forEach(e=>e.classList.toggle("active",e.dataset.page===id));
+ const target=document.getElementById(id);if(target)target.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
 document.querySelectorAll(".nav").forEach(e=>e.addEventListener("click",()=>section(e.dataset.page)));
 function renderQuick(){const box=$("quickList");box.replaceChildren();(state.quickActions||[]).forEach((v,i)=>{const row=document.createElement("div");row.className="quickrow";const si=document.createElement("input");si.type="text";si.maxLength=160;si.value=v;si.dataset.lang="si";si.placeholder="සිංහල Quick Action";si.setAttribute("aria-label","Sinhala quick action "+(i+1));const en=document.createElement("input");en.type="text";en.maxLength=160;en.value=(state.quickActionsEn||[])[i]||"";en.dataset.lang="en";en.placeholder="English Quick Action";en.setAttribute("aria-label","English quick action "+(i+1));[si,en].forEach(input=>input.addEventListener("input",()=>{isDirty=true;update()}));const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Remove quick action");del.addEventListener("click",()=>{row.remove();isDirty=true;update()});row.append(si,en,del);box.append(row)})}
 function pattern(){return "none"}
@@ -714,6 +798,8 @@ function update(){
  document.querySelectorAll("[data-header-style]").forEach(x=>x.classList.toggle("active",x.dataset.headerStyle===state.headerStyle));
  document.querySelectorAll("[data-launcher-style]").forEach(x=>x.classList.toggle("active",x.dataset.launcherStyle===state.launcherStyle));
  document.querySelectorAll("[data-launcher-scheme]").forEach(x=>x.classList.toggle("active",x.dataset.launcherScheme===state.chatIconScheme));
+ syncDirtyState();
+ pushPreviewAppearance();
 }
 function createPreviewMessage(role,text){
  const row=document.createElement("div");row.className="message-row "+(role==="user"?"user-row":"bot-row");
@@ -755,7 +841,7 @@ function mapAppearanceToForm(data){
   placeholderEn:a.placeholderEn||defaults.placeholderEn,
   shape:a.shape==="pill"?"25px":a.shape==="sharp"?"8px":a.shape==="leaf"?"21px":"15px",
   fontSize:a.fontSize||defaults.fontSize,
-  fontFamily:"Google Sans",
+  fontFamily:a.fontFamily||defaults.fontFamily,
   pattern:"plain",
   primaryColor:a.primaryColor||a.headerBg||defaults.primaryColor,
   headerStyle:a.headerStyle||defaults.headerStyle,
@@ -844,7 +930,8 @@ function collectServerAppearance(){
   showProductCard:Boolean(x.showProductCard),
   showExtraCard:Boolean(x.showExtraCard),
   fontSize:x.fontSize,
-  fontFamily:"Google Sans",
+  fontFamily:x.fontFamily,
+  themePalettes:x.palettes,
   showHeaderAvatar:Boolean(x.showHeaderAvatar),
   defaultTheme:theme,
   headerStyle:x.headerStyle,
