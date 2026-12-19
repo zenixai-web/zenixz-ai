@@ -5512,7 +5512,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "welcomeMsgEn", "subTitleEn", "placeholderEn", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showHeaderAvatar", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "showServiceCard", "showProductCard", "showExtraCard", "themePalettes", "launcherStyle", "chatIconScheme", "userGuide", "usageRules"}
+    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "welcomeMsgEn", "subTitleEn", "placeholderEn", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showHeaderAvatar", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "showServiceCard", "showProductCard", "showExtraCard", "themePalettes", "launcherStyle", "chatIconScheme", "buttonImageUrl", "launcherLabelSi", "launcherLabelEn", "userGuide", "usageRules"}
     clean = {}
     for key in allowed:
         raw_value = raw.get(key)
@@ -5538,7 +5538,7 @@ def save_client_appearance(
             clean[key] = palette_clean
             continue
         value = str(raw_value).strip()
-        max_len = 1200 if key in ("welcomeMsg", "welcomeMsgEn") else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else (500 if key == "description" else 160)))
+        max_len = 1200 if key in ("welcomeMsg", "welcomeMsgEn") else (4000 if key in ("userGuide", "usageRules") else (300000 if key in ("avatarSvgUrl", "buttonImageUrl") else (500 if key == "description" else 160)))
         if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
             raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
         if key == "fontFamily" and value not in ("Google Sans", "Inter", "Roboto", "Arial", "Noto Sans Sinhala", "system-ui"):
@@ -5561,10 +5561,12 @@ def save_client_appearance(
     for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg", "primaryColor"):
         if key in clean and not re.fullmatch(r"#[0-9a-fA-F]{6}", clean[key]):
             raise HTTPException(status_code=400, detail=f"Invalid color value: {key}")
-    if clean.get("avatarSvgUrl") and not clean["avatarSvgUrl"].startswith(("https://", "http://", "data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
-        raise HTTPException(status_code=400, detail="Avatar must be a supported image URL or compressed image")
-    if clean.get("avatarSvgUrl", "").startswith("data:image/") and len(clean["avatarSvgUrl"]) > 300000:
-        raise HTTPException(status_code=400, detail="Avatar image is too large")
+    for image_key in ("avatarSvgUrl", "buttonImageUrl"):
+        image_value = clean.get(image_key, "")
+        if image_value and not image_value.startswith(("https://", "http://", "data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
+            raise HTTPException(status_code=400, detail=f"{image_key} must be a supported image URL or compressed image")
+        if image_value.startswith("data:image/") and len(image_value) > 300000:
+            raise HTTPException(status_code=400, detail=f"{image_key} image is too large")
     existing_appearance = rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {}
     merged_appearance = {**existing_appearance, **clean}
     rec["appearance"] = merged_appearance
