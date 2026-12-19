@@ -1933,7 +1933,66 @@
     .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:1px solid rgba(148,163,184,.28) !important; outline:0 !important; box-shadow:none !important; background:#172033 !important; color:#f8fafc !important; }
     .real-bot-quick-card { border-radius:10px !important; }
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
-</style>
+
+/* ZENIX NEUTRAL THEME — dashboard-wide surfaces */
+:root {
+  --bg:#111214;
+  --panel:#191a1c;
+  --panel-2:#222426;
+  --text:#f1f3f4;
+  --muted:#a1a5aa;
+  --accent:#d8dadd;
+  --accent-2:#22c55e;
+  --border:rgba(255,255,255,.10);
+}
+html[data-theme="light"] {
+  --bg:#f7f7f6;
+  --panel:#ffffff;
+  --panel-2:#f0f1f0;
+  --text:#202124;
+  --muted:#666b70;
+  --accent:#34383c;
+  --accent-2:#16834a;
+  --border:rgba(32,33,36,.12);
+}
+html,body { background:var(--bg) !important; color:var(--text); }
+.topbar,.sidebar,.side-nav,.main-sidebar,.nav-sidebar,.panel,.card,.stat-card,
+.section-card,.content-card,.modal-content,.dropdown-menu,.table-wrap {
+  background-color:var(--panel);
+  color:var(--text);
+  border-color:var(--border);
+}
+input,select,textarea,.form-control {
+  background-color:var(--panel-2);
+  color:var(--text);
+  border-color:var(--border);
+}
+.btn,.btn-primary,.primary-btn,.mode-btn.active,.lang-btn.active {
+  background:var(--accent) !important;
+  color:var(--bg) !important;
+  border-color:var(--accent) !important;
+  box-shadow:none !important;
+}
+.btn-ghost:hover:not(:disabled),a:hover { border-color:var(--accent); }
+.nav-link.active,.sidebar a.active,.side-nav a.active,.rail-item.active,
+.menu-item.active,[aria-current="page"] {
+  background:var(--panel-2) !important;
+  color:var(--text) !important;
+  border-color:var(--border) !important;
+  box-shadow:none !important;
+}
+a,.link,.text-primary { color:var(--text); }
+:focus-visible { outline-color:var(--accent) !important; }
+html[data-theme="light"] .topbar,
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .side-nav,
+html[data-theme="light"] .main-sidebar { background:#fff !important; }
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .side-nav,
+html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
+
+  </style>
 <style>
 .google-readonly-hub .google-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
 .google-readonly-hub .google-service{display:flex;align-items:center;gap:10px;min-width:0;min-height:94px;height:100%;box-sizing:border-box;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);flex-wrap:nowrap}
