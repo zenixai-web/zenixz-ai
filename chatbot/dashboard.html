@@ -6449,6 +6449,19 @@ if (optimizeKbBtn && kbInput) {
       const appFontColorIn = document.getElementById("appFontColorInput");
       const appUserBgIn = document.getElementById("appUserBgInput");
       const appCanvasPatternSel = document.getElementById("appCanvasPatternSelect");
+      const launcherButtonImageFile = document.getElementById("launcherButtonImageFile");
+      const launcherButtonImageChooseBtn = document.getElementById("launcherButtonImageChooseBtn");
+      const launcherButtonImagePreview = document.getElementById("launcherButtonImagePreview");
+      const launcherLivePreviewImage = document.getElementById("launcherLivePreviewImage");
+      const launcherStyleSelect = document.getElementById("launcherStyleSelect");
+      const chatIconSchemeSelect = document.getElementById("chatIconSchemeSelect");
+      const useBotAvatarForLauncherToggle = document.getElementById("useBotAvatarForLauncher");
+      const launcherLabelSiInput = document.getElementById("launcherLabelSiInput");
+      const launcherLabelEnInput = document.getElementById("launcherLabelEnInput");
+      const launcherLivePreviewButton = document.getElementById("launcherOpenPreviewBtn");
+      const launcherLivePreviewLabel = document.getElementById("launcherLivePreviewLabel");
+      const launcherSettingsStatus = document.getElementById("launcherSettingsStatus");
+      const launcherUseProfileImageBtn = document.getElementById("launcherUseProfileImageBtn");
 
       const resetBtn = document.getElementById("resetBotAppearanceBtn");
       const backToEmuBtn = document.getElementById("backToEmulatorBtn");
@@ -6571,6 +6584,7 @@ if (optimizeKbBtn && kbInput) {
       let latestEncryptedBundle = null;
 
       let currentAvatarData = null;
+      let currentButtonImageData = null;
       const avatarFileInput = document.getElementById("botAvatarFileInput");
       const avatarChooseBtn = document.getElementById("botAvatarChooseBtn");
       const avatarEditorPreview = document.getElementById("botAvatarEditorPreview");
@@ -6591,12 +6605,18 @@ if (optimizeKbBtn && kbInput) {
         fontSize: "13.5px",
         shape: "rounded",
         avatarSvgUrl: "",
-        headerBg: "#2563eb",
-        canvasBg: "#0b1020",
-        canvasPattern: "soft-glow",
-        botBg: "#161f38",
-        fontColor: "#eef2ff",
-        userBg: "#2563eb",
+        buttonImageUrl: "",
+        launcherStyle: "bubble",
+        chatIconScheme: "gradient",
+        useBotAvatarForLauncher: true,
+        launcherLabelSi: "අප සමඟ කතා කරන්න",
+        launcherLabelEn: "Chat with us",
+        headerBg: "#050505",
+        canvasBg: "#080808",
+        canvasPattern: "none",
+        botBg: "#171717",
+        fontColor: "#f5f5f5",
+        userBg: "#3478f6",
         showAttachmentButton: false,
         showLanguageSwitcher: true,
         showThemeToggle: true,
@@ -6634,10 +6654,10 @@ if (optimizeKbBtn && kbInput) {
         const quickCardsWrap = document.getElementById("realBotQuickCards");
         const userBubbles = realBotBody?.querySelectorAll(".real-bot-preview-user") || [];
         const botBubbles = realBotBody?.querySelectorAll(".real-bot-preview-bot") || [];
-        const canvas = cfg.canvasBg || "#0b1020";
-        const botBg = cfg.botBg || "#161f38";
-        const fontColor = cfg.fontColor || "#eef2ff";
-        const userBg = cfg.userBg || "#2563eb";
+        const canvas = cfg.canvasBg || "#080808";
+        const botBg = cfg.botBg || "#171717";
+        const fontColor = cfg.fontColor || "#f5f5f5";
+        const userBg = cfg.userBg || "#3478f6";
 
         if (realBotTitle) realBotTitle.textContent = bName;
         if (realBotSubtitle) realBotSubtitle.textContent = bSub;
@@ -6658,6 +6678,25 @@ if (optimizeKbBtn && kbInput) {
         if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled && cardCount > 0 ? "flex" : "none";
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
+        const buttonImageValue = String(cfg.buttonImageUrl || cfg.avatarSvgUrl || "").trim();
+        const buttonImageSource = buttonImageValue && /^(https?:\\/\\/|data:image\\/)/i.test(buttonImageValue) ? buttonImageValue : "/chatbot/Logo%203.png";
+        const launcherUsesImage = cfg.useBotAvatarForLauncher !== false;
+        if (launcherButtonImagePreview) launcherButtonImagePreview.src = buttonImageSource;
+        if (launcherLivePreviewImage) {
+          launcherLivePreviewImage.src = buttonImageSource;
+          launcherLivePreviewImage.style.display = launcherUsesImage ? "block" : "none";
+        }
+        if (launcherLivePreviewLabel) {
+          launcherLivePreviewLabel.textContent = appearancePreviewLang === "en"
+            ? (cfg.launcherLabelEn || "Chat with us")
+            : (cfg.launcherLabelSi || "අප සමඟ කතා කරන්න");
+        }
+        if (launcherLivePreviewButton) {
+          const customElement = cfg.launcherStyle === "custom-element";
+          launcherLivePreviewButton.classList.toggle("custom", customElement);
+          launcherLivePreviewButton.classList.toggle("no-image", !launcherUsesImage);
+          if (launcherLivePreviewLabel && !launcherUsesImage && !customElement) launcherLivePreviewLabel.textContent = "Chat";
+        }
 
         if (realBotHeader) {
           realBotHeader.style.backgroundColor = cfg.headerBg || "#2563eb";
@@ -6756,7 +6795,13 @@ if (optimizeKbBtn && kbInput) {
           showThemeToggle: Boolean(document.getElementById("appearanceShowTheme")?.checked),
           showRefreshButton: Boolean(document.getElementById("appearanceShowRefresh")?.checked),
           showMicrophoneButton: Boolean(document.getElementById("appearanceShowMicrophone")?.checked),
-          hideBranding: Boolean(isPaidPlanActivated() && localStorage.getItem(BRANDING_PREF_KEY) === "true")
+          hideBranding: Boolean(isPaidPlanActivated() && localStorage.getItem(BRANDING_PREF_KEY) === "true"),
+          buttonImageUrl: String(currentButtonImageData !== null ? currentButtonImageData : (getAppearanceState().buttonImageUrl || "")).trim(),
+          launcherStyle: launcherStyleSelect ? launcherStyleSelect.value : (getAppearanceState().launcherStyle || defaultAppearance.launcherStyle),
+          chatIconScheme: chatIconSchemeSelect ? chatIconSchemeSelect.value : (getAppearanceState().chatIconScheme || defaultAppearance.chatIconScheme),
+          useBotAvatarForLauncher: Boolean(useBotAvatarForLauncherToggle ? useBotAvatarForLauncherToggle.checked : defaultAppearance.useBotAvatarForLauncher),
+          launcherLabelSi: launcherLabelSiInput ? launcherLabelSiInput.value.trim() : defaultAppearance.launcherLabelSi,
+          launcherLabelEn: launcherLabelEnInput ? launcherLabelEnInput.value.trim() : defaultAppearance.launcherLabelEn
         };
       }
 
