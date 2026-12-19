@@ -6998,7 +6998,7 @@ if (optimizeKbBtn && kbInput) {
         if (imageUrl && !isLegacySvgBrand && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
           avatarEditorPreview.innerHTML = '<img src="' + escapeHtml(imageUrl) + '" alt="Selected bot profile picture" style="width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);display:block;" />';
         } else {
-          avatarEditorPreview.innerHTML = '<img src="/chatbot/Logo%203.png" alt="Zenix AI logo" style="width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);display:block;" onerror="this.onerror=null;this.src=\\'/Logo%203.png\\';" />';
+          avatarEditorPreview.innerHTML = '<img src="/chatbot/Logo%203.png" alt="Zenix AI logo" style="width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);display:block;" />';
         }
       }
       paintAvatarEditor(currentAvatarData);
