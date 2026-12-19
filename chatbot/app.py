@@ -5519,7 +5519,7 @@ def save_client_appearance(
         if value is None:
             continue
         value = str(value).strip()
-        max_len = 1200 if key == "welcomeMsg" else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else (500 if key == "description" else 160)))
+        max_len = 1200 if key in ("welcomeMsg", "welcomeMsgEn") else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else (500 if key == "description" else 160)))
         if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
             raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
         if key == "fontFamily" and value not in ("Inter", "Roboto", "Arial", "Noto Sans Sinhala", "system-ui"):
