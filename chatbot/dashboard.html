@@ -6772,7 +6772,7 @@ if (optimizeKbBtn && kbInput) {
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
           const avatarSource = avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl) ? avatarUrl : "/chatbot/Logo%203.png";
-          realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarSource) + '" alt="Zenix AI bot logo" onerror="this.onerror=null;this.src=\\'/Logo%203.png\\';" />';
+          realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarSource) + '" alt="Zenix AI bot logo" />';
           realBotAvatar.style.borderRadius = "50%";
           realBotAvatar.style.overflow = "hidden";
           realBotAvatar.style.clipPath = "circle(50% at 50% 50%)";
