@@ -1064,6 +1064,223 @@
       `;
     }
     (document.head || document.documentElement).appendChild(style);
+    if (!document.getElementById("zenix-widget-theme-system")) {
+      const themeStyle = document.createElement("style");
+      themeStyle.id = "zenix-widget-theme-system";
+      themeStyle.textContent = `
+        /* True monochrome themes. Accent colour is reserved for actions only. */
+        #zenix-chat-panel.no-header-avatar [data-zx-avatar] { display:none!important; }
+
+        #zenix-chat-panel.dark {
+          background:#050505!important;
+          background-image:none!important;
+          color:#f5f5f5!important;
+          border-color:#292929!important;
+          box-shadow:0 24px 64px rgba(0,0,0,.62)!important;
+        }
+        #zenix-chat-panel.light {
+          background:#ffffff!important;
+          background-image:none!important;
+          color:#202020!important;
+          border-color:#e6e6e6!important;
+          box-shadow:0 22px 55px rgba(15,23,42,.12)!important;
+        }
+
+        /* Header */
+        #zenix-chat-panel.dark > .zx-header {
+          background:#050505!important;background-image:none!important;
+          color:#f5f5f5!important;border-bottom:1px solid #262626!important;
+          box-shadow:0 2px 10px rgba(0,0,0,.24)!important;
+        }
+        #zenix-chat-panel.light > .zx-header {
+          background:#ffffff!important;background-image:none!important;
+          color:#202020!important;border-bottom:1px solid #ededed!important;
+          box-shadow:0 2px 10px rgba(15,23,42,.035)!important;
+        }
+        #zenix-chat-panel.dark .zx-brand-title { color:#fafafa!important; }
+        #zenix-chat-panel.dark .zx-brand-sub { color:#a3a3a3!important;opacity:1!important; }
+        #zenix-chat-panel.light .zx-brand-title { color:#202020!important; }
+        #zenix-chat-panel.light .zx-brand-sub { color:#737373!important;opacity:1!important; }
+
+        /* Header action buttons retain the existing icons and geometry. */
+        #zenix-chat-panel.dark .zx-header-actions .zx-icon-btn {
+          background:#171717!important;color:#e5e5e5!important;
+          border:1px solid #333333!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-header-actions .zx-icon-btn {
+          background:#ffffff!important;color:#404040!important;
+          border:1px solid #e5e5e5!important;box-shadow:0 1px 3px rgba(0,0,0,.035)!important;
+        }
+        #zenix-chat-panel.dark .zx-header-actions .zx-icon-btn:hover { background:#262626!important; }
+        #zenix-chat-panel.light .zx-header-actions .zx-icon-btn:hover { background:#f5f5f5!important; }
+
+        /* Conversation canvas */
+        #zenix-chat-panel.dark > .zx-messages {
+          background:#080808!important;background-image:none!important;
+          background-color:#080808!important;color:#f1f1f1!important;
+        }
+        #zenix-chat-panel.light > .zx-messages {
+          background:#ffffff!important;background-image:none!important;
+          background-color:#ffffff!important;color:#262626!important;
+        }
+        #zenix-chat-panel.dark .zx-msg.bot {
+          background:#171717!important;background-image:none!important;
+          color:#f2f2f2!important;border:1px solid #303030!important;
+          box-shadow:0 4px 14px rgba(0,0,0,.25)!important;
+        }
+        #zenix-chat-panel.light .zx-msg.bot {
+          background:#ffffff!important;background-image:none!important;
+          color:#262626!important;border:1px solid #e8e8e8!important;
+          box-shadow:0 3px 12px rgba(0,0,0,.045)!important;
+        }
+        /* Customer bubbles retain the Zenix brand accent for message distinction. */
+        #zenix-chat-panel .zx-msg.user {
+          background:var(--zx-accent,#3478f6)!important;
+          background-image:linear-gradient(120deg,var(--zx-accent,#3478f6),#6550dc)!important;
+          color:#ffffff!important;border:1px solid rgba(255,255,255,.14)!important;
+        }
+
+        /* Typing, attachments and quick-action area */
+        #zenix-chat-panel.dark > .zx-typing-wrap {
+          background:#171717!important;color:#bdbdbd!important;border:1px solid #303030!important;
+        }
+        #zenix-chat-panel.light > .zx-typing-wrap {
+          background:#ffffff!important;color:#666666!important;border:1px solid #eeeeee!important;
+        }
+        #zenix-chat-panel.dark > .zx-attach-preview {
+          background:#111111!important;color:#e5e5e5!important;border-top:1px solid #292929!important;
+        }
+        #zenix-chat-panel.light > .zx-attach-preview {
+          background:#ffffff!important;color:#404040!important;border-top:1px solid #ededed!important;
+        }
+        #zenix-chat-panel.dark > .zx-choices {
+          background:#080808!important;background-image:none!important;
+          border:1px solid #252525!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.light > .zx-choices {
+          background:#ffffff!important;background-image:none!important;
+          border:1px solid #eeeeee!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.dark .zx-choice-card {
+          background:#151515!important;color:#ededed!important;border:1px solid #353535!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.dark .zx-choice-title { color:#ededed!important; }
+        #zenix-chat-panel.light .zx-choice-card {
+          background:#ffffff!important;color:#303030!important;border:1px solid #e5e5e5!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-choice-title { color:#303030!important; }
+
+        /* Order section: same uninterrupted theme as the chat canvas. */
+        #zenix-chat-panel.dark > .zx-order-wrap {
+          background:#080808!important;background-image:none!important;
+          border-top:1px solid #282828!important;
+        }
+        #zenix-chat-panel.light > .zx-order-wrap {
+          background:#ffffff!important;background-image:none!important;
+          border-top:1px solid #ededed!important;
+        }
+        #zenix-chat-panel .zx-order-open {
+          color:#ffffff!important;
+          background:linear-gradient(112deg,var(--zx-accent,#3478f6),#6550dc)!important;
+          border:1px solid rgba(255,255,255,.16)!important;
+          box-shadow:0 5px 16px rgba(70,70,180,.16)!important;
+        }
+        #zenix-chat-panel .zx-order-open .zx-order-copy span,
+        #zenix-chat-panel .zx-order-open .zx-order-copy small,
+        #zenix-chat-panel .zx-order-open svg { color:#ffffff!important;stroke:#ffffff!important; }
+        #zenix-chat-panel.dark .zx-order-form,
+        #zenix-chat-panel.dark .zx-order-payment-choices {
+          background:#141414!important;background-image:none!important;
+          border:1px solid #333333!important;color:#f0f0f0!important;
+        }
+        #zenix-chat-panel.light .zx-order-form,
+        #zenix-chat-panel.light .zx-order-payment-choices {
+          background:#ffffff!important;background-image:none!important;
+          border:1px solid #e8e8e8!important;color:#262626!important;
+        }
+        #zenix-chat-panel.dark .zx-order-form label { color:#e5e5e5!important; }
+        #zenix-chat-panel.light .zx-order-form label { color:#333333!important; }
+        #zenix-chat-panel.dark .zx-order-form input,
+        #zenix-chat-panel.dark .zx-order-form select {
+          background:#0b0b0b!important;color:#f3f3f3!important;border:1px solid #3a3a3a!important;
+        }
+        #zenix-chat-panel.light .zx-order-form input,
+        #zenix-chat-panel.light .zx-order-form select {
+          background:#ffffff!important;color:#222222!important;border:1px solid #dedede!important;
+        }
+        #zenix-chat-panel.dark .zx-payment-choice {
+          background:#1b1b1b!important;color:#f1f1f1!important;border:1px solid #3b3b3b!important;
+        }
+        #zenix-chat-panel.light .zx-payment-choice {
+          background:#ffffff!important;color:#292929!important;border:1px solid #e2e2e2!important;
+        }
+
+        /* Composer and footer */
+        #zenix-chat-panel.dark > .zx-footer {
+          background:#050505!important;background-image:none!important;
+          border-top:1px solid #272727!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.light > .zx-footer {
+          background:#ffffff!important;background-image:none!important;
+          border-top:1px solid #ededed!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.dark .zx-input {
+          background:#171717!important;color:#f5f5f5!important;border:1px solid #383838!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-input {
+          background:#ffffff!important;color:#202020!important;border:1px solid #dedede!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel .zx-input::placeholder { color:#999999!important;opacity:1!important; }
+        #zenix-chat-panel.dark .zx-attach-btn,
+        #zenix-chat-panel.dark .zx-mic-btn {
+          background:#171717!important;color:#eeeeee!important;border:1px solid #383838!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-attach-btn,
+        #zenix-chat-panel.light .zx-mic-btn {
+          background:#ffffff!important;color:#404040!important;border:1px solid #e2e2e2!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel .zx-send-btn {
+          background:var(--zx-accent,#3478f6)!important;color:#ffffff!important;border:1px solid transparent!important;
+        }
+        #zenix-chat-panel.dark > .zx-powered-by {
+          background:#050505!important;background-image:none!important;
+          color:#999999!important;border-top:1px solid #242424!important;
+        }
+        #zenix-chat-panel.light > .zx-powered-by {
+          background:#ffffff!important;background-image:none!important;
+          color:#777777!important;border-top:1px solid #eeeeee!important;
+        }
+        #zenix-chat-panel .zx-powered-by strong { color:var(--zx-accent,#3478f6)!important; }
+
+        /* Small avatar rings and feedback controls also follow the selected mode. */
+        #zenix-chat-panel.dark .zx-msg-avatar.bot-avatar {
+          background:#f5f5f5!important;border:1px solid #555555!important;
+        }
+        #zenix-chat-panel.light .zx-msg-avatar.bot-avatar {
+          background:#ffffff!important;border:1px solid #e5e5e5!important;
+        }
+        #zenix-chat-panel.dark .zx-msg-avatar.customer-avatar {
+          background:#202020!important;color:#e5e5e5!important;border:1px solid #3b3b3b!important;
+        }
+        #zenix-chat-panel.light .zx-msg-avatar.customer-avatar {
+          background:#ffffff!important;color:#666666!important;border:1px solid #e5e5e5!important;
+        }
+        #zenix-chat-panel.dark .zx-feedback-actions button {
+          background:#1d1d1d!important;color:#ededed!important;border-color:#3a3a3a!important;
+        }
+        #zenix-chat-panel.light .zx-feedback-actions button {
+          background:#ffffff!important;color:#4a4a4a!important;border-color:#e5e5e5!important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(themeStyle);
+    }
+
   }
 
   let ui = {};
@@ -1976,175 +2193,7 @@
     `;
 
     
-    /* Complete theme system: every customer-facing surface follows the selected mode.
-       Keep the language and reset controls' existing icon shapes and sizing unchanged. */
-    style.textContent += `
-      #zenix-chat-panel.no-header-avatar [data-zx-avatar] { display:none!important; }
-      #zenix-chat-panel.dark {
-        background:#0c1320!important;color:#edf3fb!important;
-        border-color:rgba(130,157,194,.22)!important;
-      }
-      #zenix-chat-panel.light {
-        background:#f5f7fb!important;color:#202b3b!important;
-        border-color:#dfe5ee!important;
-      }
-      #zenix-chat-panel.dark > .zx-header {
-        background:linear-gradient(120deg,#111a29 0%,#172337 100%)!important;
-        background-image:linear-gradient(120deg,#111a29 0%,#172337 100%)!important;
-        color:#f2f6fc!important;border-bottom:1px solid rgba(148,163,184,.16)!important;
-        box-shadow:0 4px 15px rgba(0,0,0,.20)!important;
-      }
-      #zenix-chat-panel.light > .zx-header {
-        background:#ffffff!important;background-image:none!important;
-        color:#202b3b!important;border-bottom:1px solid #e5eaf1!important;
-        box-shadow:0 3px 13px rgba(25,45,75,.06)!important;
-      }
-      #zenix-chat-panel.light .zx-brand-title { color:#202b3b!important; }
-      #zenix-chat-panel.light .zx-brand-sub { color:#64748b!important;opacity:1!important; }
-      #zenix-chat-panel.dark .zx-brand-title { color:#f2f6fc!important; }
-      #zenix-chat-panel.dark .zx-brand-sub { color:#aebbd0!important;opacity:1!important; }
-
-      #zenix-chat-panel.dark > .zx-messages {
-        background:#0c1320!important;background-image:linear-gradient(180deg,#0c1320 0%,#101a2a 100%)!important;
-        color:#e8eef7!important;
-      }
-      #zenix-chat-panel.light > .zx-messages {
-        background:#f5f7fb!important;background-image:linear-gradient(180deg,#f8fafc 0%,#f1f4f8 100%)!important;
-        color:#202b3b!important;
-      }
-      #zenix-chat-panel.dark .zx-msg.bot {
-        background:#1a2535!important;background-image:linear-gradient(145deg,#1d2a3d,#172233)!important;
-        color:#edf3fb!important;border:1px solid #34445b!important;
-        box-shadow:0 5px 15px rgba(0,0,0,.17)!important;
-      }
-      #zenix-chat-panel.light .zx-msg.bot {
-        background:#ffffff!important;background-image:none!important;
-        color:#263449!important;border:1px solid #e0e6ee!important;
-        box-shadow:0 4px 13px rgba(34,51,78,.055)!important;
-      }
-      #zenix-chat-panel .zx-msg.user {
-        background:var(--zx-accent,#3478f6)!important;
-        background-image:linear-gradient(120deg,var(--zx-accent,#3478f6),#6550dc)!important;
-        color:#ffffff!important;border:1px solid rgba(255,255,255,.13)!important;
-        box-shadow:0 6px 16px rgba(40,91,190,.17)!important;
-      }
-      #zenix-chat-panel.dark > .zx-choices {
-        background:#121d2d!important;border:1px solid #2b3a50!important;
-        box-shadow:0 5px 16px rgba(0,0,0,.14)!important;
-      }
-      #zenix-chat-panel.light > .zx-choices {
-        background:#ffffff!important;border:1px solid #e1e7ef!important;
-        box-shadow:0 5px 15px rgba(35,52,80,.045)!important;
-      }
-      #zenix-chat-panel.dark .zx-choice-card {
-        background:#1a2739!important;color:#eaf1fa!important;border:1px solid #33445b!important;
-      }
-      #zenix-chat-panel.dark .zx-choice-title { color:#eaf1fa!important; }
-      #zenix-chat-panel.light .zx-choice-card {
-        background:#ffffff!important;color:#2b3b51!important;border:1px solid #dce4ed!important;
-        box-shadow:0 2px 7px rgba(28,46,74,.035)!important;
-      }
-      #zenix-chat-panel.light .zx-choice-title { color:#2b3b51!important; }
-      #zenix-chat-panel.dark > .zx-order-wrap {
-        background:#121c2b!important;border-top:1px solid #2a394d!important;
-      }
-      #zenix-chat-panel.light > .zx-order-wrap {
-        background:#f1f4f8!important;border-top:1px solid #e0e6ee!important;
-      }
-      #zenix-chat-panel .zx-order-open {
-        color:#fff!important;
-        background:linear-gradient(112deg,var(--zx-accent,#3478f6),#6650dc)!important;
-        border:1px solid rgba(255,255,255,.18)!important;
-        box-shadow:0 6px 17px rgba(55,85,190,.22)!important;
-      }
-      #zenix-chat-panel .zx-order-open .zx-order-copy span,
-      #zenix-chat-panel .zx-order-open .zx-order-copy small,
-      #zenix-chat-panel .zx-order-open svg { color:#fff!important;stroke:#fff!important; }
-      #zenix-chat-panel.dark .zx-order-form,
-      #zenix-chat-panel.dark .zx-order-payment-choices {
-        background:#172336!important;border:1px solid #33445b!important;color:#edf3fb!important;
-      }
-      #zenix-chat-panel.light .zx-order-form,
-      #zenix-chat-panel.light .zx-order-payment-choices {
-        background:#ffffff!important;border:1px solid #e0e6ee!important;color:#25344a!important;
-      }
-      #zenix-chat-panel.dark .zx-order-form input,
-      #zenix-chat-panel.dark .zx-order-form select {
-        background:#0f1928!important;color:#edf3fb!important;border:1px solid #3a4a60!important;
-      }
-      #zenix-chat-panel.light .zx-order-form input,
-      #zenix-chat-panel.light .zx-order-form select {
-        background:#fff!important;color:#25344a!important;border:1px solid #d9e1eb!important;
-      }
-      #zenix-chat-panel.dark .zx-payment-choice {
-        background:#202e43!important;color:#edf3fb!important;border:1px solid #3b4d66!important;
-      }
-      #zenix-chat-panel.light .zx-payment-choice {
-        background:#f8fafc!important;color:#26364c!important;border:1px solid #dfe6ee!important;
-      }
-      #zenix-chat-panel.dark > .zx-footer {
-        background:#101a29!important;background-image:none!important;
-        border-top:1px solid #2b3a4e!important;box-shadow:0 -4px 15px rgba(0,0,0,.12)!important;
-      }
-      #zenix-chat-panel.light > .zx-footer {
-        background:#ffffff!important;background-image:none!important;
-        border-top:1px solid #e2e8f0!important;box-shadow:0 -3px 12px rgba(33,50,77,.035)!important;
-      }
-      #zenix-chat-panel.dark .zx-input {
-        background:#1a2637!important;color:#edf3fb!important;border:1px solid #394b63!important;
-        box-shadow:inset 0 1px 2px rgba(0,0,0,.12)!important;
-      }
-      #zenix-chat-panel.light .zx-input {
-        background:#f8fafc!important;color:#202b3b!important;border:1px solid #d8e0ea!important;
-        box-shadow:inset 0 1px 2px rgba(30,45,70,.035)!important;
-      }
-      #zenix-chat-panel .zx-input::placeholder { color:#8b98aa!important;opacity:1!important; }
-      #zenix-chat-panel.dark .zx-attach-btn,
-      #zenix-chat-panel.dark .zx-mic-btn {
-        background:#1d2a3d!important;color:#e6edf7!important;border:1px solid #3c4c63!important;
-      }
-      #zenix-chat-panel.light .zx-attach-btn,
-      #zenix-chat-panel.light .zx-mic-btn {
-        background:#f3f6fa!important;color:#34445a!important;border:1px solid #dce4ed!important;
-      }
-      #zenix-chat-panel .zx-send-btn {
-        background:var(--zx-accent,#3478f6)!important;color:#fff!important;border:1px solid transparent!important;
-      }
-      #zenix-chat-panel.dark > .zx-attach-preview {
-        background:#182436!important;color:#edf3fb!important;border-top:1px solid #34445b!important;
-      }
-      #zenix-chat-panel.light > .zx-attach-preview {
-        background:#f8fafc!important;color:#26364a!important;border-top:1px solid #e0e6ee!important;
-      }
-      #zenix-chat-panel.dark > .zx-typing-wrap { color:#aebbd0!important; }
-      #zenix-chat-panel.light > .zx-typing-wrap { color:#64748b!important; }
-      #zenix-chat-panel.dark > .zx-powered-by {
-        background:#0c1320!important;color:#9cacbf!important;border-top:1px solid #202d40!important;
-      }
-      #zenix-chat-panel.light > .zx-powered-by {
-        background:#f8fafc!important;color:#66758a!important;border-top:1px solid #e5eaf1!important;
-      }
-      #zenix-chat-panel .zx-powered-by strong { color:var(--zx-accent,#3478f6)!important; }
-      #zenix-chat-panel.dark .zx-msg-avatar.bot-avatar {
-        background:#f8fafc!important;border:1px solid rgba(255,255,255,.28)!important;
-      }
-      #zenix-chat-panel.light .zx-msg-avatar.bot-avatar {
-        background:#ffffff!important;border:1px solid #dce4ed!important;
-      }
-      #zenix-chat-panel.dark .zx-msg-avatar.customer-avatar {
-        background:#27364a!important;color:#d8e4f3!important;
-      }
-      #zenix-chat-panel.light .zx-msg-avatar.customer-avatar {
-        background:#e9eef5!important;color:#64748b!important;
-      }
-      #zenix-chat-panel.dark .zx-feedback-actions button {
-        background:#223147!important;color:#dce7f5!important;border-color:#40516a!important;
-      }
-      #zenix-chat-panel.light .zx-feedback-actions button {
-        background:#f4f7fb!important;color:#475569!important;border-color:#dce4ed!important;
-      }
-    `;
-document.head.appendChild(style);
+    document.head.appendChild(style);
     }
     const wrap = document.createElement("div");
     wrap.className = "zx-choices zx-order-payment-choices";
