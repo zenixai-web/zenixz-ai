@@ -6708,7 +6708,7 @@ if (optimizeKbBtn && kbInput) {
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
         const buttonImageValue = String(cfg.buttonImageUrl || cfg.avatarSvgUrl || "").trim();
-        const buttonImageSource = buttonImageValue && /^(https?:\/\/|data:image\/)/i.test(buttonImageValue) ? buttonImageValue : "/chatbot/Logo%203.png";
+        const buttonImageSource = buttonImageValue && !buttonImageValue.toLowerCase().includes("brand-mark.svg") && /^(https?:\/\/|data:image\/)/i.test(buttonImageValue) ? buttonImageValue : "/chatbot/Logo%203.png";
         const launcherUsesImage = cfg.useBotAvatarForLauncher !== false;
         if (launcherButtonImagePreview) launcherButtonImagePreview.src = buttonImageSource;
         if (launcherLivePreviewImage) {
@@ -7003,7 +7003,7 @@ if (optimizeKbBtn && kbInput) {
       paintAvatarEditor(currentAvatarData);
       function paintLauncherButtonImage(value) {
         const imageUrl=String(value||currentAvatarData||"").trim();
-        const src=imageUrl&&/^(https?:\/\/|data:image\/)/i.test(imageUrl)?imageUrl:"/chatbot/Logo%203.png";
+        const src=imageUrl&&!imageUrl.toLowerCase().includes("brand-mark.svg")&&/^(https?:\/\/|data:image\/)/i.test(imageUrl)?imageUrl:"/chatbot/Logo%203.png";
         [launcherButtonImagePreview,launcherLivePreviewImage].forEach(img=>{
           if(!img)return;
           img.src=src;img.style.objectFit="cover";img.style.objectPosition="center";
