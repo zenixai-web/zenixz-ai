@@ -2079,6 +2079,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     .support-chat-welcome-copy{min-width:0}.support-chat-welcome-copy strong{font-size:12px}.support-chat-welcome-copy p{font-size:11px;line-height:1.6;color:var(--muted);margin:4px 0 0}
     .support-chat-form-mount{padding:0 17px 12px}.support-chat-form-mount .card{margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important}.support-chat-form-mount textarea{min-height:125px!important}
     .support-chat-foot{padding:10px 17px 14px;color:var(--muted);font-size:10px;border-top:1px solid var(--border)}
+    #supportContactGrid{display:none!important}
     .launcher-designer{margin-top:16px;padding:18px!important}
     .launcher-designer-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
     .launcher-designer-head h3{font-size:15px;margin:0 0 5px}
@@ -4550,7 +4551,7 @@ if (optimizeKbBtn && kbInput) {
       const today=document.getElementById("monitorOrdersTodayCount");
       const total=document.getElementById("monitorOrdersTotalCount");
       if(today)today.textContent=Number(clientTodayOrdersCount||0).toLocaleString();
-      if(total)total.textContent=Number(clientTotalOrdersCount||clientAllOrders.length||0).toLocaleString();
+      if(total)total.textContent=Number(clientTotalOrdersCount||0).toLocaleString();
     }
 
     function setBar(el, used, limit) {
@@ -6771,7 +6772,8 @@ if (optimizeKbBtn && kbInput) {
 
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
-          const avatarSource = avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl) ? avatarUrl : "/chatbot/Logo%203.png";
+          const isLegacySvgAvatar = avatarUrl.toLowerCase().includes("brand-mark.svg");
+          const avatarSource = avatarUrl && !isLegacySvgAvatar && /^(https?:\/\/|data:image\/)/i.test(avatarUrl) ? avatarUrl : "/chatbot/Logo%203.png";
           realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarSource) + '" alt="Zenix AI bot logo" />';
           realBotAvatar.style.borderRadius = "50%";
           realBotAvatar.style.overflow = "hidden";
@@ -7086,7 +7088,8 @@ if (optimizeKbBtn && kbInput) {
         logo.style.setProperty("mask-image", "radial-gradient(circle, #000 99%, transparent 100%)", "important");
         logo.style.setProperty("-webkit-mask-image", "radial-gradient(circle, #000 99%, transparent 100%)", "important");
         const source = String(value || "").trim();
-        logo.src = source && (source.startsWith("https://") || source.startsWith("http://") || source.startsWith("data:image/"))
+        const isLegacySvgBrand = source.toLowerCase().includes("brand-mark.svg");
+        logo.src = source && !isLegacySvgBrand && (source.startsWith("https://") || source.startsWith("http://") || source.startsWith("data:image/"))
           ? source
           : "/chatbot/Logo%203.png";
       }
