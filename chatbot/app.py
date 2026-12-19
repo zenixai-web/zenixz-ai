@@ -607,7 +607,9 @@ def _supabase_storage_request(method: str, storage_path: str, body: Optional[byt
         if content_type:
             headers["Content-Type"] = content_type
         if method == "POST":
-            headers["x-upsert"] = "false"
+            # Use the same object path for transient retries; overwrite is safe
+            # because every upload path is unique and the retry sends identical bytes.
+            headers["x-upsert"] = "true"
         request = urllib.request.Request(endpoint, data=body if method == "POST" else None, headers=headers, method=method)
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
@@ -627,7 +629,38 @@ def _supabase_storage_request(method: str, storage_path: str, body: Optional[byt
 
 
 def _supabase_storage_upload(storage_path: str, content: bytes, content_type: str) -> None:
-    _supabase_storage_request("POST", storage_path, body=content, content_type=content_type)
+    """Upload one object, retrying transient Supabase/DB timeouts idempotently."""
+    last_error = None
+    for attempt in range(3):
+        try:
+            _supabase_storage_request("POST", storage_path, body=content, content_type=content_type)
+            return
+        except Exception as exc:
+            last_error = exc
+            message = f"{type(exc).__name__}: {exc}".lower()
+            retryable = (
+                "databasetimeout" in message
+                or "database timeout" in message
+                or "http 544" in message
+                or "http 500" in message
+                or "http 502" in message
+                or "http 503" in message
+                or "http 504" in message
+                or "timed out" in message
+                or "timeout" in message
+                or "temporarily unavailable" in message
+                or isinstance(exc, (TimeoutError, urllib.error.URLError))
+            )
+            if not retryable or attempt >= 2:
+                raise
+            delay = 0.7 * (2 ** attempt)
+            print(
+                f"Supabase Storage transient upload failure; retry {attempt + 1}/2 "
+                f"in {delay:.1f}s ({type(exc).__name__})"
+            )
+            time.sleep(delay)
+    if last_error:
+        raise last_error
 
 
 def _supabase_storage_download(storage_path: str) -> bytes:
