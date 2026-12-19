@@ -1638,8 +1638,11 @@
         ui.fab.style.height = "58px";
       }
       const launcherImage = String(a.buttonImageUrl || a.avatarSvgUrl || "").trim();
-      const isLegacySvgLauncher = /brand-mark\\.svg(?:[?#]|$)/i.test(launcherImage);
+      const isLegacySvgLauncher = /brand-mark\.svg(?:[?#]|$)/i.test(launcherImage);
       const useAvatar = a.useBotAvatarForLauncher !== false;
+      const imageUrl = launcherImage && !isLegacySvgLauncher && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
+        ? launcherImage
+        : DEFAULT_BOT_LOGO_URL;
       ui.fab.replaceChildren();
       if (useAvatar) {
         const imageUrl = launcherImage && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
@@ -1892,7 +1895,7 @@
       row.appendChild(avatar);
     } else {
       const customAvatar = String(appearance.avatarSvgUrl || "").trim();
-      const isLegacySvgBrand = /brand-mark\\.svg(?:[?#]|$)/i.test(customAvatar);
+      const isLegacySvgBrand = /brand-mark\.svg(?:[?#]|$)/i.test(customAvatar);
       const avatarUrl = customAvatar && !isLegacySvgBrand && (customAvatar.startsWith("https://") || customAvatar.startsWith("http://") || customAvatar.startsWith("data:image/"))
         ? customAvatar
         : DEFAULT_BOT_LOGO_URL;
