@@ -1479,6 +1479,26 @@
     const activePalette = a.themePalettes && typeof a.themePalettes === "object"
       ? a.themePalettes[isDark ? "dark" : "light"] || {}
       : {};
+    const normalizeDefaultSurface = (value, kind) => {
+      const hex = String(value || "").trim().toLowerCase();
+      const legacyDark = {
+        canvas: ["#0b1020","#0c1426","#0d1420","#10151d"],
+        bot: ["#161f38","#18243a","#1a2638","#1b2431"],
+        text: ["#eef2ff","#edf2f8","#eff5ff"]
+      };
+      const legacyLight = {
+        canvas: ["#f4f7ff","#f4f8ff","#f4f7fb"],
+        bot: ["#e2e8f0","#f3f5f8","#f3f5f7"],
+        text: ["#0f172a","#202938"]
+      };
+      if (isDark && (legacyDark[kind] || []).includes(hex)) {
+        return kind === "canvas" ? "#050505" : (kind === "bot" ? "#171717" : "#f5f5f5");
+      }
+      if (!isDark && (legacyLight[kind] || []).includes(hex)) {
+        return kind === "canvas" || kind === "bot" ? "#ffffff" : "#202020";
+      }
+      return value;
+    };
     const effectiveHeaderBg = activePalette.headerColor || a.headerBg || (isDark ? "#050505" : "#ffffff");
     const headerHex = /^#[0-9a-f]{6}$/i.test(String(effectiveHeaderBg)) ? effectiveHeaderBg : (isDark ? "#050505" : "#ffffff");
     const headerRgb = [1,3,5].map(index => parseInt(headerHex.slice(index,index+2),16));
@@ -1549,10 +1569,10 @@
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
       ui.panel.style.borderRadius = radius;
     }
-    const canvasColor = String(activePalette.canvasColor || a.canvasBg || "").trim();
-    const botBubbleColor = String(activePalette.botColor || a.botBg || "").trim();
-    const textColor = String(activePalette.textColor || a.fontColor || "").trim();
-    const userBubbleColor = String(activePalette.userColor || a.userBg || "").trim();
+    const canvasColor = String(normalizeDefaultSurface(activePalette.canvasColor || a.canvasBg || (isDark ? "#050505" : "#ffffff"), "canvas")).trim();
+    const botBubbleColor = String(normalizeDefaultSurface(activePalette.botColor || a.botBg || (isDark ? "#171717" : "#ffffff"), "bot")).trim();
+    const textColor = String(normalizeDefaultSurface(activePalette.textColor || a.fontColor || (isDark ? "#f5f5f5" : "#202020"), "text")).trim();
+    const userBubbleColor = String(activePalette.userColor || a.userBg || "#3478f6").trim();
     // Keep every surface tied to the current dashboard colour controls.
     if (canvasColor) {
       ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
@@ -1713,6 +1733,12 @@
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
     if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
+    if (ui.fab && appearance.launcherStyle === "custom-element") {
+      const launcherLabel = ui.fab.querySelector("span");
+      if (launcherLabel) launcherLabel.textContent = lang === "en"
+        ? (appearance.launcherLabelEn || "Chat with us")
+        : (appearance.launcherLabelSi || "අප සමඟ කතා කරන්න");
+    }
     const localizedSubtitle = lang === "en"
       ? (appearance.subTitleEn || appearance.subTitle || t.subtitle)
       : (appearance.subTitle || t.subtitle);
