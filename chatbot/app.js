@@ -51,6 +51,8 @@
   let attachedFile = null;
   let appearance = {};
   let appliedPreferredTheme = false;
+  let widgetStatusLoaded = false;
+  let pendingPreviewAppearance = null;
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
@@ -289,7 +291,7 @@
       #zenix-chat-panel.open ~ #zenix-guide-panel { display:none !important; }
       #zenix-chat-panel,
       #zenix-chat-panel * {
-        font-family: "Google Sans", "Inter", "Noto Sans Sinhala", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        font-family: var(--zx-font-family, "Google Sans", "Inter", "Noto Sans Sinhala", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
@@ -1097,6 +1099,12 @@
           color:#202020!important;border-bottom:1px solid #ededed!important;
           box-shadow:0 2px 10px rgba(15,23,42,.035)!important;
         }
+        #zenix-chat-panel.dark.header-solid > .zx-header,
+        #zenix-chat-panel.light.header-solid > .zx-header {
+          background:var(--zx-header-bg,#3478f6)!important;
+          background-image:none!important;color:#ffffff!important;
+          border-bottom:1px solid rgba(255,255,255,.18)!important;
+        }
         #zenix-chat-panel.dark .zx-brand-title { color:#fafafa!important; }
         #zenix-chat-panel.dark .zx-brand-sub { color:#a3a3a3!important;opacity:1!important; }
         #zenix-chat-panel.light .zx-brand-title { color:#202020!important; }
@@ -1116,27 +1124,27 @@
 
         /* Conversation canvas */
         #zenix-chat-panel.dark > .zx-messages {
-          background:#080808!important;background-image:none!important;
-          background-color:#080808!important;color:#f1f1f1!important;
+          background:var(--zx-canvas-bg,#080808)!important;background-image:none!important;
+          background-color:var(--zx-canvas-bg,#080808)!important;color:var(--zx-font-color,#f1f1f1)!important;
         }
         #zenix-chat-panel.light > .zx-messages {
-          background:#ffffff!important;background-image:none!important;
-          background-color:#ffffff!important;color:#262626!important;
+          background:var(--zx-canvas-bg,#ffffff)!important;background-image:none!important;
+          background-color:var(--zx-canvas-bg,#ffffff)!important;color:var(--zx-font-color,#262626)!important;
         }
         #zenix-chat-panel.dark .zx-msg.bot {
-          background:#171717!important;background-image:none!important;
-          color:#f2f2f2!important;border:1px solid #303030!important;
+          background:var(--zx-bot-bg,#171717)!important;background-image:none!important;
+          color:var(--zx-font-color,#f2f2f2)!important;border:1px solid #303030!important;
           box-shadow:0 4px 14px rgba(0,0,0,.25)!important;
         }
         #zenix-chat-panel.light .zx-msg.bot {
-          background:#ffffff!important;background-image:none!important;
-          color:#262626!important;border:1px solid #e8e8e8!important;
+          background:var(--zx-bot-bg,#ffffff)!important;background-image:none!important;
+          color:var(--zx-font-color,#262626)!important;border:1px solid #e8e8e8!important;
           box-shadow:0 3px 12px rgba(0,0,0,.045)!important;
         }
         /* Customer bubbles retain the Zenix brand accent for message distinction. */
         #zenix-chat-panel .zx-msg.user {
-          background:var(--zx-accent,#3478f6)!important;
-          background-image:linear-gradient(120deg,var(--zx-accent,#3478f6),#6550dc)!important;
+          background:var(--zx-user-bg,var(--zx-accent,#3478f6))!important;
+          background-image:none!important;
           color:#ffffff!important;border:1px solid rgba(255,255,255,.14)!important;
         }
 
@@ -1433,31 +1441,38 @@
       appliedPreferredTheme = true;
     }
     ui.panel.classList.toggle("header-minimal", a.headerStyle === "minimal");
+    ui.panel.classList.toggle("header-solid", a.headerStyle === "solid");
     ui.panel.classList.toggle("no-header-avatar", a.showHeaderAvatar === false);
     const themeAccent = /^#[0-9a-f]{6}$/i.test(String(a.primaryColor || "")) ? a.primaryColor : "#3478f6";
     ui.panel.style.setProperty("--zx-accent", themeAccent);
     const fontFamilies = {
       "Google Sans": '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif',
-      "Inter": '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif',
-      "Roboto": "Roboto, Arial, sans-serif",
-      "Arial": "Arial, sans-serif",
-      "Noto Sans Sinhala": "'Noto Sans Sinhala', Arial, sans-serif",
-      "system-ui": "system-ui, sans-serif",
+      "Inter": '"Inter", "Noto Sans Sinhala", "Google Sans", system-ui, sans-serif',
+      "Noto Sans Sinhala": '"Noto Sans Sinhala", "Google Sans", "Inter", system-ui, sans-serif',
+      "Roboto": '"Roboto", "Noto Sans Sinhala", sans-serif',
+      "Arial": '"Arial", "Noto Sans Sinhala", sans-serif',
+      "system-ui": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
     };
     if (a.fontFamily && fontFamilies[a.fontFamily]) {
-      ui.panel.style.fontFamily = fontFamilies[a.fontFamily];
+      ui.panel.style.setProperty("--zx-font-family", fontFamilies[a.fontFamily]);
     }
+    const activePalette = a.themePalettes && typeof a.themePalettes === "object"
+      ? a.themePalettes[isDark ? "dark" : "light"] || {}
+      : {};
+    const effectiveHeaderBg = activePalette.headerColor || a.headerBg || (isDark ? "#050505" : "#ffffff");
+    ui.panel.style.setProperty("--zx-header-bg", effectiveHeaderBg);
     if (a.botName) clientName = String(a.botName).slice(0, 120);
     if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
     if (ui.header) {
       if (a.headerStyle === "minimal") {
-        ui.header.style.backgroundColor = isDark ? "#151a23" : "#ffffff";
+        ui.header.style.backgroundColor = isDark ? "#050505" : "#ffffff";
         ui.header.style.backgroundImage = "none";
-        ui.header.style.color = isDark ? "#f1f5f9" : "#202938";
-      } else if (a.headerBg) {
-        ui.header.style.backgroundColor = a.headerBg;
-        ui.header.style.backgroundImage = "linear-gradient(112deg, rgba(255,255,255,.15), transparent 58%, rgba(0,0,0,.09))";
+        ui.header.style.color = isDark ? "#f5f5f5" : "#202020";
+      } else {
+        ui.header.style.backgroundColor = effectiveHeaderBg;
+        ui.header.style.backgroundImage = "none";
+        ui.header.style.color = "#ffffff";
       }
     }
     if (ui.avatar) {
@@ -1477,10 +1492,10 @@
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
       ui.panel.style.borderRadius = radius;
     }
-    const canvasColor = String(a.canvasBg || "").trim();
-    const botBubbleColor = String(a.botBg || "").trim();
-    const textColor = String(a.fontColor || "").trim();
-    const userBubbleColor = String(a.userBg || "").trim();
+    const canvasColor = String(activePalette.canvasColor || a.canvasBg || "").trim();
+    const botBubbleColor = String(activePalette.botColor || a.botBg || "").trim();
+    const textColor = String(activePalette.textColor || a.fontColor || "").trim();
+    const userBubbleColor = String(activePalette.userColor || a.userBg || "").trim();
     // Keep every surface tied to the current dashboard colour controls.
     if (canvasColor) {
       ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
@@ -1508,6 +1523,7 @@
       ui.messagesEl.style.backgroundSize = patternName === "dots" ? "20px 20px" : patternName === "grid" ? "24px 24px" : "auto";
       ui.messagesEl.style.backgroundPosition = "center top";
     }
+    if (canvasColor) ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
     if (botBubbleColor) ui.panel.style.setProperty("--zx-bot-bg", botBubbleColor);
     if (textColor) ui.panel.style.setProperty("--zx-font-color", textColor);
     if (userBubbleColor) ui.panel.style.setProperty("--zx-user-bg", userBubbleColor);
@@ -2918,8 +2934,13 @@
         isBlockedByStatus = false;
       }
       applyTexts();
+      widgetStatusLoaded = true;
+      if (IS_PREVIEW_MODE && pendingPreviewAppearance) applyPreviewAppearance(pendingPreviewAppearance);
       saveLocalCache();
-    } catch (_) {}
+    } catch (_) {
+      widgetStatusLoaded = true;
+      if (IS_PREVIEW_MODE && pendingPreviewAppearance) applyPreviewAppearance(pendingPreviewAppearance);
+    }
   }
 
   async function restore15MinIpHistory() {
@@ -3182,37 +3203,30 @@
   }
 
 
+  function applyPreviewAppearance(nextAppearance) {
+    if (!IS_PREVIEW_MODE || !nextAppearance || typeof nextAppearance !== "object") return;
+    if (typeof nextAppearance.showAttachmentButton === "boolean") widgetOptions.show_attachment_button = nextAppearance.showAttachmentButton;
+    if (typeof nextAppearance.showLanguageSwitcher === "boolean") widgetOptions.show_language_switcher = nextAppearance.showLanguageSwitcher;
+    if (typeof nextAppearance.showThemeToggle === "boolean") widgetOptions.show_theme_toggle = nextAppearance.showThemeToggle;
+    if (typeof nextAppearance.showRefreshButton === "boolean") widgetOptions.show_refresh_button = nextAppearance.showRefreshButton;
+    if (typeof nextAppearance.showMicrophoneButton === "boolean") widgetOptions.show_microphone_button = nextAppearance.showMicrophoneButton;
+    if (typeof nextAppearance.showChoiceCards === "boolean") widgetOptions.show_choice_cards = nextAppearance.showChoiceCards;
+    if (Number.isFinite(Number(nextAppearance.quickCardCount))) {
+      widgetOptions.quick_card_count = Math.max(0, Math.min(3, Number(nextAppearance.quickCardCount)));
+    }
+    if (typeof nextAppearance.hideBranding === "boolean") widgetOptions.hide_branding = nextAppearance.hideBranding;
+    appearance = { ...appearance, ...nextAppearance };
+    appliedPreferredTheme = false;
+    applyTexts();
+    applyAppearance();
+  }
+
   window.addEventListener("message", (event) => {
+    if (!IS_PREVIEW_MODE || event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = event.data;
     if (!message || message.type !== "ZENIX_PREVIEW_APPEARANCE" || !message.appearance) return;
-    if (typeof message.appearance.showAttachmentButton === "boolean") {
-      widgetOptions.show_attachment_button = message.appearance.showAttachmentButton;
-    }
-    if (typeof message.appearance.showLanguageSwitcher === "boolean") {
-      widgetOptions.show_language_switcher = message.appearance.showLanguageSwitcher;
-    }
-    if (typeof message.appearance.showThemeToggle === "boolean") {
-      widgetOptions.show_theme_toggle = message.appearance.showThemeToggle;
-    }
-    if (typeof message.appearance.showRefreshButton === "boolean") {
-      widgetOptions.show_refresh_button = message.appearance.showRefreshButton;
-    }
-    if (typeof message.appearance.showMicrophoneButton === "boolean") {
-      widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
-    }
-    if (typeof message.appearance.showChoiceCards === "boolean") {
-      widgetOptions.show_choice_cards = message.appearance.showChoiceCards;
-    }
-    if (Number.isFinite(Number(message.appearance.quickCardCount))) {
-      widgetOptions.quick_card_count = Math.max(0, Math.min(3, Number(message.appearance.quickCardCount)));
-    }
-    if (typeof message.appearance.hideBranding === "boolean") {
-      widgetOptions.hide_branding = message.appearance.hideBranding;
-    }
-    appearance = { ...appearance, ...message.appearance };
-    // Re-apply visual styles as well as labels. Previously only applyTexts() ran,
-    // so live colour-picker changes arrived in the iframe but were not painted.
-    applyAppearance();
+    pendingPreviewAppearance = message.appearance;
+    if (widgetStatusLoaded) applyPreviewAppearance(pendingPreviewAppearance);
   });
 
   function restoreOrderRecoveryControls() {
