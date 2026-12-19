@@ -7,7 +7,7 @@
   const API_BASE = (
     scriptEl.getAttribute("data-api-base") || "https://zenixz-ai-1.onrender.com"
   ).replace(/\/+$/, "");
-  const DEFAULT_BOT_LOGO_URL = API_BASE + "/brand-mark.svg";
+  const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/brand-mark.svg";
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
@@ -968,6 +968,74 @@
       #zenix-chat-panel.dark.header-minimal > .zx-header {
         background:#151a23!important;color:#f1f5f9!important;border-bottom:1px solid rgba(255,255,255,.08)!important;
       }
+
+      /* Rounded customer-facing logo and consistent, accessible header controls. */
+      #zenix-chat-panel [data-zx-avatar] {
+        width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important;
+        border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;
+        overflow:hidden!important;padding:0!important;background:#e9eef6!important;
+        display:flex!important;align-items:center!important;justify-content:center!important;
+      }
+      #zenix-chat-panel [data-zx-avatar] img {
+        display:block!important;width:100%!important;height:100%!important;
+        object-fit:cover!important;object-position:center!important;
+        border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;padding:0!important;
+      }
+      #zenix-chat-panel .zx-header-actions { gap:6px!important; }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn {
+        box-sizing:border-box;position:relative;flex:0 0 36px;
+        width:36px;min-width:36px;height:36px;padding:0;
+        display:inline-flex;align-items:center;justify-content:center;gap:5px;
+        border-radius:12px;border:1px solid rgba(148,163,184,.30);
+        cursor:pointer;touch-action:manipulation;
+        transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn svg {
+        display:block;width:17px;height:17px;flex:0 0 17px;
+        fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn:hover {
+        transform:translateY(-1px);box-shadow:0 4px 11px rgba(15,23,42,.13);
+      }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn:active { transform:scale(.96); }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn:focus-visible {
+        outline:3px solid rgba(59,130,246,.55);outline-offset:2px;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-lang-btn {
+        flex:0 0 42px;width:42px;min-width:42px;gap:3px;
+        flex-direction:column;font-size:9px;font-weight:750;line-height:1;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-lang-btn svg { width:14px;height:14px;flex-basis:14px; }
+      #zenix-chat-panel .zx-header-actions .zx-reset-btn {
+        background:rgba(59,130,246,.13);border-color:rgba(59,130,246,.30);
+      }
+      #zenix-chat-panel.light .zx-header-actions .zx-icon-btn {
+        background:rgba(255,255,255,.96);color:#344256;border-color:#dce3ec;
+        box-shadow:0 2px 6px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.9);
+      }
+      #zenix-chat-panel.light .zx-header-actions .zx-reset-btn {
+        background:#eaf2ff;color:#2563eb;border-color:#c9dcff;
+      }
+      #zenix-chat-panel.dark .zx-header-actions .zx-icon-btn {
+        background:#202936;color:#e6edf7;border-color:#3a4656;
+        box-shadow:0 2px 7px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.045);
+      }
+      #zenix-chat-panel.dark .zx-header-actions .zx-reset-btn {
+        background:rgba(59,130,246,.17);color:#a9caff;border-color:rgba(79,143,255,.38);
+      }
+      #zenix-chat-panel .zx-header-actions [data-zx-close]:hover {
+        color:#ef4444;border-color:rgba(239,68,68,.35);
+        background:rgba(239,68,68,.09);
+      }
+      @media(max-width:370px) {
+        #zenix-chat-panel [data-zx-avatar] { width:35px!important;height:35px!important;min-width:35px!important;flex-basis:35px!important; }
+        #zenix-chat-panel .zx-header-actions { gap:4px!important; }
+        #zenix-chat-panel .zx-header-actions .zx-icon-btn { width:33px;min-width:33px;flex-basis:33px;height:33px;border-radius:10px; }
+        #zenix-chat-panel .zx-header-actions .zx-lang-btn { width:39px;min-width:39px;flex-basis:39px; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        #zenix-chat-panel .zx-header-actions .zx-icon-btn { transition:none!important; }
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -997,10 +1065,18 @@
           </div>
         </div>
         <div class="zx-header-actions">
-          <button type="button" class="zx-icon-btn" data-zx-lang>සිං / EN</button>
-          <button type="button" class="zx-icon-btn" data-zx-theme>${isDark ? "☀️" : "🌙"}</button>
-          <button type="button" class="zx-icon-btn" data-zx-reset title="Reset chat">↻</button>
-          <button type="button" class="zx-icon-btn" data-zx-close title="Close">✕</button>
+          <button type="button" class="zx-icon-btn zx-lang-btn" data-zx-lang title="Switch language to English" aria-label="Switch language to English">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg><span>EN</span>
+          </button>
+          <button type="button" class="zx-icon-btn" data-zx-theme title="Switch theme" aria-label="Switch theme">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+          </button>
+          <button type="button" class="zx-icon-btn zx-reset-btn" data-zx-reset title="Start a new chat" aria-label="Start a new chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.7 6.4"></path><path d="M3 4v7h7"></path><path d="M12 7v5l3 2"></path></svg>
+          </button>
+          <button type="button" class="zx-icon-btn" data-zx-close title="Close chat" aria-label="Close chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
         </div>
       </div>
       <div class="zx-messages" data-zenix-messages="1"></div>
@@ -1146,7 +1222,7 @@
       const img = document.createElement("img");
       img.src = avatarUrl;
       img.alt = "Zenix AI logo";
-      img.style.cssText = "width:100%;height:100%;object-fit:contain;border-radius:inherit;padding:2px";
+      img.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;padding:0";
       img.onerror = () => { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); };
       ui.avatar.appendChild(img);
     }
@@ -1329,7 +1405,10 @@
     updateComposerControls();
     if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
-    if (ui.resetBtn) ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
+    if (ui.resetBtn) {
+      ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
+      ui.resetBtn.setAttribute("aria-label", t.resetTitle || (lang === "si" ? "අලුත් chat එකක් ආරම්භ කරන්න" : "Start a new chat"));
+    }
     ui.c1Title.textContent = getQuickCardLabel("services");
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
@@ -1368,6 +1447,11 @@
       ui.themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
     }
     if (ui.langBtn) {
+      const nextLang = lang === "si" ? "EN" : "සිං";
+      ui.langBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg><span>' + nextLang + '</span>';
+      const languageLabel = lang === "si" ? "Switch language to English" : "භාෂාව සිංහලට මාරු කරන්න";
+      ui.langBtn.title = languageLabel;
+      ui.langBtn.setAttribute("aria-label", languageLabel);
       ui.langBtn.style.display =
         widgetOptions.show_language_switcher === false ? "none" : "inline-flex";
     }
