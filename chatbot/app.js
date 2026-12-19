@@ -1638,6 +1638,7 @@
         ui.fab.style.height = "58px";
       }
       const launcherImage = String(a.buttonImageUrl || a.avatarSvgUrl || "").trim();
+      const isLegacySvgLauncher = /brand-mark\\.svg(?:[?#]|$)/i.test(launcherImage);
       const useAvatar = a.useBotAvatarForLauncher !== false;
       ui.fab.replaceChildren();
       if (useAvatar) {
@@ -1891,7 +1892,8 @@
       row.appendChild(avatar);
     } else {
       const customAvatar = String(appearance.avatarSvgUrl || "").trim();
-      const avatarUrl = customAvatar && (customAvatar.startsWith("https://") || customAvatar.startsWith("http://") || customAvatar.startsWith("data:image/"))
+      const isLegacySvgBrand = /brand-mark\\.svg(?:[?#]|$)/i.test(customAvatar);
+      const avatarUrl = customAvatar && !isLegacySvgBrand && (customAvatar.startsWith("https://") || customAvatar.startsWith("http://") || customAvatar.startsWith("data:image/"))
         ? customAvatar
         : DEFAULT_BOT_LOGO_URL;
       const img = document.createElement("img");
