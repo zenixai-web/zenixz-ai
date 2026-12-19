@@ -4373,11 +4373,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve the private Admin Portal API from this same FastAPI service.
-# The Admin Portal calls /admin-api/api/admin/portal/*; admin_backend.py
-# retains its own OTP + Admin Secret checks for every protected operation.
-from admin_backend import app as admin_backend_app
-app.mount("/admin-api", admin_backend_app)
+# Admin API can be disabled on the VPS while remaining enabled on Render.
+if os.getenv("ENABLE_ADMIN_API_MOUNT", "true").strip().lower() not in {"false", "0", "no", "off"}:
+    from admin_backend import app as admin_backend_app
+    app.mount("/admin-api", admin_backend_app)
 
 
 def _resolve_chatbot_asset(rel_path: str) -> Optional[Path]:
