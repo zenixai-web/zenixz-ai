@@ -2559,8 +2559,9 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 
     <div id="advancedWorkspace" class="adv-workspace">
     <style>
-      #kbInput { min-height: 360px !important; height: 360px !important; max-height: none !important; overflow-y: auto; resize: vertical; scrollbar-width: none; -ms-overflow-style: none; touch-action: pan-y; }
-      #kbInput::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+      #kbInput { min-height: 500px !important; height: 500px !important; max-height: 65vh !important; overflow-y: auto !important; resize: vertical; scrollbar-width: thin !important; -ms-overflow-style: auto; touch-action: pan-y; line-height:1.65 !important; }
+      #kbInput::-webkit-scrollbar { width: 7px !important; height: 7px !important; display: block !important; }
+      #kbInput::-webkit-scrollbar-thumb { background:var(--border); border-radius:20px; }
     
     .zx-dashboard-voice-wave{flex:1;min-width:0;height:36px;display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid rgba(59,130,246,.45);border-radius:10px;background:rgba(37,99,235,.10);color:#60a5fa;padding:0 10px}
     .zx-dashboard-voice-wave[hidden]{display:none!important}
@@ -7628,10 +7629,6 @@ if (optimizeKbBtn && kbInput) {
         }
       }
 
-      if (launcherLivePreviewButton) launcherLivePreviewButton.addEventListener("click",()=>{
-        setRightPaneView("appearance");
-        if(launcherSettingsStatus)launcherSettingsStatus.textContent="Customer-facing chatbot preview opened with your current draft settings.";
-      });
       if (launcherLivePreviewButton) launcherLivePreviewButton.addEventListener("click",()=>{
         setRightPaneView("appearance");
         if(launcherSettingsStatus)launcherSettingsStatus.textContent="Customer-facing chatbot preview opened with your current draft settings.";
