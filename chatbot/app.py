@@ -4268,13 +4268,11 @@ def _serve_chatbot_auth_page(asset_name: str):
 
 
 @app.get("/chatbot/login", include_in_schema=False)
-@app.get("/chatbot/login/", include_in_schema=False)
 def serve_chatbot_login_route():
     return _serve_chatbot_auth_page("login.html")
 
 
 @app.get("/chatbot/signup", include_in_schema=False)
-@app.get("/chatbot/signup/", include_in_schema=False)
 def serve_chatbot_signup_route():
     return _serve_chatbot_auth_page("signup.html")
 
