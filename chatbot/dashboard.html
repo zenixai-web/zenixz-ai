@@ -2076,6 +2076,35 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     .support-chat-welcome-copy{min-width:0}.support-chat-welcome-copy strong{font-size:12px}.support-chat-welcome-copy p{font-size:11px;line-height:1.6;color:var(--muted);margin:4px 0 0}
     .support-chat-form-mount{padding:0 17px 12px}.support-chat-form-mount .card{margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important}.support-chat-form-mount textarea{min-height:125px!important}
     .support-chat-foot{padding:10px 17px 14px;color:var(--muted);font-size:10px;border-top:1px solid var(--border)}
+    .launcher-designer{margin-top:16px;padding:18px!important}
+    .launcher-designer-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px}
+    .launcher-designer-head h3{font-size:15px;margin:0 0 5px}
+    .launcher-designer-head p{font-size:11px;color:var(--muted);margin:0;line-height:1.5}
+    .launcher-designer-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,1fr);gap:16px}
+    .launcher-image-box,.launcher-options-box{min-width:0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--panel-2)}
+    .launcher-image-box{display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:10px}
+    .launcher-image-preview-wrap{width:72px;height:72px;border-radius:50%;overflow:hidden;border:1px solid var(--border);background:var(--panel);box-shadow:0 4px 14px rgba(0,0,0,.16)}
+    .launcher-image-preview-wrap img{width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%)}
+    .launcher-image-copy strong,.launcher-image-copy small{display:block}
+    .launcher-image-copy strong{font-size:12px}
+    .launcher-image-copy small{font-size:10px;line-height:1.5;color:var(--muted);margin-top:4px}
+    .launcher-image-actions{grid-column:1/-1;display:flex;gap:7px;flex-wrap:wrap}
+    .launcher-image-actions button{font-size:10px}
+    .launcher-switch-row{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:4px 0 0;font-size:11px;color:var(--text);cursor:pointer}
+    .launcher-switch-row input{width:17px;height:17px;accent-color:var(--accent)}
+    .launcher-options-box .field:last-child{margin-bottom:0}
+    .launcher-live-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:15px 2px 2px;margin-top:14px;border-top:1px solid var(--border)}
+    .launcher-live-row strong,.launcher-live-row small{display:block}
+    .launcher-live-row strong{font-size:12px}
+    .launcher-live-row small{font-size:10px;color:var(--muted);margin-top:3px}
+    .launcher-live-button{min-height:52px;min-width:52px;max-width:210px;padding:7px 11px;display:inline-flex;align-items:center;justify-content:center;gap:9px;border:1px solid rgba(255,255,255,.15);border-radius:999px;background:linear-gradient(135deg,#2878ed,#7053dd);color:#fff;font-size:11px;font-weight:750;box-shadow:0 8px 22px rgba(37,99,235,.24);cursor:pointer;transition:transform .18s,box-shadow .18s}
+    .launcher-live-button:hover{transform:translateY(-2px);box-shadow:0 12px 27px rgba(37,99,235,.28)}
+    .launcher-live-button img{width:36px;height:36px;flex:0 0 36px;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);background:#fff}
+    .launcher-live-button:not(.custom) span{display:none}
+    .launcher-live-button.custom{border-radius:18px;min-width:154px;justify-content:flex-start}
+    .launcher-live-button[hidden]{display:none!important}
+    @media(max-width:760px){.launcher-designer{padding:13px!important}.launcher-designer-grid{grid-template-columns:1fr}.launcher-live-row{align-items:flex-start}.launcher-image-box{grid-template-columns:64px minmax(0,1fr)}.launcher-image-preview-wrap{width:62px;height:62px}}
+
     @media(max-width:760px){#kbInput{height:440px!important;max-height:60vh!important;min-height:360px!important}.monitor-order-counts{gap:8px}.monitor-order-counts article{padding:12px}.monitor-order-counts article strong{font-size:24px}.support-chat-modal{padding:10px;align-items:flex-end}.support-chat-dialog{width:100%;max-height:92vh;border-radius:20px 20px 14px 14px}.support-chat-head{border-radius:20px 20px 0 0}.support-chat-form-mount{padding:0 12px 10px}}
 
 </style>
@@ -2494,6 +2523,35 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
         <button class="btn" id="copyEmbedBtn" type="button">Copy Embed HTML</button>
         <span class="ok-msg" id="copyEmbedStatus" style="margin-top: 0;"></span>
       </div>
+    </section>
+    <section class="card launcher-designer" id="chatLauncherDesigner">
+      <div class="launcher-designer-head">
+        <div><h3>Chatbot Button Image & Custom Element</h3><p>Optimize the floating chat icon, or create a labelled Custom Element button. The real widget preview updates as you change these settings.</p></div>
+        <span class="badge">Live Preview</span>
+      </div>
+      <div class="launcher-designer-grid">
+        <div class="launcher-image-box">
+          <div class="launcher-image-preview-wrap"><img id="launcherButtonImagePreview" src="/chatbot/Logo%203.png" alt="Chatbot button image" onerror="this.onerror=null;this.src='/Logo%203.png';"></div>
+          <div class="launcher-image-copy"><strong>Button Image</strong><small>Square PNG, JPG or WebP images are automatically resized, compressed and cropped into a circle.</small></div>
+          <input id="launcherButtonImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="launcher-image-actions">
+            <button class="btn" type="button" id="launcherButtonImageChooseBtn">Upload Image</button>
+            <button class="btn-ghost" type="button" id="launcherUseProfileImageBtn">Use Bot Profile Picture</button>
+          </div>
+          <label class="launcher-switch-row" for="useBotAvatarForLauncher"><input id="useBotAvatarForLauncher" type="checkbox" checked><span>Show logo inside the launcher button</span></label>
+        </div>
+        <div class="launcher-options-box">
+          <div class="field"><label for="launcherStyleSelect">Launcher Type</label><select id="launcherStyleSelect"><option value="bubble">Floating Circular Button</option><option value="custom-element">Custom Element (Button with Label)</option></select></div>
+          <div class="field"><label for="chatIconSchemeSelect">Button Design</label><select id="chatIconSchemeSelect"><option value="gradient">Gradient</option><option value="bubble">Soft Bubble</option><option value="outline">Outline</option><option value="minimal">Minimal</option></select></div>
+          <div class="field"><label for="launcherLabelSiInput">Custom Element Label · Sinhala</label><input id="launcherLabelSiInput" type="text" maxlength="90" value="අප සමඟ කතා කරන්න" placeholder="අප සමඟ කතා කරන්න"></div>
+          <div class="field"><label for="launcherLabelEnInput">Custom Element Label · English</label><input id="launcherLabelEnInput" type="text" maxlength="90" value="Chat with us" placeholder="Chat with us"></div>
+        </div>
+      </div>
+      <div class="launcher-live-row">
+        <div><strong>Button Preview</strong><small>Click to open the customer-facing chatbot preview.</small></div>
+        <button type="button" id="launcherOpenPreviewBtn" class="launcher-live-button" aria-label="Open chatbot live preview"><img id="launcherLivePreviewImage" src="/chatbot/Logo%203.png" alt=""><span id="launcherLivePreviewLabel">Chat with us</span></button>
+      </div>
+      <div class="help" id="launcherSettingsStatus" aria-live="polite">Button changes remain a draft until you click Publish Changes.</div>
     </section></div>
 
     <div id="advancedWorkspace" class="adv-workspace">
