@@ -3004,7 +3004,12 @@
       orderBankAccounts = st && Array.isArray(st.bank_accounts) ? st.bank_accounts : [];
       orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
       orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
-      if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
+      if (st && st.appearance && typeof st.appearance === "object") {
+        appearance = IS_PREVIEW_MODE && pendingPreviewAppearance
+          ? { ...st.appearance, ...pendingPreviewAppearance }
+          : st.appearance;
+        applyAppearance();
+      }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "limit_reached")) {
         isBlockedByStatus = true;
