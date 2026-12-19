@@ -264,6 +264,14 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
     const loginPassword = document.getElementById("loginPassword");
     const otpVerifyInput = document.getElementById("otpVerifyInput");
     const AUTH_PAGE_MODE = /\/chatbot\/signup\/?$/i.test(window.location.pathname) ? "signup" : "login";
+    // Keep auth URLs clean and let the pathname select the page, not a legacy mode query.
+    if (window.location.search) {
+      const cleanUrl = new URL(window.location.href);
+      if (cleanUrl.searchParams.has("mode")) {
+        cleanUrl.searchParams.delete("mode");
+        window.history.replaceState(window.history.state, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      }
+    }
     const loginRouteSwitch = document.getElementById("loginRouteSwitch");
     const signupRouteSwitch = document.getElementById("signupRouteSwitch");
 
@@ -344,22 +352,8 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
 
     resetLoginStateOnEntry(false);
 
-    document.getElementById("homeNavBtn").addEventListener("click", async () => {
-      const hint = document.getElementById("homeNavHint");
-      try {
-        const res = await fetch("./index.html", { method: "HEAD" });
-        if (res.ok) {
-          window.location.href = "./index.html";
-          return;
-        }
-      } catch {
-        // Fallback below
-      }
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        hint.textContent = "index.html not found";
-      }
+    document.getElementById("homeNavBtn").addEventListener("click", () => {
+      window.location.assign("/");
     });
 
     tabSignIn.addEventListener("click", () => {
