@@ -488,10 +488,10 @@ input[type=color]{background:#202a36!important;border:1px solid #3a4758!importan
 <div class="chathead"><div class="chatav" id="chatAvatar">Z</div><div class="chattitle"><b id="chatName">Zenix AI Assistant</b><small id="chatStatus">● AI Assistant • Online</small></div><div class="tools"><button id="langBtn" aria-label="Change language" title="Change language">සිං/EN</button><button id="themeBtn" aria-label="Switch theme" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button id="resetBtn" aria-label="Reset chat" title="Reset chat"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg></button><button id="menuBtn" aria-label="Open menu" title="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button id="closeBtn" aria-label="Close preview" title="Close preview"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="chatmenu" id="chatMenu"><button id="botMenuItem">Bot <span id="menuBotName" style="float:right;color:#7b8798"></span></button></div></div>
 <div class="stream" id="stream">
 <div class="message-row bot-row"><div class="message-avatar bot-message-avatar" id="previewBotMessageAvatar">Z</div><div class="bubble bot" id="welcomeBubble">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්.</div></div>
-<div class="message-row user-row"><div class="bubble user">මට ඔබලාගේ සේවා ගැන දැනගන්න පුළුවන්ද?</div><div class="message-avatar customer-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
-<div class="message-row bot-row"><div class="message-avatar bot-message-avatar">Z</div><div class="bubble bot">ඔව්, අනිවාර්යයෙන්ම. ඔබට අවශ්‍ය විස්තර මට කියන්න පුළුවන්.</div></div>
+<div class="message-row user-row"><div class="bubble user" id="previewCustomerSample">මට ඔබලාගේ සේවා ගැන දැනගන්න පුළුවන්ද?</div><div class="message-avatar customer-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
+<div class="message-row bot-row"><div class="message-avatar bot-message-avatar">Z</div><div class="bubble bot" id="previewBotSample">ඔව්, අනිවාර්යයෙන්ම. ඔබට අවශ්‍ය විස්තර මට කියන්න පුළුවන්.</div></div>
 </div>
-<div class="quickpreview" id="quickPreview"></div><div class="orderbar" id="orderBar"><button id="orderBtn"><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>ඇණවුමක් ලබාදෙන්න</span></button></div>
+<div class="quickpreview" id="quickPreview"></div><div class="orderbar" id="orderBar"><button id="orderBtn"><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span id="orderBtnLabel">ඇණවුමක් ලබාදෙන්න</span></button></div>
 <div class="compose"><button id="attachBtn" aria-label="Attach file" title="Attach file"><svg viewBox="0 0 24 24"><path d="m21.4 11.1-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatInput" placeholder="Type your message here..."><button id="micBtn" aria-label="Voice message" title="Voice message"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button><button id="sendBtn" aria-label="Send message" title="Send message" style="display:none"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div><div class="powered" id="powered">Powered by <b style="color:#5d8fff">Zenix AI</b></div>
 </div></div><div class="launcher-stage"><div class="launcher-preview" id="launcherPreview" aria-label="Chat launcher preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div></div><div class="previewbuttons"><button id="clearPreview">Clear chat</button><button id="refreshPreview">Refresh preview</button></div><div class="caption">Preview messages are illustrative. Your saved configuration is synchronized with your Zenix AI workspace.</div></aside>
 </div><div class="toast" id="toast">Saved</div>
@@ -508,6 +508,7 @@ const ACTIVE_CLIENT_ID=String(authPass?.client_id||"").trim().toUpperCase();
 const token=String(authPass?.token||"").trim();
 function resolveApiBase(){const host=location.hostname.toLowerCase();if(host==="zenixai.online"||host.endsWith(".zenixai.online"))return "https://zenixz-ai-1.onrender.com";if(host==="test-complaints.onrender.com"||host==="zenixz-ai-1.onrender.com")return location.origin;if(host==="localhost"||host==="127.0.0.1")return location.port==="8000"?location.origin:"http://127.0.0.1:8000";return "https://zenixz-ai-1.onrender.com"}
 const API_BASE=resolveApiBase();
+const DEFAULT_BOT_LOGO_URL=API_BASE+"/chatbot/brand-mark.svg";
 function setConnection(textValue,ok){$("connectionStatus").textContent=textValue;$("connectionStatus").style.background=ok?"rgba(25,164,119,.14)":"rgba(245,158,11,.14)";$("connectionStatus").style.color=ok?"#52d6a6":"#f3b35d"}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2200)}
 function savePalette(){colorIds.forEach(id=>{if($(id))palettes[theme][id]=$(id).value})}
@@ -520,12 +521,12 @@ function pattern(){return "none"}
 function setPreviewAvatar(el,src,fallback){
  if(!el)return;
  el.replaceChildren();
- const url=String(src||"").trim();
- if(url&&(url.startsWith("https://")||url.startsWith("http://")||url.startsWith("data:image/"))){
-  const img=document.createElement("img");img.src=url;img.alt="Bot avatar";el.append(img);
- }else{
-  el.textContent=String(fallback||"Z").charAt(0).toUpperCase();
- }
+ const custom=String(src||"").trim();
+ const url=custom&&(custom.startsWith("https://")||custom.startsWith("http://")||custom.startsWith("data:image/"))?custom:DEFAULT_BOT_LOGO_URL;
+ const img=document.createElement("img");img.src=url;img.alt="Zenix AI logo";
+ img.style.cssText="width:100%;height:100%;display:block;object-fit:contain;border-radius:inherit;padding:2px";
+ img.onerror=()=>{el.textContent=String(fallback||"Z").charAt(0).toUpperCase()};
+ el.append(img);
 }
 function addPreviewFeedback(bubble){
  if(!bubble||bubble.querySelector(".preview-feedback"))return;
@@ -550,20 +551,33 @@ function update(){
  chat.style.setProperty("--round",state.shape);
  chat.style.setProperty("--pattern",pattern());
  chat.style.fontFamily=state.fontFamily+", Inter, Noto Sans Sinhala, system-ui, sans-serif";
+ const isEnglish=lang==="en";
+ const welcomeText=isEnglish?state.welcomeEn:state.welcome;
+ const statusText=isEnglish?state.statusTextEn:state.statusText;
+ const placeholderText=isEnglish?state.placeholderEn:state.placeholder;
  $("chatName").textContent=(state.botName||"Assistant").replace(/\\s+bot$/i,"");
  $("menuBotName").textContent=state.botName||"Assistant";
- $("chatStatus").textContent=state.statusText;
- $("welcomeBubble").textContent=state.welcome;
- $("chatInput").placeholder=state.placeholder;
+ $("chatStatus").textContent=statusText;
+ $("welcomeBubble").textContent=welcomeText;
+ $("previewCustomerSample").textContent=isEnglish?"Can you tell me about your services?":"මට ඔබලාගේ සේවා ගැන දැනගන්න පුළුවන්ද?";
+ $("previewBotSample").textContent=isEnglish?"Absolutely. I can help with the information you need.":"ඔව්, අනිවාර්යයෙන්ම. ඔබට අවශ්‍ය විස්තර මට කියන්න පුළුවන්.";
+ $("chatInput").placeholder=placeholderText;
+ $("orderBtnLabel").textContent=isEnglish?"Place an order":"ඇණවුමක් ලබාදෙන්න";
  $("orderBar").style.display=state.showOrder&&state.featureOrders?"block":"none";
  ["langBtn","themeBtn","resetBtn"].forEach((id,i)=>$(id).style.display=[state.showLanguage,state.showTheme,state.showRefresh][i]?"":"none");
  $("attachBtn").style.display=state.showAttachment&&state.featureUploads?"":"none";
  $("micBtn").style.display=state.showMic?"":"none";
  $("powered").style.display=state.showBranding?"":"none";
- $("quickPreview").style.display=state.showQuick?"flex":"none";
+ const cardFlags=[state.showServiceCard,state.showProductCard,state.showExtraCard];
+ const cardLabels=isEnglish?state.quickActionsEn:state.quickActions;
+ $("quickPreview").style.display=state.showQuick&&cardFlags.some(Boolean)?"flex":"none";
  $("quickPreview").replaceChildren();
- if(state.showQuick)state.quickActions.forEach(t=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>message(t);$("quickPreview").append(b)});
- $("langBtn").textContent=lang==="si"?"සිං/EN":"EN/සිං";
+ if(state.showQuick)(cardLabels||[]).forEach((label,index)=>{
+  if(cardFlags[index]===false)return;
+  const b=document.createElement("button");b.type="button";b.textContent=label;
+  b.onclick=()=>message(label);$("quickPreview").append(b);
+ });
+ $("langBtn").textContent=isEnglish?"EN / සිං":"සිං / EN";
  $("themeBtn").innerHTML=theme==="dark"?'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.6 8.6 0 1 0 20.5 14.2Z"/></svg>';
  $("overviewName").textContent=state.botName;
  $("overviewDesc").textContent=state.description;
@@ -580,14 +594,13 @@ function update(){
  $("launcherPreview").classList.toggle("custom-element",state.launcherStyle==="custom-element");
  $("launcherPreview").style.setProperty("--launcher-primary",state.primaryColor);
  $("launcherImagePreview").replaceChildren();
- if(avatar){const previewImg=document.createElement("img");previewImg.src=avatar;previewImg.alt="Bot avatar";$("launcherImagePreview").append(previewImg);}
- else {$("launcherImagePreview").textContent="＋";}
+ setPreviewAvatar($("launcherImagePreview"),avatar||DEFAULT_BOT_LOGO_URL,"Z");
  $("launcherPreview").replaceChildren();
- if(state.useBotAvatarForLauncher&&avatar){
-  const img=document.createElement("img");img.src=avatar;img.alt="Chat launcher";$("launcherPreview").append(img);
-  if(state.launcherStyle==="custom-element"){const label=document.createElement("span");label.textContent="Chat";$("launcherPreview").append(label);}
+ if(state.useBotAvatarForLauncher){
+  const img=document.createElement("img");img.src=avatar||DEFAULT_BOT_LOGO_URL;img.alt="Chat launcher";$("launcherPreview").append(img);
+  if(state.launcherStyle==="custom-element"){const label=document.createElement("span");label.textContent=isEnglish?"Chat with us":"අප සමඟ කතා කරන්න";$("launcherPreview").append(label);}
  }else{
-  $("launcherPreview").innerHTML=state.launcherStyle==="custom-element"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Chat</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  $("launcherPreview").innerHTML=state.launcherStyle==="custom-element"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>'+(isEnglish?"Chat with us":"අප සමඟ කතා කරන්න")+'</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
  }
  document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x.dataset.theme===theme));
  document.querySelectorAll("[data-header-style]").forEach(x=>x.classList.toggle("active",x.dataset.headerStyle===state.headerStyle));
@@ -613,7 +626,8 @@ function message(t){
 }
 function clearChat(){
  $("stream").replaceChildren();
- const row=createPreviewMessage("bot",$("welcome").value);
+ const text=lang==="en"?$("welcomeEn").value:$("welcome").value;
+ const row=createPreviewMessage("bot",text);
  row.querySelector(".bubble").id="welcomeBubble";
  $("stream").append(row);
 }
@@ -626,8 +640,11 @@ function mapAppearanceToForm(data){
   botName:a.botName||store,
   description:a.description||data.business_area||data.basic_info||defaults.description,
   welcome:a.welcomeMsg||defaults.welcome,
+  welcomeEn:a.welcomeMsgEn||defaults.welcomeEn,
   statusText:a.subTitle||defaults.statusText,
+  statusTextEn:a.subTitleEn||defaults.statusTextEn,
   placeholder:a.placeholder||defaults.placeholder,
+  placeholderEn:a.placeholderEn||defaults.placeholderEn,
   shape:a.shape==="pill"?"25px":a.shape==="sharp"?"8px":a.shape==="leaf"?"21px":"15px",
   fontSize:a.fontSize||defaults.fontSize,
   fontFamily:a.fontFamily||defaults.fontFamily,
@@ -649,6 +666,9 @@ function mapAppearanceToForm(data){
   showQuick:a.showChoiceCards??data.widget_options?.show_choice_cards??true,
   showBotMessageAvatar:a.showBotMessageAvatar??true,
   showCustomerAvatar:a.showCustomerAvatar??true,
+  showServiceCard:a.showServiceCard??true,
+  showProductCard:a.showProductCard??true,
+  showExtraCard:a.showExtraCard??true,
   messageFeedback:Boolean(a.showMessageFeedback),
   messageNotificationSound:Boolean(a.messageNotificationSound),
   useBotAvatarForLauncher:Boolean(a.useBotAvatarForLauncher),
@@ -659,6 +679,7 @@ function mapAppearanceToForm(data){
   featureOrders:Boolean(data.order_workflow_enabled),
   featureUploads:Boolean(data.file_storage_available??data.file_storage_limit_mb>0),
   quickActions:[a.quickCardSi||a.quickCard||"සේවා විස්තර දැනගන්න",a.productCardSi||"අපේ Products ගැන දැනගන්න",a.extraCardSi||"අපේ මිල ගණන් දැනගන්න"],
+  quickActionsEn:[a.quickCardEn||"Learn about our services",a.productCardEn||"Explore our products",a.extraCardEn||"Ask about our pricing"],
   apiUrl:API_BASE,clientId:ACTIVE_CLIENT_ID,placement:"right",avatar:a.avatarSvgUrl||""
  };
  avatar=state.avatar;
@@ -691,21 +712,28 @@ function collectServerAppearance(){
  const x=read();
  const previous={...savedAppearance};
  const q=x.quickActions;
+ const en=x.quickActionsEn;
  const shape=x.shape==="25px"?"pill":x.shape==="8px"?"sharp":x.shape==="21px"?"leaf":"rounded";
  return {...previous,
   botName:x.botName.trim().slice(0,120),
   description:x.description.trim().slice(0,500),
   placeholder:x.placeholder.trim().slice(0,160),
+  placeholderEn:x.placeholderEn.trim().slice(0,160),
   subTitle:x.statusText.trim().slice(0,160),
+  subTitleEn:x.statusTextEn.trim().slice(0,160),
   welcomeMsg:x.welcome.slice(0,1200),
+  welcomeMsgEn:x.welcomeEn.slice(0,1200),
   quickCardSi:q[0]||"",
-  quickCardEn:previous.quickCardEn||"Learn About Our Services",
+  quickCardEn:en[0]||"Learn about our services",
   productCardSi:q[1]||"",
-  productCardEn:previous.productCardEn||"Explore Our Products",
+  productCardEn:en[1]||"Explore our products",
   extraCardSi:q[2]||"",
-  extraCardEn:previous.extraCardEn||"Ask About Our Pricing",
+  extraCardEn:en[2]||"Ask about our pricing",
   quickCardCount:Math.min(3,q.length),
   showChoiceCards:Boolean(x.showQuick),
+  showServiceCard:Boolean(x.showServiceCard),
+  showProductCard:Boolean(x.showProductCard),
+  showExtraCard:Boolean(x.showExtraCard),
   fontSize:x.fontSize,
   fontFamily:x.fontFamily,
   defaultTheme:theme,
@@ -769,7 +797,7 @@ document.querySelectorAll("[data-feature-tab]").forEach(b=>b.addEventListener("c
 }));
 
 $("resetColors").onclick=()=>{palettes[theme]={...paletteDefaults[theme]};loadPalette(theme);$("pattern").value=defaults.pattern;isDirty=true;update()};
-$("addQuick").onclick=()=>{if($("quickList").querySelectorAll("input").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("New quick action");renderQuick();isDirty=true;update()};
+$("addQuick").onclick=()=>{if($("quickList").querySelectorAll(".quickrow").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("නව Quick Action");state.quickActionsEn.push("New quick action");renderQuick();isDirty=true;update()};
 $("avatarFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");return}if(f.size>180*1024){toast("Choose an image under 180 KB for secure cloud saving");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{avatar=String(reader.result);isDirty=true;update()};reader.readAsDataURL(f)};
 $("removeAvatar").onclick=()=>{avatar="";isDirty=true;update()};
 $("useBotAvatarForLauncher").addEventListener("change",()=>{state.useBotAvatarForLauncher=$("useBotAvatarForLauncher").checked;isDirty=true;update()});
