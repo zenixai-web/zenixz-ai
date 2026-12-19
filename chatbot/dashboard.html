@@ -1356,9 +1356,9 @@
       transition: all 0.2s ease;
     }
     .real-bot-quick-card {
-      border: 1px solid rgba(59, 130, 246, 0.55);
-      background: rgba(37, 99, 235, 0.08);
-      color: #eef2ff;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #171717;
+      color: #f5f5f5;
       border-radius: 11px;
       padding: 9px 12px;
       font-size: 12.5px;
@@ -1540,7 +1540,8 @@
     .real-bot-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:nowrap; }
     .real-bot-pill { min-width:30px; min-height:28px; padding:4px 8px; display:inline-flex; align-items:center; justify-content:center; line-height:1; white-space:nowrap; }
     .real-bot-quick-card { width:100%; display:block; cursor:pointer; text-align:left; line-height:1.4; transition:background .16s ease, transform .16s ease; }
-    .real-bot-quick-card:hover { background:rgba(37,99,235,.16); transform:translateY(-1px); }
+    .real-bot-quick-card:hover { background:#222!important;border-color:#525252!important;transform:none!important;box-shadow:none!important; }
+    .real-bot-quick-card[hidden]{display:none!important}
     .pricing-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
     .pricing-plan-card { border:1px solid var(--border); border-radius:14px; padding:16px; background:var(--panel); display:flex; flex-direction:column; gap:8px; }
     .pricing-plan-card .price { font-size:27px; font-weight:800; letter-spacing:-.5px; }
@@ -1929,8 +1930,10 @@
     .real-bot-quick-card{border-radius:12px!important;padding:11px 13px!important;line-height:1.45}.real-bot-footer{gap:8px!important}#realBotInput{min-height:40px}
     #realBotBody { scrollbar-width:none !important; -ms-overflow-style:none !important; }
     #realBotBody::-webkit-scrollbar { width:0 !important; height:0 !important; display:none !important; }
-    #realBotQuickCards { background:#0b1220 !important; border:1px solid rgba(148,163,184,.22) !important; outline:0 !important; box-shadow:0 3px 12px rgba(0,0,0,.18) !important; border-radius:12px !important; padding:9px !important; }
-    .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:1px solid rgba(148,163,184,.28) !important; outline:0 !important; box-shadow:none !important; background:#172033 !important; color:#f8fafc !important; }
+    #realBotQuickCards { background:#050505 !important; border:1px solid #282828 !important; outline:0 !important; box-shadow:none !important; border-radius:12px !important; padding:9px !important; }
+    #realBotQuickCards[hidden]{display:none!important}
+    .real-bot-quick-card, .real-bot-quick-card:hover, .real-bot-quick-card:focus { border:1px solid #383838 !important; outline:0 !important; box-shadow:none !important; background:#171717 !important; color:#f8fafc !important; transform:none!important; }
+    .real-bot-quick-card[hidden]{display:none!important}
     .real-bot-quick-card { border-radius:10px !important; }
     @media(max-width:760px){.mode-hero{padding:15px}.session-strip{display:grid;grid-template-columns:1fr;gap:8px}.card,.section-card,.stock-mode-box,.panel{padding:13px}.topbar{padding:10px 12px}}
 
@@ -6673,9 +6676,19 @@ if (optimizeKbBtn && kbInput) {
           el.style.fontSize = fSize;
           el.style.borderColor = cfg.headerBg || "#2563eb";
           el.style.color = fontColor;
-          el.style.display = cardsEnabled && index < cardCount ? "block" : "none";
+          const visible = cardsEnabled && index < cardCount;
+          el.hidden = !visible;
+          el.disabled = !visible;
+          el.setAttribute("aria-hidden", visible ? "false" : "true");
+          el.tabIndex = visible ? 0 : -1;
+          el.style.display = visible ? "block" : "none";
         });
-        if (quickCardsWrap) quickCardsWrap.style.display = cardsEnabled && cardCount > 0 ? "flex" : "none";
+        if (quickCardsWrap) {
+          const hasCards = cardsEnabled && cardCount > 0;
+          quickCardsWrap.hidden = !hasCards;
+          quickCardsWrap.style.display = hasCards ? "flex" : "none";
+          quickCardsWrap.setAttribute("aria-hidden", hasCards ? "false" : "true");
+        }
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
         const buttonImageValue = String(cfg.buttonImageUrl || cfg.avatarSvgUrl || "").trim();
@@ -6699,8 +6712,8 @@ if (optimizeKbBtn && kbInput) {
         }
 
         if (realBotHeader) {
-          realBotHeader.style.backgroundColor = cfg.headerBg || "#2563eb";
-          realBotHeader.style.backgroundImage = "linear-gradient(112deg, rgba(255,255,255,.15), transparent 58%, rgba(0,0,0,.09))";
+          realBotHeader.style.backgroundColor = cfg.headerBg || "#050505";
+          realBotHeader.style.backgroundImage = "none";
         }
         if (realBotBody) {
           const patternInk = appearancePreviewDark ? "rgba(191,219,254,.095)" : "rgba(30,64,110,.075)";
@@ -6711,7 +6724,7 @@ if (optimizeKbBtn && kbInput) {
             "soft-glow": "radial-gradient(ellipse at 12% 8%, rgba(59,130,246,.16), transparent 48%), radial-gradient(ellipse at 88% 82%, rgba(124,58,237,.13), transparent 48%)",
             diagonal: "repeating-linear-gradient(135deg, " + patternInk + " 0, " + patternInk + " 1px, transparent 1px, transparent 18px)"
           };
-          const selectedPattern = String(cfg.canvasPattern || "soft-glow").toLowerCase();
+          const selectedPattern = String(cfg.canvasPattern || "none").toLowerCase();
           realBotBody.style.backgroundColor = canvas;
           realBotBody.style.backgroundImage = patternMap[selectedPattern] || patternMap["soft-glow"];
           realBotBody.style.backgroundSize = selectedPattern === "dots" ? "20px 20px" : selectedPattern === "grid" ? "24px 24px" : "auto";
@@ -6743,10 +6756,15 @@ if (optimizeKbBtn && kbInput) {
 
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
-          if (avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/"))) {
-            realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarUrl) + '" alt="Bot avatar" />';
-          } else {
-            realBotAvatar.textContent = (bName[0] || "Z").toUpperCase();
+          const avatarSource = avatarUrl && /^(https?:\\/\\/|data:image\\/)/i.test(avatarUrl) ? avatarUrl : "/chatbot/Logo%203.png";
+          realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarSource) + '" alt="Zenix AI bot logo" onerror="this.onerror=null;this.src=\\'/Logo%203.png\\';" />';
+          realBotAvatar.style.borderRadius = "50%";
+          realBotAvatar.style.overflow = "hidden";
+          realBotAvatar.style.clipPath = "circle(50% at 50% 50%)";
+          const logo = realBotAvatar.querySelector("img");
+          if (logo) {
+            logo.style.width = "100%";logo.style.height = "100%";logo.style.objectFit = "cover";
+            logo.style.objectPosition = "center";logo.style.borderRadius = "50%";logo.style.clipPath = "circle(50% at 50% 50%)";
           }
         }
 
@@ -7597,6 +7615,10 @@ if (optimizeKbBtn && kbInput) {
         }
       }
 
+      if (launcherLivePreviewButton) launcherLivePreviewButton.addEventListener("click",()=>{
+        setRightPaneView("appearance");
+        if(launcherSettingsStatus)launcherSettingsStatus.textContent="Customer-facing chatbot preview opened with your current draft settings.";
+      });
       if (backToEmuBtn) {
         backToEmuBtn.addEventListener("click", () => setRightPaneView("emulator"));
       }
