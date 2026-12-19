@@ -4260,6 +4260,25 @@ def serve_chatbot_js():
     return FileResponse(js_path, media_type="application/javascript")
 
 
+def _serve_chatbot_auth_page(asset_name: str):
+    path = _resolve_chatbot_asset(asset_name)
+    if not path:
+        raise HTTPException(status_code=404, detail=f"{asset_name} not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/chatbot/login", include_in_schema=False)
+@app.get("/chatbot/login/", include_in_schema=False)
+def serve_chatbot_login_route():
+    return _serve_chatbot_auth_page("login.html")
+
+
+@app.get("/chatbot/signup", include_in_schema=False)
+@app.get("/chatbot/signup/", include_in_schema=False)
+def serve_chatbot_signup_route():
+    return _serve_chatbot_auth_page("signup.html")
+
+
 @app.get("/chatbot/{file_path:path}")
 def serve_chatbot_files(file_path: str):
     clean_parts = [part for part in (file_path or "").replace("\\", "/").split("/") if part]

@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d1a" />
+  <link rel="icon" type="image/png" href="Logo 3.png">
+  <title>Zenix AI — Create Account</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --card: rgba(16, 24, 46, 0.92);
+      --input: #162140;
+      --text: #f1f5ff;
+      --muted: #98a6cc;
+      --accent: #4f7cff;
+      --accent-hover: #648bff;
+      --err-border: rgba(248, 113, 113, 0.65);
+      --err-text: #fecaca;
+      --ok: #86efac;
+      --border: rgba(255, 255, 255, 0.1);
+      --blur: blur(14px);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      --toast-anim: toastPopIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    body.lite-mode {
+      --card: #111930;
+      --blur: none;
+      --shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+      --toast-anim: none;
+    }
+
+    body.lite-mode .bg-art {
+      display: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --blur: none;
+        --shadow: none;
+        --toast-anim: none;
+      }
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
+    @keyframes toastPopIn {
+      from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes fieldAlertPop {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes otpPanelReveal {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes otpPulseGlow {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(79, 124, 255, 0.45), 0 0 18px rgba(79, 124, 255, 0.2);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(79, 124, 255, 0), 0 0 26px rgba(79, 124, 255, 0.42);
+      }
+    }
+
+    @keyframes spinLoader {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @keyframes shimmerSweep {
+      0% {
+        transform: translateX(-120%);
+      }
+      100% {
+        transform: translateX(220%);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(14px, 4vw, 32px);
+      line-height: 1.5;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .bg-art {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.75;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .error-popup-wrap {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 460px);
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .error-popup-box {
+      pointer-events: auto;
+      background: #221118;
+      border: 1px solid var(--err-border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #fecaca;
+      font-size: 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      animation: var(--toast-anim);
+    }
+
+    .error-popup-box.is-info {
+      background: #0f2442;
+      border-color: rgba(79, 124, 255, 0.75);
+      color: #dbeafe;
+      box-shadow: 0 14px 36px rgba(37, 99, 235, 0.28);
+    }
+
+    .error-popup-close {
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      border: none;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .login-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: clamp(20px, 5vw, 30px);
+      box-shadow: var(--shadow);
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #a9c0ff;
+      background: rgba(79, 124, 255, 0.14);
+      border: 1px solid rgba(79, 124, 255, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    h1 {
+      font-size: clamp(20px, 5vw, 24px);
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    .pw-top-instruction {
+      font-size: 12px;
+      color: #cbd5e1;
+      background: rgba(79, 124, 255, 0.08);
+      border: 1px solid rgba(79, 124, 255, 0.22);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      line-height: 1.45;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input {
+      width: 100%;
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    input.input-invalid {
+      border-color: #ef4444;
+      box-shadow: 0 2px 0 0 #ef4444;
+    }
+
+    .password-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-wrap input {
+      width: 100%;
+      padding-right: 64px;
+    }
+
+    .pw-rules-list {
+      list-style: disc;
+      padding-left: 18px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .pw-rules-list li.valid {
+      color: var(--ok);
+    }
+
+    .field-error-popup {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14);
+      border-left: 3px solid #ef4444;
+      color: var(--err-text);
+      font-size: 12.5px;
+      animation: fieldAlertPop 0.2s ease-out forwards;
+    }
+
+    .field-error-title {
+      font-weight: 700;
+      color: #fca5a5;
+      margin-bottom: 4px;
+    }
+
+    .field-error-sub {
+      color: #fecaca;
+      margin-bottom: 5px;
+    }
+
+    .field-error-list {
+      list-style: disc;
+      padding-left: 18px;
+      color: #fecaca;
+      line-height: 1.5;
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .toggle-pw:hover {
+      color: var(--text);
+    }
+
+    .otp-input {
+      text-align: center;
+      letter-spacing: 0.35em;
+      font-weight: 700;
+      font-size: 18px !important;
+      animation: otpPulseGlow 2.2s ease-in-out infinite;
+    }
+
+    .otp-notice {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(79, 124, 255, 0.16), rgba(34, 197, 94, 0.08));
+      border: 1px solid rgba(79, 124, 255, 0.38);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 13px;
+      font-size: 12.5px;
+      color: #dbeafe;
+      line-height: 1.55;
+      animation: otpPanelReveal 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .otp-notice::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+      animation: shimmerSweep 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .otp-timer-text {
+      margin-top: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #93c5fd;
+    }
+
+    .mail-preview {
+      background: rgba(79, 124, 255, 0.1);
+      border: 1px solid rgba(79, 124, 255, 0.3);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .mail-preview code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      padding: 11.5px 15px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
+
+    .btn.is-sending {
+      box-shadow: 0 0 22px rgba(79, 124, 255, 0.45);
+    }
+
+    .btn-spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spinLoader 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      margin-top: 8px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9.5px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      color: var(--text);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .link-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .text-link-btn {
+      background: none;
+      border: none;
+      color: #a9c0ff;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .msg-ok {
+      color: var(--ok);
+      font-size: 12.5px;
+      margin-top: 9px;
+      min-height: 17px;
+    }
+
+    .footer-nav {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+    }
+
+    .footer-nav a, .footer-nav button {
+      color: #a9c0ff;
+      background: none;
+      border: none;
+      font-size: 12.5px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .footer-nav a:hover, .footer-nav button:hover {
+      text-decoration: underline;
+    }
+  
+    .mode-tabs { display: none !important; }
+    .auth-route-switch { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin:22px 0 4px; color:var(--muted); font-size:13px; text-align:center; }
+    .auth-route-switch a { color:#79a2ff; font-weight:800; text-decoration:none; }
+    .auth-route-switch a:hover { color:#a8c0ff; text-decoration:underline; }
+    .auth-route-switch.hidden { display:none !important; }
+
+  </style>
+</head>
+<body>
+  <div id="errorPopupWrap" class="error-popup-wrap hidden" role="alert" aria-live="assertive">
+    <div class="error-popup-box" id="errorPopupBox">
+      <span id="errorPopupText"></span>
+      <button type="button" class="error-popup-close" id="closeErrorPopup" aria-label="Close popup">✕</button>
+    </div>
+  </div>
+
+  <svg class="bg-art" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="zg1" cx="20%" cy="20%" r="45%">
+        <stop offset="0%" stop-color="#4f7cff" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="#080d1a" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="zg2" cx="85%" cy="80%" r="45%">
+        <stop offset="0%" stop-color="#22c55e" stop-opacity="0.18" />
+        <stop offset="100%" stop-color="#080d1a" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="1200" height="800" fill="url(#zg1)" />
+    <rect width="1200" height="800" fill="url(#zg2)" />
+    <circle cx="960" cy="170" r="140" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1.5" />
+    <circle cx="210" cy="640" r="190" fill="none" stroke="rgba(79,124,255,0.08)" stroke-width="1.5" />
+  </svg>
+
+  <main class="login-shell">
+    <span class="brand-pill">Zenix AI Dashboard</span>
+
+    <div class="mode-tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tabSignIn">Sign In</button>
+      <button type="button" class="tab-btn" id="tabRegister">Create Account</button>
+    </div>
+
+    <!-- ================= CLIENT DASHBOARD SIGN IN ================= -->
+    <div id="signInSection">
+      <h1 id="signInHeading">Client Dashboard Sign In</h1>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmailOrUser">Email Address, Client ID or Username</label>
+          <input id="loginEmailOrUser" type="text" inputmode="text" autocomplete="username" placeholder="Email Address / CLT-123 / Username" required />
+        </div>
+
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <div class="input-wrap">
+            <input id="loginPassword" type="password" placeholder="Password" required />
+            <button type="button" class="toggle-pw" id="toggleLoginPw">Show</button>
+          </div>
+          <div class="link-row">
+            <button type="button" class="text-link-btn" id="openSendIdBtn" style="display:none" aria-hidden="true" tabindex="-1">Send Client ID to Email</button>
+            <button type="button" class="text-link-btn" id="openResetBtn">Reset Password</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="continueBtn">Continue</button>
+      </form>
+
+      <!-- Send Client ID to Email Step -->
+      <form id="sendIdForm" class="hidden" novalidate>
+        <div class="otp-notice">
+          ඔබගේ ලියාපදිංචි Email Address එක ඇතුළත් කරන්න. එම Email එකට ඔබගේ Client ID එක යවනු ලැබේ.
+        </div>
+        <div class="field">
+          <label for="sendIdEmailInput">Registered Email Address</label>
+          <input id="sendIdEmailInput" type="email" placeholder="name@gmail.com" required />
+        </div>
+        <button type="submit" class="btn" id="sendClientIdSubmitBtn">Send Client ID</button>
+        <button type="button" class="btn-secondary" id="backFromSendIdBtn">Back to Sign In</button>
+        <div class="msg-ok" id="sendIdOk"></div>
+      </form>
+
+      <!-- OTP Verification Step -->
+      <form id="otpForm" class="hidden" novalidate>
+        <div class="otp-notice" id="otpEmailNotice">
+Account verification / Password reset සඳහා OTP එක ඔබගේ email එකට යවා ඇත. Email එක පරීක්ෂා කර 6-digit code එක ඇතුළත් කරන්න.
+          <div class="otp-timer-text" id="otpCountdownText">Resend available in 30s</div>
+        </div>
+
+        <div class="field">
+          <label for="otpVerifyInput">Enter Email OTP</label>
+          <input id="otpVerifyInput" type="text" class="otp-input" maxlength="6" inputmode="numeric" placeholder="000000" required />
+        </div>
+
+        <button type="submit" class="btn" id="verifyOtpBtn">Verify & Continue</button>
+        <button type="button" class="btn-secondary" id="resendOtpBtn" disabled>Resend Code (30s)</button>
+        <button type="button" class="btn-secondary" id="cancelOtpBtn">Back</button>
+      </form>
+
+      <!-- Email Sent Summary -->
+      <div id="emailSentSection" class="hidden">
+        <div class="msg-ok" id="emailSentHeader">Email sent.</div>
+        <div class="mail-preview" id="emailPreviewBox"></div>
+        <button type="button" class="btn" id="goToSignInBtn">Login</button>
+        <button type="button" class="btn-secondary" id="resetFromMailBtn">Reset Password</button>
+      </div>
+
+      <!-- Reset Password Step -->
+      <form id="resetForm" class="hidden" novalidate>
+        <div class="field">
+          <label for="resetIdInput">Username, Client ID or Email</label>
+          <input id="resetIdInput" type="text" placeholder="Username, Client ID or Email" required />
+        </div>
+        <div class="field">
+          <label for="resetEmailInput">Registered Email</label>
+          <input id="resetEmailInput" type="email" placeholder="name@gmail.com" required />
+        </div>
+        <div class="field">
+          <label for="newPassInput">New Password</label>
+          <div class="pw-top-instruction">
+            Instruction: Password must include 8+ characters, Capital letter (A–Z), Simple letter (a–z), Number (0–9), and Symbol (e.g. @, #, !, $).
+          </div>
+          <input id="newPassInput" type="password" placeholder="New Password" required />
+          <ul class="pw-rules-list">
+            <li>At least 8 characters</li>
+            <li>Capital letter (A–Z)</li>
+            <li>Simple letter (a–z)</li>
+            <li>Number (0–9)</li>
+            <li>Symbol (e.g. @, #, !, $)</li>
+          </ul>
+          <div id="resetPwErrorPop" class="field-error-popup hidden"></div>
+        </div>
+        <button type="submit" class="btn" id="saveNewPassBtn">Save New Password</button>
+        <button type="button" class="btn-secondary" id="backFromResetBtn">Back</button>
+        <div class="msg-ok" id="resetOk"></div>
+      </form>
+      <div id="loginRouteSwitch" class="auth-route-switch hidden">
+        <span>Don't have an account?</span><a href="/chatbot/signup">Sign Up</a>
+      </div>
+    </div>
+
+    <!-- ================= CREATE CLIENT ACCOUNT ================= -->
+    <div id="registerSection" class="hidden">
+      <h1>Create Client Account</h1>
+
+      <form id="registerForm" novalidate>
+        <div class="field">
+          <label for="regStoreInput">Store / Business Name</label>
+          <input id="regStoreInput" type="text" placeholder="Store / Business Name" required />
+        </div>
+
+        <div class="field">
+          <label for="regEmailInput">Email Address</label>
+          <input id="regEmailInput" type="email" placeholder="name@gmail.com" required />
+        </div>
+
+        <div class="field">
+          <label for="regPassInput">Create Login Password</label>
+          <div class="pw-top-instruction">ඔබගේම Password එකක් සාදන්න. අවම අක්ෂර 8ක්, Capital letter එකක්, Simple letter එකක්, Number එකක් සහ Symbol එකක් අනිවාර්යයි.</div>
+          <div class="password-input-wrap">
+            <input id="regPassInput" type="password" autocomplete="new-password" placeholder="Create a strong password" required minlength="8" />
+            <button type="button" class="toggle-pw" id="toggleRegPw">Show</button>
+          </div>
+          <ul class="pw-rules-list" id="regPwRules">
+            <li data-rule="length">At least 8 characters</li>
+            <li data-rule="upper">Capital letter (A–Z)</li>
+            <li data-rule="lower">Simple letter (a–z)</li>
+            <li data-rule="number">Number (0–9)</li>
+            <li data-rule="symbol">Symbol (e.g. @, #, !, $)</li>
+          </ul>
+          <div id="regPwErrorPop" class="field-error-popup hidden"></div>
+        </div>
+
+        <div class="field">
+          <label for="regPassConfirmInput">Confirm Login Password</label>
+          <input id="regPassConfirmInput" type="password" autocomplete="new-password" placeholder="Re-enter your password" required minlength="8" />
+          <div id="regPwMatchError" class="field-error-popup hidden"></div>
+        </div>
+
+        <div class="field">
+          <label for="regBrInput">Business Registration Number</label>
+          <input id="regBrInput" type="text" placeholder="e.g. BR-12345" required />
+        </div>
+
+        <div class="otp-notice" style="margin: 8px 0 12px;">සෑම Login එකකටම සහ අලුත් Account එකක් සෑදීමට පෙර Email OTP Verification අනිවාර්යයි. Password එක නිවැරදි වුවත් OTP එක verify කරන තුරු Dashboard එකට ඇතුළු විය නොහැක.</div>
+        <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
+      </form>
+      <div id="signupRouteSwitch" class="auth-route-switch hidden">
+        <span>Already have an account?</span><a href="/chatbot/login">Log In</a>
+      </div>
+    </div>
+
+    <div class="footer-nav">
+      <button type="button" id="homeNavBtn">← Home</button>
+      <span id="homeNavHint" style="color: var(--muted); font-size: 11.5px;">Zenix AI</span>
+    </div>
+  </main>
+
+  <script src="./auth.js"></script>
+<script>
+(function showPlatformMaintenanceNotice(){
+  const url = OTP_CONFIG.API_BASE_URL + "/api/maintenance";
+  fetch(url, {cache:"no-store"})
+    .then(response => response.ok ? response.json() : null)
+    .then(data => {
+      if (!data) return;
+      const active = !!data.effective_maintenance;
+      const scheduledAt = data.maintenance_scheduled_at ? new Date(data.maintenance_scheduled_at) : null;
+      const upcoming = scheduledAt && scheduledAt.getTime() > Date.now();
+      if (!active && !upcoming) return;
+      const banner = document.createElement("div");
+      banner.setAttribute("role", "status");
+      banner.style.cssText = "position:sticky;top:0;z-index:99999;padding:12px 16px;text-align:center;background:"+(active?"#5b3514":"#183b59")+";color:#fff;border-bottom:1px solid #477b9f;font:600 13px/1.5 system-ui,sans-serif";
+      if(active){
+        banner.textContent = data.maintenance_message || "Zenix AI is temporarily under scheduled maintenance. Login is paused.";
+        document.querySelectorAll("#continueBtn,#registerContinueBtn,#sendClientIdSubmitBtn,#openResetBtn,#forgotClientIdBtn").forEach(el=>{if(el)el.hidden=true;});
+        document.querySelectorAll("#signInForm button[type=submit],#registerForm button[type=submit]").forEach(el=>{el.disabled=true;el.hidden=true;});
+      }else{
+        banner.textContent = (data.maintenance_notice || "Scheduled maintenance is planned.") + " Starts: " + scheduledAt.toLocaleString();
+      }
+      document.body.prepend(banner);
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
