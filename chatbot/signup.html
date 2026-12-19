@@ -1089,18 +1089,12 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 
         <div class="field">
           <label for="regPassInput">Create Login Password</label>
-          <div class="pw-top-instruction">ඔබගේම Password එකක් සාදන්න. අවම අක්ෂර 8ක්, Capital letter එකක්, Simple letter එකක්, Number එකක් සහ Symbol එකක් අනිවාර්යයි.</div>
+          <div class="pw-top-instruction">Create your own password. Use at least 8 characters.</div>
           <div class="password-input-wrap">
             <input id="regPassInput" type="password" autocomplete="new-password" placeholder="Create a strong password" required minlength="8" />
             <button type="button" class="toggle-pw" id="toggleRegPw">Show</button>
           </div>
-          <ul class="pw-rules-list" id="regPwRules">
-            <li data-rule="length">At least 8 characters</li>
-            <li data-rule="upper">Capital letter (A–Z)</li>
-            <li data-rule="lower">Simple letter (a–z)</li>
-            <li data-rule="number">Number (0–9)</li>
-            <li data-rule="symbol">Symbol (e.g. @, #, !, $)</li>
-          </ul>
+          <ul class="pw-rules-list" id="regPwRules"><li data-rule="length">At least 8 characters</li></ul>
           <div id="regPwErrorPop" class="field-error-popup hidden"></div>
         </div>
 
@@ -1115,7 +1109,6 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
           <input id="regBrInput" type="text" placeholder="e.g. BR-12345" required />
         </div>
 
-        <div class="otp-notice" style="margin: 8px 0 12px;">සෑම Login එකකටම සහ අලුත් Account එකක් සෑදීමට පෙර Email OTP Verification අනිවාර්යයි. Password එක නිවැරදි වුවත් OTP එක verify කරන තුරු Dashboard එකට ඇතුළු විය නොහැක.</div>
         <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
       </form>
       <div id="signupRouteSwitch" class="auth-route-switch hidden">
