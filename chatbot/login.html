@@ -821,6 +821,106 @@
     }
     @media(max-width:360px){.login-shell{padding:24px 17px}.login-shell::before{width:132px;height:56px}}
 
+  /* SHARED TWO-COLUMN AUTH EXPERIENCE — login and signup */
+    body{
+      display:grid!important;grid-template-columns:minmax(390px,520px) minmax(440px,570px);
+      align-items:center;justify-content:center;gap:clamp(34px,6vw,96px);
+      width:100%;max-width:1280px;margin:0 auto;padding:44px clamp(22px,4vw,64px);
+      min-height:100vh;min-height:100dvh;
+      background:radial-gradient(ellipse at 82% 24%,rgba(60,143,235,.12),transparent 38%),linear-gradient(135deg,#f8fbff,#f1f6fd 62%,#fbfdff);
+    }
+    body::before{opacity:.12;mask-image:linear-gradient(90deg,transparent,#000 55%,transparent)}
+    .bg-art{opacity:.1}
+    .auth-brand-panel{display:none!important}
+    .login-shell{
+      grid-column:1;grid-row:1;width:100%;max-width:520px;justify-self:stretch;align-self:center;
+      padding:32px 36px 26px;border:1px solid #e7edf5;border-radius:19px;background:#fff;
+      box-shadow:0 22px 65px rgba(31,66,112,.09),0 2px 8px rgba(31,66,112,.025);
+    }
+    .login-shell::before{width:150px;height:60px;margin:0 0 18px;background-position:left center}
+    .brand-pill{margin:0 0 18px}
+    #signInSection::before{text-align:left;margin-bottom:7px}
+    #signInHeading{text-align:left;font-size:29px;margin-bottom:5px}
+    #signInSection form{margin-top:19px}
+    .field{margin-bottom:13px}
+    label{margin-bottom:6px}
+    input{min-height:45px;padding:11px 13px;border-radius:10px}
+    .pw-top-instruction{font-size:11px;padding:8px 10px;margin-bottom:6px}
+    .pw-rules-list{font-size:11px;line-height:1.42;margin-top:6px}
+    .otp-notice{font-size:11px;padding:9px 11px}
+    .btn{min-height:47px}
+    .auth-route-switch{margin-top:17px;padding-top:14px}
+    .footer-nav{margin-top:15px;padding-top:12px}
+    .signup-showcase{
+      grid-column:2;grid-row:1;position:relative;display:flex;flex-direction:column;justify-content:center;
+      width:100%;max-width:570px;min-height:610px;padding:26px 4px;color:#182c49;
+    }
+    .showcase-topline{display:flex;align-items:center;gap:9px;color:#53749c;font-size:10px;font-weight:800;letter-spacing:.16em;margin-bottom:22px}
+    .showcase-live-dot{width:8px;height:8px;border-radius:50%;background:#23b985;box-shadow:0 0 0 5px rgba(35,185,133,.12)}
+    .showcase-heading{font-size:clamp(34px,4vw,53px);font-weight:800;line-height:1.08;letter-spacing:-.055em;color:#142844;margin-bottom:13px}
+    .showcase-heading span{background:linear-gradient(100deg,#246fe5,#20a9bb);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .showcase-copy{max-width:470px;color:#6b7d95;font-size:14px;line-height:1.75;margin-bottom:26px}
+    .showcase-window{position:relative;overflow:hidden;border:1px solid #e0eaf6;border-radius:19px;background:rgba(255,255,255,.94);box-shadow:0 22px 55px rgba(37,79,133,.10),0 2px 8px rgba(37,79,133,.035);transform:rotate(-1deg);animation:showcaseFloat 6s ease-in-out infinite}
+    .showcase-window-head{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #edf2f8;background:#fbfdff}
+    .showcase-window-brand{display:flex;align-items:center;gap:9px;color:#203653;font-size:12px;font-weight:800}
+    .showcase-orbit{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,#216fe0,#41b6d0);color:#fff}
+    .showcase-online{display:flex;align-items:center;gap:6px;color:#6c829d;font-size:10px;font-weight:700}
+    .showcase-online i{width:6px;height:6px;border-radius:50%;background:#20b77d}
+    .showcase-chat{padding:20px 20px 16px;min-height:238px;background:radial-gradient(ellipse at 80% 0%,#f0f7ff,transparent 60%),#fff}
+    .showcase-date{text-align:center;color:#9aa9bb;font-size:8px;font-weight:800;letter-spacing:.14em;margin-bottom:17px}
+    .showcase-bubble{display:flex;align-items:flex-start;gap:9px;max-width:88%;margin-bottom:12px}
+    .bubble-avatar{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:9px;background:#eaf3ff;color:#2674d9;font-size:11px;font-weight:900}
+    .showcase-bubble small{display:block;color:#7b8da5;font-size:9px;font-weight:800;margin:0 0 4px 2px}
+    .showcase-bubble p{margin:0;padding:10px 12px;border:1px solid #e8eef6;border-radius:4px 12px 12px 12px;background:#f8faff;color:#3a506d;font-size:11px;line-height:1.5}
+    .customer-bubble{justify-content:flex-end;margin-left:auto}
+    .customer-bubble p{background:#2877df;border-color:#2877df;color:#fff;border-radius:12px 4px 12px 12px}
+    .reply-bubble{margin-bottom:0}
+    .typing-indicator{display:flex;align-items:center;gap:4px;margin:7px 0 0 3px}
+    .typing-indicator i{width:4px;height:4px;border-radius:50%;background:#3489e8;animation:typingBounce 1.05s infinite ease-in-out}
+    .typing-indicator i:nth-child(2){animation-delay:.15s}.typing-indicator i:nth-child(3){animation-delay:.3s}
+    .typing-indicator span{margin-left:5px;color:#9aa9bb;font-size:8px}
+    .showcase-input{display:flex;align-items:center;justify-content:space-between;margin:0 17px 16px;padding:10px 11px 10px 13px;border:1px solid #e7edf5;border-radius:10px;color:#a1afbf;font-size:10px}
+    .showcase-input b{display:grid;place-items:center;width:25px;height:25px;border-radius:7px;background:#2877df;color:white;font-size:14px}
+    .showcase-capabilities{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:19px}
+    .showcase-capabilities div{display:grid;grid-template-columns:27px 1fr;column-gap:7px;align-items:center;padding:11px 9px;border:1px solid #e4edf7;border-radius:12px;background:rgba(255,255,255,.75)}
+    .showcase-capabilities div>span{grid-row:1/3;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#edf5ff;color:#2877df;font-weight:800}
+    .showcase-capabilities strong{font-size:9px;color:#304863;white-space:nowrap}
+    .showcase-capabilities small{font-size:8px;color:#8a9bb0;white-space:nowrap}
+    .showcase-footnote{margin-top:22px;color:#8b9bb0;font-size:10px;letter-spacing:.02em}
+    .showcase-footnote span{color:#2e8bdf;font-size:15px;margin-right:6px}
+    @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-4px);opacity:1}}
+    @keyframes showcaseFloat{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(-.3deg) translateY(-5px)}}
+    @media(max-width:980px){
+      body{grid-template-columns:minmax(340px,470px) minmax(300px,1fr);gap:24px;padding:28px 20px}
+      .login-shell{padding:27px 25px}
+      .signup-showcase{min-height:0}
+      .showcase-heading{font-size:clamp(31px,4.3vw,43px)}
+      .showcase-capabilities{grid-template-columns:1fr}
+    }
+    @media(max-width:720px){
+      body{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:24px;padding:20px 14px 30px}
+      .login-shell{order:1;max-width:520px;margin:0 auto;padding:25px 21px}
+      .signup-showcase{order:2;max-width:520px;min-height:0;margin:0 auto;padding:10px 3px 18px}
+      .showcase-topline{margin-bottom:12px}.showcase-heading{font-size:35px}
+      .showcase-copy{font-size:12px;margin-bottom:17px}
+      .showcase-window{transform:none;animation:none}
+      .showcase-chat{min-height:215px;padding:16px}
+      .showcase-capabilities{grid-template-columns:repeat(3,1fr);gap:6px}
+      .showcase-capabilities div{grid-template-columns:1fr;text-align:center;justify-items:center;gap:4px;padding:9px 4px}
+      .showcase-capabilities div>span{grid-row:auto}
+      .showcase-capabilities strong{font-size:8px}.showcase-capabilities small{display:none}
+      .showcase-footnote{margin-top:14px}
+    }
+    @media(max-width:390px){
+      .login-shell{padding:22px 17px}
+      .showcase-heading{font-size:31px}
+      .showcase-capabilities{grid-template-columns:1fr}
+      .showcase-capabilities div{grid-template-columns:27px 1fr;text-align:left;justify-items:start}
+      .showcase-capabilities div>span{grid-row:1/3}
+    }
+    @media(prefers-reduced-motion:reduce){.showcase-window,.typing-indicator i{animation:none!important}}
+
+  
   </style>
 </head>
 <body>
@@ -860,6 +960,24 @@
       <div class="auth-feature"><i>⌘</i><span>Business workflows</span></div>
     </div>
     <div class="auth-brand-foot">INTELLIGENCE FOR MODERN BUSINESSES</div>
+  </aside>
+
+<aside class="signup-showcase" aria-label="Zenix AI product preview">
+    <div class="showcase-topline"><span class="showcase-live-dot"></span> YOUR AI WORKSPACE, READY TO GROW</div>
+    <div class="showcase-heading">More than a chatbot.<br><span>Your business, in sync.</span></div>
+    <p class="showcase-copy">One intelligent space to support customers, manage orders and connect the tools your business already uses.</p>
+    <div class="showcase-window">
+      <div class="showcase-window-head"><div class="showcase-window-brand"><span class="showcase-orbit">✦</span><span>Zenix Assistant</span></div><span class="showcase-online"><i></i> Online</span></div>
+      <div class="showcase-chat">
+        <div class="showcase-date">A CONVERSATION THAT WORKS FOR YOU</div>
+        <div class="showcase-bubble bot-bubble"><span class="bubble-avatar">Z</span><div><small>Zenix AI</small><p>Hi there! 👋 Welcome to your store. How can I help you today?</p></div></div>
+        <div class="showcase-bubble customer-bubble"><p>I'd like to check my order.</p></div>
+        <div class="showcase-bubble bot-bubble reply-bubble"><span class="bubble-avatar">Z</span><div><small>Zenix AI</small><p>Absolutely! I can help you track that.</p><div class="typing-indicator"><i></i><i></i><i></i><span>Preparing a helpful reply</span></div></div></div>
+      </div>
+      <div class="showcase-input"><span>Ask your AI assistant anything...</span><b>↑</b></div>
+    </div>
+    <div class="showcase-capabilities"><div><span>✦</span><strong>AI conversations</strong><small>Always ready to help</small></div><div><span>↗</span><strong>Smart order flow</strong><small>From chat to checkout</small></div><div><span>⌘</span><strong>Connected tools</strong><small>Everything in sync</small></div></div>
+    <div class="showcase-footnote"><span>✧</span> A smarter way to run your business.</div>
   </aside>
 
   <main class="login-shell">
