@@ -6707,7 +6707,7 @@ if (optimizeKbBtn && kbInput) {
         userBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = userBg; el.style.color = "#ffffff"; });
         botBubbles.forEach(el => { el.style.fontSize = fSize; el.style.background = botBg; el.style.color = fontColor; });
         const buttonImageValue = String(cfg.buttonImageUrl || cfg.avatarSvgUrl || "").trim();
-        const buttonImageSource = buttonImageValue && /^(https?:\\/\\/|data:image\\/)/i.test(buttonImageValue) ? buttonImageValue : "/chatbot/Logo%203.png";
+        const buttonImageSource = buttonImageValue && /^(https?:\/\/|data:image\/)/i.test(buttonImageValue) ? buttonImageValue : "/chatbot/Logo%203.png";
         const launcherUsesImage = cfg.useBotAvatarForLauncher !== false;
         if (launcherButtonImagePreview) launcherButtonImagePreview.src = buttonImageSource;
         if (launcherLivePreviewImage) {
@@ -6771,7 +6771,7 @@ if (optimizeKbBtn && kbInput) {
 
         if (realBotAvatar) {
           const avatarUrl = String(cfg.avatarSvgUrl || "").trim();
-          const avatarSource = avatarUrl && /^(https?:\\/\\/|data:image\\/)/i.test(avatarUrl) ? avatarUrl : "/chatbot/Logo%203.png";
+          const avatarSource = avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl) ? avatarUrl : "/chatbot/Logo%203.png";
           realBotAvatar.innerHTML = '<img src="' + escapeHtml(avatarSource) + '" alt="Zenix AI bot logo" onerror="this.onerror=null;this.src=\\'/Logo%203.png\\';" />';
           realBotAvatar.style.borderRadius = "50%";
           realBotAvatar.style.overflow = "hidden";
@@ -7001,7 +7001,7 @@ if (optimizeKbBtn && kbInput) {
       paintAvatarEditor(currentAvatarData);
       function paintLauncherButtonImage(value) {
         const imageUrl=String(value||currentAvatarData||"").trim();
-        const src=imageUrl&&/^(https?:\\/\\/|data:image\\/)/i.test(imageUrl)?imageUrl:"/chatbot/Logo%203.png";
+        const src=imageUrl&&/^(https?:\/\/|data:image\/)/i.test(imageUrl)?imageUrl:"/chatbot/Logo%203.png";
         [launcherButtonImagePreview,launcherLivePreviewImage].forEach(img=>{
           if(!img)return;
           img.src=src;img.style.objectFit="cover";img.style.objectPosition="center";
@@ -7009,7 +7009,7 @@ if (optimizeKbBtn && kbInput) {
         });
       }
       async function compressLauncherImage(file){
-        if(!file||!/^image\\/(png|jpeg|webp)$/.test(file.type||""))throw new Error("Choose a PNG, JPG or WebP image.");
+        if(!file||!/^image\/(png|jpeg|webp)$/.test(file.type||""))throw new Error("Choose a PNG, JPG or WebP image.");
         if(file.size>5*1024*1024)throw new Error("Choose an image under 5 MB.");
         const dataUrl=await new Promise((resolve,reject)=>{
           const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));
