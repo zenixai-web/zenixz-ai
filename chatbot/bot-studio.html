@@ -747,7 +747,6 @@ function formatChangeValue(key,value){
  if(typeof value==="boolean")return value?"On":"Off";
  if(key==="avatar")return value?"Custom image":"Default logo";
  if(key==="palettes"){
-  const paletteLabel=mode=>{const p=value?.[mode]||{};return mode==="dark"?"Dark":"Light";};
   const describe=mode=>{const p=value?.[mode]||{};return (mode==="dark"?"Dark":"Light")+": "+["headerColor","canvasColor","botColor","userColor"].map(k=>(p[k]||"—")).join(" / ")};
   return typeof value==="object"?describe("dark")+" · "+describe("light"):"Theme colours";
  }
