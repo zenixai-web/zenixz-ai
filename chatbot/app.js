@@ -11,6 +11,7 @@
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
+  const IS_PREVIEW_MODE = scriptEl.getAttribute("data-preview-mode") === "true";
   let clientName = (
     scriptEl.getAttribute("data-client-name") ||
     CLIENT_ID ||
@@ -19,7 +20,9 @@
 
   if (!CLIENT_ID) return;
 
-  const STORAGE_KEY = `zenix_widget_state_${CLIENT_ID}`;
+  const STORAGE_KEY = IS_PREVIEW_MODE
+    ? `zenix_widget_preview_state_${CLIENT_ID}`
+    : `zenix_widget_state_${CLIENT_ID}`;
   const FIVE_MIN_MS = 5 * 60 * 1000;
 
   let lastActivityAt = Date.now();
@@ -29,7 +32,7 @@
   let chatHistory = [];
   let draftText = "";
   let draftCaret = 0;
-  let isOpen = false;
+  let isOpen = IS_PREVIEW_MODE;
   let isDark = true;
   let lang = "si";
   let isSending = false;
@@ -1037,6 +1040,29 @@
         #zenix-chat-panel .zx-header-actions .zx-icon-btn { transition:none!important; }
       }
     `;
+    if (IS_PREVIEW_MODE) {
+      style.textContent += `
+        html,body {
+          display:block!important;width:100%!important;height:100%!important;
+          min-height:100%!important;margin:0!important;padding:0!important;
+          overflow:hidden!important;background:#0d1117!important;
+        }
+        body { position:relative!important; }
+        #zenix-fab-btn,#zenix-guide-tab,#zenix-guide-panel { display:none!important; }
+        #zenix-chat-panel {
+          position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+          bottom:auto!important;left:auto!important;transform:none!important;
+          width:100%!important;min-width:0!important;max-width:100%!important;
+          height:100%!important;min-height:100%!important;max-height:100%!important;
+          margin:0!important;border-radius:16px!important;border:0!important;
+          box-shadow:none!important;overflow:hidden!important;
+        }
+        #zenix-chat-panel.open { display:flex!important; }
+        #zenix-chat-panel:not(.open) { display:none!important; }
+        #zenix-chat-panel > .zx-header { flex-shrink:0!important; }
+        #zenix-chat-panel > .zx-messages { min-height:0!important; }
+      `;
+    }
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -1053,7 +1079,7 @@
 
     const panel = document.createElement("div");
     panel.id = "zenix-chat-panel";
-    panel.className = isDark ? "dark" : "light";
+    panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
 
     panel.innerHTML = `
       <div class="zx-header" data-zenix-header="1">
@@ -3003,6 +3029,14 @@
     window.setInterval(expireInactiveSession, 15000);
     renderAllMessages();
     restoreOrderRecoveryControls();
+    if (IS_PREVIEW_MODE) {
+      window.addEventListener("message", (event) => {
+        if (event.source !== window.parent || !event.data) return;
+        if (event.data.type === "ZENIX_PREVIEW_RESET_CHAT") {
+          resetConversation();
+        }
+      });
+    }
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: "ZENIX_PREVIEW_WIDGET_READY" }, "*");
     }
