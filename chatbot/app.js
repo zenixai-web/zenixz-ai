@@ -7,7 +7,7 @@
   const API_BASE = (
     scriptEl.getAttribute("data-api-base") || "https://zenixz-ai-1.onrender.com"
   ).replace(/\/+$/, "");
-  const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/brand-mark.svg";
+  const DEFAULT_BOT_LOGO_URL = API_BASE + "/brand-mark.svg";
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
