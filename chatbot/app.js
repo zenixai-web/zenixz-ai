@@ -1638,7 +1638,7 @@
         ui.fab.style.height = "58px";
       }
       const launcherImage = String(a.buttonImageUrl || a.avatarSvgUrl || "").trim();
-      const useAvatar = Boolean(a.useBotAvatarForLauncher === true);
+      const useAvatar = a.useBotAvatarForLauncher !== false;
       ui.fab.replaceChildren();
       if (useAvatar) {
         const imageUrl = launcherImage && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
