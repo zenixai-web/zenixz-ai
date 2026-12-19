@@ -793,7 +793,7 @@ function showStudioModal(mode){
  if(!backdrop)return;
  renderChangedSettings();
  const titles={
-  navigation:["You have unsaved changes","Save these changes before leaving this section, discard them, or keep editing."],
+  navigation:["You have unsaved changes","You are leaving Bot Studio. Save your final settings, discard them, or stay here and keep editing."],
   discard:["Discard unsaved changes?","Your saved settings will remain unchanged. The preview will return to the last saved version."],
   reset:["Restore default settings?","This resets the appearance and customer controls to Zenix AI defaults. Your bot name, messages and uploaded avatar will be kept."]
  };
@@ -866,11 +866,8 @@ function resetToDefaults(){
  toast("Default settings loaded. Press Save Changes to apply them.");
 }
 
-function section(id,force=false){
+function section(id){
  if(!document.getElementById(id))return;
- if(!force&&id!==activeSection&&syncDirtyState()){
-  pendingSection=id;showStudioModal("navigation");return;
- }
  activeSection=id;
  document.querySelectorAll(".section").forEach(e=>e.classList.toggle("active",e.id===id));
  document.querySelectorAll(".nav").forEach(e=>e.classList.toggle("active",e.dataset.page===id));
@@ -1243,7 +1240,7 @@ $("modalSave").onclick=async()=>{
   await saveToServer();
   const target=pendingSection;pendingSection=null;closeStudioModal();
   toast("Changes saved to your Zenix AI account");
-  if(target)section(target,true);
+  if(target)section(target);
   else continueBrowserBack();
  }catch(err){
   toast("Save failed: "+err.message);
@@ -1255,7 +1252,7 @@ $("modalDiscard").onclick=()=>{
  restoreSavedSnapshot();
  const target=pendingSection;pendingSection=null;closeStudioModal();
  toast("Unsaved changes discarded");
- if(target)section(target,true);
+ if(target)section(target);
  else continueBrowserBack();
 };
 $("modalReset").onclick=resetToDefaults;
