@@ -1090,15 +1090,19 @@
 
         /* Header */
         #zenix-chat-panel.dark > .zx-header {
-          background:#050505!important;background-image:none!important;
-          color:#f5f5f5!important;border-bottom:1px solid #262626!important;
+          background:var(--zx-header-bg,#050505)!important;background-image:none!important;
+          color:var(--zx-header-foreground,#f5f5f5)!important;border-bottom:1px solid #262626!important;
           box-shadow:0 2px 10px rgba(0,0,0,.24)!important;
         }
         #zenix-chat-panel.light > .zx-header {
-          background:#ffffff!important;background-image:none!important;
-          color:#202020!important;border-bottom:1px solid #ededed!important;
+          background:var(--zx-header-bg,#ffffff)!important;background-image:none!important;
+          color:var(--zx-header-foreground,#202020)!important;border-bottom:1px solid #ededed!important;
           box-shadow:0 2px 10px rgba(15,23,42,.035)!important;
         }
+        #zenix-chat-panel.dark.header-minimal .zx-brand-title,
+        #zenix-chat-panel.light.header-minimal .zx-brand-title { color:var(--zx-header-foreground)!important; }
+        #zenix-chat-panel.dark.header-minimal .zx-brand-sub,
+        #zenix-chat-panel.light.header-minimal .zx-brand-sub { color:var(--zx-header-foreground)!important;opacity:.76!important; }
         #zenix-chat-panel.dark.header-solid > .zx-header,
         #zenix-chat-panel.light.header-solid > .zx-header {
           background:var(--zx-header-bg,#3478f6)!important;
@@ -1475,9 +1479,9 @@
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
     if (ui.header) {
       if (a.headerStyle === "minimal") {
-        ui.header.style.backgroundColor = isDark ? "#050505" : "#ffffff";
+        ui.header.style.backgroundColor = effectiveHeaderBg;
         ui.header.style.backgroundImage = "none";
-        ui.header.style.color = isDark ? "#f5f5f5" : "#202020";
+        ui.header.style.color = headerForeground;
       } else {
         ui.header.style.backgroundColor = effectiveHeaderBg;
         ui.header.style.backgroundImage = "none";
