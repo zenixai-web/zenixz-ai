@@ -1205,6 +1205,15 @@
       ui.fab.style.background = chosen.background; ui.fab.style.border = chosen.border;
       ui.fab.style.borderRadius = a.launcherStyle === "custom-element" ? "24px" : chosen.radius;
       ui.fab.style.boxShadow = chosen.shadow;
+      if (a.launcherStyle === "custom-element") {
+        ui.fab.style.width = "auto";
+        ui.fab.style.minWidth = "112px";
+        ui.fab.style.height = "52px";
+      } else {
+        ui.fab.style.width = "58px";
+        ui.fab.style.minWidth = "58px";
+        ui.fab.style.height = "58px";
+      }
       const avatarUrl = String(a.avatarSvgUrl || "").trim();
       const useAvatar = Boolean(a.useBotAvatarForLauncher && avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/")));
       ui.fab.replaceChildren();
