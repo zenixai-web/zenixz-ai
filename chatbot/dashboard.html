@@ -3829,6 +3829,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     let isPremiumPlan = false;
     let activeClientKey = "";
     let clientTodayOrders = [];
+    let clientTodayOrdersCount = 0;
     let clientAllOrders = [];
     let shownExpiryWarningKey = null;
     let kbInitialized = false;
@@ -3895,6 +3896,15 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     const basicError = document.getElementById("basicError");
 
     const kbInput = document.getElementById("kbInput");
+    const kbWordCount = document.getElementById("kbWordCount");
+    function updateKbWordCount(){
+      if(!kbInput||!kbWordCount)return;
+      const value=String(kbInput.value||"");
+      const words=value.trim()?value.trim().split(/\\s+/u).length:0;
+      kbWordCount.textContent=words.toLocaleString()+" words · "+value.length.toLocaleString()+" characters";
+    }
+    if(kbInput)kbInput.addEventListener("input",updateKbWordCount);
+    updateKbWordCount();
 
 const optimizeKbBtn = document.getElementById("optimizeKbBtn");
 const optimizeKbStatus = document.getElementById("optimizeKbStatus");
@@ -4453,7 +4463,7 @@ if (optimizeKbBtn && kbInput) {
 
     function extractScopedClientOrders(clientObj) {
       if (!clientObj || typeof clientObj !== "object") {
-        return { todayTop10: [], allClientOrders: [] };
+        return { todayTop10: [], todayCount: 0, allClientOrders: [] };
       }
       const rawToday = Array.isArray(clientObj.orders_today) ? clientObj.orders_today : [];
       const rawAll = Array.isArray(clientObj.orders) ? clientObj.orders : rawToday;
@@ -4469,8 +4479,15 @@ if (optimizeKbBtn && kbInput) {
 
       return {
         todayTop10: scopedToday.slice(0, 10),
+        todayCount: scopedToday.length,
         allClientOrders: scopedAll
       };
+    }
+    function updateMonitorOrderCounts(){
+      const today=document.getElementById("monitorOrdersTodayCount");
+      const total=document.getElementById("monitorOrdersTotalCount");
+      if(today)today.textContent=Number(clientTodayOrdersCount||0).toLocaleString();
+      if(total)total.textContent=Number(Array.isArray(clientAllOrders)?clientAllOrders.length:0).toLocaleString();
     }
 
     function setBar(el, used, limit) {
@@ -4787,6 +4804,7 @@ if (optimizeKbBtn && kbInput) {
 
     function renderOrdersTable(rows) {
       trackingOrdersBody.innerHTML = "";
+      updateMonitorOrderCounts();
       if (!isPlanActive || !Array.isArray(rows) || rows.length === 0) return;
       rows.forEach((o) => {
         const cid = String((o && (o.client_id ?? o.clientId)) || "").trim().toUpperCase();
@@ -4908,10 +4926,13 @@ if (optimizeKbBtn && kbInput) {
         : { todayTop10: [], allClientOrders: [] };
 
       clientTodayOrders = scoped.todayTop10;
+      clientTodayOrdersCount = Number(scoped.todayCount ?? scoped.todayTop10.length);
       clientAllOrders = scoped.allClientOrders;
+      updateMonitorOrderCounts();
 
       if (clientData && !kbInitialized) {
         kbInput.value = clientData.knowledge_base || "";
+        updateKbWordCount();
         
         stockWebappInput.value = clientData.stock_webapp_url || "";
         if (toggleOrderAutomation) toggleOrderAutomation.checked = clientData.order_workflow_enabled === true;
@@ -5434,7 +5455,8 @@ if (optimizeKbBtn && kbInput) {
         "\nBank: " + (basicBankInput.value.trim() || "-") +
         "\nDetails: " + (basicCatalogInput.value.trim() || "-");
       document.getElementById("msgStatus").textContent = tr("customSetupPrepared");
-      document.getElementById("msgForm").scrollIntoView({ behavior: "smooth", block: "center" });
+      openSupportChatModal();
+      setTimeout(()=>document.getElementById("msgText")?.focus(),180);
     });
 
     saveBotNameBtn.addEventListener("click", async () => {
@@ -5624,6 +5646,7 @@ if (optimizeKbBtn && kbInput) {
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.detail || "Order search failed");
           clientAllOrders = Array.isArray(data.orders) ? data.orders : [];
+          updateMonitorOrderCounts();
         } catch (err) {
           const hintEl = document.getElementById("trackingHint");
           if (hintEl) hintEl.textContent = err.message || "Order search failed";
@@ -5697,6 +5720,38 @@ if (optimizeKbBtn && kbInput) {
     document.getElementById("logoutBtn").addEventListener("click", () => {
       sessionStorage.removeItem("zenix_auth_pass");
       window.location.replace(resolveLoginPageUrl());
+    });
+
+    const supportForm=document.getElementById("msgForm");
+    const supportFormCard=supportForm?.closest(".card")||null;
+    const supportReturnPlaceholder=document.getElementById("supportFormReturnPlaceholder");
+    const supportModal=document.getElementById("supportChatModal");
+    const supportFormMount=document.getElementById("supportChatFormMount");
+    const supportCloseBtn=document.getElementById("supportChatCloseBtn");
+    let supportPreviousFocus=null;
+    function openSupportChatModal(){
+      if(!supportModal||!supportFormCard||!supportFormMount)return;
+      supportPreviousFocus=document.activeElement;
+      supportFormMount.appendChild(supportFormCard);
+      supportModal.classList.add("open");
+      supportModal.setAttribute("aria-hidden","false");
+      document.body.style.overflow="hidden";
+      window.setTimeout(()=>document.getElementById("msgSub")?.focus(),170);
+    }
+    function closeSupportChatModal(){
+      if(!supportModal)return;
+      supportModal.classList.remove("open");
+      supportModal.setAttribute("aria-hidden","true");
+      document.body.style.overflow="";
+      if(supportFormCard&&supportReturnPlaceholder?.parentNode){
+        supportReturnPlaceholder.parentNode.insertBefore(supportFormCard,supportReturnPlaceholder.nextSibling);
+      }
+      if(supportPreviousFocus&&typeof supportPreviousFocus.focus==="function")supportPreviousFocus.focus();
+    }
+    if(supportCloseBtn)supportCloseBtn.addEventListener("click",closeSupportChatModal);
+    if(supportModal)supportModal.querySelectorAll("[data-support-close]").forEach(el=>el.addEventListener("click",closeSupportChatModal));
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape"&&supportModal?.classList.contains("open"))closeSupportChatModal();
     });
 
     document.getElementById("msgForm").addEventListener("submit", (e) => {
@@ -7367,6 +7422,13 @@ if (optimizeKbBtn && kbInput) {
           railBtns.forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           const targetId = btn.getAttribute("data-jump");
+          if (targetId === "googleIntegrationsSection" && currentMode !== "advanced") {
+            modeAdvancedBtn?.click();
+            window.setTimeout(()=>{
+              document.getElementById("googleIntegrationsSection")?.scrollIntoView({behavior:"smooth",block:"start"});
+            },160);
+            return;
+          }
           if (btn.id === "railTableRowsBtn") {
             window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
             return;
@@ -7398,14 +7460,7 @@ if (optimizeKbBtn && kbInput) {
       setRightPaneView("emulator");
 
       const railSupportBtn = document.getElementById("railSupportJumpBtn");
-      if (railSupportBtn) {
-        railSupportBtn.addEventListener("click", () => {
-          const msgForm = document.getElementById("msgForm");
-          const msgSub = document.getElementById("msgSub");
-          if (msgForm) msgForm.scrollIntoView({ behavior: "smooth", block: "center" });
-          if (msgSub) setTimeout(() => msgSub.focus(), 250);
-        });
-      }
+      if (railSupportBtn) railSupportBtn.addEventListener("click", openSupportChatModal);
 
       const toggleRightBtn = document.getElementById("toggleRightEmulatorBtn");
       const toggleRightLabel = document.getElementById("toggleRightEmulatorLabel");
