@@ -1206,7 +1206,7 @@
       ui.fab.style.borderRadius = a.launcherStyle === "custom-element" ? "24px" : chosen.radius;
       ui.fab.style.boxShadow = chosen.shadow;
       const avatarUrl = String(a.avatarSvgUrl || "").trim();
-      const useAvatar = Boolean(a.useBotAvatarForLauncher && avatarUrl && /^(https?:\\/\\/|data:image\\/)/i.test(avatarUrl));
+      const useAvatar = Boolean(a.useBotAvatarForLauncher && avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/")));
       ui.fab.replaceChildren();
       if (useAvatar) {
         const img = document.createElement("img");
@@ -1416,7 +1416,7 @@
       row.appendChild(avatar);
     } else {
       const avatarUrl = String(appearance.avatarSvgUrl || "").trim();
-      if (avatarUrl && /^(https?:\\/\\/|data:image\\/)/i.test(avatarUrl)) {
+      if (avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/"))) {
         const img = document.createElement("img");
         img.src = avatarUrl;
         img.alt = "Bot avatar";
