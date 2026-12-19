@@ -1941,7 +1941,7 @@
   --panel-2:#222426;
   --text:#f1f3f4;
   --muted:#a1a5aa;
-  --accent:#d8dadd;
+  --accent:#3478f6;
   --accent-2:#22c55e;
   --border:rgba(255,255,255,.10);
 }
@@ -1951,7 +1951,7 @@ html[data-theme="light"] {
   --panel-2:#f0f1f0;
   --text:#202124;
   --muted:#666b70;
-  --accent:#34383c;
+  --accent:#2563eb;
   --accent-2:#16834a;
   --border:rgba(32,33,36,.12);
 }
@@ -1969,11 +1969,44 @@ input,select,textarea,.form-control {
 }
 .btn,.btn-primary,.primary-btn,.mode-btn.active,.lang-btn.active {
   background:var(--accent) !important;
-  color:var(--bg) !important;
+  color:#ffffff !important;
   border-color:var(--accent) !important;
   box-shadow:none !important;
 }
 .btn-ghost:hover:not(:disabled),a:hover { border-color:var(--accent); }
+html[data-theme="dark"] .btn-ghost,
+html[data-theme="dark"] .btn-link.btn-ghost {
+  background:#252a31 !important;
+  color:#edf2f8 !important;
+  border-color:rgba(255,255,255,.14) !important;
+}
+html[data-theme="dark"] .btn-ghost:hover:not(:disabled) {
+  background:#303844 !important;
+  color:#ffffff !important;
+  border-color:#3478f6 !important;
+}
+/* Circular Bot Config profile picture and chat avatar. */
+#botAvatarEditorPreview,
+#botAvatarEditorPreview img,
+#realBotAvatar,
+#realBotAvatar img,
+.real-bot-avatar,
+.real-bot-avatar img {
+  border-radius:50% !important;
+}
+#botAvatarEditorPreview {
+  aspect-ratio:1 / 1 !important;
+  overflow:hidden !important;
+  clip-path:circle(50%) !important;
+}
+#botAvatarEditorPreview img,
+#realBotAvatar img,
+.real-bot-avatar img {
+  width:100% !important;
+  height:100% !important;
+  display:block !important;
+  object-fit:cover !important;
+}
 .nav-link.active,.sidebar a.active,.side-nav a.active,.rail-item.active,
 .menu-item.active,[aria-current="page"] {
   background:var(--panel-2) !important;
