@@ -103,22 +103,111 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 .caption{max-width:330px;font-size:9px;color:#8a95a5}
 .chatmenu{border-radius:12px;box-shadow:0 14px 32px #101c3025}
 @media(max-width:850px){.preview{background:#f1f3f7}}
-/* Bot avatars use a rounded-square crop, not a circular crop. */
+/* Botpress-style settings canvas and customer icon preview */
+.app{grid-template-columns:220px minmax(620px,750px) minmax(420px,1fr)}
+.main{max-width:750px;margin:0;padding:25px 28px 48px}
+.side{padding:18px 12px;background:#fff}
+.preview{background:#f7f8fa;padding:22px 24px;border-left:1px solid #e5e9ef}
+.device{max-width:340px;width:100%;height:min(710px,calc(100vh - 145px));min-height:540px}
+.avatar,.chatav{border-radius:50%!important}
+#avatar img,.avatar img,#chatAvatar img,.chatav img{border-radius:50%!important;object-fit:cover}
+.appearance-panel{background:#fff;border:1px solid #e6e9ee;border-radius:12px;padding:0 22px;box-shadow:0 2px 9px #20345108}
+.setting-row{display:grid;grid-template-columns:minmax(190px,1fr) minmax(250px,328px);gap:24px;align-items:center;padding:22px 0;border-bottom:1px solid #e9edf2}
+.setting-row:last-child{border-bottom:0}
+.setting-copy b{display:block;font-size:12px;color:#263244;font-weight:750;margin-bottom:6px}
+.setting-copy small{display:block;font-size:10.5px;color:#7b8797;line-height:1.55;max-width:290px}
+.setting-control{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.setting-control select{max-width:100%;min-width:180px}
+.primary-colour-control input[type=color]{width:36px;height:36px;border:1px solid #e2e7ee;border-radius:9px;background:#fff;padding:3px}
+#primaryColorHex{font-size:10px;color:#536174;font-weight:650;min-width:62px}
+.icon-reset{width:34px;height:34px;border:1px solid #e1e6ed;border-radius:9px;background:#fff;color:#657184;font-size:18px}
+.theme-choice-grid,.header-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.theme-tile,.header-tile{display:flex;flex-direction:column;align-items:center;gap:7px;border:1px solid #e0e5ec;border-radius:10px;padding:9px;background:#fff;color:#596579;font-size:10px}
+.theme-tile.active,.header-tile.active{border:2px solid #3980f6;padding:8px;background:#f3f7ff;color:#1e4f9d}
+.theme-mini{width:100%;height:54px;border-radius:8px;padding:8px;display:flex;gap:5px;align-items:flex-start}
+.theme-mini i{display:block;border-radius:5px;height:15px;background:#e9edf2;flex:1}
+.light-mini{background:#fbfcfe;border:1px solid #e5e9ef}
+.light-mini i:nth-child(2){flex:2}
+.dark-mini{background:#15171b;border:1px solid #262a31}
+.dark-mini i{background:#303640}
+.header-mini{width:100%;height:48px;display:flex;align-items:flex-start;gap:6px;padding:7px;border:1px solid #e1e6ed;border-radius:9px;background:#fff}
+.header-mini i{width:20px;height:20px;border-radius:50%;background:#dbe5f1}
+.header-mini em{display:block;width:50%;height:7px;margin-top:5px;border-radius:5px;background:#dce2ea}
+.solid-mini{background:#7188ad;border-color:#7188ad}.solid-mini i,.solid-mini em{background:#e8edf5}
+.compact-setting-row{padding-top:16px;padding-bottom:16px}
+.advanced-colours{padding:16px 0;color:#526176;font-size:11px}
+.advanced-colours summary{cursor:pointer;font-weight:700}
+.advanced-colours .colors{margin-top:14px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.feature-tabs{display:flex;gap:4px;padding:4px;background:#eef1f5;border-radius:9px;width:max-content;margin-bottom:18px}
+.feature-tabs button{border:0;border-radius:7px;background:transparent;color:#6e7a8a;padding:8px 13px;font-size:11px}
+.feature-tabs button.active{background:#fff;color:#26364d;box-shadow:0 1px 4px #17243a16}
+.feature-card .cb{padding:18px 22px}
+.feature-toggle{align-items:flex-start;padding:18px 0}
+.feature-toggle>div{max-width:calc(100% - 55px)}
+.sample-message,.sample-upload,.sample-sound{margin-top:12px;width:min(100%,328px);min-height:68px;border:1px solid #e3e8ef;border-radius:10px;padding:12px;display:flex;align-items:center;gap:9px;background:#fbfcfe}
+.sample-avatar{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#758bad;color:#fff;font-size:11px;font-weight:800}
+.sample-bubble{background:#eef1f5;border-radius:12px;padding:10px;font-size:10px;color:#465366}
+.sample-feedback{display:block;text-align:right;color:#7a8798;font-size:12px;margin-top:5px}
+.sample-upload{justify-content:flex-start;border-radius:18px}
+.sample-upload>span:first-child{width:29px;height:29px;border:1px solid #dce3ed;border-radius:8px;display:grid;place-items:center;color:#617b9c}
+.sample-upload>span:nth-child(2){display:flex;flex-direction:column;gap:5px}.sample-upload i{height:5px;width:40px;background:#dce2ea;border-radius:5px}
+.sample-upload small{font-size:9px;color:#7b8797;margin-left:auto}
+.sample-sound{color:#7185a3;justify-content:center;font-size:20px}
+.sample-sound i{display:block;width:4px;border-radius:5px;background:#8da2c4;height:12px}
+.sample-sound i:nth-of-type(2){height:23px}.sample-sound i:nth-of-type(3){height:17px}
+.option-cards{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%}
+.option-card{min-height:94px;padding:12px 9px;border:1px solid #e1e6ed;border-radius:10px;background:#fff;color:#647286;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+.option-card.active{border:2px solid #3980f6;background:#f2f6ff;padding:11px 8px;color:#28599c}
+.interface-glyph,.launcher-glyph{font-size:25px;line-height:1;color:#8190a6}
+.option-card b{font-size:10px}
+.option-card small{font-size:8px;color:#a0a8b4;text-align:center}
+.disabled-option{opacity:.52;cursor:not-allowed}
+.button-image-control{gap:14px}
+.avatar-launcher-option{display:inline-flex;align-items:center;gap:7px;margin:0;font-size:10px;color:#536174;white-space:nowrap}
+.avatar-launcher-option input{accent-color:#3478f6}
+.launcher-image-preview{width:42px;height:42px;border-radius:50%;background:#f0f3f7;border:1px solid #e1e6ed;display:grid;place-items:center;color:#64748b;font-size:18px;overflow:hidden}
+.launcher-image-preview img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.launcher-style-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;width:100%}
+.launcher-style{border:1px solid #e1e6ed;border-radius:9px;padding:9px 4px;background:#fff;color:#607087;font-size:9px}
+.launcher-style.active{background:#f0f5ff;border:1px solid #3980f6;color:#235da8;font-weight:700}
+.embed-setting-control{display:block;width:100%;min-width:0}
+.embed-setting-control pre{max-height:90px;overflow:auto;margin:0 0 9px;font-size:9px}
+.deploy-actions{display:flex;justify-content:flex-end;padding:18px 0}
+.message-row{display:flex;align-items:flex-end;gap:7px;width:100%}
+.bot-row{justify-content:flex-start}.user-row{justify-content:flex-end}
+.message-avatar{width:26px;height:26px;flex:0 0 26px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.bot-message-avatar{background:#fff;border:1px solid #e5e9ef;color:#4272bd;font-weight:800;font-size:10px}
+.customer-avatar{background:#e9eef7;color:#61758f}
+.customer-avatar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.launcher-stage{width:100%;max-width:340px;display:flex;justify-content:flex-end;padding:13px 3px 0}
+.launcher-preview{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#3478f6,#6552d9);color:#fff;display:grid;place-items:center;box-shadow:0 8px 20px #3478f640;overflow:hidden}
+.launcher-preview svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.launcher-preview.custom-element{width:auto;min-width:106px;height:42px;border-radius:22px;padding:0 16px;display:flex;gap:7px;font-size:10px;font-weight:700}
+.launcher-preview img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.launcher-preview.custom-element img{width:24px;height:24px;border-radius:50%}
+@media(max-width:1370px){.app{grid-template-columns:205px minmax(560px,690px) minmax(350px,1fr)}.main{padding:22px 23px}.preview{padding:20px 16px}}
+@media(max-width:1120px){.app{grid-template-columns:190px minmax(0,1fr)}.preview{grid-column:2;position:relative;top:auto;height:auto;min-height:unset;border-left:0;border-top:1px solid var(--line)}.main{max-width:850px;margin:0 auto}}
+@media(max-width:850px){.setting-row{grid-template-columns:1fr;gap:12px}.setting-control{justify-content:flex-start}.appearance-panel{padding:0 16px}}
+@media(max-width:620px){.app{display:flex;flex-direction:column}.side{min-height:0}.main{max-width:none}.preview{grid-column:auto}.theme-choice-grid,.header-choice-grid{max-width:340px}}
+
+/* Bot and customer avatars use a true circular crop, matching the reference UI. */
 #avatar, .avatar, #chatAvatar, .chatav,
-#avatar img, .avatar img, #chatAvatar img, .chatav img {
-  border-radius: 12px !important;
+#avatar img, .avatar img, #chatAvatar img, .chatav img,
+#previewBotMessageAvatar img {
+  border-radius: 50% !important;
 }
-#avatar, .avatar, #chatAvatar, .chatav {
+#avatar, .avatar, #chatAvatar, .chatav, #previewBotMessageAvatar {
   aspect-ratio: 1 / 1 !important;
   overflow: hidden !important;
-  clip-path: none !important;
+  clip-path: circle(50% at 50% 50%) !important;
 }
-#avatar img, .avatar img, #chatAvatar img, .chatav img {
+#avatar img, .avatar img, #chatAvatar img, .chatav img,
+#previewBotMessageAvatar img {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
   object-fit: cover !important;
-  clip-path: none !important;
+  clip-path: circle(50% at 50% 50%) !important;
 }
 </style>
 </head>
@@ -136,18 +225,90 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 <div class="card"><div class="ct"><b>Identity details</b><p>Details shown in the chat header and welcome message.</p></div><div class="cb">
 <div class="field"><label>Display Name</label><input id="botName" type="text" value="Zenix AI Assistant"></div><div class="field"><label>Bot Description</label><textarea id="description">Your helpful business assistant, ready to answer questions and guide customers.</textarea></div><div class="field"><label>Welcome Message</label><textarea id="welcome">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.</textarea></div>
 <div class="grid2"><div class="field"><label>Status Text</label><input id="statusText" type="text" value="AI Assistant • Online"></div><div class="field"><label>Input Placeholder</label><input id="placeholder" type="text" value="Type your message here..."></div></div></div></div></section>
-<section class="section" id="appearance"><div class="crumb">Webchat / Bot Appearance</div><div class="head"><div><h1>Bot Appearance</h1><p class="sub">Customize the chat theme, colours, message bubbles, shape and background. Preview updates instantly.</p></div></div>
-<div class="card"><div class="ct"><b>Theme & Layout</b><p>Choose the default customer-facing chat style.</p></div><div class="cb"><div class="seg"><button class="active" data-theme="dark">Dark</button><button data-theme="light">Light</button></div>
-<div class="field" style="margin-top:15px"><label>Message Shape</label><select id="shape"><option value="15px">Rounded</option><option value="21px">Extra Rounded</option><option value="8px">Soft Square</option><option value="25px">Pill</option></select></div>
-<div class="grid2"><div class="field"><label>Font Size</label><select id="fontSize"><option value="10px">Small</option><option value="11px" selected>Medium</option><option value="12px">Large</option><option value="13px">Extra Large</option></select></div><div class="field"><label>Background Pattern</label><select id="pattern"><option value="glow">Soft Glow</option><option value="dots">Subtle Dots</option><option value="grid">Fine Grid</option><option value="diagonal">Diagonal Lines</option><option value="plain">Plain</option></select></div></div></div></div>
-<div class="card"><div class="ct"><b>Live Widget Colors</b><p>Fine tune each part of the chatbot.</p></div><div class="cb"><div class="colors">
-<div class="color"><label>Header</label><div class="cinput"><input id="headerColor" type="color" value="#2563eb"><span class="hex" data-hex="headerColor"></span></div></div><div class="color"><label>Chat Body</label><div class="cinput"><input id="canvasColor" type="color" value="#0c1426"><span class="hex" data-hex="canvasColor"></span></div></div><div class="color"><label>Bot Bubble</label><div class="cinput"><input id="botColor" type="color" value="#18243a"><span class="hex" data-hex="botColor"></span></div></div><div class="color"><label>Text</label><div class="cinput"><input id="textColor" type="color" value="#eff5ff"><span class="hex" data-hex="textColor"></span></div></div><div class="color"><label>User Bubble</label><div class="cinput"><input id="userColor" type="color" value="#345ee9"><span class="hex" data-hex="userColor"></span></div></div></div>
-<div class="presets"><button class="preset" data-preset="midnight">● Midnight Blue</button><button class="preset" data-preset="ocean">● Ocean</button><button class="preset" data-preset="violet">● Violet</button><button class="preset" data-preset="emerald">● Emerald</button><button class="preset" id="resetColors">Reset</button></div></div></div></section>
-<section class="section" id="controls"><div class="crumb">Webchat / Chat Controls</div><div class="head"><div><h1>Chat Controls</h1><p class="sub">Choose which tools and controls are visible to customers.</p></div></div><div class="card"><div class="ct"><b>Header & Composer</b><p>Show or hide customer-facing controls.</p></div><div class="cb toggles">
-<div class="toggle"><div><b>Language Switcher</b><small>Sinhala / English language toggle</small></div><label class="switch"><input id="showLanguage" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b>Dark / Light Mode</b><small>Allow customers to change theme</small></div><label class="switch"><input id="showTheme" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b>Refresh / Reset</b><small>Show chat reset control</small></div><label class="switch"><input id="showRefresh" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b>File Attachment</b><small>Show paperclip button</small></div><label class="switch"><input id="showAttachment" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b>Microphone / Voice</b><small>Show voice input control</small></div><label class="switch"><input id="showMic" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b>Powered by Zenix AI</b><small>Show platform branding footer</small></div><label class="switch"><input id="showBranding" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b>Order Button</b><small>Show order action in chat</small></div><label class="switch"><input id="showOrder" type="checkbox" checked><span class="track"></span></label></div></div></div></section>
+<section class="section" id="appearance">
+<div class="crumb">Webchat / Bot Appearance</div>
+<div class="head"><div><h1>Bot Appearance</h1><p class="sub">Set the visual style customers see in your webchat. Changes update the live preview instantly.</p></div></div>
+<div class="appearance-panel">
+  <div class="setting-row">
+    <div class="setting-copy"><b>Primary Color</b><small>Choose the main brand colour used by your webchat interface.</small></div>
+    <div class="setting-control primary-colour-control"><input id="primaryColor" type="color" value="#3478f6" aria-label="Primary brand color"><span id="primaryColorHex">#3478F6</span><button class="icon-reset" type="button" id="resetPrimary" title="Reset primary colour" aria-label="Reset primary colour">↶</button></div>
+  </div>
+  <div class="setting-row">
+    <div class="setting-copy"><b>Font</b><small>Select the primary font family for your interface.</small></div>
+    <div class="setting-control"><select id="fontFamily"><option value="Inter">Inter</option><option value="Roboto">Roboto</option><option value="Arial">Arial</option><option value="Noto Sans Sinhala">Noto Sans Sinhala</option><option value="system-ui">System UI</option></select></div>
+  </div>
+  <div class="setting-row">
+    <div class="setting-copy"><b>Theme Mode</b><small>Choose between light and dark appearance modes.</small></div>
+    <div class="setting-control theme-choice-grid">
+      <button type="button" class="theme-tile active" data-theme="light"><span class="theme-mini light-mini"><i></i><i></i><i></i></span><b>Light</b></button>
+      <button type="button" class="theme-tile" data-theme="dark"><span class="theme-mini dark-mini"><i></i><i></i><i></i></span><b>Dark</b></button>
+    </div>
+  </div>
+  <div class="setting-row">
+    <div class="setting-copy"><b>Header Style</b><small>Choose how the chat header appears to customers.</small></div>
+    <div class="setting-control header-choice-grid">
+      <button type="button" class="header-tile active" data-header-style="minimal"><span class="header-mini"><i></i><em></em></span><b>Minimal</b></button>
+      <button type="button" class="header-tile" data-header-style="solid"><span class="header-mini solid-mini"><i></i><em></em></span><b>Solid</b></button>
+    </div>
+  </div>
+  <div class="setting-row compact-setting-row">
+    <div class="setting-copy"><b>Message Shape</b><small>Control the corners of customer and bot messages.</small></div>
+    <div class="setting-control"><select id="shape"><option value="15px">Rounded</option><option value="21px">Extra Rounded</option><option value="8px">Soft Square</option><option value="25px">Pill</option></select></div>
+  </div>
+  <div class="setting-row compact-setting-row">
+    <div class="setting-copy"><b>Font Size</b><small>Set the message text size.</small></div>
+    <div class="setting-control"><select id="fontSize"><option value="10px">Small</option><option value="11px" selected>Medium</option><option value="12px">Large</option><option value="13px">Extra Large</option></select></div>
+  </div>
+  <details class="advanced-colours">
+    <summary>Advanced colour and background settings</summary>
+    <div class="colors">
+      <div class="color"><label>Header</label><div class="cinput"><input id="headerColor" type="color" value="#2563eb"><span class="hex" data-hex="headerColor"></span></div></div>
+      <div class="color"><label>Chat Body</label><div class="cinput"><input id="canvasColor" type="color" value="#0c1426"><span class="hex" data-hex="canvasColor"></span></div></div>
+      <div class="color"><label>Bot Bubble</label><div class="cinput"><input id="botColor" type="color" value="#18243a"><span class="hex" data-hex="botColor"></span></div></div>
+      <div class="color"><label>Text</label><div class="cinput"><input id="textColor" type="color" value="#eff5ff"><span class="hex" data-hex="textColor"></span></div></div>
+      <div class="color"><label>User Bubble</label><div class="cinput"><input id="userColor" type="color" value="#345ee9"><span class="hex" data-hex="userColor"></span></div></div>
+    </div>
+    <div class="field" style="margin-top:14px"><label>Background Pattern</label><select id="pattern"><option value="glow">Soft Glow</option><option value="dots">Subtle Dots</option><option value="grid">Fine Grid</option><option value="diagonal">Diagonal Lines</option><option value="plain">Plain</option></select></div>
+    <div class="presets"><button class="preset" data-preset="midnight">Midnight Blue</button><button class="preset" data-preset="ocean">Ocean</button><button class="preset" data-preset="violet">Violet</button><button class="preset" data-preset="emerald">Emerald</button><button class="preset" id="resetColors">Reset</button></div>
+  </details>
+</div>
+</section>
+<section class="section" id="controls"><div class="crumb">Webchat / Chat Controls</div><div class="head"><div><h1>Chat Controls</h1><p class="sub">Choose which customer-facing controls and message icons appear in your webchat.</p></div></div>
+<div class="card"><div class="ct"><b>Header & Composer</b><p>Show or hide the controls available to customers.</p></div><div class="cb toggles">
+<div class="toggle"><div><b>Language Switcher</b><small>Sinhala / English language toggle</small></div><label class="switch"><input id="showLanguage" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Dark / Light Mode</b><small>Allow customers to change theme</small></div><label class="switch"><input id="showTheme" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Refresh / Reset</b><small>Show the reset conversation icon</small></div><label class="switch"><input id="showRefresh" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Microphone / Voice</b><small>Show the voice input icon</small></div><label class="switch"><input id="showMic" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Bot Avatar beside messages</b><small>Show the circular bot logo beside assistant messages</small></div><label class="switch"><input id="showBotMessageAvatar" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Customer Avatar</b><small>Show a customer profile icon beside customer messages</small></div><label class="switch"><input id="showCustomerAvatar" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Powered by Zenix AI</b><small>Show platform branding footer</small></div><label class="switch"><input id="showBranding" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Order Button</b><small>Show order action in chat</small></div><label class="switch"><input id="showOrder" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b>Quick Action Cards</b><small>Show your saved starter prompts</small></div><label class="switch"><input id="showQuick" type="checkbox" checked><span class="track"></span></label></div>
+</div></div></section>
 <section class="section" id="quick"><div class="crumb">Webchat / Quick Actions</div><div class="head"><div><h1>Quick Actions</h1><p class="sub">Starter prompts customers can tap to begin a conversation.</p></div><button class="btn primary" id="addQuick">+ Add Action</button></div><div class="card"><div class="ct"><b>Starter Cards</b><p>Add or remove starter prompts.</p></div><div class="cb"><div id="quickList"></div><div class="toggle"><div><b>Show Quick Actions</b><small>Display starter prompt cards</small></div><label class="switch"><input id="showQuick" type="checkbox" checked><span class="track"></span></label></div></div></div></section>
-<section class="section" id="features"><div class="crumb">Webchat / Features</div><div class="head"><div><h1>Features</h1><p class="sub">Review the features and services enabled for your account.</p></div></div><div class="card"><div class="ct"><b>Customer Experience</b><p>Toggle these options in the visual preview.</p></div><div class="cb toggles"><div class="toggle"><div><b><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7"/></svg></span>Knowledge Base Answers</b><small>Use connected knowledge sources</small></div><label class="switch"><input id="featureKb" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/></svg></span>Product / Service Questions</b><small>Show product quick actions</small></div><label class="switch"><input id="featureProducts" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v17H4z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="m16 3 2 2 3-3"/></svg></span>Order Collection</b><small>Allow order button preview</small></div><label class="switch"><input id="featureOrders" type="checkbox" checked><span class="track"></span></label></div><div class="toggle"><div><b><span class="feature-icon"><svg viewBox="0 0 24 24"><path d="M12 16V3m0 0L8 7m4-4 4 4"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span>Customer File Uploads</b><small>Show file attachment option</small></div><label class="switch"><input id="featureUploads" type="checkbox" checked><span class="track"></span></label></div></div></div><p class="help">Feature availability follows your active Zenix AI plan and connected services.</p></section>
-<section class="section" id="deploy"><div class="crumb">Webchat / Deploy Settings</div><div class="head"><div><h1>Deploy Settings</h1><p class="sub">Your account-specific embed code and deployment details.</p></div></div><div class="card"><div class="ct"><b>Website Embed</b><p>Your verified client details are loaded from the connected workspace.</p></div><div class="cb"><div class="field"><label>API / Widget URL</label><input id="apiUrl" type="url" value="https://YOUR-ZENIX-API.example"></div><div class="field"><label>Client ID</label><input id="clientId" type="text" value="YOUR-CLIENT-ID"></div><div class="field"><label>Widget Position</label><select id="placement"><option value="right">Bottom Right</option><option value="left">Bottom Left</option></select></div><label>Embed Code</label><pre id="embedCode"></pre><button class="btn primary" id="copyEmbed">Copy Embed Code</button> <button class="btn" id="downloadJson">Download Settings JSON</button></div></div></section>
+<section class="section" id="features"><div class="crumb">Webchat / Features</div><div class="head"><div><h1>Features</h1><p class="sub">Configure how customers can interact with your assistant.</p></div></div>
+<div class="feature-tabs"><button type="button" class="active" data-feature-tab="chat">Chat Settings</button><button type="button" data-feature-tab="advanced">Advanced Settings</button></div>
+<div class="card feature-card" id="featureChatSettings"><div class="cb toggles">
+<div class="toggle feature-toggle"><div><b>Message Feedback</b><small>Enable thumbs up / down reactions on bot messages for user feedback.</small><div class="sample-message"><span class="sample-avatar">Z</span><span class="sample-bubble">This is a message <span class="sample-feedback">♧ &nbsp; ♧</span></span></div></div><label class="switch"><input id="messageFeedback" type="checkbox"><span class="track"></span></label></div>
+<div class="toggle feature-toggle"><div><b>Allow File Upload</b><small>Allow users to upload and share files in the chat.</small><div class="sample-upload"><span>▤</span><span><i></i><i></i></span><small>Type your message here…</small><span>⌁</span></div></div><label class="switch"><input id="showAttachment" type="checkbox"><span class="track"></span></label></div>
+<div class="toggle feature-toggle"><div><b>Message Notification Sound</b><small>Play an alert when a new message arrives in the chat.</small><div class="sample-sound"><span>◖</span><i></i><i></i><i></i></div></div><label class="switch"><input id="messageNotificationSound" type="checkbox"><span class="track"></span></label></div>
+</div></div>
+<div class="card feature-card" id="featureAdvancedSettings" hidden><div class="cb toggles">
+<div class="toggle"><div><b><span class="feature-icon">▤</span>Knowledge Base Answers</b><small>Use connected knowledge sources for customer answers.</small></div><label class="switch"><input id="featureKb" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b><span class="feature-icon">▣</span>Product / Service Questions</b><small>Show product and service starter prompts.</small></div><label class="switch"><input id="featureProducts" type="checkbox" checked><span class="track"></span></label></div>
+<div class="toggle"><div><b><span class="feature-icon">▤</span>Order Collection</b><small>Available only when Order Collection is enabled for your account.</small></div><label class="switch"><input id="featureOrders" type="checkbox" checked><span class="track"></span></label></div>
+</div></div>
+<p class="help">File upload availability still follows your account plan and storage settings in the main dashboard.</p></section>
+<section class="section" id="deploy"><div class="crumb">Webchat / Deploy Settings</div><div class="head"><div><h1>Deploy Settings</h1><p class="sub">Control your website chat launcher and copy the embed code for installation.</p></div></div>
+<div class="appearance-panel">
+  <div class="setting-row"><div class="setting-copy"><b>Embed Code</b><small>Copy and paste this code on your webpage.</small></div><div class="setting-control embed-setting-control"><pre id="embedCode"></pre><button class="btn primary" id="copyEmbed" type="button">Copy Embed Code</button></div></div>
+  <div class="setting-row"><div class="setting-copy"><b>Chat Interface</b><small>Choose how the chat panel is opened on your website.</small></div><div class="setting-control option-cards"><button class="option-card active" type="button" data-interface="toggle"><span class="interface-glyph">▣</span><b>Toggle</b></button><button class="option-card disabled-option" type="button" disabled title="Embedded mounting is not enabled by the current widget loader"><span class="interface-glyph">▤</span><b>Embedded</b><small>Not enabled in this widget loader</small></button></div></div>
+  <div class="setting-row"><div class="setting-copy"><b>Chat Launcher</b><small>How should visitors open chat?</small></div><div class="setting-control option-cards"><button class="option-card active" type="button" data-launcher-style="bubble"><span class="launcher-glyph">▢</span><b>Chat Bubble</b></button><button class="option-card" type="button" data-launcher-style="custom-element"><span class="launcher-glyph custom-glyph">Chat</span><b>Custom Element</b></button></div></div>
+  <div class="setting-row"><div class="setting-copy"><b>Button Image</b><small>Upload an image for the launcher button.</small></div><div class="setting-control button-image-control"><label class="avatar-launcher-option"><input id="useBotAvatarForLauncher" type="checkbox"><span>Use bot avatar</span></label><span class="launcher-image-preview" id="launcherImagePreview">＋</span></div></div>
+  <div class="setting-row"><div class="setting-copy"><b>Launcher Design</b><small>Select the shape and visual style of the floating chat button.</small></div><div class="setting-control launcher-style-grid"><button class="launcher-style active" type="button" data-launcher-scheme="gradient">Gradient</button><button class="launcher-style" type="button" data-launcher-scheme="bubble">Bubble</button><button class="launcher-style" type="button" data-launcher-scheme="outline">Outline</button><button class="launcher-style" type="button" data-launcher-scheme="minimal">Minimal</button></div></div>
+  <div class="setting-row"><div class="setting-copy"><b>Widget Position</b><small>Choose where the launcher appears on your website.</small></div><div class="setting-control"><select id="placement"><option value="right">Bottom Right</option><option value="left">Bottom Left</option></select></div></div>
+  <div class="deploy-actions"><button class="btn" id="downloadJson" type="button">Download Settings JSON</button></div>
+</div></section>
 <section class="section" id="overview"><div class="crumb">Workspace / Overview</div><div class="head"><div><h1>Bot Overview</h1><p class="sub">A summary of your current bot configuration.</p></div></div><div class="card"><div class="cb"><h2 id="overviewName">Zenix AI Assistant</h2><p id="overviewDesc" class="sub"></p></div></div></section>
 <section class="section" id="integrations"><div class="crumb">Workspace / Integrations</div><div class="head"><div><h1>Integrations</h1><p class="sub">Google Drive, Sheets, Docs and Gmail are managed in the main Zenix AI dashboard. This is a UI prototype only.</p></div></div></section>
 <section class="section" id="knowledge"><div class="crumb">Workspace / Knowledge Base</div><div class="head"><div><h1>Knowledge Base</h1><p class="sub">Upload and manage knowledge sources through the connected Zenix AI dashboard. This prototype does not upload or save files.</p></div></div></section>
@@ -155,10 +316,14 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 </main>
 <aside class="preview"><div class="ptop"><b>Live Chat Preview</b><span>Instant updates</span></div><div class="device"><div class="chat" id="chat">
 <div class="chathead"><div class="chatav" id="chatAvatar">Z</div><div class="chattitle"><b id="chatName">Zenix AI Assistant</b><small id="chatStatus">● AI Assistant • Online</small></div><div class="tools"><button id="langBtn" aria-label="Change language" title="Change language">සිං/EN</button><button id="themeBtn" aria-label="Switch theme" title="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button id="resetBtn" aria-label="Reset chat" title="Reset chat"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg></button><button id="menuBtn" aria-label="Open menu" title="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button id="closeBtn" aria-label="Close preview" title="Close preview"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="chatmenu" id="chatMenu"><button id="botMenuItem">Bot <span id="menuBotName" style="float:right;color:#7b8798"></span></button></div></div>
-<div class="stream" id="stream"><div class="bubble bot" id="welcomeBubble">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්.</div><div class="bubble user">මට ඔබලාගේ සේවා ගැන දැනගන්න පුළුවන්ද?</div><div class="bubble bot">ඔව්, අනිවාර්යයෙන්ම. ඔබට අවශ්‍ය විස්තර මට කියන්න පුළුවන්.</div></div>
+<div class="stream" id="stream">
+<div class="message-row bot-row"><div class="message-avatar bot-message-avatar" id="previewBotMessageAvatar">Z</div><div class="bubble bot" id="welcomeBubble">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්.</div></div>
+<div class="message-row user-row"><div class="bubble user">මට ඔබලාගේ සේවා ගැන දැනගන්න පුළුවන්ද?</div><div class="message-avatar customer-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div></div>
+<div class="message-row bot-row"><div class="message-avatar bot-message-avatar">Z</div><div class="bubble bot">ඔව්, අනිවාර්යයෙන්ම. ඔබට අවශ්‍ය විස්තර මට කියන්න පුළුවන්.</div></div>
+</div>
 <div class="quickpreview" id="quickPreview"></div><div class="orderbar" id="orderBar"><button id="orderBtn"><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>ඇණවුමක් ලබාදෙන්න</span></button></div>
 <div class="compose"><button id="attachBtn" aria-label="Attach file" title="Attach file"><svg viewBox="0 0 24 24"><path d="m21.4 11.1-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatInput" placeholder="Type your message here..."><button id="micBtn" aria-label="Voice message" title="Voice message"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button><button id="sendBtn" aria-label="Send message" title="Send message" style="display:none"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div><div class="powered" id="powered">Powered by <b style="color:#5d8fff">Zenix AI</b></div>
-</div></div><div class="previewbuttons"><button id="clearPreview">Clear chat</button><button id="refreshPreview">Refresh preview</button></div><div class="caption">Preview messages are illustrative. Your saved configuration is synchronized with your Zenix AI workspace.</div></aside>
+</div></div><div class="launcher-stage"><div class="launcher-preview" id="launcherPreview" aria-label="Chat launcher preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div></div><div class="previewbuttons"><button id="clearPreview">Clear chat</button><button id="refreshPreview">Refresh preview</button></div><div class="caption">Preview messages are illustrative. Your saved configuration is synchronized with your Zenix AI workspace.</div></aside>
 </div><div class="toast" id="toast">Saved</div>
 <script>
 const $=id=>document.getElementById(id);
