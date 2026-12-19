@@ -3963,7 +3963,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     function updateKbWordCount(){
       if(!kbInput||!kbWordCount)return;
       const value=String(kbInput.value||"");
-      const words=value.trim()?value.trim().split(/\\s+/u).length:0;
+      const words=value.trim()?value.trim().split(/\s+/u).length:0;
       kbWordCount.textContent=words.toLocaleString()+" words · "+value.length.toLocaleString()+" characters";
     }
     if(kbInput)kbInput.addEventListener("input",updateKbWordCount);
