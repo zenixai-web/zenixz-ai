@@ -1641,7 +1641,7 @@
       const useAvatar = Boolean(a.useBotAvatarForLauncher === true);
       ui.fab.replaceChildren();
       if (useAvatar) {
-        const imageUrl = launcherImage && /^(https?:\\/\\/|data:image\\/)/i.test(launcherImage)
+        const imageUrl = launcherImage && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
           ? launcherImage
           : DEFAULT_BOT_LOGO_URL;
         const img = document.createElement("img");
