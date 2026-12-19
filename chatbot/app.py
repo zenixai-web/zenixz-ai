@@ -5512,7 +5512,7 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "chatIconScheme", "userGuide", "usageRules"}
+    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "launcherStyle", "chatIconScheme", "userGuide", "usageRules"}
     clean = {}
     for key in allowed:
         value = raw.get(key)
@@ -5522,7 +5522,15 @@ def save_client_appearance(
         max_len = 1200 if key == "welcomeMsg" else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else (500 if key == "description" else 160)))
         if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
             raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
-        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards"):
+        if key == "fontFamily" and value not in ("Inter", "Roboto", "Arial", "Noto Sans Sinhala", "system-ui"):
+            raise HTTPException(status_code=400, detail="Invalid font family")
+        if key == "defaultTheme" and value not in ("light", "dark"):
+            raise HTTPException(status_code=400, detail="Invalid default theme")
+        if key == "headerStyle" and value not in ("minimal", "solid"):
+            raise HTTPException(status_code=400, detail="Invalid header style")
+        if key == "launcherStyle" and value not in ("bubble", "custom-element"):
+            raise HTTPException(status_code=400, detail="Invalid launcher style")
+        if key in ("showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showChoiceCards", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher"):
             clean[key] = value.lower() in ("true", "1", "yes")
         elif key == "quickCardCount":
             try:
@@ -5531,7 +5539,7 @@ def save_client_appearance(
                 clean[key] = 2
         else:
             clean[key] = value[:max_len]
-    for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg"):
+    for key in ("headerBg", "canvasBg", "botBg", "fontColor", "userBg", "primaryColor"):
         if key in clean and not re.fullmatch(r"#[0-9a-fA-F]{6}", clean[key]):
             raise HTTPException(status_code=400, detail=f"Invalid color value: {key}")
     if clean.get("avatarSvgUrl") and not clean["avatarSvgUrl"].startswith(("https://", "http://", "data:image/jpeg;base64,", "data:image/png;base64,", "data:image/webp;base64,")):
