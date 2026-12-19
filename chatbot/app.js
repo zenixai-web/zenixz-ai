@@ -7,6 +7,7 @@
   const API_BASE = (
     scriptEl.getAttribute("data-api-base") || "https://zenixz-ai-1.onrender.com"
   ).replace(/\/+$/, "");
+  const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/brand-mark.svg";
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
@@ -1137,13 +1138,17 @@
       }
     }
     if (ui.avatar) {
-      const avatarUrl = String(a.avatarSvgUrl || "").trim();
-      if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
-        ui.avatar.innerHTML = "";
-        const img = document.createElement("img"); img.src = avatarUrl; img.alt = "Bot avatar";
-        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:inherit";
-        ui.avatar.appendChild(img);
-      } else { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); }
+      const customAvatar = String(a.avatarSvgUrl || "").trim();
+      const avatarUrl = customAvatar && /^(https?:\/\/|data:image\/)/i.test(customAvatar)
+        ? customAvatar
+        : DEFAULT_BOT_LOGO_URL;
+      ui.avatar.replaceChildren();
+      const img = document.createElement("img");
+      img.src = avatarUrl;
+      img.alt = "Zenix AI logo";
+      img.style.cssText = "width:100%;height:100%;object-fit:contain;border-radius:inherit;padding:2px";
+      img.onerror = () => { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); };
+      ui.avatar.appendChild(img);
     }
     if (ui.panel && a.shape) {
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
@@ -1256,9 +1261,10 @@
       if (a.userBg) el.style.backgroundColor = a.userBg;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
-    if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
+    if ((a.welcomeMsg || a.welcomeMsgEn) && !chatHistory.length && ui.messagesEl) {
       ui.messagesEl.innerHTML = "";
-      let welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName);
+      const welcomeSource = lang === "en" ? (a.welcomeMsgEn || a.welcomeMsg) : a.welcomeMsg;
+      let welcomeText = String(welcomeSource || "").replace(/\{business_name\}/gi, clientName);
       if (!/Zenix AI/i.test(welcomeText)) {
         const brandIntro = lang === "si"
           ? `මම Zenix AI සහායක. ${clientName} වෙනුවෙන් ඔබට උදව් කරන්න සූදානම්.`
@@ -1306,8 +1312,14 @@
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
     if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
-    ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
-    ui.input.placeholder = appearance.placeholder || t.placeholder;
+    const localizedSubtitle = lang === "en"
+      ? (appearance.subTitleEn || appearance.subTitle || t.subtitle)
+      : (appearance.subTitle || t.subtitle);
+    const localizedPlaceholder = lang === "en"
+      ? (appearance.placeholderEn || "Type your message here...")
+      : (appearance.placeholder || t.placeholder);
+    ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : localizedSubtitle;
+    ui.input.placeholder = localizedPlaceholder;
     updateComposerControls();
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
@@ -1338,9 +1350,16 @@
     const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
     const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;const codCard=ui.panel.querySelector('[data-zx-payment-choice="COD"]');if(codCard)codCard.textContent=t.orderCod;const bankCard=ui.panel.querySelector('[data-zx-payment-choice="Bank Transfer"]');if(bankCard)bankCard.textContent=t.orderBank;
     const cardCount = Math.max(0, Math.min(3, Number(appearance.quickCardCount ?? widgetOptions.quick_card_count ?? 2)));
-    if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
-    if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
-    if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
+    const showServiceCard = appearance.showServiceCard !== false;
+    const showProductCard = appearance.showProductCard !== false;
+    const showExtraCard = appearance.showExtraCard !== false;
+    if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 && showServiceCard ? "block" : "none";
+    if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 && showProductCard ? "block" : "none";
+    if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 && showExtraCard ? "block" : "none";
+    const hasVisibleQuickCard =
+      (cardCount >= 1 && showServiceCard) ||
+      (cardCount >= 2 && showProductCard) ||
+      (cardCount >= 3 && showExtraCard);
     if (ui.themeBtn) {
       ui.themeBtn.innerHTML = isDark
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg>'
@@ -1358,7 +1377,7 @@
     }
     if (ui.choicesEl) {
       ui.choicesEl.style.display =
-        widgetOptions.show_choice_cards === false || cardCount === 0 || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable
+        widgetOptions.show_choice_cards === false || !hasVisibleQuickCard || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable
           ? "none"
           : "flex";
     }
@@ -1382,6 +1401,7 @@
     }
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
     ui.panel.classList.toggle("header-minimal", appearance.headerStyle === "minimal");
+    if (!chatHistory.length) renderAllMessages();
   }
 
   function setTyping(active) {
@@ -1425,15 +1445,15 @@
       row.appendChild(bubble);
       row.appendChild(avatar);
     } else {
-      const avatarUrl = String(appearance.avatarSvgUrl || "").trim();
-      if (avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/"))) {
-        const img = document.createElement("img");
-        img.src = avatarUrl;
-        img.alt = "Bot avatar";
-        avatar.appendChild(img);
-      } else {
-        avatar.textContent = String(appearance.botName || clientName || "Z").charAt(0).toUpperCase();
-      }
+      const customAvatar = String(appearance.avatarSvgUrl || "").trim();
+      const avatarUrl = customAvatar && (customAvatar.startsWith("https://") || customAvatar.startsWith("http://") || customAvatar.startsWith("data:image/"))
+        ? customAvatar
+        : DEFAULT_BOT_LOGO_URL;
+      const img = document.createElement("img");
+      img.src = avatarUrl;
+      img.alt = "Zenix AI logo";
+      img.onerror = () => { avatar.textContent = String(appearance.botName || clientName || "Z").charAt(0).toUpperCase(); };
+      avatar.appendChild(img);
       avatar.style.display = appearance.showBotMessageAvatar === false ? "none" : "grid";
       row.appendChild(avatar);
       row.appendChild(bubble);
@@ -2273,7 +2293,10 @@
       return;
     }
     if (!chatHistory.length) {
-      appendBubble("bot", String(appearance.welcomeMsg || t.welcome).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
+      const welcomeSource = lang === "en"
+        ? (appearance.welcomeMsgEn || appearance.welcomeMsg || t.welcome)
+        : (appearance.welcomeMsg || t.welcome);
+      appendBubble("bot", String(welcomeSource).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
     } else {
       chatHistory.forEach((m) => appendBubble(m.role, m.content));
     }
