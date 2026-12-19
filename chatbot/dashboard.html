@@ -3891,6 +3891,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     let activeClientKey = "";
     let clientTodayOrders = [];
     let clientTodayOrdersCount = 0;
+    let clientTotalOrdersCount = 0;
     let clientAllOrders = [];
     let shownExpiryWarningKey = null;
     let kbInitialized = false;
@@ -4548,7 +4549,7 @@ if (optimizeKbBtn && kbInput) {
       const today=document.getElementById("monitorOrdersTodayCount");
       const total=document.getElementById("monitorOrdersTotalCount");
       if(today)today.textContent=Number(clientTodayOrdersCount||0).toLocaleString();
-      if(total)total.textContent=Number(Array.isArray(clientAllOrders)?clientAllOrders.length:0).toLocaleString();
+      if(total)total.textContent=Number(clientTotalOrdersCount||clientAllOrders.length||0).toLocaleString();
     }
 
     function setBar(el, used, limit) {
@@ -4989,6 +4990,7 @@ if (optimizeKbBtn && kbInput) {
       clientTodayOrders = scoped.todayTop10;
       clientTodayOrdersCount = Number(scoped.todayCount ?? scoped.todayTop10.length);
       clientAllOrders = scoped.allClientOrders;
+      clientTotalOrdersCount = scoped.allClientOrders.length;
       updateMonitorOrderCounts();
 
       if (clientData && !kbInitialized) {
@@ -6627,14 +6629,25 @@ if (optimizeKbBtn && kbInput) {
         showMicrophoneButton: false
       };
 
+      function normalizeLegacyAppearance(value) {
+        const cfg={...defaultAppearance,...(value&&typeof value==="object"?value:{})};
+        const oldDarkCanvas=["#0b1020","#0c1426","#0d1420","#10151d"];
+        const oldDarkBubble=["#161f38","#18243a","#1a2638","#1b2431"];
+        if(oldDarkCanvas.includes(String(cfg.canvasBg||"").toLowerCase()))cfg.canvasBg="#080808";
+        if(oldDarkBubble.includes(String(cfg.botBg||"").toLowerCase()))cfg.botBg="#171717";
+        if(["#2563eb","#1d4ed8"].includes(String(cfg.headerBg||"").toLowerCase()))cfg.headerBg="#050505";
+        if(["#eef2ff","#edf2f8","#eff5ff"].includes(String(cfg.fontColor||"").toLowerCase()))cfg.fontColor="#f5f5f5";
+        if(cfg.canvasPattern==="soft-glow"&&oldDarkCanvas.includes(String(value?.canvasBg||"").toLowerCase()))cfg.canvasPattern="none";
+        return cfg;
+      }
       function getAppearanceState() {
         try {
           const fromServer = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && currentDataset.clients[ACTIVE_CLIENT_ID].appearance) || null;
-          if (fromServer && typeof fromServer === "object" && Object.keys(fromServer).length) return { ...defaultAppearance, ...fromServer };
+          if (fromServer && typeof fromServer === "object" && Object.keys(fromServer).length) return normalizeLegacyAppearance(fromServer);
           const raw = localStorage.getItem(APPEARANCE_STORAGE_KEY);
-          if (raw) return { ...defaultAppearance, ...JSON.parse(raw) };
+          if (raw) return normalizeLegacyAppearance(JSON.parse(raw));
         } catch (_) {}
-        return { ...defaultAppearance };
+        return normalizeLegacyAppearance(defaultAppearance);
       }
 
       function applyLiveAppearanceToRealWidget(cfg) {
@@ -7615,6 +7628,10 @@ if (optimizeKbBtn && kbInput) {
         }
       }
 
+      if (launcherLivePreviewButton) launcherLivePreviewButton.addEventListener("click",()=>{
+        setRightPaneView("appearance");
+        if(launcherSettingsStatus)launcherSettingsStatus.textContent="Customer-facing chatbot preview opened with your current draft settings.";
+      });
       if (launcherLivePreviewButton) launcherLivePreviewButton.addEventListener("click",()=>{
         setRightPaneView("appearance");
         if(launcherSettingsStatus)launcherSettingsStatus.textContent="Customer-facing chatbot preview opened with your current draft settings.";
