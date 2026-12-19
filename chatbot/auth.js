@@ -352,8 +352,22 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
 
     resetLoginStateOnEntry(false);
 
-    document.getElementById("homeNavBtn").addEventListener("click", () => {
-      window.location.assign("/");
+    document.getElementById("homeNavBtn").addEventListener("click", async () => {
+      const hint = document.getElementById("homeNavHint");
+      try {
+        const res = await fetch("./index.html", { method: "HEAD" });
+        if (res.ok) {
+          window.location.href = "./index.html";
+          return;
+        }
+      } catch {
+        // Fallback below
+      }
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        hint.textContent = "index.html not found";
+      }
     });
 
     tabSignIn.addEventListener("click", () => {
