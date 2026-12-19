@@ -1436,10 +1436,10 @@
     const a = appearance;
     if (!appliedPreferredTheme && (a.defaultTheme === "light" || a.defaultTheme === "dark")) {
       isDark = a.defaultTheme === "dark";
-      ui.panel.classList.toggle("dark", isDark);
-      ui.panel.classList.toggle("light", !isDark);
       appliedPreferredTheme = true;
     }
+    ui.panel.classList.toggle("dark", isDark);
+    ui.panel.classList.toggle("light", !isDark);
     ui.panel.classList.toggle("header-minimal", a.headerStyle === "minimal");
     ui.panel.classList.toggle("header-solid", a.headerStyle === "solid");
     ui.panel.classList.toggle("no-header-avatar", a.showHeaderAvatar === false);
@@ -1475,6 +1475,12 @@
         ui.header.style.color = "#ffffff";
       }
     }
+    ui.panel.querySelectorAll(".bot-avatar").forEach(el => {
+      el.style.display = a.showBotMessageAvatar === false ? "none" : "grid";
+    });
+    ui.panel.querySelectorAll(".customer-avatar").forEach(el => {
+      el.style.display = a.showCustomerAvatar === false ? "none" : "grid";
+    });
     if (ui.avatar) {
       const customAvatar = String(a.avatarSvgUrl || "").trim();
       const avatarUrl = customAvatar && /^(https?:\/\/|data:image\/)/i.test(customAvatar)
