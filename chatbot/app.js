@@ -7,7 +7,7 @@
   const API_BASE = (
     scriptEl.getAttribute("data-api-base") || "https://zenixz-ai-1.onrender.com"
   ).replace(/\/+$/, "");
-  const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/brand-mark.svg";
+  const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/Logo%203.png";
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
@@ -962,6 +962,18 @@
       }
       #zenix-fab-btn.zx-custom-launcher img {
         width:27px;height:27px;flex:0 0 27px;border-radius:50%;
+        object-fit:cover;object-position:center;overflow:hidden;
+        clip-path:circle(50% at 50% 50%);
+      }
+      #zenix-chat-panel .zx-choice-card[hidden],
+      #zenix-chat-panel [data-zx-choice-card][hidden] { display:none!important; }
+      #zenix-chat-panel .zx-choice-card:hover {
+        filter:brightness(1.04);border-color:rgba(148,163,184,.42)!important;
+        transform:none!important;box-shadow:none!important;
+      }
+      #zenix-fab-btn:not(.zx-custom-launcher) img {
+        width:100%;height:100%;border-radius:50%;object-fit:cover;
+        object-position:center;clip-path:circle(50% at 50% 50%);
       }
       #zenix-chat-panel.header-minimal > .zx-header {
         background-image:none!important;
@@ -1489,10 +1501,16 @@
       }
     }
     ui.panel.querySelectorAll(".bot-avatar").forEach(el => {
-      el.style.display = a.showBotMessageAvatar === false ? "none" : "grid";
+      const visible = a.showBotMessageAvatar !== false;
+      el.hidden = !visible;
+      el.style.display = visible ? "grid" : "none";
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
     });
     ui.panel.querySelectorAll(".customer-avatar").forEach(el => {
-      el.style.display = a.showCustomerAvatar === false ? "none" : "grid";
+      const visible = a.showCustomerAvatar !== false;
+      el.hidden = !visible;
+      el.style.display = visible ? "grid" : "none";
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
     });
     ui.panel.querySelectorAll(".zx-msg.bot").forEach(bubble => {
       let actions = bubble.querySelector(".zx-feedback-actions");
@@ -1541,7 +1559,7 @@
       if (ui.messagesEl) ui.messagesEl.style.backgroundColor = canvasColor;
       if (ui.footer) ui.footer.style.backgroundColor = canvasColor;
     }
-    const patternName = String(a.canvasPattern || "soft-glow").toLowerCase();
+    const patternName = String(a.canvasPattern || "none").toLowerCase();
     const patternInk = ui.panel.classList.contains("light") ? "rgba(30,64,110,.075)" : "rgba(191,219,254,.095)";
     const patternImages = {
       none: "none",
@@ -1553,7 +1571,7 @@
     if (ui.messagesEl) {
       // Apply the selected texture as an inline background layer so legacy
       // dark/light gradient rules cannot silently hide the dashboard selection.
-      const selectedPatternImage = patternImages[patternName] || patternImages["soft-glow"];
+      const selectedPatternImage = patternImages[patternName] || patternImages.none;
       ui.messagesEl.style.setProperty("--zx-pattern-image", selectedPatternImage);
       ui.messagesEl.style.backgroundColor = canvasColor || (ui.panel.classList.contains("light") ? "#f4f8ff" : "#0b1220");
       ui.messagesEl.style.backgroundImage = selectedPatternImage;
@@ -1597,20 +1615,25 @@
         ui.fab.style.minWidth = "58px";
         ui.fab.style.height = "58px";
       }
-      const avatarUrl = String(a.avatarSvgUrl || "").trim();
-      const useAvatar = Boolean(a.useBotAvatarForLauncher && avatarUrl && (avatarUrl.startsWith("https://") || avatarUrl.startsWith("http://") || avatarUrl.startsWith("data:image/")));
+      const launcherImage = String(a.buttonImageUrl || a.avatarSvgUrl || "").trim();
+      const useAvatar = Boolean(a.useBotAvatarForLauncher === true);
       ui.fab.replaceChildren();
       if (useAvatar) {
+        const imageUrl = launcherImage && /^(https?:\\/\\/|data:image\\/)/i.test(launcherImage)
+          ? launcherImage
+          : DEFAULT_BOT_LOGO_URL;
         const img = document.createElement("img");
-        img.src = avatarUrl;
+        img.src = imageUrl;
         img.alt = "Open chat";
+        img.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);";
+        img.onerror = () => { img.onerror = null; img.src = DEFAULT_BOT_LOGO_URL; };
         ui.fab.appendChild(img);
       } else {
         ui.fab.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
       }
       if (a.launcherStyle === "custom-element") {
         const label = document.createElement("span");
-        label.textContent = "Chat with us";
+        label.textContent = String(lang === "en" ? (a.launcherLabelEn || "Chat with us") : (a.launcherLabelSi || "අප සමඟ කතා කරන්න"));
         ui.fab.appendChild(label);
         if (!useAvatar) ui.fab.style.padding = "0 18px";
       } else {
@@ -1734,9 +1757,16 @@
     const showServiceCard = appearance.showServiceCard !== false;
     const showProductCard = appearance.showProductCard !== false;
     const showExtraCard = appearance.showExtraCard !== false;
-    if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 && showServiceCard ? "block" : "none";
-    if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 && showProductCard ? "block" : "none";
-    if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 && showExtraCard ? "block" : "none";
+    [[ui.c1Btn, cardCount >= 1 && showServiceCard],
+     [ui.c2Btn, cardCount >= 2 && showProductCard],
+     [ui.c3Btn, cardCount >= 3 && showExtraCard]].forEach(([button, visible]) => {
+      if (!button) return;
+      button.hidden = !visible;
+      button.disabled = !visible;
+      button.style.display = visible ? "block" : "none";
+      button.setAttribute("aria-hidden", visible ? "false" : "true");
+      button.tabIndex = visible ? 0 : -1;
+    });
     const hasVisibleQuickCard =
       (cardCount >= 1 && showServiceCard) ||
       (cardCount >= 2 && showProductCard) ||
