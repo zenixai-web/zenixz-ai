@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0d1117">
+  <title>Zenix AI · Live Bot Studio Preview</title>
+  <style>
+    *{box-sizing:border-box}
+    html,body{width:100%;height:100%;min-height:100%;margin:0;overflow:hidden;background:#0d1117}
+    body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    #preview-status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#d8e2ef;text-align:center;font-size:13px;line-height:1.6}
+    #preview-status[hidden]{display:none}
+    #preview-status strong{display:block;margin-bottom:5px;color:#fff;font-size:14px}
+  </style>
+</head>
+<body>
+  <div id="preview-status" role="status">
+    <div><strong>Connecting to your live chatbot…</strong>The Test workspace is being loaded.</div>
+  </div>
+  <script>
+    (() => {
+      const status = document.getElementById("preview-status");
+      const params = new URLSearchParams(location.search);
+      const clientId = String(params.get("client_id") || "").trim().toUpperCase();
+
+      if (!/^[A-Z0-9_-]{3,80}$/.test(clientId)) {
+        status.innerHTML = "<div><strong>Client workspace not found</strong>Sign in to Bot Studio again to load the live preview.</div>";
+        return;
+      }
+
+      const loader = document.createElement("script");
+      loader.src = location.origin + "/chatbot/app.js";
+      loader.async = true;
+      loader.dataset.apiBase = location.origin;
+      loader.dataset.clientId = clientId;
+      loader.dataset.previewMode = "true";
+      loader.onload = () => status.remove();
+      loader.onerror = () => {
+        status.innerHTML = "<div><strong>Chat preview could not load</strong>Check the Test backend connection and refresh the preview.</div>";
+      };
+      document.body.appendChild(loader);
+
+      window.addEventListener("message", (event) => {
+        if (event.source !== parent || !event.data) return;
+        if (event.data.type === "ZENIX_PREVIEW_WIDGET_READY") status.remove();
+      });
+    })();
+  </script>
+</body>
+</html>
