@@ -339,9 +339,6 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         if (signupRouteSwitch) signupRouteSwitch.classList.add("hidden");
       }
 
-      if (isBackNavigation) {
-        showErrorPopup("Session cleared due to back navigation. Sign in again with Email Address, Password & Email OTP.");
-      }
     }
 
     window.addEventListener("pageshow", (event) => {
