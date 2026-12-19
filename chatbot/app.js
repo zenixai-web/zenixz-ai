@@ -1381,6 +1381,7 @@
         : (lang === "si" ? "Bank Transfer" : "Bank Transfer");
     }
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
+    ui.panel.classList.toggle("header-minimal", appearance.headerStyle === "minimal");
   }
 
   function setTyping(active) {
