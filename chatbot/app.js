@@ -1481,6 +1481,26 @@
     ui.panel.querySelectorAll(".customer-avatar").forEach(el => {
       el.style.display = a.showCustomerAvatar === false ? "none" : "grid";
     });
+    ui.panel.querySelectorAll(".zx-msg.bot").forEach(bubble => {
+      let actions = bubble.querySelector(".zx-feedback-actions");
+      if (a.showMessageFeedback !== true) {
+        if (actions) actions.remove();
+      } else if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "zx-feedback-actions";
+        [["up","👍"],["down","👎"]].forEach(([value,label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.setAttribute("aria-label", value === "up" ? "Helpful response" : "Not helpful");
+          button.addEventListener("click", () => {
+            actions.querySelectorAll("button").forEach(item => item.classList.toggle("selected", item === button));
+          });
+          actions.appendChild(button);
+        });
+        bubble.appendChild(actions);
+      }
+    });
     if (ui.avatar) {
       const customAvatar = String(a.avatarSvgUrl || "").trim();
       const avatarUrl = customAvatar && /^(https?:\/\/|data:image\/)/i.test(customAvatar)
