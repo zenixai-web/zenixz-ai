@@ -1451,6 +1451,43 @@
     bindEvents();
   }
 
+  function getBotProfileAvatarUrl(config = appearance) {
+    const source = config && typeof config === "object" ? config : {};
+    const candidates = [
+      source.avatarSvgUrl,
+      source.botAvatarUrl,
+      source.bot_avatar_url,
+      source.profilePictureUrl,
+      source.profile_picture_url,
+    ];
+    const selected = candidates.map(value => String(value || "").trim()).find(value =>
+      value &&
+      !value.toLowerCase().includes("brand-mark.svg") &&
+      (/^https?:\/\//i.test(value) || /^data:image\//i.test(value))
+    );
+    return selected || DEFAULT_BOT_LOGO_URL;
+  }
+
+  function syncExistingBotMessageAvatars(config = appearance) {
+    if (!ui || !ui.panel) return;
+    const avatarUrl = getBotProfileAvatarUrl(config);
+    ui.panel.querySelectorAll(".zx-msg-avatar.bot-avatar").forEach(avatar => {
+      let image = avatar.querySelector("img");
+      if (!image) {
+        avatar.replaceChildren();
+        image = document.createElement("img");
+        avatar.appendChild(image);
+      }
+      image.alt = "Bot profile picture";
+      image.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%";
+      if (image.getAttribute("src") !== avatarUrl) image.src = avatarUrl;
+      image.onerror = () => {
+        if (image.src !== DEFAULT_BOT_LOGO_URL) image.src = DEFAULT_BOT_LOGO_URL;
+        else avatar.textContent = String(config.botName || clientName || "Z").charAt(0).toUpperCase();
+      };
+    });
+  }
+
   function applyAppearance() {
     if (!ui.panel || !appearance || typeof appearance !== "object") return;
     const a = appearance;
@@ -1526,6 +1563,9 @@
       el.style.display = visible ? "grid" : "none";
       el.setAttribute("aria-hidden", visible ? "false" : "true");
     });
+    // The welcome bubble may render before /api/widget/status returns.
+    // Update existing message avatars once the customer's saved DP arrives.
+    syncExistingBotMessageAvatars(a);
     ui.panel.querySelectorAll(".customer-avatar").forEach(el => {
       const visible = a.showCustomerAvatar !== false;
       el.hidden = !visible;
@@ -1553,15 +1593,11 @@
       }
     });
     if (ui.avatar) {
-      const customAvatar = String(a.avatarSvgUrl || "").trim();
-      const isLegacySvgBrand = /brand-mark\.svg(?:[?#]|$)/i.test(customAvatar);
-      const avatarUrl = customAvatar && !isLegacySvgBrand && /^(https?:\/\/|data:image\/)/i.test(customAvatar)
-        ? customAvatar
-        : DEFAULT_BOT_LOGO_URL;
+      const avatarUrl = getBotProfileAvatarUrl(a);
       ui.avatar.replaceChildren();
       const img = document.createElement("img");
       img.src = avatarUrl;
-      img.alt = "Zenix AI logo";
+      img.alt = "Bot profile picture";
       img.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;padding:0";
       img.onerror = () => { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); };
       ui.avatar.appendChild(img);
@@ -1892,11 +1928,7 @@
       row.appendChild(bubble);
       row.appendChild(avatar);
     } else {
-      const customAvatar = String(appearance.avatarSvgUrl || "").trim();
-      const isLegacySvgBrand = /brand-mark\.svg(?:[?#]|$)/i.test(customAvatar);
-      const avatarUrl = customAvatar && !isLegacySvgBrand && (customAvatar.startsWith("https://") || customAvatar.startsWith("http://") || customAvatar.startsWith("data:image/"))
-        ? customAvatar
-        : DEFAULT_BOT_LOGO_URL;
+      const avatarUrl = getBotProfileAvatarUrl(appearance);
       const img = document.createElement("img");
       img.src = avatarUrl;
       img.alt = "Zenix AI logo";
@@ -2843,6 +2875,7 @@
             history: historySnapshot,
             language: responseLanguage,
             quick_action: quickAction || null,
+            quick_action_label: quickAction === "card" ? rawText : null,
             order: outgoingOrder,
           }),
           signal: chatController.signal,
@@ -3187,14 +3220,16 @@
       });
     }
     ui.c1Btn.addEventListener("click", () => {
-      sendMessage(getQuickCardLabel("services"), "services");
+      const label = getQuickCardLabel("services");
+      sendMessage(label, "card");
     });
     if (ui.c2Btn) ui.c2Btn.addEventListener("click", () => {
-      sendMessage(getQuickCardLabel("products"), "products");
+      const label = getQuickCardLabel("products");
+      sendMessage(label, "card");
     });
     if (ui.c3Btn) ui.c3Btn.addEventListener("click", () => {
-      // Custom card text is sent as a normal customer question, not a forced service/product action.
-      sendMessage(getQuickCardLabel("custom"));
+      const label = getQuickCardLabel("custom");
+      sendMessage(label, "card");
     });
 
     let speechRecognition = null;
