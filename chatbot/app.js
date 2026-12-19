@@ -1515,6 +1515,7 @@
     }
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
     ui.panel.classList.toggle("header-minimal", appearance.headerStyle === "minimal");
+    ui.panel.classList.toggle("no-header-avatar", appearance.showHeaderAvatar === false);
     if (!chatHistory.length) renderAllMessages();
   }
 
