@@ -5512,13 +5512,32 @@ def save_client_appearance(
         raise HTTPException(status_code=404, detail="Client not found")
     # Appearance is public widget configuration: allow only known, bounded values.
     raw = payload.appearance if isinstance(payload.appearance, dict) else {}
-    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "welcomeMsgEn", "subTitleEn", "placeholderEn", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showHeaderAvatar", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "showServiceCard", "showProductCard", "showExtraCard", "launcherStyle", "chatIconScheme", "userGuide", "usageRules"}
+    allowed = {"botName", "description", "placeholder", "subTitle", "welcomeMsg", "welcomeMsgEn", "subTitleEn", "placeholderEn", "quickCard", "quickCardSi", "quickCardEn", "productCardSi", "productCardEn", "extraCardSi", "extraCardEn", "quickCardCount", "showChoiceCards", "fontSize", "fontFamily", "defaultTheme", "headerStyle", "primaryColor", "shape", "avatarSvgUrl", "headerBg", "canvasBg", "botBg", "fontColor", "userBg", "showAttachmentButton", "showLanguageSwitcher", "showThemeToggle", "showRefreshButton", "showMicrophoneButton", "hideBranding", "showHeaderAvatar", "showBotMessageAvatar", "showCustomerAvatar", "showMessageFeedback", "messageNotificationSound", "useBotAvatarForLauncher", "showServiceCard", "showProductCard", "showExtraCard", "themePalettes", "launcherStyle", "chatIconScheme", "userGuide", "usageRules"}
     clean = {}
     for key in allowed:
-        value = raw.get(key)
-        if value is None:
+        raw_value = raw.get(key)
+        if raw_value is None:
             continue
-        value = str(value).strip()
+        if key == "themePalettes":
+            if not isinstance(raw_value, dict):
+                raise HTTPException(status_code=400, detail="Invalid theme palette settings")
+            palette_clean = {}
+            for mode in ("dark", "light"):
+                source_palette = raw_value.get(mode)
+                if not isinstance(source_palette, dict):
+                    continue
+                target_palette = {}
+                for colour_key in ("headerColor", "canvasColor", "botColor", "textColor", "userColor"):
+                    colour_value = str(source_palette.get(colour_key, "")).strip()
+                    if colour_value:
+                        if not re.fullmatch(r"#[0-9a-fA-F]{6}", colour_value):
+                            raise HTTPException(status_code=400, detail=f"Invalid {mode} palette colour: {colour_key}")
+                        target_palette[colour_key] = colour_value
+                if target_palette:
+                    palette_clean[mode] = target_palette
+            clean[key] = palette_clean
+            continue
+        value = str(raw_value).strip()
         max_len = 1200 if key in ("welcomeMsg", "welcomeMsgEn") else (4000 if key in ("userGuide", "usageRules") else (300000 if key == "avatarSvgUrl" else (500 if key == "description" else 160)))
         if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
             raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
