@@ -6994,10 +6994,11 @@ if (optimizeKbBtn && kbInput) {
       function paintAvatarEditor(value) {
         if (!avatarEditorPreview) return;
         const imageUrl = String(value || "").trim();
-        if (imageUrl && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
-          avatarEditorPreview.innerHTML = '<img src="' + escapeHtml(imageUrl) + '" alt="Selected bot profile picture" style="width:100%;height:100%;object-fit:cover;display:block;" />';
+        const isLegacySvgBrand = imageUrl.toLowerCase().includes("brand-mark.svg");
+        if (imageUrl && !isLegacySvgBrand && (imageUrl.startsWith("https://") || imageUrl.startsWith("http://") || imageUrl.startsWith("data:image/") || imageUrl.startsWith("data:image/jpeg;base64,") || imageUrl.startsWith("data:image/png;base64,") || imageUrl.startsWith("data:image/webp;base64,"))) {
+          avatarEditorPreview.innerHTML = '<img src="' + escapeHtml(imageUrl) + '" alt="Selected bot profile picture" style="width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);display:block;" />';
         } else {
-          avatarEditorPreview.textContent = ((appNameIn && appNameIn.value.trim()) || initCfg.botName || "Z").charAt(0).toUpperCase();
+          avatarEditorPreview.innerHTML = '<img src="/chatbot/Logo%203.png" alt="Zenix AI logo" style="width:100%;height:100%;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);display:block;" onerror="this.onerror=null;this.src=\\'/Logo%203.png\\';" />';
         }
       }
       paintAvatarEditor(currentAvatarData);
