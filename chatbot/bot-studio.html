@@ -684,7 +684,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 const $=id=>document.getElementById(id);
 const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Google Sans",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showHeaderAvatar:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
 let state={...defaults},theme="dark",lang="si",avatar="",savedAppearance={},dashboardData=null,isDirty=false,isConnected=false;
-let savedFormSnapshot=null,pendingSection=null,activeSection="identity",modalMode=null,previewReady=false;
+let savedFormSnapshot=null,pendingSection=null,activeSection="identity",modalMode=null,previewReady=false,pendingBrowserBack=false,browserBackGuardInstalled=false;
 const paletteDefaults={dark:{headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6"},light:{headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#ffffff",textColor:"#202020",userColor:"#3478f6"}};
 let palettes=JSON.parse(JSON.stringify(paletteDefaults));
 const colorIds=["headerColor","canvasColor","botColor","textColor","userColor"];
@@ -812,6 +812,28 @@ function closeStudioModal(){
  $("studioModal").classList.remove("open");
  $("studioModal").setAttribute("aria-hidden","true");
  modalMode=null;
+}
+function installBrowserBackGuard(){
+ if(browserBackGuardInstalled||!ACTIVE_CLIENT_ID)return;
+ browserBackGuardInstalled=true;
+ try{history.pushState({zenixStudioGuard:true},"",location.href)}catch(_){}
+ window.addEventListener("popstate",()=>{
+  if(syncDirtyState()){
+   pendingBrowserBack=true;
+   pendingSection=null;
+   try{history.pushState({zenixStudioGuard:true},"",location.href)}catch(_){}
+   showStudioModal("navigation");
+   return;
+  }
+  pendingBrowserBack=false;
+  history.back();
+ });
+}
+function continueBrowserBack(){
+ if(!pendingBrowserBack)return false;
+ pendingBrowserBack=false;
+ window.setTimeout(()=>history.back(),0);
+ return true;
 }
 function restoreSavedSnapshot(){
  if(!savedFormSnapshot)return;
@@ -1081,6 +1103,7 @@ async function loadWorkspace(){
   }
   savedFormSnapshot=currentSnapshot();
   syncDirtyState();
+  installBrowserBackGuard();
   pushPreviewAppearance();
  }catch(err){
   isConnected=false;savedFormSnapshot=null;
@@ -1213,7 +1236,7 @@ $("save").onclick=async()=>{
 };
 $("discardChanges").onclick=()=>{if(isDirty)showStudioModal("discard")};
 $("resetDefaults").onclick=()=>showStudioModal("reset");
-$("modalKeep").onclick=()=>{pendingSection=null;closeStudioModal()};
+$("modalKeep").onclick=()=>{pendingSection=null;pendingBrowserBack=false;closeStudioModal()};
 $("modalSave").onclick=async()=>{
  const btn=$("modalSave");btn.disabled=true;btn.textContent="Saving…";
  try{
@@ -1221,6 +1244,7 @@ $("modalSave").onclick=async()=>{
   const target=pendingSection;pendingSection=null;closeStudioModal();
   toast("Changes saved to your Zenix AI account");
   if(target)section(target,true);
+  else continueBrowserBack();
  }catch(err){
   toast("Save failed: "+err.message);
  }finally{
@@ -1232,13 +1256,14 @@ $("modalDiscard").onclick=()=>{
  const target=pendingSection;pendingSection=null;closeStudioModal();
  toast("Unsaved changes discarded");
  if(target)section(target,true);
+ else continueBrowserBack();
 };
 $("modalReset").onclick=resetToDefaults;
 $("studioModal").addEventListener("click",event=>{
- if(event.target===$("studioModal")){pendingSection=null;closeStudioModal()}
+ if(event.target===$("studioModal")){pendingSection=null;pendingBrowserBack=false;closeStudioModal()}
 });
 document.addEventListener("keydown",event=>{
- if(event.key==="Escape"&&$("studioModal").classList.contains("open")){pendingSection=null;closeStudioModal()}
+ if(event.key==="Escape"&&$("studioModal").classList.contains("open")){pendingSection=null;pendingBrowserBack=false;closeStudioModal()}
 });
 $("export").onclick=()=>{const payload={client_id:ACTIVE_CLIENT_ID,appearance:collectServerAppearance(),exported_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="zenix-ai-"+ACTIVE_CLIENT_ID.toLowerCase()+"-settings.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $("downloadJson").onclick=()=>$("export").click();
