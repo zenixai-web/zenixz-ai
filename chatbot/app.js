@@ -46,6 +46,7 @@
   let lastOrderRepeatButton = null;
   let attachedFile = null;
   let appearance = {};
+  let appliedPreferredTheme = false;
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
@@ -905,6 +906,68 @@
       }
     `;
 
+    style.textContent += `
+      /* Reference-style circular identities beside customer and bot messages. */
+      #zenix-chat-panel .zx-msg-row {
+        display:flex;align-items:flex-end;gap:8px;width:100%;min-width:0;
+      }
+      #zenix-chat-panel .zx-msg-row.bot { justify-content:flex-start; }
+      #zenix-chat-panel .zx-msg-row.user { justify-content:flex-end; }
+      #zenix-chat-panel .zx-msg-row .zx-msg {
+        min-width:0;flex:0 1 auto;margin:0;align-self:auto;
+      }
+      #zenix-chat-panel .zx-msg-avatar {
+        width:27px;height:27px;min-width:27px;flex:0 0 27px;
+        display:grid;place-items:center;overflow:hidden;border-radius:50%;
+        background:#e8eef8;color:#546b8c;border:1px solid rgba(148,163,184,.24);
+        font-size:10px;font-weight:800;
+      }
+      #zenix-chat-panel .zx-msg-avatar img {
+        width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;
+      }
+      #zenix-chat-panel.dark .zx-msg-avatar.bot-avatar {
+        background:#f8fafc;color:#365f9d;border-color:rgba(148,163,184,.32);
+      }
+      #zenix-chat-panel.light .zx-msg-avatar.customer-avatar {
+        background:#e8edf5;color:#64748b;
+      }
+      #zenix-chat-panel .zx-msg-avatar svg {
+        width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;
+        stroke-linecap:round;stroke-linejoin:round;
+      }
+      #zenix-chat-panel .zx-feedback-actions {
+        display:flex;justify-content:flex-end;gap:5px;margin-top:8px;
+      }
+      #zenix-chat-panel .zx-feedback-actions button {
+        width:25px;height:24px;border:1px solid rgba(148,163,184,.25);
+        border-radius:7px;background:rgba(148,163,184,.08);color:inherit;
+        cursor:pointer;font-size:12px;line-height:1;
+      }
+      #zenix-chat-panel .zx-feedback-actions button.selected {
+        border-color:#3b82f6;background:rgba(59,130,246,.17);color:#2563eb;
+      }
+      #zenix-fab-btn img {
+        width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;
+      }
+      #zenix-fab-btn.zx-custom-launcher {
+        width:auto;min-width:112px;padding:0 17px;border-radius:24px;
+        display:flex;align-items:center;justify-content:center;gap:8px;
+        white-space:nowrap;font-size:13px;font-weight:750;
+      }
+      #zenix-fab-btn.zx-custom-launcher img {
+        width:27px;height:27px;flex:0 0 27px;border-radius:50%;
+      }
+      #zenix-chat-panel.header-minimal > .zx-header {
+        background-image:none!important;
+        box-shadow:0 1px 0 rgba(148,163,184,.18)!important;
+      }
+      #zenix-chat-panel.light.header-minimal > .zx-header {
+        background:#fff!important;color:#202938!important;border-bottom:1px solid #e5e9ef!important;
+      }
+      #zenix-chat-panel.dark.header-minimal > .zx-header {
+        background:#151a23!important;color:#f1f5f9!important;border-bottom:1px solid rgba(255,255,255,.08)!important;
+      }
+    `;
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -1043,12 +1106,35 @@
   function applyAppearance() {
     if (!ui.panel || !appearance || typeof appearance !== "object") return;
     const a = appearance;
+    if (!appliedPreferredTheme && (a.defaultTheme === "light" || a.defaultTheme === "dark")) {
+      isDark = a.defaultTheme === "dark";
+      ui.panel.classList.toggle("dark", isDark);
+      ui.panel.classList.toggle("light", !isDark);
+      appliedPreferredTheme = true;
+    }
+    ui.panel.classList.toggle("header-minimal", a.headerStyle === "minimal");
+    const fontFamilies = {
+      "Inter": "Inter, Arial, sans-serif",
+      "Roboto": "Roboto, Arial, sans-serif",
+      "Arial": "Arial, sans-serif",
+      "Noto Sans Sinhala": "'Noto Sans Sinhala', Arial, sans-serif",
+      "system-ui": "system-ui, sans-serif",
+    };
+    if (a.fontFamily && fontFamilies[a.fontFamily]) {
+      ui.panel.style.fontFamily = fontFamilies[a.fontFamily];
+    }
     if (a.botName) clientName = String(a.botName).slice(0, 120);
     if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
-    if (ui.header && a.headerBg) {
-      ui.header.style.backgroundColor = a.headerBg;
-      ui.header.style.backgroundImage = "linear-gradient(112deg, rgba(255,255,255,.15), transparent 58%, rgba(0,0,0,.09))";
+    if (ui.header) {
+      if (a.headerStyle === "minimal") {
+        ui.header.style.backgroundColor = isDark ? "#151a23" : "#ffffff";
+        ui.header.style.backgroundImage = "none";
+        ui.header.style.color = isDark ? "#f1f5f9" : "#202938";
+      } else if (a.headerBg) {
+        ui.header.style.backgroundColor = a.headerBg;
+        ui.header.style.backgroundImage = "linear-gradient(112deg, rgba(255,255,255,.15), transparent 58%, rgba(0,0,0,.09))";
+      }
     }
     if (ui.avatar) {
       const avatarUrl = String(a.avatarSvgUrl || "").trim();
@@ -1115,8 +1201,29 @@
         minimal: { background: "#111827", border: "1px solid rgba(148,163,184,.45)", radius: "14px", shadow: "0 8px 20px rgba(0,0,0,.22)" },
       };
       const chosen = styles[scheme] || styles.gradient;
+      ui.fab.classList.toggle("zx-custom-launcher", a.launcherStyle === "custom-element");
       ui.fab.style.background = chosen.background; ui.fab.style.border = chosen.border;
-      ui.fab.style.borderRadius = chosen.radius; ui.fab.style.boxShadow = chosen.shadow;
+      ui.fab.style.borderRadius = a.launcherStyle === "custom-element" ? "24px" : chosen.radius;
+      ui.fab.style.boxShadow = chosen.shadow;
+      const avatarUrl = String(a.avatarSvgUrl || "").trim();
+      const useAvatar = Boolean(a.useBotAvatarForLauncher && avatarUrl && /^(https?:\\/\\/|data:image\\/)/i.test(avatarUrl));
+      ui.fab.replaceChildren();
+      if (useAvatar) {
+        const img = document.createElement("img");
+        img.src = avatarUrl;
+        img.alt = "Open chat";
+        ui.fab.appendChild(img);
+      } else {
+        ui.fab.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+      }
+      if (a.launcherStyle === "custom-element") {
+        const label = document.createElement("span");
+        label.textContent = "Chat with us";
+        ui.fab.appendChild(label);
+        if (!useAvatar) ui.fab.style.padding = "0 18px";
+      } else {
+        ui.fab.style.padding = "0";
+      }
     }
     const guideText = String(a.userGuide || "").trim();
     const rulesText = String(a.usageRules || "").trim();
@@ -1287,18 +1394,73 @@
   function appendBubble(role, text) {
     const cleaned = role === "user" ? String(text || "").trim() : cleanDisplayText(text);
     if (!cleaned || !ui.messagesEl) return;
+    const isUser = role === "user";
+    const row = document.createElement("div");
+    row.className = "zx-msg-row " + (isUser ? "user" : "bot");
     const bubble = document.createElement("div");
-    bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
+    bubble.className = `zx-msg ${isUser ? "user" : "bot"}`;
     bubble.textContent = cleaned;
     if (appearance && typeof appearance === "object") {
-      if (role === "bot") {
+      if (!isUser) {
         if (appearance.botBg) bubble.style.background = appearance.botBg;
         if (appearance.fontColor) bubble.style.color = appearance.fontColor;
       } else if (appearance.userBg) bubble.style.background = appearance.userBg;
       if (appearance.fontSize) bubble.style.fontSize = appearance.fontSize;
     }
-    ui.messagesEl.appendChild(bubble);
+    const avatar = document.createElement("div");
+    avatar.className = "zx-msg-avatar " + (isUser ? "customer-avatar" : "bot-avatar");
+    if (isUser) {
+      avatar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+      avatar.style.display = appearance.showCustomerAvatar === false ? "none" : "grid";
+      row.appendChild(bubble);
+      row.appendChild(avatar);
+    } else {
+      const avatarUrl = String(appearance.avatarSvgUrl || "").trim();
+      if (avatarUrl && /^(https?:\\/\\/|data:image\\/)/i.test(avatarUrl)) {
+        const img = document.createElement("img");
+        img.src = avatarUrl;
+        img.alt = "Bot avatar";
+        avatar.appendChild(img);
+      } else {
+        avatar.textContent = String(appearance.botName || clientName || "Z").charAt(0).toUpperCase();
+      }
+      avatar.style.display = appearance.showBotMessageAvatar === false ? "none" : "grid";
+      row.appendChild(avatar);
+      row.appendChild(bubble);
+      if (appearance.showMessageFeedback === true) {
+        const feedback = document.createElement("div");
+        feedback.className = "zx-feedback-actions";
+        [["up","👍"],["down","👎"]].forEach(([value,label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.setAttribute("aria-label", value === "up" ? "Helpful response" : "Not helpful");
+          button.addEventListener("click", () => {
+            feedback.querySelectorAll("button").forEach(item => item.classList.toggle("selected", item === button));
+          });
+          feedback.appendChild(button);
+        });
+        bubble.appendChild(feedback);
+      }
+    }
+    ui.messagesEl.appendChild(row);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    if (!isUser && appearance.messageNotificationSound === true) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.frequency.value = 740;
+          gain.gain.setValueAtTime(0.045, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+          oscillator.connect(gain); gain.connect(ctx.destination);
+          oscillator.start(); oscillator.stop(ctx.currentTime + 0.12);
+          oscillator.onended = () => ctx.close();
+        }
+      } catch (_) {}
+    }
   }
 
   function pushOrderTurn(role, message) {
