@@ -1102,9 +1102,13 @@
         #zenix-chat-panel.dark.header-solid > .zx-header,
         #zenix-chat-panel.light.header-solid > .zx-header {
           background:var(--zx-header-bg,#3478f6)!important;
-          background-image:none!important;color:#ffffff!important;
-          border-bottom:1px solid rgba(255,255,255,.18)!important;
+          background-image:none!important;color:var(--zx-header-foreground,#ffffff)!important;
+          border-bottom:1px solid rgba(128,128,128,.18)!important;
         }
+        #zenix-chat-panel.dark.header-solid .zx-brand-title,
+        #zenix-chat-panel.light.header-solid .zx-brand-title { color:var(--zx-header-foreground,#ffffff)!important; }
+        #zenix-chat-panel.dark.header-solid .zx-brand-sub,
+        #zenix-chat-panel.light.header-solid .zx-brand-sub { color:var(--zx-header-foreground,#ffffff)!important;opacity:.76!important; }
         #zenix-chat-panel.dark .zx-brand-title { color:#fafafa!important; }
         #zenix-chat-panel.dark .zx-brand-sub { color:#a3a3a3!important;opacity:1!important; }
         #zenix-chat-panel.light .zx-brand-title { color:#202020!important; }
@@ -1460,7 +1464,12 @@
       ? a.themePalettes[isDark ? "dark" : "light"] || {}
       : {};
     const effectiveHeaderBg = activePalette.headerColor || a.headerBg || (isDark ? "#050505" : "#ffffff");
+    const headerHex = /^#[0-9a-f]{6}$/i.test(String(effectiveHeaderBg)) ? effectiveHeaderBg : (isDark ? "#050505" : "#ffffff");
+    const headerRgb = [1,3,5].map(index => parseInt(headerHex.slice(index,index+2),16));
+    const headerBrightness = (headerRgb[0]*299 + headerRgb[1]*587 + headerRgb[2]*114) / 1000;
+    const headerForeground = headerBrightness > 160 ? "#202020" : "#ffffff";
     ui.panel.style.setProperty("--zx-header-bg", effectiveHeaderBg);
+    ui.panel.style.setProperty("--zx-header-foreground", headerForeground);
     if (a.botName) clientName = String(a.botName).slice(0, 120);
     if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
