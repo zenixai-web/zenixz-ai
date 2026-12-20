@@ -856,6 +856,8 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
                 return;
               }
               verifyData = { ...verifyData, ...accountReadData, firebase_record_loaded: true };
+              // Reuse this authenticated account read below; avoid a second identical Firestore request.
+              verifyData.dashboard = accountReadData;
               if (typeof verifyData.plan_active === "boolean") {
                 resolvedPlanActive = pendingFlowType === "register" ? false : (verifyData.plan_active === true);
               }
@@ -879,16 +881,11 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
             showErrorPopup("OTP verified, but the secure Firebase session was not created. Please try signing in again.");
             return;
           }
-          const readRes = await fetch(
-            `${OTP_CONFIG.API_BASE_URL}/api/my/dashboard?client_id=${encodeURIComponent(resolvedCid)}`,
-            { method: "GET", headers: { "Authorization": "Bearer " + backendToken }, cache: "no-store" }
-          );
-          const firebaseData = await readRes.json().catch(() => ({}));
-          if (!readRes.ok || !firebaseData.ok || String(firebaseData.client_id || "").toUpperCase() !== String(resolvedCid).toUpperCase()) {
-            showErrorPopup(firebaseData.detail || "OTP verified, but Firebase account data could not be loaded. Please retry; dashboard access was not granted.");
+          const firebaseData = verifyData.dashboard;
+          if (!firebaseData || firebaseData.ok !== true || String(firebaseData.client_id || "").toUpperCase() !== String(resolvedCid).toUpperCase()) {
+            showErrorPopup("OTP verified, but the authenticated Firebase account data was not available. Please sign in again.");
             return;
           }
-          verifyData.dashboard = firebaseData;
           resolvedPlanActive = firebaseData.plan_active === true;
           rec = {
             ...rec,
