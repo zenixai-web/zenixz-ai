@@ -2116,32 +2116,35 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 </style>
 
 <style id="zenix-dashboard-workspace-layout">
-  /* Match the production dashboard's proven flex layout: main workspace left,
-     Flow Emulator permanently in the right column on desktop. */
+  /* Stable two-column dashboard: main workspace left, Flow Emulator right. */
   @media (min-width: 761px) {
     .studio-shell {
-      display: flex !important;
-      flex-direction: row !important;
-      align-items: stretch !important;
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, clamp(300px, 30vw, 392px)) !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      align-items: start !important;
       width: 100% !important;
       min-width: 0 !important;
     }
     .studio-shell > .studio-center-scroll {
       display: block !important;
-      flex: 1 1 0% !important;
-      width: 0 !important;
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+      width: auto !important;
       min-width: 0 !important;
       max-width: none !important;
     }
-    .studio-shell > .studio-right-emulator {
+    .studio-shell > .studio-right-emulator,
+    .studio-shell > .studio-right-emulator.appearance-active {
       display: flex !important;
-      flex: 0 0 clamp(320px, 30vw, 392px) !important;
-      width: clamp(320px, 30vw, 392px) !important;
-      min-width: 320px !important;
-      max-width: 392px !important;
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
       position: sticky !important;
       top: calc(var(--topbar-h) + 14px) !important;
-      align-self: flex-start !important;
+      align-self: start !important;
       height: calc(100vh - var(--topbar-h) - 28px) !important;
       min-height: 420px !important;
       margin: 0 !important;
@@ -2171,7 +2174,8 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       width: 100% !important;
       min-width: 0 !important;
     }
-    .studio-shell > .studio-right-emulator {
+    .studio-shell > .studio-right-emulator,
+    .studio-shell > .studio-right-emulator.appearance-active {
       display: flex !important;
       flex: 0 0 auto !important;
       position: static !important;
