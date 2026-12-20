@@ -6,6 +6,9 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
     const OTP_CONFIG = {
       API_BASE_URL: (() => {
         const host = window.location.hostname.toLowerCase();
+        if (host === "test-api.zenixai.online") {
+          return window.location.origin;
+        }
         if (host === "zenixai.online" || host.endsWith(".zenixai.online")) {
           return "https://zenixz-ai-1.onrender.com";
         }
