@@ -2048,7 +2048,9 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     /* Legacy editor surfaces are retained in DOM for compatibility, but replaced in navigation. */
     #aiKbBuilderSection, #botAppearanceSection { display:none !important; }
     #pricingPlansSection, .rail-btn[data-jump="pricingPlansSection"] { display:none !important; }
-    #botStudioSection { margin-top:18px; padding:0; overflow:hidden; }
+    /* Bot Studio is opened from the navigation as its own page; do not render its old launch card inside the dashboard workspace. */
+    #botStudioSection { display:none !important; }
+    #botStudioFrame { display:block; width:100%; height:920px; border:0; background:transparent; }
     #botStudioFrame { display:block; width:100%; height:920px; border:0; background:transparent; }
     #deploySettingsSection { scroll-margin-top:80px; }
     @media(max-width:760px){#botStudioFrame{height:1050px}}
