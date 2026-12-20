@@ -2112,6 +2112,73 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     @media(max-width:760px){#kbInput{height:440px!important;max-height:60vh!important;min-height:360px!important}.monitor-order-counts{gap:8px}.monitor-order-counts article{padding:12px}.monitor-order-counts article strong{font-size:24px}.support-chat-modal{padding:10px;align-items:flex-end}.support-chat-dialog{width:100%;max-height:92vh;border-radius:20px 20px 14px 14px}.support-chat-head{border-radius:20px 20px 0 0}.support-chat-form-mount{padding:0 12px 10px}}
 
 </style>
+
+<style id="zenix-dashboard-workspace-layout">
+  /* Keep the Flow Emulator as a true right-hand dashboard column on desktop.
+     This stylesheet belongs to the dashboard document, not the Appearance iframe. */
+  @media (min-width: 761px) {
+    .studio-shell {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 392px) !important;
+      align-items: start !important;
+      min-width: 0 !important;
+    }
+    .studio-shell > .studio-center-scroll {
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+      width: auto !important;
+      min-width: 0 !important;
+    }
+    .studio-shell > .studio-right-emulator {
+      grid-column: 2 !important;
+      grid-row: 1 !important;
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      position: sticky !important;
+      top: calc(var(--topbar-h) + 14px) !important;
+      height: calc(100vh - var(--topbar-h) - 28px) !important;
+      min-height: 420px !important;
+      margin: 0 !important;
+      padding: 8px 10px 10px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+    }
+    .studio-right-emulator > .side-preview-panel {
+      display: flex !important;
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+    }
+  }
+  @media (min-width: 761px) and (max-width: 1060px) {
+    .studio-shell {
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 34vw) !important;
+    }
+  }
+  @media (max-width: 760px) {
+    .studio-shell {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-template-rows: auto auto !important;
+    }
+    .studio-shell > .studio-center-scroll {
+      grid-column: 1 !important;
+      grid-row: 1 !important;
+    }
+    .studio-shell > .studio-right-emulator {
+      grid-column: 1 !important;
+      grid-row: 2 !important;
+      position: static !important;
+      top: auto !important;
+      width: 100% !important;
+      height: min(680px, 78dvh) !important;
+      min-height: 420px !important;
+      margin: 14px 0 0 !important;
+    }
+  }
+</style>
+
 </head>
 <body>
 
@@ -3818,6 +3885,9 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       // Production pages are hosted at zenixai.online, but the FastAPI API
       // runs in the dedicated Render service. Keep Test Complaints isolated.
       const host = window.location.hostname.toLowerCase();
+      if (host === "test-api.zenixai.online") {
+        return window.location.origin;
+      }
       if (host === "zenixai.online" || host.endsWith(".zenixai.online")) {
         return "https://zenixz-ai-1.onrender.com";
       }
