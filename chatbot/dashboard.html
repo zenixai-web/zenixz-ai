@@ -7785,6 +7785,26 @@ if (optimizeKbBtn && kbInput) {
           railBtns.forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           const targetId = btn.getAttribute("data-jump");
+
+          // Knowledge Base is part of Advanced Mode. Switch modes before trying
+          // to scroll to it; otherwise the target remains display:none in Basic Mode.
+          if (targetId === "knowledgeSection" && currentMode !== "advanced") {
+            modeAdvancedBtn?.click();
+            window.setTimeout(() => {
+              document.getElementById("knowledgeSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 180);
+            return;
+          }
+
+          // Bot Studio is a separate page, not an inline dashboard section.
+          // Open its real HTML route while preserving the current client/session query.
+          if (targetId === "botStudioSection") {
+            const botStudioUrl = new URL("/bot-studio.html", window.location.origin);
+            botStudioUrl.search = window.location.search;
+            window.location.href = botStudioUrl.toString();
+            return;
+          }
+
           if (targetId === "googleIntegrationsSection" && currentMode !== "advanced") {
             modeAdvancedBtn?.click();
             window.setTimeout(()=>{
