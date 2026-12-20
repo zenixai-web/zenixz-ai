@@ -2114,29 +2114,32 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 </style>
 
 <style id="zenix-dashboard-workspace-layout">
-  /* Keep the Flow Emulator as a true right-hand dashboard column on desktop.
-     This stylesheet belongs to the dashboard document, not the Appearance iframe. */
+  /* Match the production dashboard's proven flex layout: main workspace left,
+     Flow Emulator permanently in the right column on desktop. */
   @media (min-width: 761px) {
     .studio-shell {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) minmax(320px, 392px) !important;
-      align-items: start !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: stretch !important;
+      width: 100% !important;
       min-width: 0 !important;
     }
     .studio-shell > .studio-center-scroll {
-      grid-column: 1 !important;
-      grid-row: 1 !important;
-      width: auto !important;
-      min-width: 0 !important;
-    }
-    .studio-shell > .studio-right-emulator {
-      grid-column: 2 !important;
-      grid-row: 1 !important;
-      width: auto !important;
+      display: block !important;
+      flex: 1 1 0% !important;
+      width: 0 !important;
       min-width: 0 !important;
       max-width: none !important;
+    }
+    .studio-shell > .studio-right-emulator {
+      display: flex !important;
+      flex: 0 0 clamp(320px, 30vw, 392px) !important;
+      width: clamp(320px, 30vw, 392px) !important;
+      min-width: 320px !important;
+      max-width: 392px !important;
       position: sticky !important;
       top: calc(var(--topbar-h) + 14px) !important;
+      align-self: flex-start !important;
       height: calc(100vh - var(--topbar-h) - 28px) !important;
       min-height: 420px !important;
       margin: 0 !important;
@@ -2144,33 +2147,36 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       box-sizing: border-box !important;
       overflow: hidden !important;
     }
-    .studio-right-emulator > .side-preview-panel {
+    .studio-right-emulator > #sideBotPreviewPanel {
+      display: flex !important;
+      flex: 1 1 auto !important;
       width: 100% !important;
-      height: 100% !important;
+      min-width: 0 !important;
       min-height: 0 !important;
-    }
-  }
-  @media (min-width: 761px) and (max-width: 1060px) {
-    .studio-shell {
-      grid-template-columns: minmax(0, 1fr) minmax(280px, 34vw) !important;
+      height: 100% !important;
     }
   }
   @media (max-width: 760px) {
     .studio-shell {
-      display: grid !important;
-      grid-template-columns: minmax(0, 1fr) !important;
-      grid-template-rows: auto auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      width: 100% !important;
+      min-width: 0 !important;
     }
     .studio-shell > .studio-center-scroll {
-      grid-column: 1 !important;
-      grid-row: 1 !important;
+      display: block !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      min-width: 0 !important;
     }
     .studio-shell > .studio-right-emulator {
-      grid-column: 1 !important;
-      grid-row: 2 !important;
+      display: flex !important;
+      flex: 0 0 auto !important;
       position: static !important;
       top: auto !important;
       width: 100% !important;
+      min-width: 0 !important;
+      max-width: 100% !important;
       height: min(680px, 78dvh) !important;
       min-height: 420px !important;
       margin: 14px 0 0 !important;
