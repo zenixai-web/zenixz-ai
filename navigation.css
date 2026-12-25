@@ -352,3 +352,17 @@
  .zx-header:not(.is-scrolled){background:transparent!important;border:0!important;box-shadow:none!important}
  .zx-header.is-scrolled .zx-nav-layout{outline:0!important}
 }
+
+
+/* Keep the desktop header clear in both scroll states; preserve menu and dropdown motion. */
+@media(min-width:1061px){
+ .zx-header .zx-nav-layout,
+ .zx-header.is-scrolled .zx-nav-layout{
+  background:transparent!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+ }
+ .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
+}
