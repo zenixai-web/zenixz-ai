@@ -201,7 +201,7 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 .preview-feedback{display:flex;justify-content:flex-end;gap:5px;margin-top:7px}
 .preview-feedback button{border:1px solid rgba(148,163,184,.22);border-radius:7px;background:transparent;color:inherit;width:24px;height:22px;font-size:11px;padding:0}
 .preview-feedback button.selected{background:#eaf2ff;border-color:#4285e9}
-.launcher-preview{background:var(--launcher-primary,#3478f6)}
+.launcher-preview{background:var(--launcher-primary,#3478f6);transition:background .18s,border .18s,border-radius .18s,box-shadow .18s}.launcher-preview[title]{cursor:help}.launcher-preview.custom-element span{white-space:nowrap}
 .launcher-preview svg{fill:none}
 
 @media(max-width:1370px){.app{grid-template-columns:205px minmax(560px,690px) minmax(350px,1fr)}.main{padding:22px 23px}.preview{padding:20px 16px}}
@@ -434,7 +434,7 @@ input::placeholder,textarea::placeholder{color:#77869a!important}
 .toggle b{font-size:11.5px!important;color:#edf2f8!important}
 .toggle small{font-size:10px!important;line-height:1.45;color:#95a2b3!important}
 .switch{width:42px!important;height:23px!important;flex-basis:42px!important}
-.switch .track:before{width:17px!important;height:17px!important;top:2px!important;left:2px!important}
+.switch .track:before{width:17px!important;height:17px!important;top:3px!important;left:3px!important}
 .switch input:checked+.track:before{transform:translateX(19px)!important}
 .switch input:focus-visible+.track{outline:3px solid rgba(59,130,246,.4);outline-offset:2px}
 .quickrow{gap:8px!important;margin:9px 0!important}
@@ -639,7 +639,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
   <div class="setting-row"><div class="setting-copy"><b>Embed Code</b><small>Copy and paste this code on your webpage.</small></div><div class="setting-control embed-setting-control"><pre id="embedCode"></pre><button class="btn primary" id="copyEmbed" type="button">Copy Embed Code</button></div></div>
   <div class="setting-row"><div class="setting-copy"><b>Chat Interface</b><small>Choose how the chat panel is opened on your website.</small></div><div class="setting-control option-cards"><button class="option-card active" type="button" data-interface="toggle"><span class="interface-glyph">▣</span><b>Toggle</b></button><button class="option-card disabled-option" type="button" disabled title="Embedded mounting is not enabled by the current widget loader"><span class="interface-glyph">▤</span><b>Embedded</b><small>Not enabled in this widget loader</small></button></div></div>
   <div class="setting-row"><div class="setting-copy"><b>Chat Launcher</b><small>How should visitors open chat?</small></div><div class="setting-control option-cards"><button class="option-card active" type="button" data-launcher-style="bubble"><span class="launcher-glyph">▢</span><b>Chat Bubble</b></button><button class="option-card" type="button" data-launcher-style="custom-element"><span class="launcher-glyph custom-glyph">Chat</span><b>Custom Element</b></button></div></div>
-  <div class="setting-row"><div class="setting-copy"><b>Button Image</b><small>Upload an image for the launcher button.</small></div><div class="setting-control button-image-control"><label class="avatar-launcher-option"><input id="useBotAvatarForLauncher" type="checkbox"><span>Use bot avatar</span></label><span class="launcher-image-preview" id="launcherImagePreview">＋</span></div></div>
+   <div class="setting-row"><div class="setting-copy"><b>Button Hover Label</b><small>Enter one Sinhala or English label. It appears when a visitor hovers over the website launcher.</small></div><div class="setting-control"><input id="launcherLabel" type="text" maxlength="90" placeholder="අප සමඟ කතා කරන්න" value="අප සමඟ කතා කරන්න" aria-label="Chat launcher hover label"></div></div>
   <div class="setting-row"><div class="setting-copy"><b>Launcher Design</b><small>Select the shape and visual style of the floating chat button.</small></div><div class="setting-control launcher-style-grid"><button class="launcher-style active" type="button" data-launcher-scheme="gradient">Gradient</button><button class="launcher-style" type="button" data-launcher-scheme="bubble">Bubble</button><button class="launcher-style" type="button" data-launcher-scheme="outline">Outline</button><button class="launcher-style" type="button" data-launcher-scheme="minimal">Minimal</button></div></div>
   <div class="setting-row"><div class="setting-copy"><b>Widget Position</b><small>Choose where the launcher appears on your website.</small></div><div class="setting-control"><select id="placement"><option value="right">Bottom Right</option><option value="left">Bottom Left</option></select></div></div>
   <details class="advanced-colours" style="margin-top:10px"><summary>Technical endpoint details</summary>
@@ -662,7 +662,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 </div>
 <div class="quickpreview" id="quickPreview"></div><div class="orderbar" id="orderBar"><button id="orderBtn"><svg viewBox="0 0 24 24" style="width:15px;height:15px;vertical-align:-3px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:2"><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span id="orderBtnLabel">ඇණවුමක් ලබාදෙන්න</span></button></div>
 <div class="compose"><button id="attachBtn" aria-label="Attach file" title="Attach file"><svg viewBox="0 0 24 24"><path d="m21.4 11.1-8.8 8.8a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input id="chatInput" placeholder="Type your message here..."><button id="micBtn" aria-label="Voice message" title="Voice message"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button><button id="sendBtn" aria-label="Send message" title="Send message" style="display:none"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button></div><div class="powered" id="powered">Powered by <b style="color:#5d8fff">Zenix AI</b></div>
-</div><iframe id="liveChatPreview" class="live-chat-frame" title="Live chatbot preview" allow="microphone; clipboard-write"></iframe></div><div class="launcher-stage"><div class="launcher-preview" id="launcherPreview" aria-label="Chat launcher preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div></div><div class="previewbuttons"><button id="clearPreview">Clear chat</button><button id="refreshPreview">Refresh preview</button></div><div class="caption live-preview-caption">Live chatbot connected to the Test workspace. Messages and orders submitted here use Test data. Save Changes to apply unsaved appearance settings.</div></aside>
+</div><iframe id="liveChatPreview" class="live-chat-frame" title="Live chatbot preview" allow="microphone; clipboard-write"></iframe></div><div class="launcher-stage"><div class="launcher-preview" id="launcherPreview" aria-label="Chat launcher preview" title="අප සමඟ කතා කරන්න"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div></div><div class="previewbuttons"><button id="clearPreview">Clear chat</button><button id="refreshPreview">Refresh preview</button></div><div class="caption live-preview-caption">Live chatbot connected to the Test workspace. Messages and orders submitted here use Test data. Save Changes to apply unsaved appearance settings.</div></aside>
 </div>
 <div class="modal-backdrop" id="studioModal" aria-hidden="true">
   <section class="studio-modal" role="dialog" aria-modal="true" aria-labelledby="studioModalTitle">
@@ -682,13 +682,13 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <div class="toast" id="toast">Saved</div>
 <script>
 const $=id=>document.getElementById(id);
-const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Google Sans",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showHeaderAvatar:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
+const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Google Sans",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showHeaderAvatar:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",launcherLabel:"අප සමඟ කතා කරන්න",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
 let state={...defaults},theme="dark",lang="si",avatar="",savedAppearance={},dashboardData=null,isDirty=false,isConnected=false;
 let savedFormSnapshot=null,pendingSection=null,activeSection="identity",modalMode=null,previewReady=false,pendingBrowserBack=false,browserBackGuardInstalled=false;
 const paletteDefaults={dark:{headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6"},light:{headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#ffffff",textColor:"#202020",userColor:"#3478f6"}};
 let palettes=JSON.parse(JSON.stringify(paletteDefaults));
 const colorIds=["headerColor","canvasColor","botColor","textColor","userColor"];
-const ids=["botName","description","welcome","welcomeEn","statusText","statusTextEn","placeholder","placeholderEn","shape","fontSize","fontFamily","pattern","primaryColor","headerColor","canvasColor","botColor","textColor","userColor","showLanguage","showTheme","showRefresh","showAttachment","showMic","showBranding","showOrder","showQuick","showHeaderAvatar","showBotMessageAvatar","showCustomerAvatar","showServiceCard","showProductCard","showExtraCard","messageFeedback","messageNotificationSound","useBotAvatarForLauncher","featureKb","featureProducts","featureOrders","featureUploads","apiUrl","clientId","placement"];
+const ids=["botName","description","welcome","welcomeEn","statusText","statusTextEn","placeholder","placeholderEn","shape","fontSize","fontFamily","pattern","primaryColor","headerColor","canvasColor","botColor","textColor","userColor","showLanguage","showTheme","showRefresh","showAttachment","showMic","showBranding","showOrder","showQuick","showHeaderAvatar","showBotMessageAvatar","showCustomerAvatar","showServiceCard","showProductCard","showExtraCard","messageFeedback","messageNotificationSound","launcherLabel","featureKb","featureProducts","featureOrders","featureUploads","apiUrl","clientId","placement"];
 const authPass=(()=>{try{return JSON.parse(sessionStorage.getItem("zenix_auth_pass")||"null")}catch{return null}})();
 const ACTIVE_CLIENT_ID=String(authPass?.client_id||"").trim().toUpperCase();
 const token=String(authPass?.token||"").trim();
@@ -739,7 +739,7 @@ const changeLabels={
  showBranding:"Zenix AI branding",showOrder:"Order button",showQuick:"Quick action cards",showHeaderAvatar:"Header profile picture",
  showBotMessageAvatar:"Bot avatar beside messages",showCustomerAvatar:"Customer avatar",showServiceCard:"Services quick card",
  showProductCard:"Products quick card",showExtraCard:"Extra quick card",messageFeedback:"Message feedback",messageNotificationSound:"Notification sound",
- useBotAvatarForLauncher:"Use bot avatar for launcher",launcherStyle:"Chat launcher style",chatIconScheme:"Launcher design",
+ launcherLabel:"Chat launcher hover label",launcherStyle:"Chat launcher style",chatIconScheme:"Launcher design",
  quickActions:"Sinhala quick action labels",quickActionsEn:"English quick action labels",avatar:"Bot avatar image",theme:"Default theme",palettes:"Theme colour palettes"
 };
 function formatChangeValue(key,value){
@@ -949,17 +949,12 @@ function update(){
  document.querySelectorAll(".bot-message-avatar").forEach(el=>el.style.display=state.showBotMessageAvatar?"grid":"none");
  document.querySelectorAll(".customer-avatar").forEach(el=>el.style.display=state.showCustomerAvatar?"grid":"none");
  document.querySelectorAll(".bubble.bot").forEach(b=>{const old=b.querySelector(".preview-feedback");if(old)old.remove();if(state.messageFeedback)addPreviewFeedback(b)});
- $("launcherPreview").classList.toggle("custom-element",state.launcherStyle==="custom-element");
- $("launcherPreview").style.setProperty("--launcher-primary",state.primaryColor);
- $("launcherImagePreview").replaceChildren();
- setPreviewAvatar($("launcherImagePreview"),avatar||DEFAULT_BOT_LOGO_URL,"Z");
- $("launcherPreview").replaceChildren();
- if(state.useBotAvatarForLauncher){
-  const img=document.createElement("img");img.src=avatar||DEFAULT_BOT_LOGO_URL;img.alt="Chat launcher";$("launcherPreview").append(img);
-  if(state.launcherStyle==="custom-element"){const label=document.createElement("span");label.textContent=isEnglish?"Chat with us":"අප සමඟ කතා කරන්න";$("launcherPreview").append(label);}
- }else{
-  $("launcherPreview").innerHTML=state.launcherStyle==="custom-element"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>'+(isEnglish?"Chat with us":"අප සමඟ කතා කරන්න")+'</span>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
- }
+ const launcher=$("launcherPreview"),launcherLabel=String(state.launcherLabel||"අප සමඟ කතා කරන්න").trim()||"අප සමඟ කතා කරන්න";
+ const launcherSchemes={gradient:{background:"linear-gradient(135deg,#2563eb,#7c3aed)",border:"0",radius:"999px",shadow:"0 10px 25px rgba(37,99,235,.45)"},bubble:{background:"#2563eb",border:"0",radius:"18px 18px 5px 18px",shadow:"0 10px 25px rgba(37,99,235,.35)"},outline:{background:"#0f172a",border:"2px solid #60a5fa",radius:"16px",shadow:"0 8px 22px rgba(0,0,0,.28)"},minimal:{background:"#111827",border:"1px solid rgba(148,163,184,.45)",radius:"14px",shadow:"0 8px 20px rgba(0,0,0,.22)"}};
+ const chosenLauncher=launcherSchemes[state.chatIconScheme]||launcherSchemes.gradient;
+ launcher.classList.toggle("custom-element",state.launcherStyle==="custom-element");launcher.style.background=chosenLauncher.background;launcher.style.border=chosenLauncher.border;launcher.style.borderRadius=state.launcherStyle==="custom-element"?"24px":chosenLauncher.radius;launcher.style.boxShadow=chosenLauncher.shadow;launcher.title=launcherLabel;launcher.setAttribute("aria-label",launcherLabel);
+ launcher.replaceChildren();launcher.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+ if(state.launcherStyle==="custom-element"){const label=document.createElement("span");label.textContent=launcherLabel;launcher.append(label);}
  document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x.dataset.theme===theme));
  document.querySelectorAll("[data-header-style]").forEach(x=>x.classList.toggle("active",x.dataset.headerStyle===state.headerStyle));
  document.querySelectorAll("[data-launcher-style]").forEach(x=>x.classList.toggle("active",x.dataset.launcherStyle===state.launcherStyle));
@@ -1033,7 +1028,8 @@ function mapAppearanceToForm(data){
   showExtraCard:a.showExtraCard??true,
   messageFeedback:Boolean(a.showMessageFeedback),
   messageNotificationSound:Boolean(a.messageNotificationSound),
-  useBotAvatarForLauncher:Boolean(a.useBotAvatarForLauncher),
+  useBotAvatarForLauncher:false,
+  launcherLabel:a.launcherLabel||a.launcherLabelSi||a.launcherLabelEn||defaults.launcherLabel,
   launcherStyle:a.launcherStyle||"bubble",
   chatIconScheme:a.chatIconScheme||"gradient",
   featureKb:Boolean(String(data.knowledge_base||"").trim()),
@@ -1160,7 +1156,8 @@ function collectServerAppearance(){
   showCustomerAvatar:Boolean(x.showCustomerAvatar),
   showMessageFeedback:Boolean(x.messageFeedback),
   messageNotificationSound:Boolean(x.messageNotificationSound),
-  useBotAvatarForLauncher:Boolean(x.useBotAvatarForLauncher),
+  useBotAvatarForLauncher:false,
+  launcherLabel:String(x.launcherLabel||defaults.launcherLabel).trim()||defaults.launcherLabel,
   launcherStyle:x.launcherStyle,
   chatIconScheme:x.chatIconScheme
  };
@@ -1215,7 +1212,7 @@ $("resetColors").onclick=()=>{palettes[theme]={...paletteDefaults[theme]};loadPa
 $("addQuick").onclick=()=>{if($("quickList").querySelectorAll(".quickrow").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("නව Quick Action");state.quickActionsEn.push("New quick action");renderQuick();isDirty=true;update()};
 $("avatarFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");return}if(f.size>180*1024){toast("Choose an image under 180 KB for secure cloud saving");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{avatar=String(reader.result);isDirty=true;update()};reader.readAsDataURL(f)};
 $("removeAvatar").onclick=()=>{avatar="";isDirty=true;update()};
-$("useBotAvatarForLauncher").addEventListener("change",()=>{state.useBotAvatarForLauncher=$("useBotAvatarForLauncher").checked;isDirty=true;update()});
+
 
 $("save").onclick=async()=>{
  const btn=$("save");
