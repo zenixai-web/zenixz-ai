@@ -2156,8 +2156,37 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       align-self: auto !important;
       z-index: 35 !important;
     }
+    /* Target the emulator by ID as well: some dashboard flows detach/reparent
+       the preview wrapper, so a direct-child selector is not reliable. */
+    .studio-center-scroll {
+      display: block !important;
+      width: calc(100% - clamp(312px, 30vw, 392px)) !important;
+      max-width: calc(100% - clamp(312px, 30vw, 392px)) !important;
+      min-width: 0 !important;
+    }
+    #studioRightEmulator,
+    #studioRightEmulator.appearance-active {
+      position: fixed !important;
+      top: calc(var(--topbar-h) + 14px) !important;
+      right: 14px !important;
+      bottom: 14px !important;
+      left: auto !important;
+      width: clamp(312px, 30vw, 392px) !important;
+      min-width: 312px !important;
+      max-width: 392px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 8px 10px 10px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+      align-self: auto !important;
+      z-index: 45 !important;
+    }
     #studioRightEmulator > #sideBotPreviewPanel,
     #studioRightEmulator.appearance-active > #realBotAppearanceShell {
+      display: flex !important;
       width: 100% !important;
       height: 100% !important;
       min-height: 0 !important;
