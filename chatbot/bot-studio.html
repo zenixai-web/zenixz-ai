@@ -1213,7 +1213,7 @@ $("resetColors").onclick=()=>{palettes[theme]={...paletteDefaults[theme]};loadPa
 $("addQuick").onclick=()=>{if($("quickList").querySelectorAll(".quickrow").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("නව Quick Action");state.quickActionsEn.push("New quick action");renderQuick();isDirty=true;update()};
 $("avatarFile").onchange=async e=>{
  const f=e.target.files&&e.target.files[0];if(!f)return;
- if(!/^image\\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");e.target.value="";return}
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");e.target.value="";return}
  try{
   const bitmap=await createImageBitmap(f);
   const size=320,canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
