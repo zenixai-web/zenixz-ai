@@ -1291,7 +1291,7 @@ $("save").onclick=async()=>{
 };
 $("discardChanges").onclick=()=>{if(isDirty)showStudioModal("discard")};
 $("backToDashboard").addEventListener("click",()=>{
- const dashboardUrl="/chatbot/dashboard.html";
+ const dashboardUrl="/dashboard.html"+window.location.search;
  if(syncDirtyState()){
   pendingSection=null;pendingNavigationUrl=dashboardUrl;pendingBrowserBack=false;
   showStudioModal("navigation");
