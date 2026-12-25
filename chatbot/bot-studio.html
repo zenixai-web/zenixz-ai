@@ -539,6 +539,9 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 }
 @media(prefers-reduced-motion:reduce){.modal-backdrop,.studio-modal{animation:none!important}}
 
+
+/* Avatar cropper: isolated to Bot Identity upload */
+.avatar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.upload-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 17px!important;font-size:12px!important;min-height:38px}.remove-avatar-btn{border:1px solid #e1e6ed;background:#fff;color:#7b8797;border-radius:7px;padding:5px 8px;font-size:9px;font-weight:600;line-height:1.2}.remove-avatar-btn:hover{border-color:#d7a2a7;color:#a54c55}.crop-backdrop{display:none;position:fixed;inset:0;z-index:60;background:#101827a8;align-items:center;justify-content:center;padding:18px}.crop-backdrop.open{display:flex}.crop-dialog{width:min(440px,100%);background:#fff;color:#253247;border:1px solid #e3e8ef;border-radius:16px;padding:20px;box-shadow:0 24px 70px #07132655}.crop-dialog h2{font-size:16px;margin:0 0 5px}.crop-dialog p{font-size:10px;color:#7c8797;margin:0 0 13px;line-height:1.5}.crop-stage{width:min(320px,100%);aspect-ratio:1;margin:0 auto 12px;overflow:hidden;border-radius:12px;background:#edf1f7;touch-action:none;cursor:grab}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%}.crop-resolution{font-size:10px;color:#64748b;text-align:center;margin:0 0 12px}.crop-zoom{display:flex;align-items:center;gap:10px;font-size:10px;color:#536174}.crop-zoom input{flex:1;min-width:0}.crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.crop-actions button{border-radius:8px;padding:9px 13px;font-size:10px;font-weight:700;border:1px solid #dce2eb;background:#fff;color:#536174}.crop-actions .crop-save{background:#2563eb;border-color:#2563eb;color:#fff}
 </style>
 </head>
 <body>
@@ -551,7 +554,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 </aside>
 <main class="main">
 <section class="section active" id="identity"><div class="crumb">Webchat / Bot Identity</div><div class="head"><div><h1>Bot Identity</h1><p class="sub">Set the bot name, avatar and messages customers see in the chat.</p></div></div>
-<div class="card"><div class="ct"><b>Bot Avatar</b><p>Upload an image to represent your bot in conversations.</p></div><div class="cb"><div class="avatarrow"><div class="avatar" id="avatar">Z</div><div><label class="upload">Upload image<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="btn" id="removeAvatar" type="button">Remove</button><div class="help">PNG, JPG, WebP · Square image recommended</div></div></div></div></div>
+<div class="card"><div class="ct"><b>Bot Avatar</b><p>Upload an image to represent your bot in conversations.</p></div><div class="cb"><div class="avatarrow"><div class="avatar" id="avatar">Z</div><div class="avatar-actions"><label class="btn primary upload-btn">Upload Image<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label><button class="remove-avatar-btn" id="removeAvatar" type="button">Remove</button><div class="help">PNG, JPG, WebP · Square image recommended</div></div></div></div></div>
 <div class="card"><div class="ct"><b>Identity details</b><p>Details shown in the chat header and welcome message.</p></div><div class="cb">
 <div class="field"><label>Display Name</label><input id="botName" type="text" value="Zenix AI Assistant"></div><div class="field"><label>Bot Description</label><textarea id="description">Your helpful business assistant, ready to answer questions and guide customers.</textarea></div><div class="grid2"><div class="field"><label>Welcome Message · Sinhala</label><textarea id="welcome">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.</textarea></div><div class="field"><label>Welcome Message · English</label><textarea id="welcomeEn">Hello! I'm ready to help. Ask me anything you'd like to know.</textarea></div></div>
 <div class="grid2"><div class="field"><label>Status Text · Sinhala</label><input id="statusText" type="text" value="AI Assistant • Online"></div><div class="field"><label>Status Text · English</label><input id="statusTextEn" type="text" value="AI Assistant • Online"></div></div>
@@ -679,6 +682,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
     </div>
   </section>
 </div>
+<div class="crop-backdrop" id="avatarCropModal" aria-hidden="true"><section class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="avatarCropTitle"><h2 id="avatarCropTitle">Adjust your bot image</h2><p>Drag the image to choose the area that will appear in the circular bot profile. Use zoom to adjust the framing.</p><div class="crop-stage" id="avatarCropStage"><canvas id="avatarCropCanvas" width="320" height="320"></canvas></div><div class="crop-resolution" id="avatarCropResolution">Original image: —</div><label class="crop-zoom" for="avatarCropZoom">Zoom <input id="avatarCropZoom" type="range" min="1" max="3" step="0.01" value="1"></label><div class="crop-actions"><button id="avatarCropCancel" type="button">Cancel</button><button id="avatarCropSave" class="crop-save" type="button">Save image</button></div></section></div>
 <div class="toast" id="toast">Saved</div>
 <script>
 const $=id=>document.getElementById(id);
@@ -1211,23 +1215,53 @@ document.querySelectorAll("[data-feature-tab]").forEach(b=>b.addEventListener("c
 
 $("resetColors").onclick=()=>{palettes[theme]={...paletteDefaults[theme]};loadPalette(theme);$("pattern").value=defaults.pattern;isDirty=true;update()};
 $("addQuick").onclick=()=>{if($("quickList").querySelectorAll(".quickrow").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("නව Quick Action");state.quickActionsEn.push("New quick action");renderQuick();isDirty=true;update()};
+let avatarCropImage=null,avatarCropScale=1,avatarCropX=0,avatarCropY=0,avatarCropBaseScale=1,avatarCropDragging=false,avatarCropPointer=null;
+function drawAvatarCrop(){
+ const canvas=$("avatarCropCanvas"),ctx=canvas.getContext("2d"),size=320;
+ ctx.clearRect(0,0,size,size);ctx.fillStyle="#edf1f7";ctx.fillRect(0,0,size,size);
+ if(!avatarCropImage)return;
+ ctx.drawImage(avatarCropImage,avatarCropX,avatarCropY,avatarCropImage.width*avatarCropScale,avatarCropImage.height*avatarCropScale);
+}
+function openAvatarCrop(image){
+ avatarCropImage=image;avatarCropBaseScale=Math.max(320/image.width,320/image.height);avatarCropScale=avatarCropBaseScale;avatarCropX=(320-image.width*avatarCropScale)/2;avatarCropY=(320-image.height*avatarCropScale)/2;
+ $("avatarCropZoom").value="1";$("avatarCropResolution").textContent="Original image: "+image.width+" × "+image.height+" px";
+ drawAvatarCrop();$("avatarCropModal").classList.add("open");$("avatarCropModal").setAttribute("aria-hidden","false");
+}
+function closeAvatarCrop(){ $("avatarCropModal").classList.remove("open");$("avatarCropModal").setAttribute("aria-hidden","true");avatarCropImage=null;$("avatarFile").value=""; }
+$("avatarCropZoom").addEventListener("input",()=>{
+ if(!avatarCropImage)return;
+ const next=avatarCropBaseScale*Number($("avatarCropZoom").value),ratio=next/avatarCropScale;
+ avatarCropX=160-(160-avatarCropX)*ratio;avatarCropY=160-(160-avatarCropY)*ratio;avatarCropScale=next;
+ const w=avatarCropImage.width*next,h=avatarCropImage.height*next;
+ avatarCropX=Math.min(0,Math.max(320-w,avatarCropX));avatarCropY=Math.min(0,Math.max(320-h,avatarCropY));drawAvatarCrop();
+});
+$("avatarCropStage").addEventListener("pointerdown",e=>{if(!avatarCropImage)return;avatarCropDragging=true;avatarCropPointer={x:e.clientX,y:e.clientY};$("avatarCropStage").setPointerCapture(e.pointerId)});
+$("avatarCropStage").addEventListener("pointermove",e=>{
+ if(!avatarCropDragging||!avatarCropPointer)return;
+ const rect=$("avatarCropStage").getBoundingClientRect(),factor=320/rect.width;
+ avatarCropX+=(e.clientX-avatarCropPointer.x)*factor;avatarCropY+=(e.clientY-avatarCropPointer.y)*factor;avatarCropPointer={x:e.clientX,y:e.clientY};
+ const w=avatarCropImage.width*avatarCropScale,h=avatarCropImage.height*avatarCropScale;
+ avatarCropX=Math.min(0,Math.max(320-w,avatarCropX));avatarCropY=Math.min(0,Math.max(320-h,avatarCropY));drawAvatarCrop();
+});
+["pointerup","pointercancel","lostpointercapture"].forEach(name=>$("avatarCropStage").addEventListener(name,()=>{avatarCropDragging=false;avatarCropPointer=null}));
+$("avatarCropCancel").onclick=closeAvatarCrop;
+$("avatarCropModal").addEventListener("click",e=>{if(e.target===$("avatarCropModal"))closeAvatarCrop()});
+$("avatarCropSave").onclick=()=>{
+ if(!avatarCropImage)return;
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),size=320;canvas.width=size;canvas.height=size;
+ const sx=Math.max(0,-avatarCropX/avatarCropScale),sy=Math.max(0,-avatarCropY/avatarCropScale),sw=size/avatarCropScale,sh=size/avatarCropScale;
+ ctx.drawImage(avatarCropImage,sx,sy,Math.min(sw,avatarCropImage.width-sx),Math.min(sh,avatarCropImage.height-sy),0,0,size,size);
+ let optimized=canvas.toDataURL("image/webp",0.86);
+ if(!optimized.startsWith("data:image/webp"))optimized=canvas.toDataURL("image/jpeg",0.86);
+ if(optimized.length>180*1024)optimized=canvas.toDataURL("image/jpeg",0.76);
+ if(optimized.length>180*1024){toast("This image could not be optimized small enough. Please choose another image.");return}
+ avatar=optimized;isDirty=true;update();closeAvatarCrop();toast("Bot image updated");
+};
 $("avatarFile").onchange=async e=>{
  const f=e.target.files&&e.target.files[0];if(!f)return;
  if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");e.target.value="";return}
- try{
-  const bitmap=await createImageBitmap(f);
-  const size=320,canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
-  canvas.width=size;canvas.height=size;
-  const scale=Math.max(size/bitmap.width,size/bitmap.height);
-  const width=bitmap.width*scale,height=bitmap.height*scale;
-  ctx.drawImage(bitmap,(size-width)/2,(size-height)/2,width,height);
-  bitmap.close();
-  let optimized=canvas.toDataURL("image/webp",0.86);
-  if(!optimized.startsWith("data:image/webp"))optimized=canvas.toDataURL("image/jpeg",0.86);
-  if(optimized.length>180*1024)optimized=canvas.toDataURL("image/jpeg",0.76);
-  if(optimized.length>180*1024){toast("This image could not be optimized small enough. Please choose another image.");e.target.value="";return}
-  avatar=optimized;isDirty=true;update();
- }catch(err){toast("Could not process this image. Please try another PNG, JPG or WebP.");e.target.value=""}
+ try{const bitmap=await createImageBitmap(f);openAvatarCrop(bitmap)}
+ catch(err){toast("Could not open this image. Please try another PNG, JPG or WebP.");e.target.value=""}
 };
 $("removeAvatar").onclick=()=>{avatar="";isDirty=true;update()};
 
