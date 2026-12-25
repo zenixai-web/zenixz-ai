@@ -846,10 +846,12 @@ function restoreSavedSnapshot(){
  theme=snapshot.theme||"dark";
  palettes=cloneSettings(snapshot.palettes||paletteDefaults);
  avatar=snapshot.avatar||"";
+ pendingAvatar=null;
  ids.forEach(id=>setValue(id,state[id]));
  loadPalette(theme);
  renderQuick();
  update();
+ pushPreviewAppearance();
  syncDirtyState();
 }
 function resetToDefaults(){
@@ -1270,7 +1272,7 @@ $("avatarFile").onchange=async e=>{
  try{const bitmap=await createImageBitmap(f);openAvatarCrop(bitmap)}
  catch(err){toast("Could not open this image. Please try another PNG, JPG or WebP.");e.target.value=""}
 };
-$("removeAvatar").onclick=()=>{avatar="";isDirty=true;update()};
+$("removeAvatar").onclick=()=>{avatar="";pendingAvatar=null;isDirty=true;update();syncDirtyState();pushPreviewAppearance()};
 
 
 $("save").onclick=async()=>{
