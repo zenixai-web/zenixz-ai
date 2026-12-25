@@ -1721,7 +1721,7 @@
       }
       const launcherImage = String(a.buttonImageUrl || a.avatarSvgUrl || "").trim();
       const isLegacySvgLauncher = /brand-mark\.svg(?:[?#]|$)/i.test(launcherImage);
-      const useAvatar = a.useBotAvatarForLauncher !== false;
+      const useAvatar = false;
       const imageUrl = launcherImage && !isLegacySvgLauncher && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
         ? launcherImage
         : DEFAULT_BOT_LOGO_URL;
@@ -1738,12 +1738,15 @@
       }
       if (a.launcherStyle === "custom-element") {
         const label = document.createElement("span");
-        label.textContent = String(lang === "en" ? (a.launcherLabelEn || "Chat with us") : (a.launcherLabelSi || "අප සමඟ කතා කරන්න"));
+        label.textContent = String(a.launcherLabel || a.launcherLabelEn || a.launcherLabelSi || "අප සමඟ කතා කරන්න");
         ui.fab.appendChild(label);
         if (!useAvatar) ui.fab.style.padding = "0 18px";
       } else {
         ui.fab.style.padding = "0";
       }
+      const launcherTooltip = String(a.launcherLabel || a.launcherLabelEn || a.launcherLabelSi || "අප සමඟ කතා කරන්න").trim();
+      ui.fab.title = launcherTooltip;
+      ui.fab.setAttribute("aria-label", launcherTooltip || "Open chat");
     }
     const guideText = String(a.userGuide || "").trim();
     const rulesText = String(a.usageRules || "").trim();
@@ -1820,9 +1823,10 @@
     if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
     if (ui.fab && appearance.launcherStyle === "custom-element") {
       const launcherLabel = ui.fab.querySelector("span");
-      if (launcherLabel) launcherLabel.textContent = lang === "en"
-        ? (appearance.launcherLabelEn || "Chat with us")
-        : (appearance.launcherLabelSi || "අප සමඟ කතා කරන්න");
+      const labelText = String(appearance.launcherLabel || appearance.launcherLabelEn || appearance.launcherLabelSi || "අප සමඟ කතා කරන්න");
+      if (launcherLabel) launcherLabel.textContent = labelText;
+      ui.fab.title = labelText;
+      ui.fab.setAttribute("aria-label", labelText || "Open chat");
     }
     const localizedSubtitle = lang === "en"
       ? (appearance.subTitleEn || appearance.subTitle || t.subtitle)
