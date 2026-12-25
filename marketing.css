@@ -694,23 +694,7 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
 
 
 /* 2026-12-26 public-site refinements: keep the home navigation animation intact. */
-@media (min-width:1061px){
- .zx-header:not(.is-scrolled) .zx-nav-layout{
-   background:linear-gradient(115deg,#101e3d,#19335f)!important;
-   border-color:rgba(91,139,207,.28)!important;
-   box-shadow:0 12px 32px rgba(8,25,57,.16),inset 0 1px 0 rgba(255,255,255,.08)!important;
- }
- .zx-header:not(.is-scrolled) .zx-glass-nav>a:not(.zx-mobile-menu-brand),
- .zx-header:not(.is-scrolled) .zx-nav-dropdown>button,
- .zx-header:not(.is-scrolled) .zx-nav-layout>.zx-nav-actions>.zx-login{
-   color:#e5efff!important;
- }
- .zx-header:not(.is-scrolled) .zx-glass-nav>a:hover,
- .zx-header:not(.is-scrolled) .zx-nav-dropdown>button:hover,
- .zx-header:not(.is-scrolled) .zx-nav-dropdown.open>button{
-   color:#fff!important;background:rgba(255,255,255,.12)!important;
- }
-}
+/* Restored the original light/transparent navigation appearance. */
 .zx-cta{background:#101e3d;padding:26px 0 0}
 .zx-cta-panel{box-shadow:none}
 .zx-footer{padding:18px 0 20px}
