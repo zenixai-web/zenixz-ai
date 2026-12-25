@@ -2246,10 +2246,6 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
         </span>
         <span class="rail-text">Monitor & Orders</span>
       </button>
-      <button type="button" class="rail-btn" id="staffAccessNavBtn" data-jump="staffAccessCard" title="Staff Order Desk">
-        <span class="rail-ico" aria-hidden="true">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></svg>
-        </span><span class="rail-text">Staff Order Desk</span>
       </button>
       <button type="button" class="rail-btn" data-jump="pricingPlansSection" title="Pricing Plans">
         <span class="rail-ico">＄</span><span class="rail-text">Pricing Plans</span>
@@ -2257,6 +2253,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       <button type="button" class="rail-btn" id="creditTopupNavBtn" data-jump="creditTopupSection" title="Add AI Credits">
         <span class="rail-ico">＋</span><span class="rail-text" id="creditTopupNavLabel">Buy Credits</span>
       </button>
+      <button type="button" class="rail-btn" id="staffOrderDeskNavBtn" title="Staff Order Desk"><span class="rail-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></svg></span><span class="rail-text">Staff Order Desk</span></button>
       <button type="button" class="rail-btn" data-jump="contactCardAnchor" title="Direct Contact Details">
         <span class="rail-ico">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
@@ -2381,7 +2378,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       <span id="lastSyncedLabel">Last Synced: -</span>
     </div>
 
-    <div id="staffAccessStatusBanner" class="card" style="margin:10px 0 12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap" aria-live="polite"><span><strong>Staff Order Access:</strong> <span id="staffAccessStatusText">Checking Admin setting…</span></span><span id="staffAccessKeyCount" class="badge">Secret keys: —</span></div>
+    
 
     <div class="usage-overview" id="usageOverview" aria-live="polite"><div class="usage-overview-ring" id="usageAverageRing"><strong id="usageAverageValue">0%</strong></div><div class="usage-overview-copy"><strong id="usageAverageTitle">Overall limit usage</strong><span id="usageAverageDetail">Average across configured limits</span></div></div>
     <section class="grid-5" id="metricsGrid">
@@ -3206,24 +3203,6 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       </div>
     </section>
 
-    <section class="tracking-panel" id="staffOrderDeskPanel" style="margin-top:18px;display:block">
-      <div class="tracking-head"><div><h3 style="font-size:16px;margin:0">Staff Order Desk</h3><div class="muted" style="font-size:12px">Create and manage secure, time-limited staff order links.</div></div></div>
-      <div class="card zenix-support-card" id="staffAccessCard">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h4 style="margin:0">Staff Order Access — Secret Links</h4><span class="badge" id="staffLinkLimitBadge">Default limit: 5</span></div>
-        <p class="muted" style="font-size:12px">Create private, 24-hour links for staff. Staff can view only this business’s orders. Order confirmation is available only when explicitly granted to that staff link. Payment details and proof verification remain separately permission-controlled.</p>
-        <div class="staff-link-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:end;margin-top:14px">
-          <div class="field" style="margin:0"><label for="staffLinkLabel">Staff member name</label><input id="staffLinkLabel" placeholder="e.g. Kasun Perera" maxlength="80" autocomplete="off" style="width:100%;max-width:none" required><small class="muted">Enter the employee's name for easy identification.</small></div>
-          <div class="staff-permission-list" style="display:grid;gap:9px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel-2)">
-            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffViewOrdersPermission" type="checkbox" checked> Allow this staff member to view order details</label>
-            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffFullTrackingPermission" type="checkbox"> Allow Full Order Tracking page</label>
-            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffConfirmPermission" type="checkbox"> Allow this staff member to confirm orders</label>
-            <label style="display:flex;gap:8px;align-items:center;font-size:12px"><input id="staffPaymentPermission" type="checkbox"> Allow payment proof verification</label>
-          </div>
-          <button class="btn" id="createStaffLinkBtn" type="button">Generate Secure 24-hour Link</button>
-        </div>
-        <div id="newStaffLinkResult" style="display:none;margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;word-break:break-all"></div>
-        <div id="staffLinksList" style="margin-top:12px;color:var(--muted);font-size:12px">Loading staff links…</div>
-      </div>
     </section>
 
     <section class="grid-2" id="supportContactGrid" style="margin-top: 18px;">
@@ -7854,6 +7833,13 @@ if (optimizeKbBtn && kbInput) {
       // clicks, not scroll position, so the customer-facing preview stays visible. 
       setRightPaneView("emulator");
 
+      const staffOrderDeskNavBtn = document.getElementById("staffOrderDeskNavBtn");
+      if (staffOrderDeskNavBtn) staffOrderDeskNavBtn.addEventListener("click", () => {
+        const target = new URL("./staff-order-desk.html", window.location.href);
+        target.search = window.location.search;
+        window.location.href = target.toString();
+      });
+
       const railSupportBtn = document.getElementById("railSupportJumpBtn");
       if (railSupportBtn) railSupportBtn.addEventListener("click", openSupportChatModal);
 
@@ -7926,238 +7912,6 @@ if (optimizeKbBtn && kbInput) {
     setInterval(pollDashboardOrderNotifications, 30000);
 
     const staffAuthToken = String(authPass.token || '').trim();
-
-    async function loadStaffLinks() {
-      const box = document.getElementById('staffLinksList');
-      if (!box || !API_BASE || !staffAuthToken) return;
-
-      try {
-        const response = await fetch(
-          API_BASE + '/api/my/staff-links?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID),
-          {
-            headers: { Authorization: 'Bearer ' + staffAuthToken },
-            cache: 'no-store'
-          }
-        );
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.detail || 'Could not load staff links');
-
-        const limit = Number(data.limit || 5);
-        const links = Array.isArray(data.links) ? data.links : [];
-        const enabled = data.enabled === true;
-        const active = links.filter((link) => {
-          const expiresAt = Date.parse(link.expires_at || '');
-          return link.revoked !== true && Number.isFinite(expiresAt) && expiresAt > Date.now();
-        }).length;
-
-        const state = document.getElementById('staffAccessStatusText');
-        if (state) state.textContent = enabled ? 'Enabled by Admin' : 'Disabled by Admin';
-
-        const count = document.getElementById('staffAccessKeyCount');
-        if (count) count.textContent = 'Secret keys: ' + active + '/' + limit + ' active';
-
-        const card = document.getElementById('staffAccessCard');
-        if (card) card.style.display = enabled ? 'block' : 'none';
-
-        const panel = document.getElementById('staffOrderDeskPanel');
-        if (panel) panel.style.display = enabled ? 'block' : 'none';
-
-        const nav = document.getElementById('staffAccessNavBtn');
-        if (nav) nav.style.display = enabled ? '' : 'none';
-
-        const badge = document.getElementById('staffLinkLimitBadge');
-        if (badge) badge.textContent = active + '/' + limit + ' active links';
-
-        if (!links.length) {
-          box.textContent = 'No staff links created yet.';
-          return;
-        }
-
-        // Build the staff table with DOM methods. This avoids nested template
-        // literals/partially pasted markup and safely treats API values as text.
-        const table = document.createElement('table');
-        table.className = 'zenix-staff-table';
-        const thead = document.createElement('thead');
-        const headerRow = document.createElement('tr');
-        ['Staff member', 'Expires', 'Order details', 'Full tracking', 'Order confirmation', 'Payment permission', 'Last access IP / Device', 'Uses', 'Action'].forEach((label) => {
-          const th = document.createElement('th');
-          th.textContent = label;
-          headerRow.appendChild(th);
-        });
-        thead.appendChild(headerRow);
-        table.appendChild(thead);
-
-        const tbody = document.createElement('tbody');
-        links.forEach((link) => {
-          const row = document.createElement('tr');
-          const staffCell = document.createElement('td');
-          staffCell.appendChild(document.createTextNode(String(link.label || 'Staff')));
-          staffCell.appendChild(document.createElement('br'));
-          const small = document.createElement('small');
-          small.textContent = String(link.link_id || '');
-          staffCell.appendChild(small);
-          row.appendChild(staffCell);
-
-          const expiresCell = document.createElement('td');
-          expiresCell.textContent = String(link.expires_at || '');
-          row.appendChild(expiresCell);
-
-          const viewCell = document.createElement('td');
-          viewCell.textContent = link.can_view_orders !== false ? 'Allowed' : 'Not allowed';
-          row.appendChild(viewCell);
-
-          const trackingCell = document.createElement('td');
-          trackingCell.textContent = link.can_access_full_tracking ? 'Allowed' : 'Not allowed';
-          row.appendChild(trackingCell);
-
-          const confirmCell = document.createElement('td');
-          confirmCell.textContent = link.can_confirm_orders ? 'Allowed' : 'View only';
-          row.appendChild(confirmCell);
-
-          const paymentCell = document.createElement('td');
-          paymentCell.textContent = link.can_verify_payments ? 'Allowed' : 'Not allowed';
-          row.appendChild(paymentCell);
-
-          const ipCell = document.createElement('td');
-          ipCell.textContent = String(link.last_access_ip || '—') + (link.last_access_user_agent ? ' · ' + String(link.last_access_user_agent).slice(0, 90) : '');
-          row.appendChild(ipCell);
-
-          const usesCell = document.createElement('td');
-          usesCell.textContent = String(Number(link.last_access_count || 0));
-          row.appendChild(usesCell);
-
-          const actionCell = document.createElement('td');
-          if (link.revoked) {
-            actionCell.textContent = 'Revoked';
-          } else {
-            const revokeButton = document.createElement('button');
-            revokeButton.type = 'button';
-            revokeButton.className = 'btn-ghost';
-            revokeButton.textContent = 'Revoke';
-            revokeButton.dataset.revokeStaff = String(link.link_id || '');
-            revokeButton.addEventListener('click', async () => {
-              if (!(await dashboardConfirm(currentLang === 'si' ? 'මෙම Staff Link එක දැන්ම අවලංගු කරන්නද? එය නැවත භාවිත කළ නොහැක.' : 'Revoke this staff link immediately? It cannot be used again.', currentLang === 'si' ? 'Staff Link අවලංගු කිරීම' : 'Revoke staff link'))) return;
-              revokeButton.disabled = true;
-              try {
-                const revokeResponse = await fetch(
-                  API_BASE + '/api/my/staff-links/revoke?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID),
-                  {
-                    method: 'POST',
-                    headers: {
-                      Authorization: 'Bearer ' + staffAuthToken,
-                      'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ link_id: revokeButton.dataset.revokeStaff })
-                  }
-                );
-                const revokeData = await revokeResponse.json();
-                if (!revokeResponse.ok) throw new Error(revokeData.detail || 'Could not revoke link');
-                await loadStaffLinks();
-              } catch (error) {
-                dashboardNotice(error.message || (currentLang === 'si' ? 'Staff Link එක අවලංගු කිරීමට නොහැකි විය.' : 'Could not revoke link'), currentLang === 'si' ? 'දෝෂයක් ඇති විය' : 'Something went wrong');
-                revokeButton.disabled = false;
-              }
-            });
-            actionCell.appendChild(revokeButton);
-          }
-          row.appendChild(actionCell);
-          tbody.appendChild(row);
-        });
-        table.appendChild(tbody);
-        box.replaceChildren(table);
-      } catch (error) {
-        const state = document.getElementById('staffAccessStatusText');
-        if (state) state.textContent = 'Status unavailable';
-        box.textContent = error.message || 'Staff links unavailable';
-      }
-    }
-
-    const createStaffBtn = document.getElementById('createStaffLinkBtn');
-    if (createStaffBtn) {
-      createStaffBtn.addEventListener('click', async () => {
-        const labelInput = document.getElementById('staffLinkLabel');
-        const confirmInput = document.getElementById('staffConfirmPermission');
-        const paymentInput = document.getElementById('staffPaymentPermission');
-        const result = document.getElementById('newStaffLinkResult');
-        if (!labelInput || !confirmInput || !paymentInput || !result) {
-          dashboardNotice(currentLang === 'si' ? 'Staff Link Form එක සම්පූර්ණ නැත. කරුණාකර Dashboard එක Refresh කර නැවත උත්සාහ කරන්න.' : 'Staff link form is incomplete. Please refresh the dashboard.');
-          return;
-        }
-
-        if (!labelInput.value.trim()) { labelInput.focus(); dashboardNotice(currentLang === 'si' ? 'කරුණාකර Staff Member ගේ නම ඇතුළත් කරන්න.' : 'Please enter the staff member name.'); return; }
-        createStaffBtn.disabled = true;
-        try {
-          const response = await fetch(
-            API_BASE + '/api/my/staff-links?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID),
-            {
-              method: 'POST',
-              headers: {
-                Authorization: 'Bearer ' + staffAuthToken,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({
-                label: labelInput.value.trim(),
-                can_view_orders: !!document.getElementById('staffViewOrdersPermission')?.checked,
-                can_access_full_tracking: !!document.getElementById('staffViewOrdersPermission')?.checked && !!document.getElementById('staffFullTrackingPermission')?.checked,
-                can_confirm_orders: !!document.getElementById('staffViewOrdersPermission')?.checked && confirmInput.checked,
-                can_verify_payments: !!document.getElementById('staffViewOrdersPermission')?.checked && paymentInput.checked
-              })
-            }
-          );
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.detail || 'Could not create link');
-          if (!data.url) throw new Error('The server did not return a staff link.');
-
-          result.replaceChildren();
-          const message = document.createElement('b');
-          message.textContent = 'Secure staff link and separate 8-digit access code generated. Both are shown once and expire after 24 hours.';
-          result.appendChild(message);
-
-          const urlText = document.createElement('p');
-          urlText.style.margin = '6px 0';
-          urlText.style.wordBreak = 'break-all';
-          urlText.textContent = String(data.url);
-          result.appendChild(urlText);
-          const pinText = document.createElement('p');
-          pinText.style.margin = '6px 0';
-          pinText.style.fontWeight = '800';
-          pinText.textContent = 'Staff access code: ' + String(data.pin || 'Unavailable');
-          result.appendChild(pinText);
-
-          const copyButton = document.createElement('button');
-          copyButton.type = 'button';
-          copyButton.className = 'btn';
-          copyButton.textContent = 'Copy secret link';
-          copyButton.addEventListener('click', async () => {
-            try {
-              await navigator.clipboard.writeText(String(data.url));
-              dashboardNotice(currentLang === 'si' ? 'Secret Staff Link එක සාර්ථකව Copy කළා.' : 'Secret link copied.');
-            } catch (_) {
-              showDashboardDialog({ title: currentLang === 'si' ? 'Secret Staff Link' : 'Secret Staff Link', message: currentLang === 'si' ? 'මෙම Link එක ආරක්ෂිතව තබාගන්න. එය පැය 24කින් කල් ඉකුත් වේ.' : 'Keep this link secure. It expires in 24 hours.', value: String(data.url) });
-            }
-          });
-          result.appendChild(copyButton);
-          const copyPinButton = document.createElement('button');
-          copyPinButton.type = 'button';
-          copyPinButton.className = 'btn-ghost';
-          copyPinButton.style.marginLeft = '7px';
-          copyPinButton.textContent = 'Copy access code';
-          copyPinButton.addEventListener('click', async () => {
-            try { await navigator.clipboard.writeText(String(data.pin || '')); dashboardNotice('Staff access code copied.'); }
-            catch (_) { showDashboardDialog({title:'Staff access code',message:'Share this code separately from the secret link.',value:String(data.pin || '')}); }
-          });
-          result.appendChild(copyPinButton);
-          result.style.display = 'block';
-          await loadStaffLinks();
-        } catch (error) {
-          dashboardNotice(error.message || (currentLang === 'si' ? 'Staff Link එක සෑදීමට නොහැකි විය.' : 'Could not create link'), currentLang === 'si' ? 'දෝෂයක් ඇති විය' : 'Something went wrong');
-        } finally {
-          createStaffBtn.disabled = false;
-        }
-      });
-    }
-
-    loadStaffLinks();
     loadFirestoreClientData();
 
     // Keep Usage in the navigation rail: inline with menu items on phones, in the lower rail on desktop.
