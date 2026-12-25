@@ -2615,34 +2615,14 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
       </div>
     </section>
     <section class="card launcher-designer" id="chatLauncherDesigner">
-      <div class="launcher-designer-head">
-        <div><h3>Chatbot Button Image & Custom Element</h3><p>Optimize the floating chat icon, or create a labelled Custom Element button. The real widget preview updates as you change these settings.</p></div>
-        <span class="badge">Live Preview</span>
-      </div>
-      <div class="launcher-designer-grid">
-        <div class="launcher-image-box">
-          <div class="launcher-image-preview-wrap"><img id="launcherButtonImagePreview" src="/chatbot/Logo%203.png" alt="Chatbot button image" onerror="this.onerror=null;this.src='/Logo%203.png';"></div>
-          <div class="launcher-image-copy"><strong>Button Image</strong><small>Square PNG, JPG or WebP images are automatically resized, compressed and cropped into a circle.</small></div>
-          <input id="launcherButtonImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-          <div class="launcher-image-actions">
-            <button class="btn" type="button" id="launcherButtonImageChooseBtn">Upload Image</button>
-            <button class="btn-ghost" type="button" id="launcherUseProfileImageBtn">Use Bot Profile Picture</button>
-          </div>
-          <label class="launcher-switch-row" for="useBotAvatarForLauncher"><input id="useBotAvatarForLauncher" type="checkbox" checked><span>Show logo inside the launcher button</span></label>
-        </div>
-        <div class="launcher-options-box">
-          <div class="field"><label for="launcherStyleSelect">Launcher Type</label><select id="launcherStyleSelect"><option value="bubble">Floating Circular Button</option><option value="custom-element">Custom Element (Button with Label)</option></select></div>
-          <div class="field"><label for="chatIconSchemeSelect">Button Design</label><select id="chatIconSchemeSelect"><option value="gradient">Gradient</option><option value="bubble">Soft Bubble</option><option value="outline">Outline</option><option value="minimal">Minimal</option></select></div>
-          <div class="field"><label for="launcherLabelSiInput">Custom Element Label · Sinhala</label><input id="launcherLabelSiInput" type="text" maxlength="90" value="අප සමඟ කතා කරන්න" placeholder="අප සමඟ කතා කරන්න"></div>
-          <div class="field"><label for="launcherLabelEnInput">Custom Element Label · English</label><input id="launcherLabelEnInput" type="text" maxlength="90" value="Chat with us" placeholder="Chat with us"></div>
-        </div>
-      </div>
-      <div class="launcher-live-row">
-        <div><strong>Button Preview</strong><small>Click to open the customer-facing chatbot preview.</small></div>
-        <button type="button" id="launcherOpenPreviewBtn" class="launcher-live-button" aria-label="Open chatbot live preview"><img id="launcherLivePreviewImage" src="/chatbot/Logo%203.png" alt=""><span id="launcherLivePreviewLabel">Chat with us</span></button>
-      </div>
-      <div class="help" id="launcherSettingsStatus" aria-live="polite">Button changes remain a draft until you click Publish Changes.</div>
-    </section></div>
+<div class="launcher-designer-head"><div><h3>Chatbot Button Design</h3><p>Choose one of the built-in Zenix AI launcher designs. Image uploads are not used. The preview updates instantly.</p></div><span class="badge">Live Preview</span></div>
+<div class="launcher-designer-grid"><div class="launcher-options-box" style="grid-column:1 / -1;">
+<div class="field"><label for="launcherStyleSelect">Launcher Layout</label><select id="launcherStyleSelect"><option value="bubble">Floating Circular Button</option><option value="custom-element">Button with Visible Label</option></select></div>
+<div class="field"><label for="chatIconSchemeSelect">Choose a Built-in Button Design</label><select id="chatIconSchemeSelect"><option value="gradient">Zenix Gradient</option><option value="bubble">Soft Chat Bubble</option><option value="outline">Outline Glow</option><option value="minimal">Minimal Dark</option></select></div>
+<div class="field"><label for="launcherLabelInput">Button Hover Label · Sinhala or English</label><input id="launcherLabelInput" type="text" maxlength="90" value="අප සමඟ කතා කරන්න" placeholder="අප සමඟ කතා කරන්න"><small>එක භාෂාවකින් පමණක් label එක ඇතුළත් කරන්න. Customer button එක මත mouse එක ගෙන ගිය විට මේ text එක පෙන්වයි.</small></div>
+</div></div>
+<div class="launcher-live-row"><div><strong>Live Button Preview</strong><small>Move your mouse over the button to preview its tooltip.</small></div><button type="button" id="launcherOpenPreviewBtn" class="launcher-live-button no-image" aria-label="Open chatbot live preview" title="අප සමඟ කතා කරන්න"><img id="launcherLivePreviewImage" src="/chatbot/Logo%203.png" alt="" style="display:none"><span id="launcherLivePreviewLabel">අප සමඟ කතා කරන්න</span></button></div>
+<div class="help" id="launcherSettingsStatus" aria-live="polite">Button changes remain a draft until you click Publish Changes.</div></section></div>
 
     <div id="advancedWorkspace" class="adv-workspace">
     <style>
@@ -6527,19 +6507,13 @@ if (optimizeKbBtn && kbInput) {
       const appFontColorIn = document.getElementById("appFontColorInput");
       const appUserBgIn = document.getElementById("appUserBgInput");
       const appCanvasPatternSel = document.getElementById("appCanvasPatternSelect");
-      const launcherButtonImageFile = document.getElementById("launcherButtonImageFile");
-      const launcherButtonImageChooseBtn = document.getElementById("launcherButtonImageChooseBtn");
-      const launcherButtonImagePreview = document.getElementById("launcherButtonImagePreview");
       const launcherLivePreviewImage = document.getElementById("launcherLivePreviewImage");
       const launcherStyleSelect = document.getElementById("launcherStyleSelect");
       const chatIconSchemeSelect = document.getElementById("chatIconSchemeSelect");
-      const useBotAvatarForLauncherToggle = document.getElementById("useBotAvatarForLauncher");
-      const launcherLabelSiInput = document.getElementById("launcherLabelSiInput");
-      const launcherLabelEnInput = document.getElementById("launcherLabelEnInput");
+      const launcherLabelInput = document.getElementById("launcherLabelInput");
       const launcherLivePreviewButton = document.getElementById("launcherOpenPreviewBtn");
       const launcherLivePreviewLabel = document.getElementById("launcherLivePreviewLabel");
       const launcherSettingsStatus = document.getElementById("launcherSettingsStatus");
-      const launcherUseProfileImageBtn = document.getElementById("launcherUseProfileImageBtn");
 
       const resetBtn = document.getElementById("resetBotAppearanceBtn");
       const backToEmuBtn = document.getElementById("backToEmulatorBtn");
@@ -6687,8 +6661,9 @@ if (optimizeKbBtn && kbInput) {
         launcherStyle: "bubble",
         chatIconScheme: "gradient",
         useBotAvatarForLauncher: true,
+        launcherLabel: "අප සමඟ කතා කරන්න",
         launcherLabelSi: "අප සමඟ කතා කරන්න",
-        launcherLabelEn: "Chat with us",
+        launcherLabelEn: "අප සමඟ කතා කරන්න",
         headerBg: "#050505",
         canvasBg: "#080808",
         canvasPattern: "none",
@@ -6704,6 +6679,10 @@ if (optimizeKbBtn && kbInput) {
 
       function normalizeLegacyAppearance(value) {
         const cfg={...defaultAppearance,...(value&&typeof value==="object"?value:{})};
+        cfg.launcherLabel = String(cfg.launcherLabel || cfg.launcherLabelSi || cfg.launcherLabelEn || defaultAppearance.launcherLabel).trim() || defaultAppearance.launcherLabel;
+        cfg.launcherLabelSi = cfg.launcherLabel;
+        cfg.launcherLabelEn = cfg.launcherLabel;
+        cfg.useBotAvatarForLauncher = false;
         const oldDarkCanvas=["#0b1020","#0c1426","#0d1420","#10151d"];
         const oldDarkBubble=["#161f38","#18243a","#1a2638","#1b2431"];
         if(oldDarkCanvas.includes(String(cfg.canvasBg||"").toLowerCase()))cfg.canvasBg="#080808";
@@ -7200,7 +7179,7 @@ if (optimizeKbBtn && kbInput) {
         appBotBgIn,
         appFontColorIn,
         appUserBgIn,
-        launcherStyleSelect,chatIconSchemeSelect,useBotAvatarForLauncherToggle,launcherLabelSiInput,launcherLabelEnInput,
+        launcherStyleSelect,chatIconSchemeSelect,launcherLabelInput,
         document.getElementById("toggleAttachmentButton"),
         document.getElementById("appearanceShowLanguage"),
         document.getElementById("appearanceShowTheme"),
