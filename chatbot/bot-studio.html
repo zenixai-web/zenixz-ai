@@ -180,7 +180,7 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 .deploy-actions{display:flex;justify-content:flex-end;padding:18px 0}
 .message-row{display:flex;align-items:flex-end;gap:7px;width:100%}
 .bot-row{justify-content:flex-start}.user-row{justify-content:flex-end}
-.message-avatar{width:26px;height:26px;flex:0 0 26px;border-radius:50%;overflow:hidden;display:grid;place-items:center}
+.message-avatar{width:30px;height:30px;flex:0 0 30px;aspect-ratio:1/1;border-radius:50%!important;overflow:hidden;display:grid;place-items:center;clip-path:circle(50% at 50% 50%)}.message-avatar img{width:100%!important;height:100%!important;max-width:none;max-height:none;display:block;object-fit:cover;object-position:center;border-radius:50%!important;clip-path:circle(50% at 50% 50%);padding:0}
 .bot-message-avatar{background:#fff;border:1px solid #e5e9ef;color:#4272bd;font-weight:800;font-size:10px}
 .customer-avatar{background:#e9eef7;color:#61758f}
 .customer-avatar svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -1211,7 +1211,24 @@ document.querySelectorAll("[data-feature-tab]").forEach(b=>b.addEventListener("c
 
 $("resetColors").onclick=()=>{palettes[theme]={...paletteDefaults[theme]};loadPalette(theme);$("pattern").value=defaults.pattern;isDirty=true;update()};
 $("addQuick").onclick=()=>{if($("quickList").querySelectorAll(".quickrow").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("නව Quick Action");state.quickActionsEn.push("New quick action");renderQuick();isDirty=true;update()};
-$("avatarFile").onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");return}if(f.size>180*1024){toast("Choose an image under 180 KB for secure cloud saving");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{avatar=String(reader.result);isDirty=true;update()};reader.readAsDataURL(f)};
+$("avatarFile").onchange=async e=>{
+ const f=e.target.files&&e.target.files[0];if(!f)return;
+ if(!/^image\\/(png|jpeg|webp)$/.test(f.type)){toast("Choose a PNG, JPG or WebP image");e.target.value="";return}
+ try{
+  const bitmap=await createImageBitmap(f);
+  const size=320,canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+  canvas.width=size;canvas.height=size;
+  const scale=Math.max(size/bitmap.width,size/bitmap.height);
+  const width=bitmap.width*scale,height=bitmap.height*scale;
+  ctx.drawImage(bitmap,(size-width)/2,(size-height)/2,width,height);
+  bitmap.close();
+  let optimized=canvas.toDataURL("image/webp",0.86);
+  if(!optimized.startsWith("data:image/webp"))optimized=canvas.toDataURL("image/jpeg",0.86);
+  if(optimized.length>180*1024)optimized=canvas.toDataURL("image/jpeg",0.76);
+  if(optimized.length>180*1024){toast("This image could not be optimized small enough. Please choose another image.");e.target.value="";return}
+  avatar=optimized;isDirty=true;update();
+ }catch(err){toast("Could not process this image. Please try another PNG, JPG or WebP.");e.target.value=""}
+};
 $("removeAvatar").onclick=()=>{avatar="";isDirty=true;update()};
 
 
