@@ -541,7 +541,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 
 
 /* Avatar cropper: isolated to Bot Identity upload */
-.avatar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.upload-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 17px!important;font-size:12px!important;min-height:38px}.remove-avatar-btn{border:1px solid #e1e6ed;background:#fff;color:#7b8797;border-radius:7px;padding:5px 8px;font-size:9px;font-weight:600;line-height:1.2}.remove-avatar-btn:hover{border-color:#d7a2a7;color:#a54c55}.crop-backdrop{display:none;position:fixed;inset:0;z-index:60;background:#101827a8;align-items:center;justify-content:center;padding:18px}.crop-backdrop.open{display:flex}.crop-dialog{width:min(440px,100%);background:#fff;color:#253247;border:1px solid #e3e8ef;border-radius:16px;padding:20px;box-shadow:0 24px 70px #07132655}.crop-dialog h2{font-size:16px;margin:0 0 5px}.crop-dialog p{font-size:10px;color:#7c8797;margin:0 0 13px;line-height:1.5}.crop-stage{width:min(320px,100%);aspect-ratio:1;margin:0 auto 12px;overflow:hidden;border-radius:12px;background:#edf1f7;touch-action:none;cursor:grab}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%}.crop-resolution{font-size:10px;color:#64748b;text-align:center;margin:0 0 12px}.crop-zoom{display:flex;align-items:center;gap:10px;font-size:10px;color:#536174}.crop-zoom input{flex:1;min-width:0}.crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.crop-actions button{border-radius:8px;padding:9px 13px;font-size:10px;font-weight:700;border:1px solid #dce2eb;background:#fff;color:#536174}.crop-actions .crop-save{background:#2563eb;border-color:#2563eb;color:#fff}
+.avatar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.upload-btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 18px!important;font-size:12px!important;font-weight:800!important;min-height:40px;border-radius:10px!important;letter-spacing:.1px;box-shadow:0 3px 9px #2563eb24;transition:transform .16s,box-shadow .16s,filter .16s}.upload-btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px #2563eb30;filter:brightness(1.04)}.upload-btn:active{transform:translateY(0)}.remove-avatar-btn{border:1px solid #e1e6ed;background:#fff;color:#7b8797;border-radius:7px;padding:5px 8px;font-size:9px;font-weight:600;line-height:1.2}.remove-avatar-btn:hover{border-color:#d7a2a7;color:#a54c55}.crop-backdrop{display:none;position:fixed;inset:0;z-index:60;background:#101827a8;align-items:center;justify-content:center;padding:18px}.crop-backdrop.open{display:flex}.crop-dialog{width:min(440px,100%);background:#fff;color:#253247;border:1px solid #e3e8ef;border-radius:16px;padding:20px;box-shadow:0 24px 70px #07132655}.crop-dialog h2{font-size:16px;margin:0 0 5px}.crop-dialog p{font-size:10px;color:#7c8797;margin:0 0 13px;line-height:1.5}.crop-stage{width:min(320px,100%);aspect-ratio:1;margin:0 auto 12px;overflow:hidden;border-radius:50%;border:5px solid #fff;outline:1px solid #dce4ef;background:#edf1f7;box-shadow:0 5px 20px #182b451c;touch-action:none;cursor:grab}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%}.crop-resolution{font-size:10px;color:#64748b;text-align:center;margin:0 0 12px}.crop-zoom{display:flex;align-items:center;gap:10px;font-size:10px;color:#536174}.crop-zoom input{flex:1;min-width:0}.crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.crop-actions button{border-radius:8px;padding:9px 13px;font-size:10px;font-weight:700;border:1px solid #dce2eb;background:#fff;color:#536174}.crop-actions .crop-save{background:#2563eb;border-color:#2563eb;color:#fff}
 </style>
 </head>
 <body>
@@ -1167,6 +1167,12 @@ function collectServerAppearance(){
   chatIconScheme:x.chatIconScheme
  };
 }
+async function saveWithPendingAvatar(){
+ const previousAvatar=avatar;
+ if(pendingAvatar!==null)avatar=pendingAvatar;
+ try{const result=await saveToServer();pendingAvatar=null;update();return result}
+ catch(err){avatar=previousAvatar;throw err}
+}
 async function saveToServer(){
  if(!isConnected||!token)throw new Error("Your client workspace is not connected");
  const appearance=collectServerAppearance();
@@ -1216,6 +1222,7 @@ document.querySelectorAll("[data-feature-tab]").forEach(b=>b.addEventListener("c
 $("resetColors").onclick=()=>{palettes[theme]={...paletteDefaults[theme]};loadPalette(theme);$("pattern").value=defaults.pattern;isDirty=true;update()};
 $("addQuick").onclick=()=>{if($("quickList").querySelectorAll(".quickrow").length>=3){toast("You can add up to 3 quick actions");return}state.quickActions.push("නව Quick Action");state.quickActionsEn.push("New quick action");renderQuick();isDirty=true;update()};
 let avatarCropImage=null,avatarCropScale=1,avatarCropX=0,avatarCropY=0,avatarCropBaseScale=1,avatarCropDragging=false,avatarCropPointer=null;
+let pendingAvatar=null;
 function drawAvatarCrop(){
  const canvas=$("avatarCropCanvas"),ctx=canvas.getContext("2d"),size=320;
  ctx.clearRect(0,0,size,size);ctx.fillStyle="#edf1f7";ctx.fillRect(0,0,size,size);
@@ -1255,7 +1262,7 @@ $("avatarCropSave").onclick=()=>{
  if(!optimized.startsWith("data:image/webp"))optimized=canvas.toDataURL("image/jpeg",0.86);
  if(optimized.length>180*1024)optimized=canvas.toDataURL("image/jpeg",0.76);
  if(optimized.length>180*1024){toast("This image could not be optimized small enough. Please choose another image.");return}
- avatar=optimized;isDirty=true;update();closeAvatarCrop();toast("Bot image updated");
+ pendingAvatar=optimized;isDirty=true;syncDirtyState();closeAvatarCrop();toast("Image ready. Click Save Changes to apply it.");
 };
 $("avatarFile").onchange=async e=>{
  const f=e.target.files&&e.target.files[0];if(!f)return;
@@ -1271,7 +1278,7 @@ $("save").onclick=async()=>{
  if(!isDirty)return;
  btn.disabled=true;btn.textContent="Saving…";
  try{
-  await saveToServer();
+  await saveWithPendingAvatar();
   toast("Changes saved to your Zenix AI account");
   setConnection("All changes saved",true);
  }catch(e){
@@ -1286,7 +1293,7 @@ $("modalKeep").onclick=()=>{pendingSection=null;pendingBrowserBack=false;closeSt
 $("modalSave").onclick=async()=>{
  const btn=$("modalSave");btn.disabled=true;btn.textContent="Saving…";
  try{
-  await saveToServer();
+  await saveWithPendingAvatar();
   const target=pendingSection;pendingSection=null;closeStudioModal();
   toast("Changes saved to your Zenix AI account");
   if(target)section(target);
