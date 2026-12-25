@@ -691,3 +691,37 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
  .zx-nav-dropdown>button{border-radius:19px!important}
  .zx-dropdown-menu{border-radius:22px!important}
 }
+
+
+/* 2026-12-26 public-site refinements: keep the home navigation animation intact. */
+@media (min-width:1061px){
+ .zx-header:not(.is-scrolled) .zx-nav-layout{
+   background:linear-gradient(115deg,#101e3d,#19335f)!important;
+   border-color:rgba(91,139,207,.28)!important;
+   box-shadow:0 12px 32px rgba(8,25,57,.16),inset 0 1px 0 rgba(255,255,255,.08)!important;
+ }
+ .zx-header:not(.is-scrolled) .zx-glass-nav>a:not(.zx-mobile-menu-brand),
+ .zx-header:not(.is-scrolled) .zx-nav-dropdown>button,
+ .zx-header:not(.is-scrolled) .zx-nav-layout>.zx-nav-actions>.zx-login{
+   color:#e5efff!important;
+ }
+ .zx-header:not(.is-scrolled) .zx-glass-nav>a:hover,
+ .zx-header:not(.is-scrolled) .zx-nav-dropdown>button:hover,
+ .zx-header:not(.is-scrolled) .zx-nav-dropdown.open>button{
+   color:#fff!important;background:rgba(255,255,255,.12)!important;
+ }
+}
+.zx-cta{background:#101e3d;padding:26px 0 0}
+.zx-cta-panel{box-shadow:none}
+.zx-footer{padding:18px 0 20px}
+.zx-footer-inner{gap:12px}
+.zx-footer .zx-brand{height:58px}
+.zx-footer .zx-brand img{height:58px}
+.zx-solution-card .zx-solution-meta{display:inline-block;margin-top:14px;color:#2468df;font-size:9px;font-weight:850;letter-spacing:.045em}
+.zx-solution-card .zx-solution-meta:hover{color:#1247b7}
+.zx-hero h1{letter-spacing:-.025em;padding-right:.24em;overflow:visible;max-width:760px}
+.zx-hero h1 .zx-gradient{letter-spacing:-.02em;padding-right:.24em;display:inline-block;overflow:visible}
+@media(max-width:1060px){
+ .zx-cta{padding-top:20px}
+ .zx-footer{padding:16px 0 18px}
+}
