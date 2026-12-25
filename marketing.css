@@ -5,8 +5,8 @@
 /* Keep the original display-heading typography while using the dashboard font for supporting copy and topic titles. */
 .zx-hero h1,.zx-page-hero h1,.zx-section-head h2,.zx-flow-copy h2,.zx-cta-panel h2{font-family:"Google Sans Text","Google Sans","Noto Sans Sinhala",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 .zx-feature-card h3,.zx-solution-card h3,.zx-integration h3,.zx-step b{font-family:var(--zx-font-sans)}
-.zx-hero h1{letter-spacing:-.045em;padding-right:.12em;overflow:visible}
-.zx-hero h1 .zx-gradient{padding-right:.08em;display:inline}
+.zx-hero h1{letter-spacing:-.045em;padding-right:.16em;overflow:visible}
+.zx-hero h1 .zx-gradient{padding-right:.18em;display:inline}
 .zx-page-hero h1{letter-spacing:-.04em;padding-inline:.12em;overflow:visible}
 html{scroll-behavior:smooth;scroll-padding-top:100px;scrollbar-width:thin;scrollbar-color:#7eb5f8 #edf4ff}
 body{margin:0;background:var(--zx-paper);color:var(--zx-ink);font-family:var(--zx-font-sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -43,7 +43,7 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
 .zx-hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:48px;align-items:center}
 .zx-eyebrow{display:inline-flex;align-items:center;gap:9px;padding:8px 13px;border:1px solid #d8e7ff;background:rgba(255,255,255,.82);border-radius:999px;color:#316bc6;font-size:10px;letter-spacing:.13em;font-weight:900}
 .zx-pulse{width:7px;height:7px;border-radius:50%;background:#19c9a5;box-shadow:0 0 0 5px rgba(25,201,165,.12)}
-.zx-hero h1,.zx-page-hero h1{font-size:clamp(40px,5.1vw,66px);line-height:1.06;letter-spacing:-.065em;font-weight:850;margin:22px 0 17px;max-width:650px}
+.zx-hero h1,.zx-page-hero h1{font-size:clamp(40px,5.1vw,66px);line-height:1.06;letter-spacing:-.045em;font-weight:850;margin:22px 0 17px;max-width:650px}
 .zx-gradient{background:linear-gradient(100deg,#155bea,#1b83f5 58%,#10b9d9);background-clip:text;color:transparent}
 .zx-lead{color:#66748d;font-size:15px;line-height:1.85;max-width:590px;margin:0}
 .zx-hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:27px 0 22px}
