@@ -2120,6 +2120,53 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 
 
 
+
+<style id="zenix-fixed-right-preview-layout">
+  /* Desktop: keep the preview anchored to the viewport while the dashboard content scrolls. */
+  @media (min-width: 1061px) {
+    .studio-shell {
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    .studio-shell > .studio-center-scroll {
+      display: block !important;
+      width: calc(100% - clamp(312px, 30vw, 392px)) !important;
+      max-width: calc(100% - clamp(312px, 30vw, 392px)) !important;
+      min-width: 0 !important;
+      flex: 0 0 calc(100% - clamp(312px, 30vw, 392px)) !important;
+    }
+    .studio-shell > .studio-right-emulator,
+    .studio-shell > .studio-right-emulator.appearance-active {
+      position: fixed !important;
+      top: calc(var(--topbar-h) + 14px) !important;
+      right: 0 !important;
+      bottom: 14px !important;
+      left: auto !important;
+      width: clamp(312px, 30vw, 392px) !important;
+      min-width: 312px !important;
+      max-width: 392px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 8px 10px 10px !important;
+      box-sizing: border-box !important;
+      overflow: hidden !important;
+      align-self: auto !important;
+      z-index: 35 !important;
+    }
+    #studioRightEmulator > #sideBotPreviewPanel,
+    #studioRightEmulator.appearance-active > #realBotAppearanceShell {
+      width: 100% !important;
+      height: 100% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      flex: 1 1 auto !important;
+    }
+  }
+</style>
+
 </head>
 <body>
 
