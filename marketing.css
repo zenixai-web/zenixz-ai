@@ -2,6 +2,12 @@
 @import url("https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap");
 :root{--zx-ink:#101a34;--zx-muted:#65738d;--zx-blue:#155ff1;--zx-blue2:#287dff;--zx-cyan:#18c8df;--zx-line:#e5edf8;--zx-paper:#fff;--zx-soft:#f5f9ff;--zx-navy:#0e1b3a;--zx-radius:22px;--zx-max:1200px;--zx-font-sans:"Google Sans","Inter","Noto Sans Sinhala",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 *,*::before,*::after{box-sizing:border-box;font-family:var(--zx-font-sans)}
+/* Keep the original display-heading typography while using the dashboard font for supporting copy and topic titles. */
+.zx-hero h1,.zx-page-hero h1,.zx-section-head h2,.zx-flow-copy h2,.zx-cta-panel h2{font-family:"Google Sans Text","Google Sans","Noto Sans Sinhala",Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.zx-feature-card h3,.zx-solution-card h3,.zx-integration h3,.zx-step b{font-family:var(--zx-font-sans)}
+.zx-hero h1{letter-spacing:-.045em;padding-right:.12em;overflow:visible}
+.zx-hero h1 .zx-gradient{padding-right:.08em;display:inline}
+.zx-page-hero h1{letter-spacing:-.04em;padding-inline:.12em;overflow:visible}
 html{scroll-behavior:smooth;scroll-padding-top:100px;scrollbar-width:thin;scrollbar-color:#7eb5f8 #edf4ff}
 body{margin:0;background:var(--zx-paper);color:var(--zx-ink);font-family:var(--zx-font-sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 body::-webkit-scrollbar{width:9px}body::-webkit-scrollbar-track{background:#eef4fc}body::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#53bde9,#2768ea);border:2px solid #eef4fc;border-radius:999px}body::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#21c8df,#1552db)}
