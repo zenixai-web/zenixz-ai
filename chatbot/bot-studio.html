@@ -1291,7 +1291,13 @@ $("save").onclick=async()=>{
 };
 $("discardChanges").onclick=()=>{if(isDirty)showStudioModal("discard")};
 $("backToDashboard").addEventListener("click",()=>{
- const dashboardUrl="/dashboard.html"+window.location.search;
+ let dashboardUrl="/dashboard.html"+window.location.search;
+ try{
+  const previousPage=new URL(document.referrer);
+  if(previousPage.origin===window.location.origin&&/dashboard(?:\.html)?\/?$/i.test(previousPage.pathname)){
+   dashboardUrl=previousPage.toString();
+  }
+ }catch(_){}
  if(syncDirtyState()){
   pendingSection=null;pendingNavigationUrl=dashboardUrl;pendingBrowserBack=false;
   showStudioModal("navigation");
