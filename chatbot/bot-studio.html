@@ -12,7 +12,7 @@
 .app{min-height:100vh;display:grid;grid-template-columns:220px minmax(360px,1fr) 360px;grid-template-rows:62px}
 .top{grid-column:1/-1;position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:0 20px;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:760}.mark{width:34px;height:34px;display:grid;place-items:center;color:white;border-radius:11px;background:linear-gradient(135deg,#2563eb,#7655e8)}
-.actions{display:flex;align-items:center;gap:8px}.status{font-size:10px;color:#16805f;background:#eaf7f1;padding:7px 10px;border-radius:20px}
+.actions{display:flex;align-items:center;gap:8px}.back-dashboard{white-space:nowrap}.status{font-size:10px;color:#16805f;background:#eaf7f1;padding:7px 10px;border-radius:20px}
 .btn{border:1px solid var(--line);background:#fff;color:#344054;padding:9px 12px;border-radius:9px;font-size:11px;font-weight:700}.primary{background:#2563eb;border-color:#2563eb;color:#fff}
 .side{background:#fff;border-right:1px solid var(--line);padding:16px 11px;min-height:calc(100vh - 62px)}
 .group{padding:15px 10px 6px;color:#98a1b0;font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:800}
@@ -546,7 +546,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 </head>
 <body>
 <div class="app">
-<header class="top"><div class="brand"><div class="mark">Z</div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn" id="discardChanges" type="button" disabled>Discard Changes</button><button class="btn" id="export">Export settings</button><button class="btn primary" id="save" disabled>Save Changes</button></div></header>
+<header class="top"><div class="brand"><div class="mark">Z</div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn back-dashboard" id="backToDashboard" type="button" title="Return to Dashboard">← Back to Dashboard</button><button class="btn" id="discardChanges" type="button" disabled>Discard Changes</button><button class="btn" id="export">Export settings</button><button class="btn primary" id="save" disabled>Save Changes</button></div></header>
 <aside class="side">
 <div class="group">Workspace</div><button class="nav" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Overview</button><button class="nav" data-page="integrations"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.7 10.5 6.6-3M8.7 13.5l6.6 3"/></svg></span>Integrations</button><button class="nav" data-page="knowledge"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7M9 15h5"/></svg></span>Knowledge Base</button><button class="nav" data-page="monitor"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Monitor</button>
 <div class="group">Webchat</div><button class="nav active" data-page="identity"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 5V3m6 2V3M9 11h.01M15 11h.01M9 15h6"/></svg></span>Bot Identity</button><button class="nav" data-page="appearance"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></span>Bot Appearance</button><button class="nav" data-page="controls"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span>Chat Controls</button><button class="nav" data-page="quick"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8m-4-4h8"/></svg></span>Quick Actions</button><button class="nav" data-page="features"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></span>Features</button><button class="nav" data-page="deploy"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4L8 7"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span>Deploy Settings</button>
@@ -688,7 +688,7 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 const $=id=>document.getElementById(id);
 const defaults={botName:"Zenix AI Assistant",description:"Your helpful business assistant.",welcome:"ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.",welcomeEn:"Hello! I'm ready to help. Ask me anything you'd like to know.",statusText:"AI Assistant • Online",statusTextEn:"AI Assistant • Online",placeholder:"ඔබේ පණිවිඩය මෙතන ලියන්න...",placeholderEn:"Type your message here...",theme:"dark",defaultTheme:"dark",shape:"15px",fontSize:"11px",fontFamily:"Google Sans",pattern:"plain",primaryColor:"#3478f6",headerStyle:"minimal",headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6",showLanguage:true,showTheme:true,showRefresh:true,showAttachment:false,showMic:false,showBranding:true,showOrder:true,showQuick:true,showHeaderAvatar:true,showBotMessageAvatar:true,showCustomerAvatar:true,messageFeedback:false,messageNotificationSound:false,useBotAvatarForLauncher:false,launcherStyle:"bubble",chatIconScheme:"gradient",launcherLabel:"අප සමඟ කතා කරන්න",showServiceCard:true,showProductCard:true,showExtraCard:true,featureKb:true,featureProducts:true,featureOrders:true,featureUploads:false,quickActions:["අපේ සේවා ගැන දැනගන්න","අපේ Products ගැන දැනගන්න"],quickActionsEn:["Learn about our services","Explore our products"],apiUrl:"",clientId:"",placement:"right",avatar:""};
 let state={...defaults},theme="dark",lang="si",avatar="",savedAppearance={},dashboardData=null,isDirty=false,isConnected=false;
-let savedFormSnapshot=null,pendingSection=null,activeSection="identity",modalMode=null,previewReady=false,pendingBrowserBack=false,browserBackGuardInstalled=false;
+let savedFormSnapshot=null,pendingSection=null,pendingNavigationUrl=null,activeSection="identity",modalMode=null,previewReady=false,pendingBrowserBack=false,browserBackGuardInstalled=false;
 const paletteDefaults={dark:{headerColor:"#050505",canvasColor:"#080808",botColor:"#171717",textColor:"#f5f5f5",userColor:"#3478f6"},light:{headerColor:"#ffffff",canvasColor:"#ffffff",botColor:"#ffffff",textColor:"#202020",userColor:"#3478f6"}};
 let palettes=JSON.parse(JSON.stringify(paletteDefaults));
 const colorIds=["headerColor","canvasColor","botColor","textColor","userColor"];
@@ -1290,14 +1290,24 @@ $("save").onclick=async()=>{
  }
 };
 $("discardChanges").onclick=()=>{if(isDirty)showStudioModal("discard")};
+$("backToDashboard").addEventListener("click",()=>{
+ const dashboardUrl="/chatbot/dashboard.html";
+ if(syncDirtyState()){
+  pendingSection=null;pendingNavigationUrl=dashboardUrl;pendingBrowserBack=false;
+  showStudioModal("navigation");
+  return;
+ }
+ window.location.assign(dashboardUrl);
+});
 $("resetDefaults").onclick=()=>showStudioModal("reset");
-$("modalKeep").onclick=()=>{pendingSection=null;pendingBrowserBack=false;closeStudioModal()};
+$("modalKeep").onclick=()=>{pendingSection=null;pendingNavigationUrl=null;pendingBrowserBack=false;closeStudioModal()};
 $("modalSave").onclick=async()=>{
  const btn=$("modalSave");btn.disabled=true;btn.textContent="Saving…";
  try{
   await saveWithPendingAvatar();
-  const target=pendingSection;pendingSection=null;closeStudioModal();
+  const target=pendingSection,navigateTo=pendingNavigationUrl;pendingSection=null;pendingNavigationUrl=null;closeStudioModal();
   toast("Changes saved to your Zenix AI account");
+  if(navigateTo){window.location.assign(navigateTo);return}
   if(target)section(target);
   else continueBrowserBack();
  }catch(err){
@@ -1308,17 +1318,18 @@ $("modalSave").onclick=async()=>{
 };
 $("modalDiscard").onclick=()=>{
  restoreSavedSnapshot();
- const target=pendingSection;pendingSection=null;closeStudioModal();
+ const target=pendingSection,navigateTo=pendingNavigationUrl;pendingSection=null;pendingNavigationUrl=null;closeStudioModal();
  toast("Unsaved changes discarded");
+ if(navigateTo){window.location.assign(navigateTo);return}
  if(target)section(target);
  else continueBrowserBack();
 };
 $("modalReset").onclick=resetToDefaults;
 $("studioModal").addEventListener("click",event=>{
- if(event.target===$("studioModal")){pendingSection=null;pendingBrowserBack=false;closeStudioModal()}
+ if(event.target===$("studioModal")){pendingSection=null;pendingNavigationUrl=null;pendingBrowserBack=false;closeStudioModal()}
 });
 document.addEventListener("keydown",event=>{
- if(event.key==="Escape"&&$("studioModal").classList.contains("open")){pendingSection=null;pendingBrowserBack=false;closeStudioModal()}
+ if(event.key==="Escape"&&$("studioModal").classList.contains("open")){pendingSection=null;pendingNavigationUrl=null;pendingBrowserBack=false;closeStudioModal()}
 });
 $("export").onclick=()=>{const payload={client_id:ACTIVE_CLIENT_ID,appearance:collectServerAppearance(),exported_at:new Date().toISOString()};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="zenix-ai-"+ACTIVE_CLIENT_ID.toLowerCase()+"-settings.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 $("downloadJson").onclick=()=>$("export").click();
