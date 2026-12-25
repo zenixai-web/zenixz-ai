@@ -709,3 +709,8 @@ a{color:inherit;text-decoration:none}button{font:inherit}img{max-width:100%}
  .zx-cta{padding-top:20px}
  .zx-footer{padding:16px 0 18px}
 }
+
+
+/* 2026-12-26: keep solution cards clean; remove the extra captions and outer CTA band. */
+.zx-solution-card .zx-solution-meta{display:none!important}
+.zx-cta{background:transparent!important}
