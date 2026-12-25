@@ -2197,54 +2197,11 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 </style>
 
 <style id="zenix-dashboard-ui-polish">
-  /* Keep the right preview aligned with the reference while retaining a viewport-fixed height. */
-  @media (min-width:1061px) {
-    #studioRightEmulator,
-    #studioRightEmulator.appearance-active {
-      right:8px !important;
-      bottom:10px !important;
-      width:clamp(300px,22vw,360px) !important;
-      min-width:300px !important;
-      max-width:360px !important;
-      padding:5px 5px 7px !important;
-    }
-    .studio-center-scroll {
-      width:calc(100% - clamp(300px,22vw,360px)) !important;
-      max-width:calc(100% - clamp(300px,22vw,360px)) !important;
-    }
-  }
-  .side-preview-panel,
-  #realBotAppearanceShell,
-  #studioRightEmulator {
-    box-shadow:none !important;
-    outline:0 !important;
-  }
-  html,body,.studio-center-scroll {
-    scrollbar-width:thin;
-    scrollbar-color:rgba(125,140,162,.55) transparent;
-  }
-  html::-webkit-scrollbar,body::-webkit-scrollbar,.studio-center-scroll::-webkit-scrollbar {
-    width:6px;height:6px;
-  }
-  html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb,.studio-center-scroll::-webkit-scrollbar-thumb {
-    background:rgba(125,140,162,.55);border-radius:99px;border:1px solid transparent;background-clip:padding-box;
-  }
-  html::-webkit-scrollbar-track,body::-webkit-scrollbar-track,.studio-center-scroll::-webkit-scrollbar-track { background:transparent; }
-  .studio-right-emulator .chat-box { scrollbar-width:thin !important; scrollbar-color:rgba(125,140,162,.55) transparent !important; }
-  .studio-right-emulator .chat-box::-webkit-scrollbar { width:4px !important; }
-  .studio-right-emulator .chat-box::-webkit-scrollbar-thumb { background:rgba(125,140,162,.58) !important;border:1px solid transparent !important;background-clip:padding-box !important;border-radius:99px !important; }
-  .studio-right-emulator .chat-box::-webkit-scrollbar-track { background:transparent !important; }
-  .launcher-live-button.no-image img { display:none !important; }
-  .launcher-live-button.no-image::before {
-    content:"";
-    display:block;
-    width:25px;height:25px;flex:0 0 25px;
-    background:currentColor;
-    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E") center/contain no-repeat;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/%3E%3C/svg%3E") center/contain no-repeat;
-  }
-  .launcher-live-button.no-image:not(.custom) { width:58px;min-width:58px;height:58px;padding:0;justify-content:center; }
-  .launcher-live-button.no-image:not(.custom) span { display:none; }
+@media(min-width:1061px){.studio-center-scroll{width:calc(100% - clamp(320px,24vw,380px))!important;max-width:calc(100% - clamp(320px,24vw,380px))!important}#studioRightEmulator,#studioRightEmulator.appearance-active{position:fixed!important;right:8px!important;bottom:10px!important;width:clamp(320px,24vw,380px)!important;min-width:320px!important;max-width:380px!important;padding:0!important;border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;outline:0!important;overflow:hidden!important}#studioRightEmulator>#sideBotPreviewPanel{display:flex!important;width:100%!important;height:100%!important;min-height:0!important;margin:0!important;padding:12px!important;box-sizing:border-box!important;border:1px solid var(--border)!important;border-radius:18px!important;background:var(--panel)!important;box-shadow:none!important;outline:0!important;overflow:hidden!important}#studioRightEmulator.appearance-active>#realBotAppearanceShell{width:100%!important;height:100%!important;min-height:0!important;margin:0!important;border:1px solid var(--border)!important;border-radius:18px!important;background:var(--widget-canvas,var(--panel))!important;box-shadow:none!important;outline:0!important;overflow:hidden!important}}
+#studioRightEmulator,#studioRightEmulator::before,#studioRightEmulator::after,#studioRightEmulator>#sideBotPreviewPanel,#studioRightEmulator>#sideBotPreviewPanel::before,#studioRightEmulator>#sideBotPreviewPanel::after,#studioRightEmulator>#realBotAppearanceShell,#studioRightEmulator>#realBotAppearanceShell::before,#studioRightEmulator>#realBotAppearanceShell::after{box-shadow:none!important;outline:0!important}
+#studioRightEmulator>#sideBotPreviewPanel{border-radius:18px!important;border:1px solid var(--border)!important;background:var(--panel)!important}
+html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,140,162,.55) transparent}html::-webkit-scrollbar,body::-webkit-scrollbar,.studio-center-scroll::-webkit-scrollbar{width:6px;height:6px}html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb,.studio-center-scroll::-webkit-scrollbar-thumb{background:rgba(125,140,162,.55);border-radius:99px;border:1px solid transparent;background-clip:padding-box}html::-webkit-scrollbar-track,body::-webkit-scrollbar-track,.studio-center-scroll::-webkit-scrollbar-track{background:transparent}
+.studio-right-emulator .chat-box{scrollbar-width:thin!important;scrollbar-color:rgba(125,140,162,.55) transparent!important}.studio-right-emulator .chat-box::-webkit-scrollbar{width:4px!important}.studio-right-emulator .chat-box::-webkit-scrollbar-thumb{background:rgba(125,140,162,.58)!important;border:1px solid transparent!important;background-clip:padding-box!important;border-radius:99px!important}.studio-right-emulator .chat-box::-webkit-scrollbar-track{background:transparent!important}
 </style>
 </head>
 <body>
@@ -2664,15 +2621,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
         <span class="ok-msg" id="copyEmbedStatus" style="margin-top: 0;"></span>
       </div>
     </section>
-    <section class="card launcher-designer" id="chatLauncherDesigner">
-<div class="launcher-designer-head"><div><h3>Chatbot Button Design</h3><p>Choose one of the built-in Zenix AI launcher designs. Image uploads are not used. The preview updates instantly.</p></div><span class="badge">Live Preview</span></div>
-<div class="launcher-designer-grid"><div class="launcher-options-box" style="grid-column:1 / -1;">
-<div class="field"><label for="launcherStyleSelect">Launcher Layout</label><select id="launcherStyleSelect"><option value="bubble">Floating Circular Button</option><option value="custom-element">Button with Visible Label</option></select></div>
-<div class="field"><label for="chatIconSchemeSelect">Choose a Built-in Button Design</label><select id="chatIconSchemeSelect"><option value="gradient">Zenix Gradient</option><option value="bubble">Soft Chat Bubble</option><option value="outline">Outline Glow</option><option value="minimal">Minimal Dark</option></select></div>
-<div class="field"><label for="launcherLabelInput">Button Hover Label · Sinhala or English</label><input id="launcherLabelInput" type="text" maxlength="90" value="අප සමඟ කතා කරන්න" placeholder="අප සමඟ කතා කරන්න"><small>එක භාෂාවකින් පමණක් label එක ඇතුළත් කරන්න. Customer button එක මත mouse එක ගෙන ගිය විට මේ text එක පෙන්වයි.</small></div>
-</div></div>
-<div class="launcher-live-row"><div><strong>Live Button Preview</strong><small>Move your mouse over the button to preview its tooltip.</small></div><button type="button" id="launcherOpenPreviewBtn" class="launcher-live-button no-image" aria-label="Open chatbot live preview" title="අප සමඟ කතා කරන්න"><img id="launcherLivePreviewImage" src="/chatbot/Logo%203.png" alt="" style="display:none"><span id="launcherLivePreviewLabel">අප සමඟ කතා කරන්න</span></button></div>
-<div class="help" id="launcherSettingsStatus" aria-live="polite">Button changes remain a draft until you click Publish Changes.</div></section></div>
+    v>
 
     <div id="advancedWorkspace" class="adv-workspace">
     <style>
@@ -6926,9 +6875,9 @@ if (optimizeKbBtn && kbInput) {
           launcherStyle: launcherStyleSelect ? launcherStyleSelect.value : (getAppearanceState().launcherStyle || defaultAppearance.launcherStyle),
           chatIconScheme: chatIconSchemeSelect ? chatIconSchemeSelect.value : (getAppearanceState().chatIconScheme || defaultAppearance.chatIconScheme),
           useBotAvatarForLauncher: false,
-          launcherLabel: launcherLabelInput ? launcherLabelInput.value.trim() : defaultAppearance.launcherLabel,
-          launcherLabelSi: launcherLabelInput ? launcherLabelInput.value.trim() : defaultAppearance.launcherLabel,
-          launcherLabelEn: launcherLabelInput ? launcherLabelInput.value.trim() : defaultAppearance.launcherLabel
+          launcherLabel: String(getAppearanceState().launcherLabel || getAppearanceState().launcherLabelSi || defaultAppearance.launcherLabel).trim(),
+          launcherLabelSi: String(getAppearanceState().launcherLabel || getAppearanceState().launcherLabelSi || defaultAppearance.launcherLabel).trim(),
+          launcherLabelEn: String(getAppearanceState().launcherLabel || getAppearanceState().launcherLabelEn || defaultAppearance.launcherLabel).trim()
         };
       }
 
