@@ -3193,21 +3193,6 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       </div>
     </section>
 
-      <section class="card" id="monitorCustomerChats" style="margin-top:16px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div>
-            <h3 style="margin:0;font-size:16px;">Customer Chat Monitor</h3>
-            <p style="margin:5px 0 0;color:var(--muted);font-size:12px;">Anonymous visitors · Recent 7 days · Refreshes automatically</p>
-          </div>
-          <div style="display:flex;align-items:center;gap:9px;">
-            <span id="monitorChatUnread" class="badge" style="display:none;" aria-live="polite">0 new</span>
-            <button class="btn-ghost" id="monitorChatRefresh" type="button">↻ Refresh</button>
-          </div>
-        </div>
-        <div id="monitorChatStatus" role="status" style="font-size:12px;color:var(--muted);margin:12px 0 8px;">Loading customer conversations…</div>
-        <div id="monitorChatParticipants" style="display:grid;gap:10px;"></div>
-      </section>
-
     </section>
 
     <section class="grid-2" id="supportContactGrid" style="margin-top: 18px;">
@@ -7844,117 +7829,6 @@ if (optimizeKbBtn && kbInput) {
     });
     setTimeout(pollDashboardOrderNotifications, 2500);
     setInterval(pollDashboardOrderNotifications, 30000);
-
-    // Customer chat monitor: group anonymous visitors by browser session, not IP alone.
-    const monitorChatList = document.getElementById('monitorChatParticipants');
-    const monitorChatStatus = document.getElementById('monitorChatStatus');
-    const monitorChatUnread = document.getElementById('monitorChatUnread');
-    const monitorChatRefresh = document.getElementById('monitorChatRefresh');
-    let monitorKnownChatIds = null;
-    let monitorUnreadChats = 0;
-    let monitorChatRequestRunning = false;
-    function monitorChatElement(tag, className, text) {
-      const el = document.createElement(tag);
-      if (className) el.className = className;
-      if (text !== undefined) el.textContent = String(text);
-      return el;
-    }
-    function monitorChatTime(value) {
-      const date = new Date(value || '');
-      return Number.isNaN(date.getTime()) ? 'Time unavailable' : date.toLocaleString();
-    }
-    function renderMonitorCustomerChats(chats) {
-      if (!monitorChatList) return;
-      const groups = new Map();
-      chats.forEach(chat => {
-        const sid = String(chat.session_id || '').trim() || ('ip:' + String(chat.customer_ip || 'Unknown'));
-        if (!groups.has(sid)) groups.set(sid, []);
-        groups.get(sid).push(chat);
-      });
-      const participants = [...groups.entries()].map(([sid, messages]) => ({
-        sid, messages: messages.sort((a,b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
-      })).sort((a,b) => String(b.messages[b.messages.length-1]?.created_at || '').localeCompare(String(a.messages[a.messages.length-1]?.created_at || '')));
-      monitorChatList.replaceChildren();
-      if (!participants.length) {
-        monitorChatList.append(monitorChatElement('div', '', 'No customer messages received in the last 7 days.'));
-        return;
-      }
-      participants.forEach((participant, index) => {
-        const messages = participant.messages;
-        const latest = messages[messages.length - 1] || {};
-        const ip = String(latest.customer_ip || 'Unknown');
-        const details = monitorChatElement('details');
-        details.style.cssText = 'border:1px solid var(--border);border-radius:12px;background:var(--panel-2);padding:12px;';
-        const summary = monitorChatElement('summary');
-        summary.style.cssText = 'cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;';
-        const identity = monitorChatElement('div');
-        const name = monitorChatElement('strong', '', 'Anonymous Participant ' + String(index + 1).padStart(2, '0'));
-        const meta = monitorChatElement('div', '', 'IP: ' + ip + ' · ' + messages.length + ' message' + (messages.length === 1 ? '' : 's'));
-        meta.style.cssText = 'font-size:11px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere;';
-        identity.append(name, meta);
-        const activity = monitorChatElement('span', '', 'Last active: ' + monitorChatTime(latest.created_at));
-        activity.style.cssText = 'font-size:11px;color:var(--muted);';
-        summary.append(identity, activity);
-        details.append(summary);
-        const thread = monitorChatElement('div');
-        thread.style.cssText = 'display:grid;gap:8px;margin-top:12px;';
-        messages.forEach(chat => {
-          const row = monitorChatElement('div');
-          row.style.cssText = 'padding:9px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--border);';
-          const user = monitorChatElement('div', '', 'Customer · ' + monitorChatTime(chat.created_at));
-          user.style.cssText = 'font-size:10px;font-weight:700;color:var(--muted);margin-bottom:5px;';
-          const question = monitorChatElement('div', '', chat.user_message || '(No customer text)');
-          question.style.cssText = 'font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;';
-          row.append(user, question);
-          if (chat.bot_reply) {
-            const replyLabel = monitorChatElement('div', '', 'Bot reply');
-            replyLabel.style.cssText = 'font-size:10px;font-weight:700;color:var(--muted);margin:8px 0 4px;';
-            const reply = monitorChatElement('div', '', chat.bot_reply);
-            reply.style.cssText = 'font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;';
-            row.append(replyLabel, reply);
-          }
-          thread.append(row);
-        });
-        details.append(thread);
-        monitorChatList.append(details);
-      });
-    }
-    async function pollMonitorCustomerChats(showStatus) {
-      if (!monitorChatList || monitorChatRequestRunning || !API_BASE || !staffAuthToken) return;
-      monitorChatRequestRunning = true;
-      try {
-        const response = await fetch(API_BASE + '/api/my/chats?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID) + '&days=7&limit=500', {
-          headers: { Authorization: 'Bearer ' + String(authPass.token || '') },
-          cache: 'no-store'
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.ok) throw new Error(data.detail || 'Could not load customer chats');
-        const chats = Array.isArray(data.chats) ? data.chats : [];
-        const ids = new Set(chats.map(chat => String(chat.chat_id || '')).filter(Boolean));
-        if (monitorKnownChatIds) {
-          const fresh = [...ids].filter(id => !monitorKnownChatIds.has(id));
-          if (fresh.length) monitorUnreadChats += fresh.length;
-        }
-        monitorKnownChatIds = ids;
-        if (monitorChatUnread) {
-          monitorChatUnread.textContent = monitorUnreadChats + ' new';
-          monitorChatUnread.style.display = monitorUnreadChats ? 'inline-block' : 'none';
-        }
-        renderMonitorCustomerChats(chats);
-        if (monitorChatStatus) monitorChatStatus.textContent = chats.length + ' saved message(s) · Last 7 days · Updated ' + new Date().toLocaleTimeString();
-      } catch (error) {
-        if (monitorChatStatus) monitorChatStatus.textContent = error.message || 'Customer chat monitor could not be updated.';
-      } finally {
-        monitorChatRequestRunning = false;
-      }
-    }
-    if (monitorChatRefresh) monitorChatRefresh.addEventListener('click', () => pollMonitorCustomerChats(true));
-    if (monitorChatUnread) monitorChatUnread.addEventListener('click', () => {
-      monitorUnreadChats = 0;
-      monitorChatUnread.style.display = 'none';
-    });
-    setTimeout(() => pollMonitorCustomerChats(true), 3000);
-    setInterval(() => pollMonitorCustomerChats(false), 15000);
 
     const staffAuthToken = String(authPass.token || '').trim();
     loadFirestoreClientData();
