@@ -1439,6 +1439,12 @@ def _save_client_record(
     file_storage_used_mb = int(math.ceil(file_storage_used_bytes / (1024 * 1024))) if file_storage_used_bytes else 0
     widget_opts = _normalize_widget_options(entry.get("widget_options"))
     dash_lang = _normalize_dashboard_lang(entry.get("dashboard_lang"))
+    dash_mode = str(entry.get("dashboard_mode") or "basic").strip().lower()
+    if dash_mode not in ("basic", "advanced"):
+        dash_mode = "basic"
+    dash_theme = str(entry.get("dashboard_theme") or "dark").strip().lower()
+    if dash_theme not in ("light", "dark"):
+        dash_theme = "dark"
     embed_key = (
         str(entry.get("client_key") or "").strip() or f"zk_{secrets.token_hex(12)}"
     )
@@ -1485,6 +1491,8 @@ def _save_client_record(
         "previous_login_ip": str(entry.get("previous_login_ip") or "").strip(),
         "last_login_at": entry.get("last_login_at"),
         "dashboard_lang": dash_lang,
+        "dashboard_mode": dash_mode,
+        "dashboard_theme": dash_theme,
         "knowledge_base": entry.get("knowledge_base") or "",
         "knowledge_sources": entry.get("knowledge_sources") if isinstance(entry.get("knowledge_sources"), list) else [],
         "widget_options": widget_opts,
@@ -4278,6 +4286,8 @@ class ClientSettingsUpdate(BaseModel):
     client_id: str = Field(..., min_length=1)
     store_name: Optional[str] = Field(default=None, max_length=120)
     dashboard_lang: Optional[str] = Field(default=None, max_length=10)
+    dashboard_mode: Optional[str] = Field(default=None, max_length=20)
+    dashboard_theme: Optional[str] = Field(default=None, max_length=20)
     order_notification_email: Optional[str] = Field(default=None, max_length=254)
 
 
@@ -5507,6 +5517,18 @@ def update_client_settings(
             )
         entry["dashboard_lang"] = lang_val
 
+    if payload.dashboard_mode is not None:
+        mode_val = payload.dashboard_mode.strip().lower()
+        if mode_val not in ("basic", "advanced"):
+            raise HTTPException(status_code=400, detail="dashboard_mode must be 'basic' or 'advanced'")
+        entry["dashboard_mode"] = mode_val
+
+    if payload.dashboard_theme is not None:
+        theme_val = payload.dashboard_theme.strip().lower()
+        if theme_val not in ("light", "dark"):
+            raise HTTPException(status_code=400, detail="dashboard_theme must be 'light' or 'dark'")
+        entry["dashboard_theme"] = theme_val
+
     if payload.order_notification_email is not None:
         notification_email = payload.order_notification_email.strip().lower()
         if notification_email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", notification_email):
@@ -5520,6 +5542,8 @@ def update_client_settings(
         "client_id": resolved_cid,
         "store_name": saved.get("store_name") or resolved_cid,
         "dashboard_lang": _normalize_dashboard_lang(saved.get("dashboard_lang")),
+        "dashboard_mode": str(saved.get("dashboard_mode") or "basic"),
+        "dashboard_theme": str(saved.get("dashboard_theme") or "dark"),
         "order_notification_email": saved.get("order_notification_email") or "",
     }
 
@@ -8278,6 +8302,8 @@ def my_dashboard(
         "dashboard_mode": rec.get("dashboard_mode") or rec.get("mode") or "",
         "agent": rec.get("agent") or rec.get("agent_id") or "",
         "dashboard_lang": dash_lang,
+        "dashboard_mode": str(rec.get("dashboard_mode") or "basic"),
+        "dashboard_theme": str(rec.get("dashboard_theme") or "dark"),
         "last_login_ip": rec.get("last_login_ip") or req_ip,
         "previous_login_ip": rec.get("previous_login_ip") or "",
         "last_login_at": rec.get("last_login_at") or "",
