@@ -2177,7 +2177,17 @@ def _update_order_status(
         raise HTTPException(status_code=503, detail="Order status could not be saved. Please retry.") from exc
 
     _save_json(ORDERS_FILE, orders[:5000])
-    # Gmail is used only for the initial order-received email, not later status changes.
+
+    # Notify the customer only when the order moves to a new Confirmed/Cancelled
+    # state. Email failure must never undo an order status that was saved.
+    if previous_status_for_notification != new_status and new_status in ("Confirmed", "Cancelled"):
+        email_sent = _send_order_customer_status_notification(updated_order, new_status)
+        if not email_sent:
+            print(
+                f"Order status saved but customer Gmail notification was not sent "
+                f"for {clean_oid} (status={new_status})."
+            )
+
     return updated_order
 
 
