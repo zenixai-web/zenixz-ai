@@ -8281,6 +8281,7 @@ def my_dashboard(
         "table_rows_limit": quota["table_rows_limit"],
         "table_columns_limit": _google_inventory_plan_limits(rec)[1],
         "knowledge_base": rec.get("knowledge_base") or "",
+        "knowledge_sources": rec.get("knowledge_sources") if isinstance(rec.get("knowledge_sources"), list) else [],
         "widget_options": widget_opts,
         "appearance": rec.get("appearance") if isinstance(rec.get("appearance"), dict) else {},
         "agent_settings": rec.get("agent_settings") if isinstance(rec.get("agent_settings"), dict) else {},
