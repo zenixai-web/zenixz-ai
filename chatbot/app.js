@@ -1560,6 +1560,8 @@
     }
     const selectedWidgetFont = ui.panel.style.getPropertyValue("--zx-font-family") || '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif';
     if (ui.input) ui.input.style.setProperty("font-family", selectedWidgetFont, "important");
+    // The floating launcher is outside #zenix-chat-panel, so explicitly apply the selected widget font to it too.
+    if (ui.fab) ui.fab.style.setProperty("font-family", selectedWidgetFont, "important");
     const activePalette = a.themePalettes && typeof a.themePalettes === "object"
       ? a.themePalettes[isDark ? "dark" : "light"] || {}
       : {};
