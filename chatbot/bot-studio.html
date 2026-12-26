@@ -1432,7 +1432,7 @@ async function saveToServer(){
  return data;
 }
 ids.forEach(id=>{if($(id)){$(id).addEventListener("input",()=>{isDirty=true;update()});$(id).addEventListener("change",()=>{isDirty=true;update()})}});
-document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{savePalette();theme=b.dataset.theme;loadPalette(theme);document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x===b));isDirty=true;update()}));
+document.querySelectorAll("[data-theme]").forEach(b=>b.addEventListener("click",()=>{savePalette();theme=b.dataset.theme;state.defaultTheme=theme;loadPalette(theme);document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x===b));isDirty=true;update();pushPreviewAppearance()}));
 document.querySelectorAll("[data-preset]").forEach(b=>b.addEventListener("click",()=>{const sets={midnight:["#17243a","#0d1420","#1a2638","#edf2f8","#315fe8"],ocean:["#123344","#091923","#173343","#eaf7fb","#087eaa"],violet:["#38264f","#171222","#2b203b","#f5edff","#7049df"],emerald:["#143b32","#0d1e19","#1a342b","#e8fff5","#07865e"]};sets[b.dataset.preset].forEach((v,i)=>$(colorIds[i]).value=v);isDirty=true;update()}));
 $("primaryColor").addEventListener("input",()=>{
  const value=$("primaryColor").value;
@@ -1589,7 +1589,7 @@ $("chatInput").onkeydown=e=>{if(e.key==="Enter")$("sendBtn").click()};
 $("clearPreview").onclick=()=>{const frame=$("liveChatPreview");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"ZENIX_PREVIEW_RESET_CHAT"},"*")};
 $("refreshPreview").onclick=()=>loadLiveChatPreview(true);
 $("resetBtn").onclick=clearChat;
-$("themeBtn").onclick=()=>{savePalette();theme=theme==="dark"?"light":"dark";loadPalette(theme);state.defaultTheme=theme;document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x.dataset.theme===theme));isDirty=true;update()};
+$("themeBtn").onclick=()=>{savePalette();theme=theme==="dark"?"light":"dark";state.defaultTheme=theme;loadPalette(theme);document.querySelectorAll("[data-theme]").forEach(x=>x.classList.toggle("active",x.dataset.theme===theme));isDirty=true;update();pushPreviewAppearance()};
 $("menuBtn").onclick=()=>$("chatMenu").classList.toggle("open");
 $("botMenuItem").onclick=()=>{$("chatMenu").classList.remove("open");toast("Bot: "+(state.botName||"Assistant"))};
 $("langBtn").onclick=()=>{lang=lang==="si"?"en":"si";update()};
