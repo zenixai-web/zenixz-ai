@@ -50,7 +50,7 @@ textarea{min-height:76px;resize:vertical;line-height:1.5}input:focus,textarea:fo
 .quickpreview{display:flex;flex-wrap:wrap;gap:5px;padding:0 9px 8px;background:var(--canvas)}.quickpreview button{background:var(--bot);color:var(--txt);border:1px solid #8ca1c444;border-radius:9px;padding:6px 8px;font-size:8px}
 .orderbar{padding:8px 9px;background:var(--canvas);border-top:1px solid #8ca1c426}.orderbar button{width:100%;height:42px;border:1px solid #ffffff55;border-radius:12px;background:linear-gradient(110deg,#3730a3,#6258ed);color:#fff;font-size:11px;font-weight:750}
 .compose{display:flex;gap:6px;align-items:center;padding:8px;background:var(--canvas);border-top:1px solid #8ca1c433}.compose button{width:30px;height:30px;flex:0 0 30px;border-radius:9px;border:1px solid #8ca1c444;background:var(--bot);color:var(--txt)}.compose input{min-width:0;flex:1;width:0;height:33px;padding:7px 9px;border-radius:9px;border:1px solid #8ca1c444;background:var(--bot);color:var(--txt);font-size:9px}
-.powered{text-align:center;font-size:8px;padding:5px;background:var(--canvas);opacity:.7}.previewbuttons{display:flex;gap:6px;margin-top:11px}.previewbuttons button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;font-size:9px;color:#657185}.caption{font-size:9px;color:#929aaa;line-height:1.5;text-align:center;margin-top:8px}
+.powered{text-align:center;font-size:8px;padding:5px;background:var(--canvas);color:#3478f6;font-weight:750;opacity:1}.powered b{color:#3478f6!important}.previewbuttons{display:flex;gap:6px;margin-top:11px}.previewbuttons button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 9px;font-size:9px;color:#657185}.caption{font-size:9px;color:#929aaa;line-height:1.5;text-align:center;margin-top:8px}
 .toast{position:fixed;bottom:17px;left:50%;transform:translate(-50%,20px);opacity:0;background:#132238;color:#fff;padding:10px 14px;border-radius:9px;transition:.2s;font-size:11px;z-index:30}.toast.show{opacity:1;transform:translate(-50%,0)}
 pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:pre-wrap;word-break:break-all;font:10px/1.6 ui-monospace,monospace}
 @media(max-width:1100px){.app{grid-template-columns:195px minmax(350px,1fr) 330px}.main{padding:20px}.colors{grid-template-columns:repeat(3,1fr)}}
@@ -784,7 +784,7 @@ const ids=["botName","description","welcome","welcomeEn","statusText","statusTex
 const authPass=(()=>{try{return JSON.parse(sessionStorage.getItem("zenix_auth_pass")||"null")}catch{return null}})();
 const ACTIVE_CLIENT_ID=String(authPass?.client_id||"").trim().toUpperCase();
 const token=String(authPass?.token||"").trim();
-function resolveApiBase(){const host=location.hostname.toLowerCase();if(host==="zenixai.online"||host.endsWith(".zenixai.online"))return "https://zenixz-ai-1.onrender.com";if(host==="test-complaints.onrender.com")return "https://test-api.zenixai.online";if(host==="zenixz-ai-1.onrender.com")return location.origin;if(host==="localhost"||host==="127.0.0.1")return location.port==="8000"?location.origin:"http://127.0.0.1:8000";return "https://zenixz-ai-1.onrender.com"}
+function resolveApiBase(){const host=location.hostname.toLowerCase();if(host==="test-complaints.onrender.com")return location.origin;if(host==="zenixai.online"||host.endsWith(".zenixai.online"))return "https://zenixz-ai-1.onrender.com";if(host==="zenixz-ai-1.onrender.com")return location.origin;if(host==="localhost"||host==="127.0.0.1")return location.port==="8000"?location.origin:"http://127.0.0.1:8000";return "https://zenixz-ai-1.onrender.com"}
 const API_BASE=resolveApiBase();
 const DEFAULT_BOT_LOGO_URL=API_BASE+"/chatbot/brand-mark.svg";
 function loadLiveChatPreview(force=false){
@@ -794,21 +794,21 @@ function loadLiveChatPreview(force=false){
  previewReady=false;
  frame.dataset.ready="false";
  frame.dataset.loadedClient=ACTIVE_CLIENT_ID;
- frame.src="/chatbot/bot-studio-live-preview.html?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID)+"&v="+Date.now();
+ frame.src=API_BASE+"/chatbot/bot-studio-live-preview.html?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID)+"&v="+Date.now();
 }
 function pushPreviewAppearance(){
  const frame=$("liveChatPreview");
  if(!frame?.contentWindow||!previewReady||!isConnected)return;
  try{
   const appearance=collectServerAppearance();
-  frame.contentWindow.postMessage({type:"ZENIX_PREVIEW_APPEARANCE",appearance},location.origin);
+  frame.contentWindow.postMessage({type:"ZENIX_PREVIEW_APPEARANCE",appearance},new URL(API_BASE).origin);
  }catch(err){
   console.warn("Live preview appearance sync failed:",err);
  }
 }
 window.addEventListener("message",event=>{
  const frame=$("liveChatPreview");
- if(!frame||event.source!==frame.contentWindow||event.origin!==location.origin)return;
+ if(!frame||event.source!==frame.contentWindow||event.origin!==new URL(API_BASE).origin)return;
  if(event.data?.type==="ZENIX_PREVIEW_WIDGET_READY"){
   previewReady=true;
   frame.dataset.ready="true";
@@ -1321,7 +1321,20 @@ async function loadWorkspace(){
  }
  try{
   setConnection("Loading saved workspace…",false);
-  const res=await fetch(API_BASE+"/api/my/dashboard?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+  let res=null,lastLoadError=null;
+  const dashboardUrl=API_BASE+"/api/my/dashboard?client_id="+encodeURIComponent(ACTIVE_CLIENT_ID);
+  for(let attempt=0;attempt<3;attempt++){
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),12000);
+   try{
+    res=await fetch(dashboardUrl,{headers:{Authorization:"Bearer "+token},cache:"no-store",signal:controller.signal});
+    if(res.ok||[400,401,403,404].includes(res.status))break;
+    lastLoadError=new Error("Workspace API returned HTTP "+res.status);
+   }catch(fetchError){lastLoadError=fetchError;}
+   finally{clearTimeout(timeout);}
+   if(attempt<2)await new Promise(resolve=>setTimeout(resolve,350*(attempt+1)));
+  }
+  if(!res)throw lastLoadError||new Error("Workspace connection failed");
   const data=await res.json().catch(()=>({}));
   if(!res.ok||!data.ok)throw new Error(data.detail||"Could not load your saved client settings");
   dashboardData=data;

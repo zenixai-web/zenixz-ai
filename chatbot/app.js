@@ -1323,13 +1323,14 @@
         }
         #zenix-chat-panel.dark > .zx-powered-by {
           background:#050505!important;background-image:none!important;
-          color:#999999!important;border-top:1px solid #242424!important;
+          color:#3478f6!important;border-top:1px solid #242424!important;
         }
         #zenix-chat-panel.light > .zx-powered-by {
           background:#ffffff!important;background-image:none!important;
-          color:#777777!important;border-top:1px solid #eeeeee!important;
+          color:#3478f6!important;border-top:1px solid #eeeeee!important;
         }
-        #zenix-chat-panel .zx-powered-by strong { color:var(--zx-accent,#3478f6)!important; }
+        #zenix-chat-panel .zx-powered-by,
+        #zenix-chat-panel .zx-powered-by strong { color:#3478f6!important; }
 
         /* Small avatar rings and feedback controls also follow the selected mode. */
         #zenix-chat-panel.dark .zx-msg-avatar.bot-avatar {

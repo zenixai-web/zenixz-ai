@@ -29,17 +29,31 @@
         return;
       }
 
-      const loader = document.createElement("script");
-      loader.src = location.origin + "/chatbot/app.js";
-      loader.async = true;
-      loader.dataset.apiBase = location.origin;
-      loader.dataset.clientId = clientId;
-      loader.dataset.previewMode = "true";
-      loader.onload = () => status.remove();
-      loader.onerror = () => {
-        status.innerHTML = "<div><strong>Chat preview could not load</strong>Check the Test backend connection and refresh the preview.</div>";
+      let attempts = 0;
+      const loadWidgetScript = () => {
+        attempts += 1;
+        const loader = document.createElement("script");
+        loader.src = location.origin + "/chatbot/app.js?studio_preview=" + Date.now();
+        loader.async = true;
+        loader.dataset.apiBase = location.origin;
+        loader.dataset.clientId = clientId;
+        loader.dataset.previewMode = "true";
+        loader.onerror = () => {
+          loader.remove();
+          if (attempts < 3) {
+            window.setTimeout(loadWidgetScript, attempts * 450);
+          } else {
+            status.innerHTML = "<div><strong>Chat preview could not load</strong>The Test workspace is temporarily unavailable. Please try again in a moment.</div>";
+          }
+        };
+        document.body.appendChild(loader);
       };
-      document.body.appendChild(loader);
+      loadWidgetScript();
+      window.setTimeout(() => {
+        if (status.isConnected) {
+          status.innerHTML = "<div><strong>Chat preview is taking longer than expected</strong>The workspace is still responding. Please wait a moment.</div>";
+        }
+      }, 10000);
 
       window.addEventListener("message", (event) => {
         if (event.source !== parent || !event.data) return;
