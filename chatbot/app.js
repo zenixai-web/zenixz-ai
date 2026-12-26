@@ -51,6 +51,7 @@
   let attachedFile = null;
   let appearance = {};
   let appliedPreferredTheme = false;
+  let hasLoadedServerAppearance = false;
   let widgetStatusLoaded = false;
   let pendingPreviewAppearance = null;
   let widgetOptions = {
@@ -147,6 +148,7 @@
           messages: chatHistory,
           lang,
           isDark,
+          appearance: appearance && typeof appearance === "object" ? appearance : {},
           clientName,
           isSuspendedAccount,
           draftText: ui && ui.input ? ui.input.value : draftText,
@@ -173,6 +175,10 @@
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
+      // Restore the last server-confirmed appearance before the first widget paint.
+      if (parsed.appearance && typeof parsed.appearance === "object" && !Array.isArray(parsed.appearance)) {
+        appearance = parsed.appearance;
+      }
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
@@ -1365,6 +1371,10 @@
     fab.id = "zenix-fab-btn";
     fab.type = "button";
     fab.setAttribute("aria-label", "Open chat");
+    // Avoid exposing the default launcher before the first saved appearance is available.
+    if (!IS_PREVIEW_MODE && (!appearance || !Object.keys(appearance).length)) {
+      fab.style.visibility = "hidden";
+    }
     fab.innerHTML = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`;
 
     const panel = document.createElement("div");
@@ -3117,10 +3127,13 @@
       orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
       orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
       if (st && st.appearance && typeof st.appearance === "object") {
+        // The first live response is authoritative over the cached first-paint appearance.
+        if (!hasLoadedServerAppearance) appliedPreferredTheme = false;
         appearance = IS_PREVIEW_MODE && pendingPreviewAppearance
           ? { ...st.appearance, ...pendingPreviewAppearance }
           : st.appearance;
         applyAppearance();
+        hasLoadedServerAppearance = true;
       }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "limit_reached")) {
@@ -3499,7 +3512,10 @@
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: "ZENIX_PREVIEW_WIDGET_READY" }, "*");
     }
-    checkWidgetStatus().then(() => restore15MinIpHistory());
+    checkWidgetStatus().finally(() => {
+      // If there was no cached appearance, reveal the launcher only after the first status lookup.
+      if (ui && ui.fab) ui.fab.style.visibility = "";
+    }).then(() => restore15MinIpHistory());
     // Keep customer-facing appearance and service status fresh after dashboard publishes changes.
     window.setInterval(() => { checkWidgetStatus(); }, 20000);
   }

@@ -12,7 +12,10 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         if (host === "zenixai.online" || host.endsWith(".zenixai.online")) {
           return "https://zenixz-ai-1.onrender.com";
         }
-        if (host === "test-complaints.onrender.com" || host === "zenixz-ai-1.onrender.com") {
+        if (host === "test-complaints.onrender.com") {
+          return "https://test-api.zenixai.online";
+        }
+        if (host === "zenixz-ai-1.onrender.com") {
           return window.location.origin;
         }
         if (host === "localhost" || host === "127.0.0.1") {
