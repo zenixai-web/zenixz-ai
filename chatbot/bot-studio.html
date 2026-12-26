@@ -1182,6 +1182,7 @@ function section(id){
 document.querySelectorAll("[data-wizard-step]").forEach(button=>button.addEventListener("click",()=>{const n=Number(button.dataset.wizardStep),target={1:"identity",2:"appearance",3:"controls",4:"knowledge",5:"deploy"}[n];if(target)section(target);}));
 $("wizardBack")?.addEventListener("click",()=>{const i=studioWizardPages.indexOf(activeSection);if(i>0)section(studioWizardPages[i-1]);});
 $("wizardNext")?.addEventListener("click",()=>{const i=studioWizardPages.indexOf(activeSection);if(i>=0&&i<studioWizardPages.length-1)section(studioWizardPages[i+1]);});
+updateStudioWizard(activeSection);
 function setMobileStudioView(view){
  const app=document.querySelector(".app"),preview=view==="preview";
  if(!app)return;
