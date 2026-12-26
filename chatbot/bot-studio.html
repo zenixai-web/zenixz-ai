@@ -685,6 +685,41 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
  .btn,.nav,.preset,.theme-tile,.header-tile,.option-card,.launcher-style,.upload-btn,.studio-file-label,.previewbuttons button{touch-action:manipulation}
  .btn:active,.preset:active,.upload-btn:active,.studio-file-label:active{filter:brightness(.94)}
 }
+
+/* Mobile header hierarchy: brand, workspace actions, view switch and section navigation */
+@media(max-width:760px){
+ .top{
+  --studio-mobile-top:108px;
+  height:auto!important;min-height:var(--studio-mobile-top)!important;flex:0 0 auto!important;
+  display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:34px 42px;
+  align-content:center;align-items:center;gap:8px;padding:7px 10px!important;
+ }
+ .top .brand{grid-row:1;min-width:0;height:34px}
+ .top .actions{
+  grid-row:2;width:100%;max-width:none;min-width:0;flex:initial;
+  display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;align-items:stretch;
+  gap:7px;overflow:visible;padding:0;
+ }
+ .top .actions .status{display:none!important}
+ .top .actions .btn{
+  display:flex!important;align-items:center;justify-content:center;
+  width:100%;min-width:0;min-height:42px;height:42px;
+  padding:6px 5px!important;border-radius:9px;font-size:9.5px!important;
+  line-height:1.2;white-space:normal;text-align:center;overflow-wrap:anywhere;
+ }
+ .top .actions #save{position:static;box-shadow:none}
+ .mobile-workspace-switch{top:var(--studio-mobile-top)!important;padding:8px 10px!important;gap:8px!important}
+ .mobile-workspace-switch button{min-height:44px;border-radius:11px}
+ .side{top:calc(var(--studio-mobile-top) + 60px)!important;padding:9px 10px!important;gap:8px!important}
+ .side .nav{min-height:42px;padding:8px 12px!important}
+}
+@media(max-width:380px){
+ .top{--studio-mobile-top:154px;grid-template-rows:34px 86px;gap:7px}
+ .top .actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .top .actions .btn{min-height:40px;height:40px;font-size:10px!important}
+ .mobile-workspace-switch{top:var(--studio-mobile-top)!important}
+ .side{top:calc(var(--studio-mobile-top) + 60px)!important}
+}
 </style>
 </head>
 <body>
