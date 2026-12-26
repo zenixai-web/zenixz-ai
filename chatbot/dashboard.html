@@ -4410,7 +4410,7 @@ if (optimizeKbBtn && kbInput) {
       }
     }
 
-    const openBotStudio = () => { const url = new URL("/bot-studio.html", window.location.origin); url.search = window.location.search; window.location.href = url.toString(); };
+    const openBotStudio = () => { const url = new URL("/bot-studio.html", window.location.origin); url.search = window.location.search; url.searchParams.set("studio_theme", document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"); window.location.href = url.toString(); };
     document.getElementById("openBotStudioBtn").addEventListener("click", openBotStudio);
     document.getElementById("webChatConfigBtn").addEventListener("click", openBotStudio);
     document.getElementById("webChatDeployBtn").addEventListener("click", () => document.getElementById("deploySettingsSection").scrollIntoView({behavior:"smooth"}));
