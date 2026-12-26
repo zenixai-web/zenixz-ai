@@ -72,7 +72,31 @@ pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:
 html[data-theme="light"] .studio-workspace-card{--studio-ws-bg:#fff;--studio-ws-item:#f7f9fc;--studio-ws-text:#202938;--studio-ws-muted:#687588;--studio-ws-border:#dce3ec}
 html[data-theme="light"] .studio-workspace-card .ct b{color:var(--studio-ws-text)}
 html[data-theme="dark"] .studio-workspace-card{--studio-ws-bg:#171a1d;--studio-ws-item:#222629;--studio-ws-text:#f1f3f4;--studio-ws-muted:#a1a5aa;--studio-ws-border:rgba(255,255,255,.10)}
-#studioKnowledgeEditor{font-family:var(--font-sans);max-width:100%}
+#studioKnowledgeEditor{font-family:var(--font-sans);max-width:100%;display:block;overflow-y:auto}
+.studio-kb-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.studio-kb-tools input[type=url]{flex:1;min-width:220px;min-height:36px}
+.studio-file-label{display:inline-flex;align-items:center}
+.studio-google-action{margin-left:auto;min-width:100px}
+.studio-google-item{gap:12px}
+html[data-theme="dark"] body{background:#0d1117;color:#edf2f8}
+html[data-theme="dark"] .top,html[data-theme="dark"] .side,html[data-theme="dark"] .card{background:#171c24;color:#edf2f8;border-color:#2b3441}
+html[data-theme="dark"] .top{background:#171c24}
+html[data-theme="dark"] .btn,html[data-theme="dark"] .preset,html[data-theme="dark"] .quickrow button{background:#222a36;color:#e8eef7;border-color:#394555}
+html[data-theme="dark"] .ct{border-color:#2b3441}
+html[data-theme="dark"] .ct p,html[data-theme="dark"] .help,html[data-theme="dark"] .sub,html[data-theme="dark"] .crumb{color:#a1adbd}
+html[data-theme="dark"] label{color:#dce5f1}
+html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=url],html[data-theme="dark"] textarea,html[data-theme="dark"] select{background:#111821;color:#edf2f8;border-color:#394555}
+html[data-theme="dark"] .preview{background:#111821;border-color:#2b3441}
+html[data-theme="dark"] .ptop b{color:#edf2f8}
+html[data-theme="dark"] .side .nav{color:#d8e0eb}
+html[data-theme="dark"] .nav.active{background:#24334a;color:#8bb4ff;border-radius:8px}
+html[data-theme="light"] body{background:#f5f7fb;color:#202938}
+html[data-theme="light"] .top,html[data-theme="light"] .side,html[data-theme="light"] .card{background:#fff;color:#202938;border-color:#e0e6ee}
+html[data-theme="light"] .top{background:#fff}
+html[data-theme="light"] .btn,html[data-theme="light"] .preset,html[data-theme="light"] .quickrow button{background:#fff;color:#344054;border-color:#dce3ec}
+html[data-theme="light"] input[type=text],html[data-theme="light"] input[type=url],html[data-theme="light"] textarea,html[data-theme="light"] select{background:#fff;color:#253247;border-color:#dce2eb}
+html[data-theme="light"] .nav.active{background:#edf3ff;border-radius:8px}
+
 #studioMonitorParticipants details{border:1px solid #dce2eb;border-radius:11px;background:#f8fafc;padding:12px;color:#253247}
 #studioMonitorParticipants summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .studio-chat-message{padding:9px 10px;border:1px solid #e5eaf1;border-radius:9px;background:#fff;white-space:pre-wrap;overflow-wrap:anywhere;color:#253247;font-size:12px;line-height:1.5}
@@ -679,10 +703,10 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <div class="head"><div><h1>Integrations</h1><p class="sub">Live connection status from your Zenix AI dashboard.</p></div></div>
 <div class="card studio-workspace-card"><div class="ct"><b>Google Workspace</b><p>Only services actually connected to this client account are marked Connected.</p></div><div class="cb">
 <div id="studioGoogleStatus" class="studio-google-grid">
-<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#0066DA" d="M16 6h11l15 26H31z"/><path fill="#00AC47" d="M16 6 2 32l6 10 15-26z"/><path fill="#FFBA00" d="M8 42h30l6-10H14z"/></svg></span><div class="studio-google-info"><b>Google Drive</b><span data-studio-google="drive">Checking…</span></div></div>
-<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#0F9D58" d="M10 4h20l10 10v29H10z"/><path fill="#87CEAC" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v17H16z"/><path fill="#0F9D58" d="M22 20h2v17h-2zm-6 5h18v2H16zm0 6h18v2H16z"/></svg></span><div class="studio-google-info"><b>Google Sheets</b><span data-studio-google="sheets">Checking…</span></div></div>
-<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M10 4h20l10 10v29H10z"/><path fill="#A1C2FA" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v2H16zm0 6h18v2H16zm0 6h14v2H16z"/></svg></span><div class="studio-google-info"><b>Google Docs</b><span data-studio-google="docs">Checking…</span></div></div>
-<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M5 13v25h8V20z"/><path fill="#34A853" d="M35 20v18h8V13z"/><path fill="#EA4335" d="M5 13l19 15 19-15v-2a5 5 0 0 0-8-4L24 17 13 7a5 5 0 0 0-8 4z"/></svg></span><div class="studio-google-info"><b>Gmail</b><span data-studio-google="gmail">Checking…</span></div></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#0066DA" d="M16 6h11l15 26H31z"/><path fill="#00AC47" d="M16 6 2 32l6 10 15-26z"/><path fill="#FFBA00" d="M8 42h30l6-10H14z"/></svg></span><div class="studio-google-info"><b>Google Drive</b><span data-studio-google="drive">Checking…</span></div><button type="button" class="btn studio-google-action" data-studio-google-action="drive" disabled>Checking…</button></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#0F9D58" d="M10 4h20l10 10v29H10z"/><path fill="#87CEAC" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v17H16z"/><path fill="#0F9D58" d="M22 20h2v17h-2zm-6 5h18v2H16zm0 6h18v2H16z"/></svg></span><div class="studio-google-info"><b>Google Sheets</b><span data-studio-google="sheets">Checking…</span></div><button type="button" class="btn studio-google-action" data-studio-google-action="sheets" disabled>Checking…</button></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M10 4h20l10 10v29H10z"/><path fill="#A1C2FA" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v2H16zm0 6h18v2H16zm0 6h14v2H16z"/></svg></span><div class="studio-google-info"><b>Google Docs</b><span data-studio-google="docs">Checking…</span></div><button type="button" class="btn studio-google-action" data-studio-google-action="docs" disabled>Checking…</button></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M5 13v25h8V20z"/><path fill="#34A853" d="M35 20v18h8V13z"/><path fill="#EA4335" d="M5 13l19 15 19-15v-2a5 5 0 0 0-8-4L24 17 13 7a5 5 0 0 0-8 4z"/></svg></span><div class="studio-google-info"><b>Gmail</b><span data-studio-google="gmail">Checking…</span></div><button type="button" class="btn studio-google-action" data-studio-google-action="gmail" disabled>Checking…</button></div>
 </div><p id="studioGoogleMessage" class="help" role="status">Checking saved Google connections…</p>
 <button type="button" class="btn" id="studioGoogleRefresh">Refresh status</button>
 </div></div></section>
@@ -690,7 +714,8 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <div class="crumb">Workspace / Knowledge Base</div>
 <div class="head"><div><h1>Knowledge Base</h1><p class="sub">Edit the saved Knowledge Base shared with your chatbot.</p></div></div>
 <div class="card"><div class="ct"><b>Saved Knowledge Base</b><p>Supports long content, including 3,000 words and more. Drag the lower edge to resize.</p></div><div class="cb">
-<textarea id="studioKnowledgeEditor" spellcheck="true" placeholder="Your saved Knowledge Base content will appear here…" style="width:100%;min-height:440px;height:440px;resize:vertical;white-space:pre-wrap;line-height:1.65;font-size:13px;"></textarea>
+<div class="studio-kb-tools"><label class="btn studio-file-label" for="studioKnowledgeTxt">Add TXT file</label><input id="studioKnowledgeTxt" type="file" accept=".txt,text/plain" multiple hidden><input id="studioKnowledgeUrl" type="url" placeholder="https://example.com/about" aria-label="Website URL"><button type="button" class="btn" id="studioKnowledgeAddUrl">Add website link</button></div>
+<textarea id="studioKnowledgeEditor" spellcheck="true" placeholder="Your saved Knowledge Base content will appear here…" style="width:100%;min-height:440px;height:440px;resize:vertical;overflow-y:auto;white-space:pre-wrap;line-height:1.65;font-size:13px;"></textarea>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:9px;"><span id="studioKnowledgeMeta" class="help">Loading saved content…</span><button type="button" class="btn primary" id="studioKnowledgeSave">Save Knowledge Base</button></div>
 <p id="studioKnowledgeStatus" class="help" role="status"></p>
 </div></div></section>
@@ -1152,29 +1177,46 @@ function syncStudioDashboardTheme(){
  document.documentElement.setAttribute("data-theme",theme);
 }
 syncStudioDashboardTheme();
-window.addEventListener("storage",event=>{
- if(event.key==="zenix_dashboard_theme")syncStudioDashboardTheme();
-});
+window.addEventListener("storage",event=>{if(event.key==="zenix_dashboard_theme")syncStudioDashboardTheme();});
+window.addEventListener("focus",syncStudioDashboardTheme);
+window.addEventListener("pageshow",syncStudioDashboardTheme);
 let studioGoogleLoading=false;
 async function refreshStudioGoogleStatus(){
- const message=$("studioGoogleMessage");
- if(studioGoogleLoading)return;
- studioGoogleLoading=true;
+ const message=$("studioGoogleMessage");if(studioGoogleLoading)return;studioGoogleLoading=true;
  if(message)message.textContent="Checking saved Google connections…";
  try{
-  const response=await fetch(API_BASE+"/api/my/google/status",{headers:{Authorization:"Bearer "+token},cache:"no-store"});
-  const data=await response.json().catch(()=>({}));
+  const response=await fetch(API_BASE+"/api/my/google/status",{headers:{Authorization:"Bearer "+token},cache:"no-store"}),data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.detail||"Google connection status unavailable");
   ["drive","sheets","docs","gmail"].forEach(service=>{
-   const node=document.querySelector('[data-studio-google="'+service+'"]');
-   const connected=Boolean(data.connected&&data.connected[service]);
+   const connected=Boolean(data.connected&&data.connected[service]),node=document.querySelector('[data-studio-google="'+service+'"]'),button=document.querySelector('[data-studio-google-action="'+service+'"]');
    if(node){node.textContent=connected?"Connected":"Not connected";node.dataset.connected=String(connected);}
+   if(button){button.textContent=connected?"Disconnect":"Connect";button.dataset.connected=String(connected);button.disabled=false;}
   });
-  if(message)message.textContent="Status loaded from your saved Google account connections.";
+  if(message)message.textContent="Google account connection status updated.";
  }catch(error){
-  ["drive","sheets","docs","gmail"].forEach(service=>{const node=document.querySelector('[data-studio-google="'+service+'"]');if(node){node.textContent="Status unavailable";node.removeAttribute("data-connected");}});
+  ["drive","sheets","docs","gmail"].forEach(service=>{const node=document.querySelector('[data-studio-google="'+service+'"]'),button=document.querySelector('[data-studio-google-action="'+service+'"]');if(node){node.textContent="Status unavailable";node.removeAttribute("data-connected");}if(button){button.textContent="Retry";button.disabled=false;}});
   if(message)message.textContent=error.message||"Could not load Google connection status.";
  }finally{studioGoogleLoading=false;}
+}
+async function connectStudioGoogle(service,button){
+ const popup=window.open("about:blank","zenixStudioGoogleOAuth","popup=yes,width=520,height=700,left=200,top=100");
+ if(!popup){$("studioGoogleMessage").textContent="Allow pop-ups for this site, then try again.";return;}
+ button.disabled=true;button.textContent="Connecting…";
+ try{const response=await fetch(API_BASE+"/api/my/google/connect/"+encodeURIComponent(service),{method:"POST",headers:{Authorization:"Bearer "+token}}),data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.auth_url)throw new Error(data.detail||"Could not start Google connection.");
+  popup.location.replace(data.auth_url);
+  const onReturn=()=>{window.removeEventListener("focus",onReturn);setTimeout(refreshStudioGoogleStatus,700);};
+  window.addEventListener("focus",onReturn,{once:true});setTimeout(()=>{window.removeEventListener("focus",onReturn);button.disabled=false;},180000);
+ }catch(error){try{popup.close();}catch(_){}button.disabled=false;button.textContent="Connect";$("studioGoogleMessage").textContent=error.message||"Google connection failed.";}
+}
+async function disconnectStudioGoogle(service,button){
+ if(!window.confirm("Disconnect Google "+service.charAt(0).toUpperCase()+service.slice(1)+" from this client account?"))return;
+ button.disabled=true;button.textContent="Disconnecting…";
+ try{const response=await fetch(API_BASE+"/api/my/google/disconnect/"+encodeURIComponent(service),{method:"POST",headers:{Authorization:"Bearer "+token}}),data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.detail||"Could not disconnect Google service.");
+  $("studioGoogleMessage").textContent=service+" disconnected.";await refreshStudioGoogleStatus();
+ }catch(error){$("studioGoogleMessage").textContent=error.message||"Disconnect failed.";}
+ finally{button.disabled=false;}
 }
 let studioMonitorLoading=false,studioKnownChatIds=null,studioNewChatCount=0;
 function studioText(tag,className,text){
@@ -1506,7 +1548,18 @@ $("closeBtn").onclick=()=>toast("This control is shown as part of the widget pre
 window.addEventListener("beforeunload",e=>{if(syncDirtyState()){e.preventDefault();e.returnValue=""}});
 $("studioKnowledgeEditor")?.addEventListener("input",updateStudioKnowledgeMeta);
 $("studioKnowledgeSave")?.addEventListener("click",saveStudioKnowledge);
+$("studioKnowledgeTxt")?.addEventListener("change",async event=>{
+ const files=Array.from(event.target.files||[]);if(!files.length)return;
+ const editor=$("studioKnowledgeEditor");
+ try{for(const file of files){if(file.size>2*1024*1024)throw new Error(file.name+" is larger than 2 MB.");const content=await file.text();editor.value+=(editor.value?"\\n\\n":"")+"[TXT FILE: "+file.name+"]\\n"+content;}updateStudioKnowledgeMeta();$("studioKnowledgeStatus").textContent="TXT content added. Press Save Knowledge Base to store it."; }
+ catch(error){$("studioKnowledgeStatus").textContent=error.message||"Could not read TXT file.";}finally{event.target.value="";}
+});
+$("studioKnowledgeAddUrl")?.addEventListener("click",()=>{
+ const field=$("studioKnowledgeUrl"),url=String(field?.value||"").trim();
+ try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error();const editor=$("studioKnowledgeEditor");const marker="[WEBSITE SOURCE URL]\\n"+parsed.href;if(!editor.value.includes(parsed.href))editor.value+=(editor.value?"\\n\\n":"")+marker;field.value="";updateStudioKnowledgeMeta();$("studioKnowledgeStatus").textContent="Website link added to Knowledge Base. Press Save Knowledge Base to store it.";}catch(_){$("studioKnowledgeStatus").textContent="Enter a valid http:// or https:// website URL.";}
+});
 $("studioGoogleRefresh")?.addEventListener("click",refreshStudioGoogleStatus);
+$("studioGoogleStatus")?.addEventListener("click",event=>{const button=event.target.closest("[data-studio-google-action]");if(!button)return;const service=button.dataset.studioGoogleAction;if(button.dataset.connected==="true")disconnectStudioGoogle(service,button);else connectStudioGoogle(service,button);});
 $("studioMonitorRefresh")?.addEventListener("click",refreshStudioCustomerChats);
 renderQuick();update();loadWorkspace();
 </script>
