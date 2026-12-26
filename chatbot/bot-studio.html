@@ -55,11 +55,23 @@ textarea{min-height:76px;resize:vertical;line-height:1.5}input:focus,textarea:fo
 pre{background:#101827;color:#dce8ff;border-radius:9px;padding:12px;white-space:pre-wrap;word-break:break-all;font:10px/1.6 ui-monospace,monospace}
 @media(max-width:1100px){.app{grid-template-columns:195px minmax(350px,1fr) 330px}.main{padding:20px}.colors{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:850px){.app{grid-template-columns:185px minmax(0,1fr)}.preview{grid-column:2;position:relative;top:auto;height:auto;min-height:unset;border-left:0;border-top:1px solid var(--line)}.device{height:600px;min-height:500px;max-width:350px}}
-.studio-google-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.studio-google-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #dce2eb;border-radius:10px;background:#f8fafc;color:#253247;font-size:12px}
-.studio-google-item span{font-size:11px;font-weight:700;color:#8490a1}
-.studio-google-item span[data-connected="true"]{color:#15803d}
-.studio-google-item span[data-connected="false"]{color:#8490a1}
+.studio-google-grid{display:flex;flex-direction:column;gap:9px}
+.studio-google-item{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 14px;border:1px solid var(--studio-ws-border);border-radius:11px;background:var(--studio-ws-item);color:var(--studio-ws-text);font-size:12px}
+.studio-google-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center}
+.studio-google-icon svg{width:30px;height:30px;display:block}
+.studio-google-info{flex:1;min-width:0}
+.studio-google-info b{display:block;font-size:12px;font-weight:700;color:var(--studio-ws-text)}
+.studio-google-item span{display:block;margin-top:4px;font-size:10.5px;font-weight:600;color:var(--studio-ws-muted)}
+.studio-google-item span[data-connected="true"]{color:#16a34a}
+.studio-google-item span[data-connected="false"]{color:var(--studio-ws-muted)}
+.studio-workspace-card{--studio-ws-bg:#171c24;--studio-ws-item:#202733;--studio-ws-text:#edf2f8;--studio-ws-muted:#9aa6b5;--studio-ws-border:#344050;background:var(--studio-ws-bg);border-color:var(--studio-ws-border);color:var(--studio-ws-text)}
+.studio-workspace-card .ct{border-color:var(--studio-ws-border)}
+.studio-workspace-card .ct b,.studio-workspace-card .ct p,.studio-workspace-card .help{color:var(--studio-ws-muted)}
+.studio-workspace-card .ct b{color:var(--studio-ws-text)}
+.studio-workspace-card .cb{background:var(--studio-ws-bg);border-radius:0 0 13px 13px}
+html[data-theme="light"] .studio-workspace-card{--studio-ws-bg:#fff;--studio-ws-item:#f7f9fc;--studio-ws-text:#202938;--studio-ws-muted:#687588;--studio-ws-border:#dce3ec}
+html[data-theme="light"] .studio-workspace-card .ct b{color:var(--studio-ws-text)}
+html[data-theme="dark"] .studio-workspace-card{--studio-ws-bg:#171a1d;--studio-ws-item:#222629;--studio-ws-text:#f1f3f4;--studio-ws-muted:#a1a5aa;--studio-ws-border:rgba(255,255,255,.10)}
 #studioKnowledgeEditor{font-family:var(--font-sans);max-width:100%}
 #studioMonitorParticipants details{border:1px solid #dce2eb;border-radius:11px;background:#f8fafc;padding:12px;color:#253247}
 #studioMonitorParticipants summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -665,12 +677,12 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <section class="section" id="integrations">
 <div class="crumb">Workspace / Integrations</div>
 <div class="head"><div><h1>Integrations</h1><p class="sub">Live connection status from your Zenix AI dashboard.</p></div></div>
-<div class="card"><div class="ct"><b>Google Workspace</b><p>Only services actually connected to this client account are marked Connected.</p></div><div class="cb">
+<div class="card studio-workspace-card"><div class="ct"><b>Google Workspace</b><p>Only services actually connected to this client account are marked Connected.</p></div><div class="cb">
 <div id="studioGoogleStatus" class="studio-google-grid">
-<div class="studio-google-item"><b>Google Drive</b><span data-studio-google="drive">Checking…</span></div>
-<div class="studio-google-item"><b>Google Sheets</b><span data-studio-google="sheets">Checking…</span></div>
-<div class="studio-google-item"><b>Google Docs</b><span data-studio-google="docs">Checking…</span></div>
-<div class="studio-google-item"><b>Gmail</b><span data-studio-google="gmail">Checking…</span></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#0066DA" d="M16 6h11l15 26H31z"/><path fill="#00AC47" d="M16 6 2 32l6 10 15-26z"/><path fill="#FFBA00" d="M8 42h30l6-10H14z"/></svg></span><div class="studio-google-info"><b>Google Drive</b><span data-studio-google="drive">Checking…</span></div></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#0F9D58" d="M10 4h20l10 10v29H10z"/><path fill="#87CEAC" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v17H16z"/><path fill="#0F9D58" d="M22 20h2v17h-2zm-6 5h18v2H16zm0 6h18v2H16z"/></svg></span><div class="studio-google-info"><b>Google Sheets</b><span data-studio-google="sheets">Checking…</span></div></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M10 4h20l10 10v29H10z"/><path fill="#A1C2FA" d="M30 4v10h10"/><path fill="#fff" d="M16 20h18v2H16zm0 6h18v2H16zm0 6h14v2H16z"/></svg></span><div class="studio-google-info"><b>Google Docs</b><span data-studio-google="docs">Checking…</span></div></div>
+<div class="studio-google-item"><span class="studio-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#4285F4" d="M5 13v25h8V20z"/><path fill="#34A853" d="M35 20v18h8V13z"/><path fill="#EA4335" d="M5 13l19 15 19-15v-2a5 5 0 0 0-8-4L24 17 13 7a5 5 0 0 0-8 4z"/></svg></span><div class="studio-google-info"><b>Gmail</b><span data-studio-google="gmail">Checking…</span></div></div>
 </div><p id="studioGoogleMessage" class="help" role="status">Checking saved Google connections…</p>
 <button type="button" class="btn" id="studioGoogleRefresh">Refresh status</button>
 </div></div></section>
@@ -1134,6 +1146,15 @@ async function saveStudioKnowledge(){
  }catch(error){status.textContent=error.message||"Save failed. Please retry.";}
  finally{button.disabled=false;}
 }
+function syncStudioDashboardTheme(){
+ let theme="dark";
+ try{theme=localStorage.getItem("zenix_dashboard_theme")==="light"?"light":"dark";}catch(_){}
+ document.documentElement.setAttribute("data-theme",theme);
+}
+syncStudioDashboardTheme();
+window.addEventListener("storage",event=>{
+ if(event.key==="zenix_dashboard_theme")syncStudioDashboardTheme();
+});
 let studioGoogleLoading=false;
 async function refreshStudioGoogleStatus(){
  const message=$("studioGoogleMessage");
