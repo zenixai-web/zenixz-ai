@@ -147,6 +147,7 @@
           messages: chatHistory,
           lang,
           isDark,
+          appearance: appearance && typeof appearance === "object" ? appearance : {},
           clientName,
           isSuspendedAccount,
           draftText: ui && ui.input ? ui.input.value : draftText,
@@ -173,6 +174,10 @@
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
+      // Restore the last server-confirmed appearance before the first widget paint.
+      if (parsed.appearance && typeof parsed.appearance === "object" && !Array.isArray(parsed.appearance)) {
+        appearance = parsed.appearance;
+      }
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
