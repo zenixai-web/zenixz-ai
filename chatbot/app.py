@@ -8,6 +8,7 @@ from html.parser import HTMLParser
 import hashlib
 import html
 import hmac
+import ipaddress
 import json
 import mimetypes
 import math
@@ -6283,6 +6284,109 @@ def save_knowledge(
         "stock_webapp_url": saved.get("stock_webapp_url") or "",
         "order_automation_warning": order_automation_warning,
     }
+
+
+class _KnowledgeHTMLTextParser(HTMLParser):
+    BLOCK_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "tr", "section"}
+    SKIP_TAGS = {"script", "style", "noscript", "svg", "nav", "footer", "header"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP_TAGS:
+            self.skip_depth += 1
+        elif not self.skip_depth and tag in self.BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP_TAGS and self.skip_depth:
+            self.skip_depth -= 1
+        elif not self.skip_depth and tag in self.BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self.skip_depth:
+            text = re.sub(r"[ \t\r\f\v]+", " ", data).strip()
+            if text:
+                self.parts.append(text + " ")
+
+    def get_text(self):
+        raw = "".join(self.parts)
+        lines = [re.sub(r"\s+", " ", line).strip() for line in raw.splitlines()]
+        return "\n".join(line for line in lines if line).strip()
+
+
+def _fetch_public_website_text(raw_url: str) -> str:
+    parsed = urllib.parse.urlsplit(str(raw_url or "").strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
+        raise HTTPException(status_code=400, detail="Enter a valid public http:// or https:// website URL.")
+    host = parsed.hostname.rstrip(".").lower()
+    if host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
+        raise HTTPException(status_code=400, detail="Local and private network URLs cannot be imported.")
+    try:
+        addresses = {item[4][0] for item in socket.getaddrinfo(host, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+        if not addresses or any(not ipaddress.ip_address(address).is_global for address in addresses):
+            raise ValueError("non-public address")
+    except Exception:
+        raise HTTPException(status_code=400, detail="This website address is not publicly reachable.")
+    safe_url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path or "/", parsed.query, ""))
+    request = urllib.request.Request(safe_url, headers={"User-Agent": "ZenixAI-KnowledgeImporter/1.0", "Accept": "text/html,text/plain;q=0.9"})
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    opener = urllib.request.build_opener(NoRedirect)
+    try:
+        with opener.open(request, timeout=12) as response:
+            content_type = str(response.headers.get("Content-Type") or "").lower()
+            if not any(kind in content_type for kind in ("text/html", "text/plain", "application/xhtml")):
+                raise HTTPException(status_code=415, detail="This URL does not return readable HTML or plain text.")
+            raw = response.read(2 * 1024 * 1024 + 1)
+            if len(raw) > 2 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Website page is too large to import (2 MB maximum).")
+            charset_match = re.search(r"charset=([A-Za-z0-9._-]+)", content_type)
+            charset = charset_match.group(1) if charset_match else "utf-8"
+            page = raw.decode(charset, errors="replace")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=502, detail="Could not read this website page. Check that it is public and try again.")
+    if "text/plain" in content_type:
+        extracted = re.sub(r"[ \t]+\n", "\n", page)
+    else:
+        parser = _KnowledgeHTMLTextParser()
+        parser.feed(page)
+        extracted = parser.get_text()
+    extracted = re.sub(r"\n{3,}", "\n\n", extracted).strip()
+    if len(extracted) < 40:
+        raise HTTPException(status_code=422, detail="Not enough readable text was found on this page. JavaScript-only pages may not be supported.")
+    return extracted[:60000]
+
+
+@app.post("/api/client/knowledge/source")
+def fetch_knowledge_source(
+    payload: KnowledgeSourceFetchIn,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    target_cid = payload.client_id.strip().upper()
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    if not authed_cid or authed_cid != target_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    resolved_cid, rec = _resolve_client(_get_db(), client_id=target_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if rec.get("suspended") is True:
+        raise HTTPException(status_code=403, detail="Account is suspended")
+    active, reason, _ = _is_client_active(rec)
+    if not active:
+        raise HTTPException(status_code=403, detail=f"Plan is {reason}")
+    content = _fetch_public_website_text(payload.url)
+    parsed = urllib.parse.urlsplit(payload.url)
+    name = (parsed.hostname or "Website") + (parsed.path.rstrip("/") or "")
+    return {"ok": True, "type": "website", "url": payload.url, "name": name[:160], "content": content}
 
 
 @app.post("/api/client/knowledge/generate")
