@@ -76,6 +76,18 @@ html[data-theme="dark"] .studio-workspace-card{--studio-ws-bg:#171a1d;--studio-w
 .studio-kb-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .studio-kb-tools input[type=url]{flex:1;min-width:220px;min-height:36px}
 .studio-file-label{display:inline-flex;align-items:center}
+.studio-kb-source-panel{display:grid;gap:14px;margin-top:20px;padding:15px;border:1px solid var(--line);border-radius:11px;background:#f8fafc;color:#253247}
+.studio-kb-source-heading{display:grid;gap:4px}.studio-kb-source-heading>b,.studio-kb-source-group>b{font-size:12px;color:inherit}
+.studio-kb-source-group{display:grid;gap:8px;padding-top:12px;border-top:1px solid #e5eaf1}
+.studio-kb-source-list{display:grid;gap:7px}
+.studio-kb-source-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #e0e6ee;border-radius:8px;background:#fff;min-width:0}
+.studio-kb-source-item .source-copy{min-width:0;flex:1}.studio-kb-source-item b{display:block;font-size:11px;overflow-wrap:anywhere}.studio-kb-source-item small{display:block;color:#8390a2;font-size:9px;margin-top:3px}
+.studio-kb-source-item button{border:1px solid #e4b8bd;background:#fff7f7;color:#b42332;border-radius:7px;padding:6px 8px;font-size:10px;font-weight:700}
+.studio-kb-source-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.studio-kb-source-add input[type=url]{flex:1;min-width:200px}
+html[data-theme="dark"] .studio-kb-source-panel{background:#141b25;border-color:#344050;color:#edf2f8}
+html[data-theme="dark"] .studio-kb-source-group{border-color:#344050}
+html[data-theme="dark"] .studio-kb-source-item{background:#202733;border-color:#394555;color:#edf2f8}
+html[data-theme="dark"] .studio-kb-source-item button{background:#352126;border-color:#6c3941;color:#ffb8c0}
 .studio-google-action{margin-left:auto;min-width:100px}
 .studio-google-item{gap:12px}
 html[data-theme="dark"] body{background:#0d1117;color:#edf2f8}
@@ -714,9 +726,14 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 <div class="crumb">Workspace / Knowledge Base</div>
 <div class="head"><div><h1>Knowledge Base</h1><p class="sub">Edit the saved Knowledge Base shared with your chatbot.</p></div></div>
 <div class="card"><div class="ct"><b>Saved Knowledge Base</b><p>Supports long content, including 3,000 words and more. Drag the lower edge to resize.</p></div><div class="cb">
-<div class="studio-kb-tools"><label class="btn studio-file-label" for="studioKnowledgeTxt">Add TXT file</label><input id="studioKnowledgeTxt" type="file" accept=".txt,text/plain" multiple hidden><input id="studioKnowledgeUrl" type="url" placeholder="https://example.com/about" aria-label="Website URL"><button type="button" class="btn" id="studioKnowledgeAddUrl">Add website link</button></div>
-<textarea id="studioKnowledgeEditor" spellcheck="true" placeholder="Your saved Knowledge Base content will appear here…" style="width:100%;min-height:440px;height:440px;resize:vertical;overflow-y:auto;white-space:pre-wrap;line-height:1.65;font-size:13px;"></textarea>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:9px;"><span id="studioKnowledgeMeta" class="help">Loading saved content…</span><button type="button" class="btn primary" id="studioKnowledgeSave">Save Knowledge Base</button></div>
+<label for="studioKnowledgeEditor">Knowledge Base Description</label>
+<textarea id="studioKnowledgeEditor" spellcheck="true" placeholder="Type your business information here. Keep related details in clear paragraphs…" style="width:100%;min-height:300px;height:300px;resize:vertical;overflow-y:auto;white-space:pre-wrap;word-spacing:normal;letter-spacing:normal;line-height:1.55;font-size:13px;"></textarea>
+<div class="studio-kb-source-panel">
+ <div class="studio-kb-source-heading"><b>Knowledge Sources</b><span class="help">Add files and website pages separately. Their extracted text is included when your chatbot answers.</span></div>
+ <div class="studio-kb-source-group"><b>Text files</b><div id="studioKnowledgeTxtList" class="studio-kb-source-list"><span class="help">No text files added.</span></div><div class="studio-kb-source-add"><label class="btn studio-file-label" for="studioKnowledgeTxt">Add TXT files</label><input id="studioKnowledgeTxt" type="file" accept=".txt,text/plain" multiple hidden></div></div>
+ <div class="studio-kb-source-group"><b>Website links</b><div id="studioKnowledgeUrlList" class="studio-kb-source-list"><span class="help">No website links added.</span></div><div class="studio-kb-source-add"><input id="studioKnowledgeUrl" type="url" placeholder="https://example.com/about" aria-label="Website URL"><button type="button" class="btn" id="studioKnowledgeAddUrl">Read and add website</button></div><p class="help">Public HTML and text pages are imported. Pages that require JavaScript or sign-in may not be readable.</p></div>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;"><span id="studioKnowledgeMeta" class="help">Loading saved content…</span><button type="button" class="btn primary" id="studioKnowledgeSave">Save Knowledge Base</button></div>
 <p id="studioKnowledgeStatus" class="help" role="status"></p>
 </div></div></section>
 <section class="section" id="monitor">
@@ -1149,6 +1166,31 @@ function mapAppearanceToForm(data){
  const integrations=$("integrations");
  if(integrations){const p=integrations.querySelector(".sub");const keys=Object.keys(data.integrations||{}).filter(k=>data.integrations[k]);if(p)p.textContent=keys.length?"Connected integration settings were found: "+keys.join(", ")+". Google account connections and source management remain available in the main client dashboard.":"Your saved account has no integration metadata to display yet. Connect Drive, Sheets, Docs or Gmail in the main client dashboard."}
 }
+let studioKnowledgeSources=[];
+function normalizeKnowledgeDescription(value){
+ return String(value||"").replace(/\r\n?/g,"\n").split("\n").map(line=>line.replace(/[ \t]{2,}/g," ").trimEnd()).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+function renderStudioKnowledgeSources(){
+ const txtList=$("studioKnowledgeTxtList"),urlList=$("studioKnowledgeUrlList");
+ if(!txtList||!urlList)return;
+ const render=(target,type,empty)=>{
+  const items=studioKnowledgeSources.filter(source=>source.type===type);
+  target.replaceChildren();
+  if(!items.length){const hint=document.createElement("span");hint.className="help";hint.textContent=empty;target.append(hint);return;}
+  items.forEach(source=>{
+   const row=document.createElement("div");row.className="studio-kb-source-item";
+   const copy=document.createElement("div");copy.className="source-copy";
+   const name=document.createElement("b");name.textContent=source.name||source.url||"Knowledge source";
+   const meta=document.createElement("small");meta.textContent=type==="txt"?"Text file · "+(source.content||"").length.toLocaleString()+" characters":(source.url||"Website page")+" · "+(source.content||"").length.toLocaleString()+" characters";
+   copy.append(name,meta);
+   const remove=document.createElement("button");remove.type="button";remove.textContent="Remove";remove.setAttribute("aria-label","Remove "+(source.name||"source"));
+   remove.addEventListener("click",()=>{studioKnowledgeSources=studioKnowledgeSources.filter(item=>item.id!==source.id);renderStudioKnowledgeSources();updateStudioKnowledgeMeta();$("studioKnowledgeStatus").textContent="Source removed from this draft. Press Save Knowledge Base to confirm.";});
+   row.append(copy,remove);target.append(row);
+  });
+ };
+ render(txtList,"txt","No text files added.");
+ render(urlList,"website","No website links added.");
+}
 function updateStudioKnowledgeMeta(){
  const el=$("studioKnowledgeEditor"),meta=$("studioKnowledgeMeta");
  if(!el||!meta)return;
@@ -1161,12 +1203,16 @@ async function saveStudioKnowledge(){
  if(!editor||!isConnected||!token)return;
  button.disabled=true;status.textContent="Saving Knowledge Base…";
  try{
-  const response=await fetch(API_BASE+"/api/client/knowledge",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({client_id:ACTIVE_CLIENT_ID,knowledge_base:editor.value})});
+  const normalized=normalizeKnowledgeDescription(editor.value);
+  const response=await fetch(API_BASE+"/api/client/knowledge",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({client_id:ACTIVE_CLIENT_ID,knowledge_base:normalized,knowledge_sources:studioKnowledgeSources})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.ok)throw new Error(data.detail||"Knowledge Base could not be saved");
-  editor.value=String(data.knowledge_base??editor.value);
+  editor.value=String(data.knowledge_base??normalized);
   dashboardData.knowledge_base=editor.value;
-  status.textContent="Knowledge Base saved and confirmed in cloud storage.";
+  studioKnowledgeSources=Array.isArray(data.knowledge_sources)?data.knowledge_sources:studioKnowledgeSources;
+  dashboardData.knowledge_sources=studioKnowledgeSources;
+  renderStudioKnowledgeSources();
+  status.textContent="Knowledge Base and source content saved and confirmed in cloud storage.";
   updateStudioKnowledgeMeta();
  }catch(error){status.textContent=error.message||"Save failed. Please retry.";}
  finally{button.disabled=false;}
@@ -1280,7 +1326,10 @@ async function loadWorkspace(){
   dashboardData=data;
   mapAppearanceToForm(data);
   const kbEditor=$("studioKnowledgeEditor");
-  if(kbEditor){kbEditor.value=String(data.knowledge_base||"");updateStudioKnowledgeMeta();}
+  if(kbEditor){kbEditor.value=String(data.knowledge_base||"");}
+  studioKnowledgeSources=Array.isArray(data.knowledge_sources)?data.knowledge_sources:[];
+  renderStudioKnowledgeSources();
+  updateStudioKnowledgeMeta();
   isConnected=true;
   refreshStudioGoogleStatus();
   refreshStudioCustomerChats();
