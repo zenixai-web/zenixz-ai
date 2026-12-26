@@ -6711,8 +6711,7 @@ def get_customer_chats_endpoint(
 def my_saved_chats(
     client_id: Optional[str] = Query(default=None),
     session_id: Optional[str] = Query(default=None),
-    limit: int = Query(default=500, ge=1, le=500),
-    days: int = Query(default=7, ge=1, le=30),
+    limit: int = Query(default=100),
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
@@ -6728,19 +6727,12 @@ def my_saved_chats(
         within_15m_only=False,
         limit=limit,
     )
-    cutoff = _utc_now() - timedelta(days=days)
-    chats = [
-        chat for chat in chats
-        if (_parse_iso_dt(chat.get("created_at")) or cutoff) >= cutoff
-    ]
     return {
         "ok": True,
         "client_id": target_cid,
-        "days": days,
         "chats": chats,
         "count": len(chats),
     }
-
 
 @app.post("/api/chat")
 def chat_endpoint(payload: ChatIn, request: Request):
