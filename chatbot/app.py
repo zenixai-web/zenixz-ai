@@ -6325,6 +6325,8 @@ def _fetch_public_website_text(raw_url: str) -> str:
     if parsed.scheme not in {"http", "https"} or not parsed.hostname or parsed.username or parsed.password:
         raise HTTPException(status_code=400, detail="Enter a valid public http:// or https:// website URL.")
     host = parsed.hostname.rstrip(".").lower()
+    if parsed.port is not None and parsed.port not in {80, 443}:
+        raise HTTPException(status_code=400, detail="Only standard public website ports 80 and 443 can be imported.")
     if host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
         raise HTTPException(status_code=400, detail="Local and private network URLs cannot be imported.")
     try:
