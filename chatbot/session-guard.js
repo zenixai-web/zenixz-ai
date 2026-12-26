@@ -16,6 +16,8 @@
   try {
     const cleanUrl = new URL(window.location.href);
     let changed = false;
+    const cleanPaths = {"/dashboard.html":"/dashboard","/bot-studio.html":"/bot-studio","/table-rows.html":"/table-rows","/order-tracking.html":"/order-tracking","/workflow-editor.html":"/workflow-editor"};
+    if (cleanPaths[cleanUrl.pathname]) { cleanUrl.pathname = cleanPaths[cleanUrl.pathname]; changed = true; }
     ["client_id", "username"].forEach(key => { if (cleanUrl.searchParams.has(key)) { cleanUrl.searchParams.delete(key); changed = true; } });
     if (changed) window.history.replaceState(window.history.state, "", cleanUrl.pathname + (cleanUrl.search ? cleanUrl.search : "") + cleanUrl.hash);
   } catch (_) {}
