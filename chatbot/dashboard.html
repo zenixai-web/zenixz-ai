@@ -2804,7 +2804,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           </div>
         </div>
 
-        <div class="stock-mode-box">
+        <div class="stock-mode-box" id="legacyWidgetToggleControls" hidden aria-hidden="true">
           <div style="font-size: 13.5px; font-weight: 700; margin-bottom: 10px;" id="widgetTogglesTitle">
             Chatbot Widget Feature Toggles (On / Off)
           </div>
@@ -2913,7 +2913,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           <input id="outputWebhookInput" type="url" placeholder="https://your-endpoint.example.com/webhook" />
         </div>
         <div class="inline-row kb-save-actions" style="gap: 10px; flex-wrap: wrap; justify-content:center; align-items:center; text-align:center;">
-          <button class="btn" id="saveKbBtn" type="submit">Save Draft & Toggles</button>
+          <button class="btn" id="saveKbBtn" type="submit">Save Workflow Settings</button>
           <span id="publishKbHelp" style="font-size:11.5px;color:var(--muted); flex:1 1 100%; text-align:center;">Use the Publish button beside Preview after reviewing your changes.</span>
         </div>
         <div class="ok-msg" id="kbStatus"></div>
@@ -2922,7 +2922,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     </section>
     </div>
 
-    <section class="card" id="aiKbBuilderSection" style="margin-top: 18px;">
+    <section class="card" id="aiKbBuilderSection" hidden aria-hidden="true" style="margin-top: 18px;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;">
         <div style="display: flex; align-items: center; gap: 10px;">
           <span style="width: 32px; height: 32px; border-radius: 8px; background: rgba(79, 124, 255, 0.16); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(79, 124, 255, 0.35);">
@@ -5469,11 +5469,9 @@ if (optimizeKbBtn && kbInput) {
         .map(a => ["Bank: " + (a.bank || ""), "Branch: " + (a.branch || ""), "Account Holder: " + (a.account_name || ""), "Account Number: " + (a.account_number || "")].filter(x => !x.endsWith(": ")).join("\n"))
         .join("\n\n") : "";
       // Bank account data is stored in its own structured fields, never appended to Knowledge Base.
-      const combinedKb = [
-        bCatalog ? "Business Knowledge Base:\n" + bCatalog : "",
-        bPhone ? "Contact / WhatsApp: " + bPhone : "",
-        bLoc ? "Delivery / Location: " + bLoc : ""
-      ].filter(Boolean).join("\n\n");
+      // Basic Setup is the canonical private Knowledge Base editor.
+      // Contact and delivery information remain in their own structured fields.
+      const combinedKb = bCatalog;
 
       const token = String(authPass.token || "").trim();
       saveBasicBtn.disabled = true;
@@ -5502,6 +5500,8 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
+              knowledge_base: combinedKb,
+              basic_info: bCatalog,
               bank_details: bBank,
               bank_accounts: bankAccounts,
               order_workflow_enabled: hasOrderAutomationAccess ? Boolean(basicToggleOrderAutomation && basicToggleOrderAutomation.checked) : undefined,
@@ -5520,6 +5520,8 @@ if (optimizeKbBtn && kbInput) {
           });
           const saveData = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(saveData.detail || "Failed to save basic setup");
+          const confirmedKb = String(saveData.knowledge_base ?? combinedKb);
+          if (confirmedKb !== combinedKb) throw new Error("The saved Knowledge Base did not match the text you entered. Please retry.");
           window.__zenixBasicSaveWarning = String(saveData.order_automation_warning || "");
         }
 
@@ -5704,7 +5706,6 @@ if (optimizeKbBtn && kbInput) {
             },
             body: JSON.stringify({
               client_id: ACTIVE_CLIENT_ID,
-              knowledge_base: kbInput.value.trim(),
               workflow_rules: workflowRulesInput.value.trim(),
               widget_options: widgetOpts,
               
@@ -5719,14 +5720,12 @@ if (optimizeKbBtn && kbInput) {
           }
         }
         if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) {
-          currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = kbInput.value.trim();
           if (hasOrderAutomationAccess) currentDataset.clients[ACTIVE_CLIENT_ID].order_workflow_enabled = Boolean(toggleOrderAutomation && toggleOrderAutomation.checked);
           currentDataset.clients[ACTIVE_CLIENT_ID].workflow_rules = workflowRulesInput.value.trim();
         }
         syncOrderAutomationControls();
         applyCustomWorkflowLock();
-        basicCatalogInput.value = kbInput.value.trim();
-        kbStatus.textContent = tr("kbSavedPrefix") + ACTIVE_CLIENT_ID + tr("kbSavedSuffix");
+        kbStatus.textContent = currentLang === "en" ? "Workflow settings saved." : "Workflow settings සුරැකුණා." + ACTIVE_CLIENT_ID + tr("kbSavedSuffix");
       } catch (err) {
         kbError.textContent = err.message || tr("errKbSave");
       } finally {
@@ -5926,13 +5925,13 @@ if (optimizeKbBtn && kbInput) {
       const phone = String(document.getElementById("basicPhoneInput")?.value || "").trim();
       const delivery = String(document.getElementById("basicLocationInput")?.value || "").trim();
       const catalog = String(document.getElementById("basicCatalogInput")?.value || "").trim();
-      const knowledgeBase = [catalog ? "Business Knowledge Base:\\n" + catalog : "", phone ? "Contact / WhatsApp: " + phone : "", delivery ? "Delivery / Location: " + delivery : ""].filter(Boolean).join("\\n\\n");
+      const knowledgeBase = catalog;
       return { knowledge_base: knowledgeBase, basic_info: catalog, contact_phone: phone, delivery_info: delivery, bank_details: bankDetails, bank_accounts: bankAccounts };
     }
     function collectDashboardPublishPayload() {
       const basicFields = currentMode === "basic" ? collectBasicSetupPublishFields() : {};
       const attachmentControl = currentMode === "basic" ? basicToggleAttachmentButton : document.getElementById("toggleAttachmentButton");
-      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : kbInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), quick_card_count: Number(document.getElementById("appearanceQuickCardCount")?.value ?? 2), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
+      return { client_id: ACTIVE_CLIENT_ID, knowledge_base: currentMode === "basic" ? basicFields.knowledge_base : basicCatalogInput.value.trim(), ...(currentMode === "basic" ? { basic_info: basicFields.basic_info, contact_phone: basicFields.contact_phone, delivery_info: basicFields.delivery_info, bank_details: basicFields.bank_details, bank_accounts: basicFields.bank_accounts } : {}), workflow_rules: workflowRulesInput.value.trim(), widget_options: { show_language_switcher: Boolean(toggleLangSwitcher.checked), show_theme_toggle: Boolean(toggleThemeSwitch.checked), show_refresh_button: Boolean(document.getElementById("appearanceShowRefresh")?.checked ?? true), show_choice_cards: Boolean(toggleChoiceCards.checked), quick_card_count: Number(document.getElementById("appearanceQuickCardCount")?.value ?? 2), show_attachment_button: Boolean(attachmentControl && attachmentControl.checked), show_microphone_button: Boolean(document.getElementById("appearanceShowMicrophone")?.checked), strict_off_topic: Boolean(toggleOffTopicGuard.checked) }, stock_webapp_url: stockWebappInput.value.trim(), output_webhook_url: outputWebhookInput.value.trim() };
     }
     function refreshPublishDirtyState() {
       if (!publishedSnapshot) return;
