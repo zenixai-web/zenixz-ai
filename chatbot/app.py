@@ -4,6 +4,7 @@ import io
 import threading
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from html.parser import HTMLParser
 import hashlib
 import html
 import hmac
@@ -14,6 +15,7 @@ import os
 import random
 import re
 import secrets
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -1399,10 +1401,19 @@ def _load_selected_google_docs_context(entry: Dict[str, Any]) -> str:
 
 
 def _client_knowledge_text(entry: Dict[str, Any]) -> str:
-    """Combine local KB with live, read-only Google Docs context (not copied into the KB)."""
+    """Combine private owner notes, saved source extracts and live Google Docs context."""
     local_kb = str(entry.get("knowledge_base") or "").strip()
+    source_parts = []
+    sources = entry.get("knowledge_sources") if isinstance(entry.get("knowledge_sources"), list) else []
+    for source in sources[:10]:
+        if not isinstance(source, dict):
+            continue
+        content = str(source.get("content") or "").strip()
+        if content:
+            label = str(source.get("name") or source.get("url") or "Knowledge source").strip()[:160]
+            source_parts.append("[Knowledge source: " + label + "]\n" + content[:60000])
     live_docs = _load_selected_google_docs_context(entry)
-    return "\n\n".join(part for part in (local_kb, live_docs) if part)[:100000]
+    return "\n\n".join(part for part in (local_kb, *source_parts, live_docs) if part)[:200000]
 
 
 def _has_order_automation_access(entry: Dict[str, Any], active: bool = True) -> bool:
@@ -4255,6 +4266,7 @@ class ClientSettingsUpdate(BaseModel):
 class KnowledgeSave(BaseModel):
     client_id: str = Field(..., min_length=1)
     knowledge_base: Optional[str] = None
+    knowledge_sources: Optional[List[Dict[str, Any]]] = None
     contact_phone: Optional[str] = None
     whatsapp_number: Optional[str] = None
     business_area: Optional[str] = None
@@ -4269,6 +4281,11 @@ class KnowledgeSave(BaseModel):
     stock_webapp_url: Optional[str] = None
     stock_json: Any = None
     order_workflow_enabled: Optional[bool] = None
+
+
+class KnowledgeSourceFetchIn(BaseModel):
+    client_id: str = Field(..., min_length=1)
+    url: str = Field(..., min_length=8, max_length=2048)
 
 
 class KnowledgeBaseGenerateIn(BaseModel):
@@ -6142,6 +6159,26 @@ def save_knowledge(
 
     if payload.knowledge_base is not None:
         entry["knowledge_base"] = payload.knowledge_base.strip()
+    if payload.knowledge_sources is not None:
+        clean_sources = []
+        for source in payload.knowledge_sources[:10]:
+            if not isinstance(source, dict):
+                continue
+            source_type = str(source.get("type") or "").strip().lower()
+            if source_type not in {"txt", "website"}:
+                continue
+            content = str(source.get("content") or "").strip()[:60000]
+            if not content:
+                continue
+            clean_sources.append({
+                "id": str(source.get("id") or secrets.token_hex(10))[:64],
+                "type": source_type,
+                "name": str(source.get("name") or "Knowledge source").strip()[:160],
+                "url": str(source.get("url") or "").strip()[:2048],
+                "content": content,
+                "added_at": str(source.get("added_at") or _utc_now_iso())[:64],
+            })
+        entry["knowledge_sources"] = clean_sources
     if payload.contact_phone is not None:
         entry["contact_phone"] = payload.contact_phone.strip()
     if payload.whatsapp_number is not None:
@@ -6220,7 +6257,9 @@ def save_knowledge(
     persisted = _fs_get_client(db, resolved_cid)
     expected_kb = str(saved.get("knowledge_base") or "")
     actual_kb = str((persisted or {}).get("knowledge_base") or "")
-    if persisted is None or actual_kb != expected_kb:
+    expected_sources = saved.get("knowledge_sources") if isinstance(saved.get("knowledge_sources"), list) else []
+    actual_sources = (persisted or {}).get("knowledge_sources") if isinstance((persisted or {}).get("knowledge_sources"), list) else []
+    if persisted is None or actual_kb != expected_kb or actual_sources != expected_sources:
         raise HTTPException(
             status_code=503,
             detail="Knowledge Base could not be confirmed in cloud storage. Your changes may not have been saved; please retry.",
@@ -6231,6 +6270,7 @@ def save_knowledge(
         "client_id": resolved_cid,
         "business_reg_no": saved.get("business_reg_no") or "",
         "knowledge_base": saved.get("knowledge_base") or "",
+        "knowledge_sources": saved.get("knowledge_sources") if isinstance(saved.get("knowledge_sources"), list) else [],
         "contact_phone": saved.get("contact_phone") or "",
         "business_area": saved.get("business_area") or "",
         "bank_details": saved.get("bank_details") or "",
