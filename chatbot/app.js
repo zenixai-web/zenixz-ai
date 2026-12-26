@@ -1558,6 +1558,8 @@
     if (a.fontFamily && fontFamilies[a.fontFamily]) {
       ui.panel.style.setProperty("--zx-font-family", fontFamilies[a.fontFamily]);
     }
+    const selectedWidgetFont = ui.panel.style.getPropertyValue("--zx-font-family") || '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif';
+    if (ui.input) ui.input.style.setProperty("font-family", selectedWidgetFont, "important");
     const activePalette = a.themePalettes && typeof a.themePalettes === "object"
       ? a.themePalettes[isDark ? "dark" : "light"] || {}
       : {};
@@ -1962,6 +1964,10 @@
     const bubble = document.createElement("div");
     bubble.className = `zx-msg ${isUser ? "user" : "bot"}`;
     bubble.textContent = cleaned;
+    const selectedWidgetFont = ui.panel
+      ? getComputedStyle(ui.panel).getPropertyValue("--zx-font-family").trim()
+      : "";
+    bubble.style.fontFamily = selectedWidgetFont || '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif';
     if (appearance && typeof appearance === "object") {
       if (!isUser) {
         if (appearance.botBg) bubble.style.background = appearance.botBg;
