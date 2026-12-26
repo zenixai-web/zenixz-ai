@@ -4203,12 +4203,9 @@ if (optimizeKbBtn && kbInput) {
 
     function setMode(nextMode) {
       const next = nextMode === "advanced" ? "advanced" : "basic";
-      if (currentMode === "basic" && next === "advanced" && kbInput && basicCatalogInput) {
-        kbInput.value = basicCatalogInput.value;
-        if (toggleAttachmentButton && basicToggleAttachmentButton) toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
-      } else if (currentMode === "advanced" && next === "basic" && kbInput && basicCatalogInput) {
-        basicCatalogInput.value = kbInput.value;
-        if (toggleAttachmentButton && basicToggleAttachmentButton) basicToggleAttachmentButton.checked = toggleAttachmentButton.checked;
+      if (kbInput && basicCatalogInput) kbInput.value = basicCatalogInput.value;
+      if (toggleAttachmentButton && basicToggleAttachmentButton) {
+        toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
       }
       currentMode = next;
       localStorage.setItem(MODE_KEY, currentMode);
@@ -5471,7 +5468,7 @@ if (optimizeKbBtn && kbInput) {
       // Bank account data is stored in its own structured fields, never appended to Knowledge Base.
       // Basic Setup is the canonical private Knowledge Base editor.
       // Contact and delivery information remain in their own structured fields.
-      const combinedKb = bCatalog;
+      let combinedKb = bCatalog;
 
       const token = String(authPass.token || "").trim();
       saveBasicBtn.disabled = true;
@@ -5491,6 +5488,20 @@ if (optimizeKbBtn && kbInput) {
           });
           const settingsData = await settingsRes.json().catch(() => ({}));
           if (!settingsRes.ok) throw new Error(settingsData.detail || "Failed to save business name");
+
+          // If this dashboard tab has not edited its KB since loading, preserve
+          // any newer version saved from Bot Studio or another dashboard tab.
+          const baselineKb = String((publishedSnapshot && publishedSnapshot.knowledge_base) || "");
+          if (combinedKb === baselineKb) {
+            const latestRes = await fetch(API_BASE + "/api/my/dashboard?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID), {
+              headers: { "Authorization": "Bearer " + token },
+              cache: "no-store"
+            });
+            const latestData = await latestRes.json().catch(() => ({}));
+            if (!latestRes.ok || !latestData.ok) throw new Error(latestData.detail || "Could not refresh the latest Knowledge Base before saving.");
+            combinedKb = String(latestData.knowledge_base || "");
+            basicCatalogInput.value = combinedKb;
+          }
 
           const res = await fetch(API_BASE + "/api/client/knowledge", {
             method: "POST",
