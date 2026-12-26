@@ -5143,7 +5143,7 @@ def admin_update_client(
         entry["public_preview_enabled"] = bool(payload.public_preview_enabled)
     if payload.chat_icon_scheme is not None:
         scheme = payload.chat_icon_scheme.strip().lower()
-        if scheme not in ("gradient", "bubble", "outline", "minimal"):
+        if scheme not in ("gradient", "bubble", "outline", "minimal", "black", "primary"):
             raise HTTPException(status_code=400, detail="Invalid chat icon scheme")
         entry["chat_icon_scheme"] = scheme
     for field_name in ("user_guide", "usage_rules", "ai_fallback_message"):
@@ -5607,7 +5607,7 @@ def save_client_appearance(
             continue
         value = str(raw_value).strip()
         max_len = 1200 if key in ("welcomeMsg", "welcomeMsgEn") else (4000 if key in ("userGuide", "usageRules") else (300000 if key in ("avatarSvgUrl", "buttonImageUrl") else (500 if key == "description" else 160)))
-        if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal"):
+        if key == "chatIconScheme" and value not in ("gradient", "bubble", "outline", "minimal", "black", "primary"):
             raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
         if key == "fontFamily" and value not in ("Google Sans", "Inter", "Roboto", "Arial", "Noto Sans Sinhala", "system-ui"):
             raise HTTPException(status_code=400, detail="Invalid font family")
