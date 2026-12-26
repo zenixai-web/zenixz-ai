@@ -662,10 +662,7 @@
     document.getElementById("clientBadge").textContent = "ID: " + ACTIVE_CLIENT_ID;
     document.getElementById("scopeText").textContent =
       "Client Scope: " + ACTIVE_CLIENT_ID + " (7d Board • 30d Search)";
-    document.getElementById("backDashboardLink").setAttribute(
-      "href",
-      "./dashboard.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID)
-    );
+    document.getElementById("backDashboardLink").setAttribute("href", "/dashboard");
 
     const ordersTbody = document.getElementById("ordersTbody");
     const countBadge = document.getElementById("countBadge");
