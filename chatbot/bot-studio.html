@@ -1196,7 +1196,8 @@ function updateStudioKnowledgeMeta(){
  if(!el||!meta)return;
  const text=el.value||"";
  const words=text.trim()?text.trim().split(/\s+/).length:0;
- meta.textContent=words.toLocaleString()+" words · "+text.length.toLocaleString()+" characters";
+ const sourceCount=studioKnowledgeSources.length;
+ meta.textContent=words.toLocaleString()+" words · "+text.length.toLocaleString()+" characters · "+sourceCount+" sources";
 }
 async function saveStudioKnowledge(){
  const editor=$("studioKnowledgeEditor"),button=$("studioKnowledgeSave"),status=$("studioKnowledgeStatus");
@@ -1599,13 +1600,37 @@ $("studioKnowledgeEditor")?.addEventListener("input",updateStudioKnowledgeMeta);
 $("studioKnowledgeSave")?.addEventListener("click",saveStudioKnowledge);
 $("studioKnowledgeTxt")?.addEventListener("change",async event=>{
  const files=Array.from(event.target.files||[]);if(!files.length)return;
- const editor=$("studioKnowledgeEditor");
- try{for(const file of files){if(file.size>2*1024*1024)throw new Error(file.name+" is larger than 2 MB.");const content=await file.text();editor.value+=(editor.value?"\n\n":"")+"[TXT FILE: "+file.name+"]\n"+content;}updateStudioKnowledgeMeta();$("studioKnowledgeStatus").textContent="TXT content added. Press Save Knowledge Base to store it."; }
- catch(error){$("studioKnowledgeStatus").textContent=error.message||"Could not read TXT file.";}finally{event.target.value="";}
+ const status=$("studioKnowledgeStatus");
+ try{
+  for(const file of files){
+   if(studioKnowledgeSources.length>=10)throw new Error("You can add up to 10 Knowledge Base sources.");
+   if(file.size>2*1024*1024)throw new Error(file.name+" is larger than 2 MB.");
+   const content=(await file.text()).replace(/\r\n?/g,"\n").trim();
+   if(!content)continue;
+   studioKnowledgeSources.push({id:"src-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),type:"txt",name:file.name, url:"",content,added_at:new Date().toISOString()});
+  }
+  renderStudioKnowledgeSources();updateStudioKnowledgeMeta();
+  status.textContent="Text file content is ready as a separate source. Press Save Knowledge Base to store it.";
+ }catch(error){status.textContent=error.message||"Could not read TXT file.";}
+ finally{event.target.value="";}
 });
-$("studioKnowledgeAddUrl")?.addEventListener("click",()=>{
- const field=$("studioKnowledgeUrl"),url=String(field?.value||"").trim();
- try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error();const editor=$("studioKnowledgeEditor");const marker="[WEBSITE SOURCE URL]\n"+parsed.href;if(!editor.value.includes(parsed.href))editor.value+=(editor.value?"\n\n":"")+marker;field.value="";updateStudioKnowledgeMeta();$("studioKnowledgeStatus").textContent="Website link added to Knowledge Base. Press Save Knowledge Base to store it.";}catch(_){$("studioKnowledgeStatus").textContent="Enter a valid http:// or https:// website URL.";}
+$("studioKnowledgeAddUrl")?.addEventListener("click",async()=>{
+ const field=$("studioKnowledgeUrl"),button=$("studioKnowledgeAddUrl"),url=String(field?.value||"").trim(),status=$("studioKnowledgeStatus");
+ try{
+  const parsed=new URL(url);
+  if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw new Error();
+  if(studioKnowledgeSources.some(source=>source.type==="website"&&source.url===parsed.href)){status.textContent="This website link is already in your source list.";return;}
+  if(studioKnowledgeSources.length>=10)throw new Error("You can add up to 10 Knowledge Base sources.");
+  if(!token||!ACTIVE_CLIENT_ID)throw new Error("Please sign in again before importing a website.");
+  button.disabled=true;button.textContent="Reading website…";status.textContent="Reading the public website page and extracting its text…";
+  const response=await fetch(API_BASE+"/api/client/knowledge/source",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({client_id:ACTIVE_CLIENT_ID,url:parsed.href})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.ok)throw new Error(data.detail||"Could not read this website.");
+  studioKnowledgeSources.push({id:"src-"+Date.now()+"-"+Math.random().toString(36).slice(2,8),type:"website",name:data.name||parsed.hostname,url:data.url||parsed.href,content:String(data.content||""),added_at:new Date().toISOString()});
+  field.value="";renderStudioKnowledgeSources();updateStudioKnowledgeMeta();
+  status.textContent="Website content was read successfully. Press Save Knowledge Base to store this source.";
+ }catch(error){status.textContent=error.message||"Enter a valid public http:// or https:// website URL.";}
+ finally{button.disabled=false;button.textContent="Read and add website";}
 });
 $("studioGoogleRefresh")?.addEventListener("click",refreshStudioGoogleStatus);
 $("studioGoogleStatus")?.addEventListener("click",event=>{const button=event.target.closest("[data-studio-google-action]");if(!button)return;const service=button.dataset.studioGoogleAction;if(button.dataset.connected==="true")disconnectStudioGoogle(service,button);else connectStudioGoogle(service,button);});
