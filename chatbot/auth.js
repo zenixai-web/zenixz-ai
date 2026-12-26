@@ -989,7 +989,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         // A verified new client is signed in immediately and sent to their own
         // server-authorized dashboard, just like an existing client.
         loginPassword.value = "";
-        window.location.replace("./dashboard.html?client_id=" + encodeURIComponent(resolvedCid));
+        window.location.replace("/dashboard");
       } finally {
         setButtonBusy(verifyBtn, false, "Verifying...", "Verify & Continue");
       }
