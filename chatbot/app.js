@@ -51,6 +51,7 @@
   let attachedFile = null;
   let appearance = {};
   let appliedPreferredTheme = false;
+  let hasLoadedServerAppearance = false;
   let widgetStatusLoaded = false;
   let pendingPreviewAppearance = null;
   let widgetOptions = {
@@ -3122,10 +3123,13 @@
       orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
       orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
       if (st && st.appearance && typeof st.appearance === "object") {
+        // The first live response is authoritative over the cached first-paint appearance.
+        if (!hasLoadedServerAppearance) appliedPreferredTheme = false;
         appearance = IS_PREVIEW_MODE && pendingPreviewAppearance
           ? { ...st.appearance, ...pendingPreviewAppearance }
           : st.appearance;
         applyAppearance();
+        hasLoadedServerAppearance = true;
       }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "limit_reached")) {
