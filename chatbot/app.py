@@ -1494,6 +1494,7 @@ def _save_client_record(
         "last_login_at": entry.get("last_login_at"),
         "dashboard_lang": dash_lang,
         "knowledge_base": entry.get("knowledge_base") or "",
+        "knowledge_sources": entry.get("knowledge_sources") if isinstance(entry.get("knowledge_sources"), list) else [],
         "widget_options": widget_opts,
         "appearance": entry.get("appearance") if isinstance(entry.get("appearance"), dict) else {},
         "output_webhook_url": (entry.get("output_webhook_url") or "").strip(),
