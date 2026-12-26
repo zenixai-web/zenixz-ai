@@ -721,29 +721,35 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
  .side{top:calc(var(--studio-mobile-top) + 60px)!important}
 }
 
-/* Refined profile image uploader and welcome-message typography */
-.avatar-actions{align-items:center;gap:10px;min-width:0}
+/* Compact, theme-aware profile image uploader */
+.avatarrow{width:100%;min-width:0;align-items:center;gap:12px}
+.avatar-actions{display:flex;flex:1 1 0;align-items:center;gap:8px;min-width:0;max-width:100%}
 .avatar-upload-panel{
- display:flex;align-items:center;justify-content:space-between;gap:16px;
- width:min(100%,440px);min-width:0;padding:12px 14px;
- border:1px dashed #b9c9e3;border-radius:13px;
- background:linear-gradient(135deg,#f7faff,#f0f5ff);
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ width:100%;max-width:360px;min-width:0;padding:10px 12px;
+ border:1px solid var(--avatar-upload-border,#dce4ef);border-radius:12px;
+ background:var(--avatar-upload-bg,#f7f9fc);
 }
-.avatar-upload-copy{display:grid;gap:4px;min-width:0}
-.avatar-upload-copy b{font-size:11px;color:#34445c;font-weight:750}
-.avatar-upload-copy span{font-size:9px;line-height:1.45;color:#7c8ba1}
+.avatar-upload-copy{display:grid;gap:4px;flex:1 1 130px;min-width:0}
+.avatar-upload-copy b{font-size:11px;color:var(--avatar-upload-title,#34445c);font-weight:750}
+.avatar-upload-copy span{font-size:9px;line-height:1.45;color:var(--avatar-upload-muted,#7c8ba1);overflow-wrap:anywhere}
 .avatar-upload-panel .upload-btn{flex:0 0 auto;white-space:nowrap;min-height:38px;padding:8px 12px!important}
+html[data-theme="dark"] .avatar-upload-panel{--avatar-upload-bg:#202733;--avatar-upload-border:#394555;--avatar-upload-title:#edf2f8;--avatar-upload-muted:#a1adbd}
+html[data-theme="light"] .avatar-upload-panel{--avatar-upload-bg:#f7f9fc;--avatar-upload-border:#dce3ec;--avatar-upload-title:#344054;--avatar-upload-muted:#718096}
 #identity #welcome,#identity #welcomeEn{font-size:11px!important;line-height:1.5}
 @media(max-width:760px){
- .avatar-actions{align-items:flex-start}
- .avatar-upload-panel{width:min(100%,390px);padding:10px;gap:9px;flex-wrap:wrap}
+ .avatarrow{align-items:flex-start;gap:10px}
+ .avatar-actions{align-items:stretch;flex-direction:column;gap:8px}
+ .avatar-upload-panel{width:100%;max-width:100%;padding:10px;gap:8px;flex-wrap:wrap}
  .avatar-upload-copy{flex:1 1 100%}
- .avatar-upload-panel .upload-btn{min-height:42px;padding:9px 13px!important}
+ .avatar-upload-panel .upload-btn{align-self:flex-start;min-height:42px;padding:9px 13px!important}
+ .avatar-actions .remove-avatar-btn{align-self:flex-start}
  #identity #welcome,#identity #welcomeEn{font-size:13px!important;line-height:1.5}
 }
 @media(max-width:380px){
- .avatar-upload-panel{width:100%;padding:9px}
- .avatar-upload-panel .upload-btn{max-width:100%}
+ .avatarrow{gap:8px}
+ .avatar-upload-panel{padding:9px}
+ .avatar-upload-panel .upload-btn{max-width:100%;white-space:normal}
 }
 
 </style>
