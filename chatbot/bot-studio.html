@@ -600,12 +600,98 @@ button:focus-visible,[role=button]:focus-visible{outline:3px solid rgba(74,144,2
 
 /* Avatar cropper: isolated to Bot Identity upload */
 .avatar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.upload-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 15px!important;min-height:38px;font-size:11px!important;font-weight:700!important;letter-spacing:.1px;border-radius:10px!important;background:linear-gradient(135deg,#3478f6,#5656dc)!important;box-shadow:0 3px 9px #3478f62b;border:1px solid #ffffff26;transition:transform .16s,box-shadow .16s,filter .16s;cursor:pointer}.upload-btn svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.upload-btn:hover{transform:translateY(-1px);box-shadow:0 5px 13px #3478f638;filter:brightness(1.04)}.upload-btn:active{transform:translateY(0)}.remove-avatar-btn{border:1px solid #e1e6ed;background:#fff;color:#7b8797;border-radius:8px;padding:6px 9px;font-size:9px;font-weight:600;line-height:1.2}.remove-avatar-btn:hover{border-color:#d7a2a7;color:#a54c55}.avatar-actions .help{flex-basis:100%;margin-top:1px}.field input[readonly]{background:#f4f6fa!important;color:#667085!important;border-color:#e1e6ee!important;cursor:text;user-select:text}.field input[readonly]:focus{outline:none;box-shadow:none;border-color:#e1e6ee!important}.crop-backdrop{display:none;position:fixed;inset:0;z-index:60;background:#101827a8;align-items:center;justify-content:center;padding:18px}.crop-backdrop.open{display:flex}.crop-dialog{width:min(440px,100%);background:#fff;color:#253247;border:1px solid #e3e8ef;border-radius:18px;padding:20px;box-shadow:0 24px 70px #07132655}.crop-dialog h2{font-size:16px;margin:0 0 5px}.crop-dialog p{font-size:10px;color:#7c8797;margin:0 0 13px;line-height:1.5}.crop-stage{width:min(320px,100%);aspect-ratio:1;margin:0 auto 12px;overflow:hidden;border-radius:24px;border:1px solid #dce4ef;background:#edf1f7;box-shadow:inset 0 1px 4px #182b4510,0 7px 20px #182b4518;touch-action:none;cursor:grab}.crop-stage:active{cursor:grabbing}.crop-stage canvas{display:block;width:100%;height:100%}.crop-resolution{font-size:10px;color:#64748b;text-align:center;margin:0 0 12px}.crop-zoom{display:flex;align-items:center;gap:10px;font-size:10px;color:#536174}.crop-zoom input{flex:1;min-width:0}.crop-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.crop-actions button{border-radius:9px;padding:9px 13px;font-size:10px;font-weight:700;border:1px solid #dce2eb;background:#fff;color:#536174}.crop-actions .crop-save{background:#2563eb;border-color:#2563eb;color:#fff}
+
+/* Mobile workspace: focused editing view, switchable live preview and touch-safe controls. */
+.mobile-workspace-switch{display:none}
+@media(max-width:760px){
+ html,body{width:100%;min-width:0;overflow-x:hidden}
+ .app{display:flex!important;flex-direction:column!important;min-height:100dvh;min-height:100vh}
+ .top{position:sticky;top:0;z-index:45;height:58px;min-height:58px;flex:0 0 58px;padding:0 10px;gap:8px}
+ .brand{gap:7px;font-size:13px;white-space:nowrap;min-width:0}.brand .mark{width:30px;height:30px;flex:0 0 30px}
+ .brand>span{font-size:10px!important}
+ .actions{width:auto;max-width:calc(100vw - 145px);min-width:0;flex:0 1 auto;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:3px 1px}
+ .actions::-webkit-scrollbar,.side::-webkit-scrollbar{display:none}.actions .status{display:none}
+ .actions .btn{flex:0 0 auto;min-height:40px;padding:8px 10px!important;font-size:10px!important;white-space:nowrap}
+ .actions #save{position:sticky;right:0;z-index:2;box-shadow:-7px 0 10px #111720}
+ .mobile-workspace-switch{position:sticky;top:58px;z-index:40;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:7px 10px;background:#111720;border-bottom:1px solid #2b3543;box-shadow:0 5px 15px #0002}
+ .mobile-workspace-switch button{min-height:42px;border:1px solid #344254;border-radius:10px;background:#1b2532;color:#aebbd0;font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px}
+ .mobile-workspace-switch button[aria-pressed="true"]{background:linear-gradient(135deg,#3478f6,#5d54dc);border-color:transparent;color:#fff;box-shadow:0 4px 12px #3478f633}
+ .side{position:sticky;top:107px;z-index:30;height:auto;min-height:0;max-height:none;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;gap:6px;padding:8px 10px;background:#121a25;border:0;border-bottom:1px solid #2b3543;white-space:nowrap;scrollbar-width:none}
+ .side .group,.side .note{display:none!important}
+ .side .nav{flex:0 0 auto;width:auto;min-width:max-content;min-height:40px;margin:0;padding:8px 11px;border:1px solid transparent;border-radius:10px;font-size:11px;gap:7px}
+ .side .nav:hover{transform:none}.side .nav.active{background:#243b5c!important;border-color:#355a8c;color:#c9ddff!important}
+ .side .nav-icon{width:17px;height:17px;flex-basis:17px}
+ .main{width:100%;max-width:none;min-width:0;margin:0;padding:17px 12px calc(34px + env(safe-area-inset-bottom));overflow:visible}
+ .section,.card,.appearance-panel,.field{min-width:0}.crumb{font-size:9px;margin-bottom:8px}
+ .head{align-items:flex-start;gap:10px;margin-bottom:15px}.head h1{font-size:21px;line-height:1.2}.sub{font-size:11px;line-height:1.55}
+ .card,.appearance-panel{width:100%;margin-bottom:12px;border-radius:14px!important}
+ .ct{padding:15px 15px 11px!important}.cb,.feature-card .cb{padding:15px!important}
+ .field{margin-bottom:14px!important}.grid2{grid-template-columns:minmax(0,1fr)!important;gap:0}
+ input[type=text],input[type=url],textarea,select{width:100%;min-width:0;min-height:44px;font-size:16px!important;padding:11px 12px!important;border-radius:11px!important}
+ textarea{min-height:100px!important;line-height:1.55}
+ input[type=color]{min-width:42px;min-height:42px;width:42px;height:42px;flex:0 0 42px}
+ label{font-size:12px!important;margin-bottom:7px}.help,.ct p,.setting-copy small,.toggle small{font-size:10.5px;line-height:1.5}
+ .avatarrow{align-items:flex-start;gap:12px}.avatar{width:58px;height:58px;flex:0 0 58px}
+ .avatar-actions{flex:1;min-width:0;gap:8px}
+ .upload-btn,.studio-file-label,.remove-avatar-btn{min-height:44px!important;padding:10px 14px!important;font-size:12px!important;border-radius:11px!important;touch-action:manipulation}
+ .avatar-actions .help{flex-basis:100%}
+ .setting-row{grid-template-columns:minmax(0,1fr)!important;gap:10px;padding:16px 0}
+ .setting-copy b{font-size:12px;margin-bottom:4px}.setting-control{width:100%;justify-content:flex-start;min-width:0}
+ .setting-control select{width:100%;max-width:none;min-width:0}
+ .theme-choice-grid,.header-choice-grid{width:100%;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .theme-tile,.header-tile{min-width:0;min-height:86px;padding:9px}.theme-mini{height:42px}.header-mini{height:40px}
+ .advanced-colours{padding:14px 0}.advanced-colours summary{min-height:42px;display:flex;align-items:center;font-size:12px}
+ .advanced-colours .colors,.colors{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .color{padding:9px 8px;min-width:0}.color label{font-size:10px!important}
+ .presets{gap:7px}.preset{min-height:40px;padding:9px 11px;font-size:11px}
+ .toggle{gap:10px;padding:14px 0;align-items:center}.toggle b{font-size:12px}
+ .feature-toggle{align-items:flex-start;padding:15px 0}.feature-toggle>div{max-width:calc(100% - 48px);min-width:0}
+ .switch{width:44px;height:26px;flex-basis:44px;margin-top:2px}.track:before{width:18px;height:18px;left:4px;top:4px}.switch input:checked+.track:before{transform:translateX(18px)}
+ .feature-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:5px;margin-bottom:13px}
+ .feature-tabs button{min-height:44px;padding:9px 7px;font-size:11px}
+ .option-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.option-card{min-height:100px;padding:12px 8px}
+ .launcher-style-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.launcher-style{min-height:44px;padding:9px 4px}
+ .quickrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 42px;gap:6px}
+ .quickrow input{min-width:0;width:100%;min-height:44px;font-size:14px!important;padding:9px!important}.quickrow button{width:42px;height:44px}
+ .studio-kb-tools,.studio-kb-source-add{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ .studio-kb-tools input[type=url],.studio-kb-source-add input[type=url]{width:100%;min-width:0;min-height:44px}
+ .studio-kb-source-panel{padding:12px;gap:12px}.studio-kb-source-item{align-items:flex-start;flex-wrap:wrap;padding:10px}
+ .studio-kb-source-item .source-copy{width:100%;flex-basis:100%}.studio-kb-source-item button{min-height:40px;padding:8px 12px}
+ .studio-file-label{display:flex;width:100%;justify-content:center}
+ .deploy-actions{justify-content:stretch;padding:14px 0}.deploy-actions .btn{width:100%;min-height:46px}
+ .embed-setting-control pre{font-size:9px;max-height:130px;overflow:auto}
+ .preview{display:none;width:100%;height:auto;min-height:calc(100dvh - 108px);position:relative;top:auto;grid-column:auto;align-items:center;padding:16px 12px calc(24px + env(safe-area-inset-bottom));border:0;border-top:1px solid #2b3543}
+ .ptop{margin-bottom:12px;padding-bottom:10px}.device{width:100%;max-width:420px;height:min(70dvh,760px);min-height:460px;padding:6px;border-radius:23px}
+ .live-chat-frame{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);border-radius:17px}
+ .previewbuttons{width:100%;max-width:420px;gap:8px}.previewbuttons button{flex:1;min-height:42px;font-size:11px}
+ .caption{max-width:420px;font-size:10px}
+ .app.mobile-preview-active .side,.app.mobile-preview-active .main{display:none!important}
+ .app.mobile-preview-active .preview{display:flex!important}
+ .studio-modal{width:min(100%,520px);max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));overflow-y:auto;padding:18px 14px calc(15px + env(safe-area-inset-bottom))}
+ .modal-backdrop,.crop-backdrop{align-items:flex-end;padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+ .crop-backdrop{z-index:70}.crop-dialog{width:100%;max-width:480px;max-height:calc(100dvh - 20px - env(safe-area-inset-bottom));overflow-y:auto;border-radius:20px 20px 14px 14px;padding:17px 14px calc(14px + env(safe-area-inset-bottom))}
+ .crop-stage{width:min(72vw,300px);max-width:100%;border-radius:20px}
+ .crop-zoom{min-height:44px;font-size:12px}.crop-zoom input{min-height:36px}
+ .crop-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.crop-actions button{min-height:46px;font-size:12px}
+ .toast{bottom:calc(16px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 28px);text-align:center}
+}
+@media(max-width:380px){
+ .brand>span{display:none}.actions{max-width:calc(100vw - 120px)}
+ .actions .btn{padding:7px 8px!important;font-size:9px!important}
+ .main{padding-left:9px;padding-right:9px}.side{padding-left:8px;padding-right:8px}
+ .device{min-height:430px;height:66dvh}.avatarrow{gap:9px}.avatar-actions{gap:6px}
+}
+@media(hover:none) and (pointer:coarse){
+ .btn,.nav,.preset,.theme-tile,.header-tile,.option-card,.launcher-style,.upload-btn,.studio-file-label,.previewbuttons button{touch-action:manipulation}
+ .btn:active,.preset:active,.upload-btn:active,.studio-file-label:active{filter:brightness(.94)}
+}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top"><div class="brand"><div class="mark">Z</div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn back-dashboard" id="backToDashboard" type="button" title="Return to Dashboard">← Back to Dashboard</button><button class="btn" id="discardChanges" type="button" disabled>Discard Changes</button><button class="btn" id="export">Export settings</button><button class="btn primary" id="save" disabled>Save Changes</button></div></header>
-<aside class="side">
+<div class="mobile-workspace-switch" role="group" aria-label="Bot Studio workspace view"><button type="button" data-mobile-view="edit" aria-pressed="true">✎ <span>Edit settings</span></button><button type="button" data-mobile-view="preview" aria-pressed="false">▣ <span>Live preview</span></button></div>
+ <aside class="side">
 <div class="group">Workspace</div><button class="nav" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Overview</button><button class="nav" data-page="integrations"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.7 10.5 6.6-3M8.7 13.5l6.6 3"/></svg></span>Integrations</button><button class="nav" data-page="knowledge"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7M9 15h5"/></svg></span>Knowledge Base</button><button class="nav" data-page="monitor"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Monitor</button>
 <div class="group">Webchat</div><button class="nav active" data-page="identity"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 5V3m6 2V3M9 11h.01M15 11h.01M9 15h6"/></svg></span>Bot Identity</button><button class="nav" data-page="appearance"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></span>Bot Appearance</button><button class="nav" data-page="controls"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></span>Chat Controls</button><button class="nav" data-page="quick"><span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 13v8m-4-4h8"/></svg></span>Quick Actions</button><button class="nav" data-page="features"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></span>Features</button><button class="nav" data-page="deploy"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M12 3v12m0-12 4 4m-4-4L8 7"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></span>Deploy Settings</button>
 <div class="note" id="workspaceNote"><b>Live workspace</b><br>Your saved bot configuration is loaded from your Zenix AI account.</div>
@@ -962,11 +1048,19 @@ function resetToDefaults(){
 
 function section(id){
  if(!document.getElementById(id))return;
+ setMobileStudioView("edit");
  activeSection=id;
  document.querySelectorAll(".section").forEach(e=>e.classList.toggle("active",e.id===id));
  document.querySelectorAll(".nav").forEach(e=>e.classList.toggle("active",e.dataset.page===id));
  const target=document.getElementById(id);if(target)target.scrollIntoView({block:"nearest",behavior:"smooth"});
 }
+function setMobileStudioView(view){
+ const app=document.querySelector(".app"),preview=view==="preview";
+ if(!app)return;
+ app.classList.toggle("mobile-preview-active",preview);
+ document.querySelectorAll("[data-mobile-view]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.mobileView===view)));
+}
+document.querySelectorAll("[data-mobile-view]").forEach(button=>button.addEventListener("click",()=>setMobileStudioView(button.dataset.mobileView)));
 document.querySelectorAll(".nav").forEach(e=>e.addEventListener("click",()=>section(e.dataset.page)));
 function renderQuick(){const box=$("quickList");box.replaceChildren();(state.quickActions||[]).forEach((v,i)=>{const row=document.createElement("div");row.className="quickrow";const si=document.createElement("input");si.type="text";si.maxLength=160;si.value=v;si.dataset.lang="si";si.placeholder="සිංහල Quick Action";si.setAttribute("aria-label","Sinhala quick action "+(i+1));const en=document.createElement("input");en.type="text";en.maxLength=160;en.value=(state.quickActionsEn||[])[i]||"";en.dataset.lang="en";en.placeholder="English Quick Action";en.setAttribute("aria-label","English quick action "+(i+1));[si,en].forEach(input=>input.addEventListener("input",()=>{isDirty=true;update()}));const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Remove quick action");del.addEventListener("click",()=>{row.remove();isDirty=true;update()});row.append(si,en,del);box.append(row)})}
 function pattern(){return "none"}
