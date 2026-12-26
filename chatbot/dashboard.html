@@ -2203,6 +2203,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,140,162,.55) transparent}html::-webkit-scrollbar,body::-webkit-scrollbar,.studio-center-scroll::-webkit-scrollbar{width:6px;height:6px}html::-webkit-scrollbar-thumb,body::-webkit-scrollbar-thumb,.studio-center-scroll::-webkit-scrollbar-thumb{background:rgba(125,140,162,.55);border-radius:99px;border:1px solid transparent;background-clip:padding-box}html::-webkit-scrollbar-track,body::-webkit-scrollbar-track,.studio-center-scroll::-webkit-scrollbar-track{background:transparent}
 .studio-right-emulator .chat-box{scrollbar-width:thin!important;scrollbar-color:rgba(125,140,162,.55) transparent!important}.studio-right-emulator .chat-box::-webkit-scrollbar{width:4px!important}.studio-right-emulator .chat-box::-webkit-scrollbar-thumb{background:rgba(125,140,162,.58)!important;border:1px solid transparent!important;background-clip:padding-box!important;border-radius:99px!important}.studio-right-emulator .chat-box::-webkit-scrollbar-track{background:transparent!important}
 </style>
+<script src="/session-guard.js"></script>
 </head>
 <body>
 
@@ -2221,10 +2222,8 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         </span>
         <span class="rail-text">Overview & Usage</span>
       </button>
-      <a class="rail-btn" href="/analytics" title="Analytics" style="display:flex;align-items:center;gap:10px;padding-left:27px;margin:2px 0 7px 8px;text-decoration:none;min-height:34px;border-radius:9px;color:var(--muted);font-size:12px;">
-        <span class="rail-ico" style="width:17px;height:17px;display:grid;place-items:center;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/></svg>
-        </span>
+      <a class="rail-btn" href="/analytics" title="Analytics" style="text-decoration:none;">
+        <span class="rail-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/></svg></span>
         <span class="rail-text">Analytics</span>
       </a>
       <button type="button" class="rail-btn" data-jump="setupAnchor" title="Business & Flow Setup">
@@ -3801,6 +3800,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("zenix_ui_theme", next); } catch (_) {}
       if (next === "light") {
         themeBtn.innerHTML = ICON_MOON_SVG + "<span>" + escapeHtml(tr("themeDark")) + "</span>";
       } else {
@@ -3808,7 +3808,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       }
     }
 
-    applyTheme("dark");
+    applyTheme((() => { try { return localStorage.getItem("zenix_ui_theme") || "dark"; } catch (_) { return "dark"; } })());
     themeBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
       const next = current === "dark" ? "light" : "dark";
