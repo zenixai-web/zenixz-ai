@@ -1116,7 +1116,7 @@ function updateStudioKnowledgeMeta(){
  const el=$("studioKnowledgeEditor"),meta=$("studioKnowledgeMeta");
  if(!el||!meta)return;
  const text=el.value||"";
- const words=text.trim()?text.trim().split(/\\s+/).length:0;
+ const words=text.trim()?text.trim().split(/\s+/).length:0;
  meta.textContent=words.toLocaleString()+" words · "+text.length.toLocaleString()+" characters";
 }
 async function saveStudioKnowledge(){
