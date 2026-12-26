@@ -2028,7 +2028,21 @@ html[data-theme="dark"] .sidebar,
 html[data-theme="dark"] .side-nav,
 html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 
-  </style>
+  
+/* Keep the dashboard order-history grid aligned; allow horizontal scroll instead of squeezing columns together. */
+.orders-table-wrap{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.orders-table-wrap table{width:100%;min-width:820px;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0}
+.orders-table-wrap th,.orders-table-wrap td{box-sizing:border-box;vertical-align:middle;padding:11px 10px;overflow-wrap:anywhere;word-break:normal}
+.orders-table-wrap th{white-space:normal;line-height:1.35;background:var(--panel-2)}
+.orders-table-wrap th:nth-child(1),.orders-table-wrap td:nth-child(1){width:12%}
+.orders-table-wrap th:nth-child(2),.orders-table-wrap td:nth-child(2){width:17%}
+.orders-table-wrap th:nth-child(3),.orders-table-wrap td:nth-child(3){width:13%}
+.orders-table-wrap th:nth-child(4),.orders-table-wrap td:nth-child(4){width:20%}
+.orders-table-wrap th:nth-child(5),.orders-table-wrap td:nth-child(5){width:8%;text-align:center}
+.orders-table-wrap th:nth-child(6),.orders-table-wrap td:nth-child(6){width:15%}
+.orders-table-wrap th:nth-child(7),.orders-table-wrap td:nth-child(7){width:15%}
+.orders-table-wrap td .order-link-btn{max-width:100%;white-space:nowrap}
+</style>
 <style>
 .google-readonly-hub .google-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
 .google-readonly-hub .google-service{display:flex;align-items:center;gap:10px;min-width:0;min-height:94px;height:100%;box-sizing:border-box;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);flex-wrap:nowrap}
