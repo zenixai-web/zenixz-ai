@@ -1708,6 +1708,8 @@
         bubble: { background: "#2563eb", border: "0", radius: "18px 18px 5px 18px", shadow: "0 10px 25px rgba(37,99,235,.35)" },
         outline: { background: "#0f172a", border: "2px solid #60a5fa", radius: "16px", shadow: "0 8px 22px rgba(0,0,0,.28)" },
         minimal: { background: "#111827", border: "1px solid rgba(148,163,184,.45)", radius: "14px", shadow: "0 8px 20px rgba(0,0,0,.22)" },
+        black: { background: "#050505", border: "1px solid #303030", radius: "999px", shadow: "0 10px 25px rgba(0,0,0,.4)" },
+        primary: { background: themeAccent, border: "0", radius: "999px", shadow: "0 10px 25px rgba(37,99,235,.3)" },
       };
       const chosen = styles[scheme] || styles.gradient;
       ui.fab.classList.toggle("zx-custom-launcher", a.launcherStyle === "custom-element");
