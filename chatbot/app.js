@@ -1743,6 +1743,8 @@
       if (a.launcherStyle === "custom-element") {
         const label = document.createElement("span");
         label.textContent = String(a.launcherLabel || a.launcherLabelEn || a.launcherLabelSi || "අප සමඟ කතා කරන්න");
+        // Apply the selected widget font directly to the label so host-page button/span CSS cannot override inheritance.
+        label.style.setProperty("font-family", selectedWidgetFont, "important");
         ui.fab.appendChild(label);
         if (!useAvatar) ui.fab.style.padding = "0 18px";
       } else {
