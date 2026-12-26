@@ -3166,7 +3166,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           />
           <button class="btn" id="trackSearchBtn" type="button">Search</button>
           <button class="btn-ghost" id="trackResetBtn" type="button">Reset</button>
-          <a class="btn-link btn-ghost" id="panelFullTrackingLink" href="./order-tracking.html">Open Full Tracking Page</a>
+          <a class="btn-link btn-ghost" id="panelFullTrackingLink" href="/order-tracking">Open Full Tracking Page</a>
         </div>
       </div>
 
@@ -3186,7 +3186,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           <tbody id="trackingOrdersBody"></tbody>
         </table>
       </div>
-      <div style="display:flex;justify-content:center;margin:14px 0 4px"><a class="btn-link btn-ghost" id="bottomFullTrackingLink" href="./order-tracking.html">View Full Orders Tracking</a></div>
+      <div style="display:flex;justify-content:center;margin:14px 0 4px"><a class="btn-link btn-ghost" id="bottomFullTrackingLink" href="/order-tracking">View Full Orders Tracking</a></div>
 
       <div class="card" style="margin-top:14px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
@@ -6090,7 +6090,7 @@ if (optimizeKbBtn && kbInput) {
     if (launchVisualWorkflowBtn) {
       launchVisualWorkflowBtn.addEventListener("click", () => {
         if (!isPlanActive) { if (kbError) kbError.textContent = tr("errPlanKb"); return; }
-        window.location.href = "./workflow-editor.html";
+        window.location.href = "/workflow-editor";
       });
     }
 
@@ -7753,7 +7753,7 @@ if (optimizeKbBtn && kbInput) {
       });
       const openTableRowsBtn = document.getElementById("openTableRowsBtn");
       if (openTableRowsBtn) openTableRowsBtn.addEventListener("click", () => {
-        window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+        window.location.href = "/table-rows";
       });
       railBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -7787,7 +7787,7 @@ if (optimizeKbBtn && kbInput) {
             return;
           }
           if (btn.id === "railTableRowsBtn") {
-            window.location.href = "./table-rows.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID);
+            window.location.href = "/table-rows";
             return;
           }
 
