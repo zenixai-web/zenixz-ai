@@ -12,6 +12,14 @@
     return;
   }
 
+  // Legacy links passed client_id/username in the URL. The authenticated session is the source of truth.
+  try {
+    const cleanUrl = new URL(window.location.href);
+    let changed = false;
+    ["client_id", "username"].forEach(key => { if (cleanUrl.searchParams.has(key)) { cleanUrl.searchParams.delete(key); changed = true; } });
+    if (changed) window.history.replaceState(window.history.state, "", cleanUrl.pathname + (cleanUrl.search ? cleanUrl.search : "") + cleanUrl.hash);
+  } catch (_) {}
+
   const clientId = String(session.client_id).trim().toUpperCase();
   const activityKey = "zenix_client_last_activity_" + clientId;
   const logoutKey = "zenix_client_logout_event";
