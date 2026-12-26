@@ -478,6 +478,91 @@ def _init_firestore():
         raise
 
 
+def _r2_storage_config():
+    endpoint_url = os.environ.get("R2_ENDPOINT_URL", "").strip().rstrip("/")
+    access_key_id = os.environ.get("R2_ACCESS_KEY_ID", "").strip()
+    secret_access_key = os.environ.get("R2_SECRET_ACCESS_KEY", "").strip()
+    bucket_name = os.environ.get("R2_BUCKET_NAME", "").strip()
+    region = os.environ.get("R2_REGION", "auto").strip() or "auto"
+    if not endpoint_url or not access_key_id or not secret_access_key or not bucket_name:
+        raise RuntimeError(
+            "Cloudflare R2 configuration is incomplete. Set R2_ENDPOINT_URL, "
+            "R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and R2_BUCKET_NAME."
+        )
+    if not endpoint_url.startswith("https://"):
+        raise RuntimeError("R2_ENDPOINT_URL must be the HTTPS S3 API endpoint")
+    return endpoint_url, access_key_id, secret_access_key, bucket_name, region
+
+
+def _r2_storage_client():
+    import boto3
+
+    endpoint_url, access_key_id, secret_access_key, _bucket_name, region = _r2_storage_config()
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint_url,
+        aws_access_key_id=access_key_id,
+        aws_secret_access_key=secret_access_key,
+        region_name=region,
+    )
+
+
+def _r2_storage_upload(storage_path: str, content: bytes, content_type: str) -> None:
+    _endpoint, _access, _secret, bucket_name, _region = _r2_storage_config()
+    _r2_storage_client().put_object(
+        Bucket=bucket_name,
+        Key=storage_path,
+        Body=content,
+        ContentType=content_type or "application/octet-stream",
+    )
+
+
+def _r2_storage_download(storage_path: str) -> bytes:
+    _endpoint, _access, _secret, bucket_name, _region = _r2_storage_config()
+    response = _r2_storage_client().get_object(Bucket=bucket_name, Key=storage_path)
+    return response["Body"].read()
+
+
+def _r2_storage_signed_url(storage_path: str) -> str:
+    _endpoint, _access, _secret, bucket_name, _region = _r2_storage_config()
+    return _r2_storage_client().generate_presigned_url(
+        "get_object",
+        Params={"Bucket": bucket_name, "Key": storage_path},
+        ExpiresIn=86400,
+    )
+
+
+def _r2_storage_delete(storage_path: str) -> None:
+    _endpoint, _access, _secret, bucket_name, _region = _r2_storage_config()
+    _r2_storage_client().delete_object(Bucket=bucket_name, Key=storage_path)
+
+
+def _customer_upload_storage_upload(storage_path: str, content: bytes, content_type: str, storage_provider: str) -> None:
+    if storage_provider == "r2":
+        _r2_storage_upload(storage_path, content, content_type)
+    else:
+        _supabase_storage_upload(storage_path, content, content_type)
+
+
+def _customer_upload_storage_download(storage_path: str, storage_provider: str = "supabase") -> bytes:
+    if storage_provider == "r2":
+        return _r2_storage_download(storage_path)
+    return _supabase_storage_download(storage_path)
+
+
+def _customer_upload_storage_signed_url(storage_path: str, storage_provider: str = "supabase") -> str:
+    if storage_provider == "r2":
+        return _r2_storage_signed_url(storage_path)
+    return _supabase_storage_signed_url(storage_path)
+
+
+def _customer_upload_storage_delete(storage_path: str, storage_provider: str = "supabase") -> None:
+    if storage_provider == "r2":
+        _r2_storage_delete(storage_path)
+    else:
+        _supabase_storage_delete(storage_path)
+
+
 def _supabase_storage_config():
     base_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
     # Remove an accidentally included API prefix; this helper adds /storage/v1 below.
@@ -613,7 +698,9 @@ def _cleanup_expired_payment_proofs_once() -> int:
             if not expires or expires > now or not storage_path:
                 continue
             try:
-                _supabase_storage_delete(storage_path)
+                _customer_upload_storage_delete(
+                    storage_path, str(row.get("storage_provider") or "supabase").strip().lower()
+                )
                 doc.reference.set({
                     "storage_path": "",
                     "storage_deleted_at": now.isoformat(),
@@ -6552,12 +6639,14 @@ async def customer_upload(
         upload_id = "UP-" + secrets.token_hex(10).upper()
         safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(file.filename or "upload").name)[:100]
         object_name = f"customer_uploads/{resolved_cid}/{upload_id}_{safe_name}"
-        upload_stage = "supabase_storage_upload"
-        _supabase_storage_upload(object_name, raw, content_type)
+        storage_provider = "r2" if upload_purpose == "payment_proof" else "supabase"
+        upload_stage = f"{storage_provider}_storage_upload"
+        _customer_upload_storage_upload(object_name, raw, content_type, storage_provider)
         upload_stage = "firestore_upload_record"
         now = _utc_now()
         record = {
             "upload_id": upload_id, "client_id": resolved_cid,
+            "storage_provider": storage_provider,
             "session_id": (session_id or "")[:120], "file_name": safe_name,
             "purpose": upload_purpose,
             "content_type": content_type, "size_bytes": len(raw),
@@ -6576,7 +6665,7 @@ async def customer_upload(
         raise
     except Exception as exc:
         print(f"Customer upload failed for {resolved_cid} ({upload_purpose}) at stage={upload_stage}: {type(exc).__name__}: {exc}")
-        raise HTTPException(status_code=503, detail="Payment Proof upload failed. Please check Supabase Storage configuration and bucket permissions.") from exc
+        raise HTTPException(status_code=503, detail="File upload failed. Please check the configured storage credentials and bucket permissions.") from exc
 
 
 @app.get("/api/my/uploads")
@@ -6605,7 +6694,10 @@ def my_customer_uploads(
         if q and q not in str(row.get("file_name", "")).lower() and q not in str(row.get("session_id", "")).lower():
             continue
         try:
-            row["download_url"] = _supabase_storage_signed_url(str(row.get("storage_path") or ""))
+            row["download_url"] = _customer_upload_storage_signed_url(
+                str(row.get("storage_path") or ""),
+                str(row.get("storage_provider") or "supabase").strip().lower(),
+            )
         except Exception:
             row["download_url"] = ""
         items.append(row)
@@ -8304,7 +8396,9 @@ def my_order_payment_proof(
     if not storage_path:
         raise HTTPException(status_code=404, detail="Payment Proof file is unavailable")
     try:
-        content = _supabase_storage_download(storage_path)
+        content = _customer_upload_storage_download(
+            storage_path, str(upload.get("storage_provider") or "supabase").strip().lower()
+        )
     except Exception as exc:
         print(f"Payment proof download failed for {target_cid}/{upload_id}: {type(exc).__name__}: {exc}")
         raise HTTPException(status_code=503, detail="Payment Proof file could not be retrieved from storage")
