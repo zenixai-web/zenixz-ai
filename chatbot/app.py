@@ -7461,7 +7461,7 @@ def google_oauth_callback(request: Request):
     cid = str(state["client_id"]).strip().upper()
     service = str(state["service"])
     base = _google_public_base_url(request)
-    dashboard_url = base + "/dashboard.html?client_id=" + urllib.parse.quote(cid)
+    dashboard_url = base + "/dashboard"
     popup_origin = urllib.parse.urlparse(base).scheme + "://" + urllib.parse.urlparse(base).netloc
     oauth_error = request.query_params.get("error")
     code = request.query_params.get("code")
