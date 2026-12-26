@@ -3362,10 +3362,6 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       } catch (_) {}
     };
 
-    const LANG_KEY = "zenix_dashboard_lang";
-    const THEME_KEY = "zenix_dashboard_theme";
-    const MODE_KEY = "zenix_dashboard_mode";
-
     const I18N = {
       en: {
         pageTitle: "Zenix AI — Client Dashboard",
@@ -3692,13 +3688,11 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     };
 
     function getCurrentLang() {
-      const saved = String(localStorage.getItem(LANG_KEY) || "").toLowerCase();
-      return saved === "en" ? "en" : "si";
+      return "si";
     }
 
     function getCurrentMode() {
-      const saved = String(localStorage.getItem(MODE_KEY) || "").toLowerCase();
-      return saved === "advanced" ? "advanced" : "basic";
+      return "basic";
     }
 
     let currentLang = getCurrentLang();
@@ -3801,7 +3795,6 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem(THEME_KEY, next);
       if (next === "light") {
         themeBtn.innerHTML = ICON_MOON_SVG + "<span>" + escapeHtml(tr("themeDark")) + "</span>";
       } else {
@@ -3809,10 +3802,12 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       }
     }
 
-    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
+    applyTheme("dark");
     themeBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
-      applyTheme(current === "dark" ? "light" : "dark");
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      persistDashboardPreferences({ dashboard_theme: next });
     });
 
     function resolveLoginPageUrl() {
@@ -3884,6 +3879,29 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     }
 
     const API_BASE = resolveApiBase();
+
+    // Dashboard preferences are stored on the authenticated client's own record.
+    // Serialize writes so quick successive changes cannot overwrite one another.
+    let dashboardPreferenceSaveQueue = Promise.resolve();
+    function persistDashboardPreferences(preferences) {
+      const token = String(authPass.token || "").trim();
+      if (!API_BASE || !token || !preferences || typeof preferences !== "object") return Promise.resolve();
+      dashboardPreferenceSaveQueue = dashboardPreferenceSaveQueue.catch(() => {}).then(async () => {
+        const response = await fetch(API_BASE + "/api/client/settings", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({ client_id: ACTIVE_CLIENT_ID, ...preferences })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.detail || "Could not save dashboard preferences");
+        return data;
+      });
+      dashboardPreferenceSaveQueue.catch(error => console.warn("Dashboard preference save failed:", error));
+      return dashboardPreferenceSaveQueue;
+    }
 
     // Keep an already-authenticated client informed when maintenance is enabled.
     (async function showClientMaintenanceOverlay() {
@@ -4204,15 +4222,15 @@ if (optimizeKbBtn && kbInput) {
       });
     });
 
-    function setMode(nextMode) {
+    function setMode(nextMode, options = {}) {
       const next = nextMode === "advanced" ? "advanced" : "basic";
       if (kbInput && basicCatalogInput) kbInput.value = basicCatalogInput.value;
       if (toggleAttachmentButton && basicToggleAttachmentButton) {
         toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
       }
       currentMode = next;
-      localStorage.setItem(MODE_KEY, currentMode);
       applyModeVisibility();
+      if (options.persist !== false) persistDashboardPreferences({ dashboard_mode: currentMode });
     }
 
     [toggleAttachmentButton, basicToggleAttachmentButton].forEach((control) => {
@@ -4383,8 +4401,8 @@ if (optimizeKbBtn && kbInput) {
 
     function setLanguage(nextLang) {
       currentLang = nextLang === "en" ? "en" : "si";
-      localStorage.setItem(LANG_KEY, currentLang);
       applyStaticTranslations();
+      persistDashboardPreferences({ dashboard_lang: currentLang });
       applyCustomWorkflowLock();
       renderDashboard();
       if (orderDetailPanel.style.display === "block" && activeOrderDetailRef) {
@@ -5298,10 +5316,13 @@ if (optimizeKbBtn && kbInput) {
               premium_apps_script: dashJson.premium_apps_script || "",
               output_webhook_url: dashJson.output_webhook_url || ""
             });
-            const savedDashboardMode = String(dashJson.dashboard_mode || dashJson.mode || "").trim().toLowerCase();
-            if (savedDashboardMode === "basic" || savedDashboardMode === "advanced") {
-              setMode(savedDashboardMode);
-            }
+            const savedDashboardMode = String(dashJson.dashboard_mode || "").trim().toLowerCase();
+            setMode(savedDashboardMode === "advanced" ? "advanced" : "basic", { persist: false });
+            const savedDashboardTheme = String(dashJson.dashboard_theme || "").trim().toLowerCase();
+            applyTheme(savedDashboardTheme === "light" ? "light" : "dark");
+            const savedDashboardLang = String(dashJson.dashboard_lang || "").trim().toLowerCase();
+            currentLang = savedDashboardLang === "en" ? "en" : "si";
+            applyStaticTranslations();
 
             if (clientRecord.plan_active) {
               let recentCustomerUploads = [];
