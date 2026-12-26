@@ -684,11 +684,8 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         let res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/auth/password-login`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
         });
-        if (res.status === 404) {
-          res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/password-login`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
-          });
-        }
+        // Both login route aliases are registered by the API.
+        // A 404 may mean "Account not found", so do not retry the same login.
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) { showErrorPopup(data.detail || "Login failed. Please check your credentials."); return; }
         if (data.otp_required !== true) {
