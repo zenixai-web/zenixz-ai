@@ -5547,8 +5547,8 @@ if (optimizeKbBtn && kbInput) {
         document.getElementById("storeTitle").textContent = bStore;
         embedCodeBox.textContent = buildEmbedSnippet(ACTIVE_CLIENT_ID, bStore, activeClientKey);
         basicStatus.textContent = currentLang === "en"
-          ? "Business settings updated. Knowledge Base content remains a draft until you click Publish."
-          : "Business settings update කළා. Knowledge Base වෙනස්කම් Publish කරන තුරු draft ලෙස පවතිනවා.";
+          ? "Business settings and Knowledge Base saved successfully."
+          : "Business settings සහ Knowledge Base සාර්ථකව Save කළා.";
         if (window.__zenixBasicSaveWarning) {
           basicError.textContent = window.__zenixBasicSaveWarning;
           window.__zenixBasicSaveWarning = "";
@@ -6372,6 +6372,22 @@ if (optimizeKbBtn && kbInput) {
       if (publishKbBtn) { publishKbBtn.disabled = true; publishKbBtn.classList.add("is-publishing"); publishKbBtn.textContent = "Publishing…"; }
       try {
         if (kbDirty) {
+          // Do not let an unchanged, older dashboard tab overwrite a newer
+          // Knowledge Base saved from Bot Studio or another dashboard tab.
+          const localKb = String(payload.knowledge_base || "");
+          const baselineKb = String((publishedSnapshot && publishedSnapshot.knowledge_base) || "");
+          if (localKb === baselineKb) {
+            const latestRes = await fetch(API_BASE + "/api/my/dashboard?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID), {
+              headers: { "Authorization": "Bearer " + token },
+              cache: "no-store"
+            });
+            const latestData = await latestRes.json().catch(() => ({}));
+            if (!latestRes.ok || !latestData.ok) throw new Error(latestData.detail || "Could not refresh the latest Knowledge Base before publishing.");
+            payload.knowledge_base = String(latestData.knowledge_base || "");
+            basicCatalogInput.value = payload.knowledge_base;
+            kbInput.value = payload.knowledge_base;
+            if (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) currentDataset.clients[ACTIVE_CLIENT_ID].knowledge_base = payload.knowledge_base;
+          }
           const res = await fetch(API_BASE + "/api/client/knowledge", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify(payload) });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.detail || "Failed to publish Knowledge Base");
