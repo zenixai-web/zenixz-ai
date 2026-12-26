@@ -875,12 +875,17 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
             data = snap.to_dict() or {}
             data["client_id"] = str(data.get("client_id") or snap.id or clean_cid).upper()
             return data
-        for d in db.collection("clients").stream():
+        # Avoid scanning the entire clients collection for a legacy client_id.
+        docs = (
+            db.collection("clients")
+            .where("client_id", "==", clean_cid)
+            .limit(1)
+            .stream()
+        )
+        for d in docs:
             data = d.to_dict() or {}
-            doc_cid = str(data.get("client_id") or d.id or "").strip().upper()
-            if doc_cid == clean_cid:
-                data["client_id"] = doc_cid
-                return data
+            data["client_id"] = str(data.get("client_id") or d.id or clean_cid).strip().upper()
+            return data
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
     return None
@@ -1623,8 +1628,16 @@ def _match_local_client(
 
 
 def _resolve_client(
-    db, client_id: str = "", email: str = "", username: str = ""
+    db,
+    client_id: str = "",
+    email: str = "",
+    username: str = "",
+    strict_firestore: bool = False,
 ) -> tuple[Optional[str], Optional[Dict[str, Any]]]:
+    global _FIRESTORE_LAST_ERROR
+    if strict_firestore:
+        # A failed Firestore read must not be misreported as a missing account.
+        _FIRESTORE_LAST_ERROR = ""
     cid = (client_id or "").strip().upper()
     em = (email or "").strip().lower()
     usr = (username or "").strip()
@@ -1663,6 +1676,11 @@ def _resolve_client(
         if l_cid and l_rec:
             return l_cid, l_rec
 
+    if strict_firestore and _FIRESTORE_LAST_ERROR:
+        raise HTTPException(
+            status_code=503,
+            detail="Account lookup is temporarily unavailable. Please try again.",
+        )
     return None, None
 
 
@@ -5538,7 +5556,11 @@ def password_login(payload: PasswordLoginIn, request: Request):
         else:
             username_in = identifier
     resolved_cid, rec = _resolve_client(
-        db, client_id=cid_in, email=email_in, username=username_in
+        db,
+        client_id=cid_in,
+        email=email_in,
+        username=username_in,
+        strict_firestore=True,
     )
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Account not found")
