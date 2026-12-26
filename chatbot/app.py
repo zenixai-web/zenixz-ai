@@ -4649,6 +4649,7 @@ def serve_client_analytics_page():
     )
 
 
+@app.get("/dashboard")
 @app.get("/dashboard.html")
 def serve_dashboard_page():
     path = _resolve_chatbot_asset("dashboard.html")
@@ -4657,6 +4658,7 @@ def serve_dashboard_page():
     return FileResponse(path, media_type="text/html")
 
 
+@app.get("/bot-studio")
 @app.get("/bot-studio.html")
 def serve_bot_studio_page():
     path = _resolve_chatbot_asset("bot-studio.html")
@@ -4673,6 +4675,7 @@ def serve_staff_order_desk_page():
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/table-rows")
 @app.get("/table-rows.html")
 def serve_table_rows_page():
     path = _resolve_chatbot_asset("table-rows.html")
@@ -4681,6 +4684,7 @@ def serve_table_rows_page():
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/workflow-editor")
 @app.get("/workflow-editor.html")
 def serve_workflow_editor_page():
     path = _resolve_chatbot_asset("workflow-editor.html")
@@ -4697,6 +4701,7 @@ def serve_admin_portal_page():
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/order-tracking")
 @app.get("/order-tracking.html")
 def serve_order_tracking_page():
     path = _resolve_chatbot_asset("order-tracking.html")
