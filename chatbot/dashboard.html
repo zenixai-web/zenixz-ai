@@ -2534,7 +2534,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           <label for="basicCatalogInput" id="lblBasicCatalog">Knowledge Base — Products, Prices, Services & Business Information</label>
           <textarea id="basicCatalogInput" style="min-height:190px; resize:vertical; width:100%;" placeholder="ඔබගේ Products, Prices, Services, Delivery Rules සහ Business තොරතුරු මෙහි ලියන්න..."></textarea>
           <div class="inline-row" style="margin-top:8px;">
-            <span id="basicKbSaveHint" class="ok-msg" aria-live="polite">Knowledge Base changes are drafts until you select Publish.</span>
+            <span id="basicKbSaveHint" class="ok-msg" aria-live="polite">Knowledge Base is saved to your private account when you click Save Basic Business Info.</span>
           </div>
 
 <div class="google-readonly-hub" style="margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--panel-2);">
@@ -5553,6 +5553,7 @@ if (optimizeKbBtn && kbInput) {
           };
         }
         kbInput.value = combinedKb;
+        if (publishedSnapshot) publishedSnapshot.knowledge_base = combinedKb;
         if (toggleAttachmentButton && basicToggleAttachmentButton) toggleAttachmentButton.checked = basicToggleAttachmentButton.checked;
         botNameInput.value = bStore;
         document.getElementById("storeTitle").textContent = bStore;
