@@ -4637,6 +4637,18 @@ def serve_design_preview_page():
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store"})
 
 
+@app.get("/analytics", include_in_schema=False)
+def serve_client_analytics_page():
+    path = _resolve_chatbot_asset("analytics/index.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="Analytics page not found")
+    return FileResponse(
+        path,
+        media_type="text/html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
+
+
 @app.get("/dashboard.html")
 def serve_dashboard_page():
     path = _resolve_chatbot_asset("dashboard.html")
