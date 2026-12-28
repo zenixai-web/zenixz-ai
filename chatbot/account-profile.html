@@ -262,7 +262,7 @@ input,textarea,select{min-height:46px;border-radius:10px}
 const sessionKey="zenix_auth_pass";let session=null,profile=null,avatarKey="default",avatarSource="default",avatarUrl="",selectedTheme="dark";
 try{session=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch(_){}
 if(!session||!session.token||!session.client_id||Date.now()>Number(session.expires_at||0)){location.replace("/chatbot/login");return}
-const host=location.hostname.toLowerCase(),api=host==="test-complaints.onrender.com"?"https://test-api.zenixai.online":(host==="test-api.zenixai.online"||host==="zenixz-ai-1.onrender.com"||host==="localhost"||host==="127.0.0.1")?location.origin:"https://zenixz-ai-1.onrender.com";
+const host=location.hostname.toLowerCase(),api=(host==="test-complaints.onrender.com"||host==="test-api.zenixai.online"||host==="zenixz-ai-1.onrender.com"||host==="localhost"||host==="127.0.0.1")?location.origin:"https://zenixz-ai-1.onrender.com";
 const $=id=>document.getElementById(id),cid=String(session.client_id).toUpperCase(),auth={"Authorization":"Bearer "+session.token};
 const iconPaths=["M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z","m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z","M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M3 12c2-7 16-7 18 0-2 7-16 7-18 0Z","m12 2 1.8 7.2L21 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z","M20 4C10 4 5 8 5 14a5 5 0 0 0 5 5c6 0 10-5 10-15Z M4 21c3-5 7-8 12-11","M3 9c3-5 6 5 9 0s6 5 9 0M3 15c3-5 6 5 9 0s6 5 9 0","M12 2c2 4-1 5 2 8 1-2 2-3 2-3 4 5 3 12-4 14-6-1-8-7-4-12 0 3 2 3 3 4 2-4-1-6 1-11Z","M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10Z"];
 const avatars=[["default","Classic"],["spark","Spark"],["orbit","Orbit"],["nova","Nova"],["leaf","Leaf"],["wave","Wave"],["ember","Ember"],["luna","Luna"]];
