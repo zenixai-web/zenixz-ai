@@ -6046,6 +6046,8 @@ def _create_social_client(db, provider: str, profile: Dict[str, str], request: R
     email = str(profile.get("email") or "").strip().lower()
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}", email):
         raise HTTPException(status_code=400, detail="The provider did not return a valid email address.")
+    _assert_signup_ip_not_blocked(db, _extract_client_ip(request))
+    _assert_client_service_available("")
     duplicate = _find_duplicate_client(db, email=email)
     if duplicate:
         raise HTTPException(
