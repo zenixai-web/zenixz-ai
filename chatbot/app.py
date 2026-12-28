@@ -2213,6 +2213,8 @@ def _update_order_status(
             and str(o.get("order_id") or "").strip() == clean_oid
         ):
             old_status = str(o.get("status") or "Pending")
+            if old_status.strip().casefold() == "cancelled" and new_status.strip().casefold() != "cancelled":
+                raise HTTPException(status_code=409, detail="Cancelled orders are final and cannot be reopened or confirmed.")
             previous_status_for_notification = old_status
             o["status"] = new_status
             o["updated_at"] = _utc_now_iso()
@@ -2230,6 +2232,8 @@ def _update_order_status(
                 stored = snap.to_dict() if snap.exists else None
                 if stored and str(stored.get("client_id") or "").strip().upper() == clean_cid:
                     old_status = str(stored.get("status") or "Pending")
+                    if old_status.strip().casefold() == "cancelled" and new_status.strip().casefold() != "cancelled":
+                        raise HTTPException(status_code=409, detail="Cancelled orders are final and cannot be reopened or confirmed.")
                     previous_status_for_notification = old_status
                     stored["status"] = new_status
                     stored["updated_at"] = _utc_now_iso()
@@ -9213,7 +9217,8 @@ def my_google_sheets_config_get(
         raise HTTPException(status_code=401, detail="Client login required")
     _, entry = _resolve_client(_get_db(), client_id=cid)
     cfg = _google_inventory_config(entry or {})
-    return {"ok": True, "config": cfg}
+    reservation = (entry or {}).get("google_stock_reservation") if isinstance((entry or {}).get("google_stock_reservation"), dict) else {}
+    return {"ok": True, "config": cfg, "reservation_setup": {"ok": bool(reservation.get("web_app_url")), "status": reservation.get("status") or "not_configured"}}
 
 
 @app.post("/api/my/google/sheets/config")
