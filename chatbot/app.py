@@ -5752,9 +5752,6 @@ def get_client_embed(
 # Client sign-in OAuth is intentionally separate from per-client Google Drive/Sheets/Gmail OAuth.
 GOOGLE_AUTH_CLIENT_ID = os.environ.get("GOOGLE_AUTH_CLIENT_ID", "").strip()
 GOOGLE_AUTH_CLIENT_SECRET = os.environ.get("GOOGLE_AUTH_CLIENT_SECRET", "").strip()
-MICROSOFT_OAUTH_CLIENT_ID = os.environ.get("MICROSOFT_OAUTH_CLIENT_ID", "").strip()
-MICROSOFT_OAUTH_CLIENT_SECRET = os.environ.get("MICROSOFT_OAUTH_CLIENT_SECRET", "").strip()
-MICROSOFT_OAUTH_TENANT_ID = os.environ.get("MICROSOFT_OAUTH_TENANT_ID", "common").strip() or "common"
 
 
 def _social_auth_origin(request: Request) -> str:
@@ -5901,49 +5898,6 @@ def _social_get_json(url: str, access_token: str, provider: str) -> Dict[str, An
         raise HTTPException(status_code=502, detail=f"Could not verify your {provider.title()} account") from exc
 
 
-def _verify_microsoft_identity_token(identity_token: str, expected_nonce: str) -> Dict[str, Any]:
-    """Verify Microsoft OIDC ID-token signature and core claims before trusting identity."""
-    try:
-        parts = identity_token.split(".")
-        if len(parts) != 3:
-            raise ValueError("malformed token")
-        decode = lambda value: json.loads(base64.urlsafe_b64decode(value + "=" * (-len(value) % 4)).decode("utf-8"))
-        header, claims = decode(parts[0]), decode(parts[1])
-        if header.get("alg") != "RS256" or not header.get("kid"):
-            raise ValueError("unsupported signing algorithm")
-        metadata_req = urllib.request.Request(
-            "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
-            headers={"Accept": "application/json"},
-        )
-        with urllib.request.urlopen(metadata_req, timeout=12) as response:
-            metadata = json.loads(response.read(512 * 1024).decode("utf-8"))
-        jwks_req = urllib.request.Request(str(metadata.get("jwks_uri") or ""), headers={"Accept": "application/json"})
-        with urllib.request.urlopen(jwks_req, timeout=12) as response:
-            jwks = json.loads(response.read(1024 * 1024).decode("utf-8"))
-        key = next((item for item in jwks.get("keys", []) if item.get("kid") == header["kid"]), None)
-        if not key or key.get("kty") != "RSA":
-            raise ValueError("unknown signing key")
-        n = int.from_bytes(base64.urlsafe_b64decode(key["n"] + "=" * (-len(key["n"]) % 4)), "big")
-        e = int.from_bytes(base64.urlsafe_b64decode(key["e"] + "=" * (-len(key["e"]) % 4)), "big")
-        public_key = rsa.RSAPublicNumbers(e, n).public_key()
-        signed = (parts[0] + "." + parts[1]).encode("ascii")
-        signature = base64.urlsafe_b64decode(parts[2] + "=" * (-len(parts[2]) % 4))
-        public_key.verify(signature, signed, asymmetric_padding.PKCS1v15(), hashes.SHA256())
-        tenant_id = str(claims.get("tid") or "").strip()
-        expected_issuer = "https://login.microsoftonline.com/" + tenant_id + "/v2.0"
-        if not tenant_id or str(claims.get("iss") or "").rstrip("/") != expected_issuer:
-            raise ValueError("invalid issuer")
-        if str(claims.get("aud") or "") != MICROSOFT_OAUTH_CLIENT_ID:
-            raise ValueError("invalid audience")
-        if int(claims.get("exp") or 0) < int(time.time()) or int(claims.get("nbf") or 0) > int(time.time()) + 60:
-            raise ValueError("expired or not yet valid")
-        if not expected_nonce or not hmac.compare_digest(str(claims.get("nonce") or ""), expected_nonce):
-            raise ValueError("nonce mismatch")
-        return claims
-    except Exception as exc:
-        raise HTTPException(status_code=401, detail="Microsoft identity token could not be securely verified.") from exc
-
-
 def _social_provider_profile(provider: str, tokens: Dict[str, Any], expected_nonce: str) -> Dict[str, str]:
     if provider == "google":
         identity_token = str(tokens.get("id_token") or "")
@@ -5976,30 +5930,7 @@ def _social_provider_profile(provider: str, tokens: Dict[str, Any], expected_non
             "name": str(profile.get("name") or "").strip()[:120],
             "picture": str(profile.get("picture") or "").strip()[:1000],
         }
-    if provider == "microsoft":
-        access_token = str(tokens.get("access_token") or "")
-        if not access_token:
-            raise HTTPException(status_code=502, detail="Microsoft did not return an access token.")
-        identity_token = str(tokens.get("id_token") or "")
-        if not identity_token:
-            raise HTTPException(status_code=502, detail="Microsoft did not return an identity token.")
-        claims = _verify_microsoft_identity_token(identity_token, expected_nonce)
-        # The OIDC userinfo endpoint validates the access token and supplies the account email.
-        profile = _social_get_json("https://graph.microsoft.com/oidc/userinfo", access_token, "microsoft")
-        subject = str(claims.get("sub") or "").strip()
-        if not subject or not hmac.compare_digest(subject, str(profile.get("sub") or "").strip()):
-            raise HTTPException(status_code=401, detail="Microsoft account identity validation failed.")
-        email = str(profile.get("email") or "").strip().lower()
-        if not email:
-            raise HTTPException(status_code=403, detail="Microsoft did not provide an email address for this account. Please use another sign-in method.")
-        if profile.get("email_verified") is False:
-            raise HTTPException(status_code=403, detail="Microsoft did not confirm this email address.")
-        return {
-            "subject": subject,
-            "email": email,
-            "name": str(profile.get("name") or claims.get("name") or "").strip()[:120],
-            "picture": "",
-        }
+
     raise HTTPException(status_code=400, detail="Unsupported sign-in provider.")
 
 
@@ -6221,42 +6152,24 @@ def _social_auth_login(provider: str, profile: Dict[str, str], request: Request)
 @app.get("/api/auth/oauth/{provider}/start")
 def social_oauth_start(provider: str, request: Request):
     provider = str(provider or "").strip().lower()
-    if provider not in ("google", "microsoft"):
+    if provider != "google":
         raise HTTPException(status_code=404, detail="Unknown sign-in provider.")
-    if provider == "google" and (not GOOGLE_AUTH_CLIENT_ID or not GOOGLE_AUTH_CLIENT_SECRET):
+    if not GOOGLE_AUTH_CLIENT_ID or not GOOGLE_AUTH_CLIENT_SECRET:
         raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server.")
-    if provider == "microsoft" and (not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET):
-        raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured on this server.")
     state = _social_oauth_state(provider, request)
     base = _google_public_base_url(request).rstrip("/")
-    if provider == "google":
-        redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
-        params = {
-            "client_id": GOOGLE_AUTH_CLIENT_ID,
-            "redirect_uri": redirect_uri,
-            "response_type": "code",
-            "scope": "openid email profile",
-            "state": state,
-            "nonce": json.loads(base64.urlsafe_b64decode(state.split(".", 1)[0] + "=" * (-len(state.split(".", 1)[0]) % 4)))["nonce"],
-            "prompt": "select_account",
-        }
-        auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
-    else:
-        redirect_uri = os.environ.get("MICROSOFT_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/microsoft/callback")
-        tenant = urllib.parse.quote(MICROSOFT_OAUTH_TENANT_ID, safe="")
-        params = {
-            "client_id": MICROSOFT_OAUTH_CLIENT_ID,
-            "response_type": "code",
-            "redirect_uri": redirect_uri,
-            "response_mode": "query",
-            "scope": "openid profile email User.Read",
-            "state": state,
-            "nonce": json.loads(base64.urlsafe_b64decode(state.split(".", 1)[0] + "=" * (-len(state.split(".", 1)[0]) % 4)))["nonce"],
-            "prompt": "select_account",
-        }
-        auth_url = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize?" + urllib.parse.urlencode(params)
+    redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
+    params = {
+        "client_id": GOOGLE_AUTH_CLIENT_ID,
+        "redirect_uri": redirect_uri,
+        "response_type": "code",
+        "scope": "openid email profile",
+        "state": state,
+        "nonce": json.loads(base64.urlsafe_b64decode(state.split(".", 1)[0] + "=" * (-len(state.split(".", 1)[0]) % 4)))["nonce"],
+        "prompt": "select_account",
+    }
+    auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
     return {"ok": True, "provider": provider, "auth_url": auth_url}
-
 
 def _social_oauth_callback(provider: str, request: Request):
     origin = ""
@@ -6269,33 +6182,21 @@ def _social_oauth_callback(provider: str, request: Request):
         if error or not code:
             return _social_auth_error_page("Sign-in was cancelled or denied.", origin)
         base = str(state_payload.get("api_base") or _google_public_base_url(request)).rstrip("/")
-        if provider == "google":
-            if not GOOGLE_AUTH_CLIENT_ID or not GOOGLE_AUTH_CLIENT_SECRET:
-                raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
-            redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
-            tokens = _social_post_form("https://oauth2.googleapis.com/token", {
-                "code": str(code),
-                "client_id": GOOGLE_AUTH_CLIENT_ID,
-                "client_secret": GOOGLE_AUTH_CLIENT_SECRET,
-                "redirect_uri": redirect_uri,
-                "grant_type": "authorization_code",
-            }, provider)
-        else:
-            if not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET:
-                raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured.")
-            redirect_uri = os.environ.get("MICROSOFT_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/microsoft/callback")
-            tenant = urllib.parse.quote(MICROSOFT_OAUTH_TENANT_ID, safe="")
-            tokens = _social_post_form(f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token", {
-                "code": str(code),
-                "client_id": MICROSOFT_OAUTH_CLIENT_ID,
-                "client_secret": MICROSOFT_OAUTH_CLIENT_SECRET,
-                "redirect_uri": redirect_uri,
-                "grant_type": "authorization_code",
-                "scope": "openid profile email User.Read",
-            }, provider)
+        if provider != "google":
+            raise HTTPException(status_code=404, detail="Unknown sign-in provider.")
+        if not GOOGLE_AUTH_CLIENT_ID or not GOOGLE_AUTH_CLIENT_SECRET:
+            raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
+        redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
+        tokens = _social_post_form("https://oauth2.googleapis.com/token", {
+            "code": str(code),
+            "client_id": GOOGLE_AUTH_CLIENT_ID,
+            "client_secret": GOOGLE_AUTH_CLIENT_SECRET,
+            "redirect_uri": redirect_uri,
+            "grant_type": "authorization_code",
+        }, provider)
         profile = _social_provider_profile(provider, tokens, str(state_payload.get('nonce') or ''))
         if not profile.get("subject"):
-            raise HTTPException(status_code=401, detail=f"{provider.title()} did not return a stable account identifier.")
+            raise HTTPException(status_code=401, detail="Google did not return a stable account identifier.")
         result = _social_auth_login(provider, profile, request)
         result["api_base"] = base
         result["business_reg_no"] = ""
@@ -6305,18 +6206,13 @@ def _social_oauth_callback(provider: str, request: Request):
     except HTTPException as exc:
         return _social_auth_error_page(str(exc.detail), origin)
     except Exception as exc:
-        print(f"{provider.title()} client OAuth callback failed: {type(exc).__name__}: {exc}")
+        print(f"Google client OAuth callback failed: {type(exc).__name__}: {exc}")
         return _social_auth_error_page("Sign-in could not be completed. Please try again.", origin)
 
 
 @app.get("/api/auth/oauth/google/callback")
 def social_google_oauth_callback(request: Request):
     return _social_oauth_callback("google", request)
-
-
-@app.get("/api/auth/oauth/microsoft/callback")
-def social_microsoft_oauth_callback(request: Request):
-    return _social_oauth_callback("microsoft", request)
 
 
 
