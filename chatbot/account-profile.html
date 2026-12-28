@@ -4,10 +4,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zenix AI — Account Center</title>
 <style>
-:root{color-scheme:dark;--bg:#080d17;--panel:#111a29;--panel2:#172338;--panel3:#1b2a40;--text:#f4f7fc;--muted:#91a1b8;--line:#26364d;--accent:#7c9cff;--accent2:#9a7cff;--ok:#45d6a1;--warn:#f5bd65;--danger:#ff7e91;--shadow:0 24px 70px #0007}
-html[data-theme=light]{color-scheme:light;--bg:#f2f5fa;--panel:#fff;--panel2:#f5f7fb;--panel3:#edf1f8;--text:#172235;--muted:#64748b;--line:#dce4ef;--accent:#4369df;--accent2:#7958d9;--shadow:0 18px 50px #17223512}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#273d6629,transparent 42%),var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
-header{height:68px;padding:0 clamp(16px,4vw,42px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(18px);position:sticky;top:0;z-index:5}
+:root{color-scheme:dark;--bg:#080b12;--panel:#101722;--panel2:#151f2d;--panel3:#1d2a3b;--text:#f6f8fc;--muted:#9aa9bd;--line:#29384b;--accent:#6592ff;--accent2:#8c78ff;--ok:#45d6a1;--warn:#f5bd65;--danger:#ff7e91;--shadow:0 24px 70px #0008}
+html[data-theme=light]{color-scheme:light;--bg:#f5f7fb;--panel:#fff;--panel2:#f8faff;--panel3:#edf3ff;--text:#172235;--muted:#64748b;--line:#dce4ef;--accent:#3267e8;--accent2:#648bfa;--shadow:0 18px 50px #17223510}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:68px;padding:0 clamp(16px,4vw,42px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--panel);backdrop-filter:blur(18px);position:sticky;top:0;z-index:5}
 .brand{font-weight:850;letter-spacing:.04em}.brand-mark{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:9px;margin-right:8px;background:linear-gradient(135deg,#647ff2,#9b74ee);color:#fff}.actions{display:flex;gap:9px}
 button,a.btn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;text-decoration:none;cursor:pointer;transition:.18s}button:hover,a.btn:hover{border-color:var(--accent);transform:translateY(-1px)}button.primary{background:linear-gradient(135deg,#5678ed,#8264dc);border-color:transparent;color:white}button:disabled{opacity:.55;cursor:wait;transform:none}
 main{width:min(1160px,calc(100% - 30px));margin:34px auto 70px}
@@ -35,14 +35,14 @@ input,textarea,select{width:100%;min-height:44px;border:1px solid var(--line);bo
 
 /* Account Center visual refresh */
 :root{--accent:#718cff;--accent2:#a17bff}
-body{background:radial-gradient(ellipse at 12% 0%,#647ff51b,transparent 34%),radial-gradient(ellipse at 94% 12%,#9b73e91a,transparent 30%),var(--bg)}
+body{background:var(--bg)}
 .layout{grid-template-columns:230px minmax(0,1fr);gap:24px}
 .side,.card{border-radius:22px}.side{padding:13px}
 .nav button{display:flex;align-items:center;gap:11px;min-height:43px;font-size:12px}
 .nav button span{width:19px;height:19px;display:grid;place-items:center;flex:0 0 19px}
 .nav button span svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav button.active{background:linear-gradient(100deg,#718cff22,#a17bff12);box-shadow:inset 2px 0 var(--accent)}
-.profile-banner{padding:22px;border-radius:19px}
+.profile-banner{padding:22px;border-radius:19px;background:var(--panel2)}
 .avatar-large{border-radius:27px;box-shadow:0 12px 34px #0004}
 .avatar-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
 .avatar-option{min-height:96px;padding:12px 7px;border-radius:16px;transition:.18s}
@@ -58,6 +58,42 @@ body{background:radial-gradient(ellipse at 12% 0%,#647ff51b,transparent 34%),rad
 .photo-status{font-size:11px;color:var(--muted);margin-top:4px}.photo-status.loading{color:var(--accent)}.photo-status.error{color:var(--danger)}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.side{padding:10px}}
 @media(max-width:560px){.avatar-options{gap:7px}.avatar-option{min-height:85px}.avatar-option .face{width:45px;height:45px}.upload-panel{align-items:flex-start}.profile-banner{padding:15px}}
+
+.theme-preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.theme-choice{padding:10px;text-align:left;border:1px solid var(--line);border-radius:17px;background:var(--panel2);min-width:0;transition:border-color .18s,box-shadow .18s,transform .18s}
+.theme-choice:hover{transform:translateY(-2px);border-color:var(--accent)}
+.theme-choice.selected{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 24%,transparent)}
+.theme-shot{height:174px;border-radius:11px;overflow:hidden;padding:9px}
+.theme-shot-dark{background:#080d17;border:1px solid #2a3a52;color:#edf3ff}
+.theme-shot-light{background:#f1f5fb;border:1px solid #d8e1ef;color:#1c2b43}
+.shot-top{height:20px;display:flex;align-items:center;gap:4px;border-bottom:1px solid #ffffff18;padding-bottom:6px}
+.shot-top i{width:5px;height:5px;border-radius:50%;background:#6d91fa}
+.shot-top b{font-size:7px;letter-spacing:1px;margin-left:7px}
+.theme-shot-light .shot-top{border-color:#dbe3ef}
+.theme-shot-light .shot-top i{background:#4778e9}
+.shot-body{display:flex;gap:8px;height:calc(100% - 20px);padding-top:9px}
+.shot-side{width:22%;border-radius:5px;background:#172338;display:flex;flex-direction:column;gap:8px;padding:8px 5px}
+.theme-shot-light .shot-side{background:#fff;border:1px solid #e0e7f1}
+.shot-side i{height:5px;border-radius:4px;background:#647b9e}
+.theme-shot-light .shot-side i{background:#c3d0e3}
+.shot-side i:first-child{background:#6f91f5}
+.shot-main{flex:1;min-width:0}
+.shot-heading{height:13px;width:45%;border-radius:4px;background:#dbe5fa;margin:2px 0 10px}
+.theme-shot-light .shot-heading{background:#233c68}
+.shot-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.shot-stats i{height:34px;border-radius:5px;background:#17283e;border:1px solid #2b3d57}
+.theme-shot-light .shot-stats i{background:#fff;border-color:#e0e7f1}
+.shot-chart{height:62px;margin-top:8px;border-radius:5px;background:#142238;border:1px solid #2b3d57;display:flex;align-items:end;gap:6px;padding:7px}
+.theme-shot-light .shot-chart{background:#fff;border-color:#e0e7f1}
+.shot-chart i{flex:1;border-radius:3px 3px 0 0;background:#6592ff;height:35%}
+.shot-chart i:nth-child(2){height:55%}.shot-chart i:nth-child(3){height:44%}.shot-chart i:nth-child(4){height:78%}.shot-chart i:nth-child(5){height:62%}.shot-chart i:nth-child(6){height:92%}
+.theme-choice-label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 3px 2px}
+.theme-choice-label strong{display:block;font-size:13px}.theme-choice-label small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.theme-check{width:21px;height:21px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;font-size:12px;color:transparent}
+.theme-choice.selected .theme-check{background:var(--accent);border-color:var(--accent);color:#fff}
+.theme-live-note{display:flex;align-items:center;gap:9px;margin-top:15px;padding:12px 14px;border-radius:11px;background:var(--panel2);color:var(--muted);font-size:11px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 14%,transparent);flex:0 0 7px}
+@media(max-width:560px){.theme-preview-grid{gap:9px}.theme-shot{height:125px;padding:6px}.shot-stats i{height:25px}.shot-chart{height:43px}.theme-choice{padding:7px}.theme-choice-label strong{font-size:11px}.theme-choice-label small{font-size:9px}}
 </style>
 </head>
 <body>
@@ -143,12 +179,26 @@ body{background:radial-gradient(ellipse at 12% 0%,#647ff51b,transparent 34%),rad
     </div>
    </section>
    <section class="section" id="section-preferences">
-    <div class="card"><div class="card-head"><div><h2>Workspace preferences</h2><p class="hint">Choose the dashboard language, theme and workspace layout.</p></div></div>
+    <div class="card">
+     <div class="card-head"><div><div class="eyebrow">PERSONALIZE WORKSPACE</div><h2>Workspace appearance</h2><p class="hint">Preview your dashboard theme and choose how your workspace looks.</p></div><span class="chip ok" id="themeSavedState">Live preview</span></div>
+     <div class="theme-preview-grid" role="group" aria-label="Choose dashboard theme">
+      <button type="button" class="theme-choice" id="chooseDark" data-theme-choice="dark" aria-pressed="true">
+       <div class="theme-shot theme-shot-dark"><div class="shot-top"><i></i><i></i><i></i><b>ZENIX AI</b></div><div class="shot-body"><div class="shot-side"><i></i><i></i><i></i><i></i></div><div class="shot-main"><div class="shot-heading"></div><div class="shot-stats"><i></i><i></i><i></i></div><div class="shot-chart"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
+       <span class="theme-choice-label"><span><strong>Dark mode</strong><small>Deep charcoal · Blue accents</small></span><span class="theme-check" aria-hidden="true">✓</span></span>
+      </button>
+      <button type="button" class="theme-choice" id="chooseLight" data-theme-choice="light" aria-pressed="false">
+       <div class="theme-shot theme-shot-light"><div class="shot-top"><i></i><i></i><i></i><b>ZENIX AI</b></div><div class="shot-body"><div class="shot-side"><i></i><i></i><i></i><i></i></div><div class="shot-main"><div class="shot-heading"></div><div class="shot-stats"><i></i><i></i><i></i></div><div class="shot-chart"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
+       <span class="theme-choice-label"><span><strong>Light mode</strong><small>Clean white · Blue accents</small></span><span class="theme-check" aria-hidden="true">✓</span></span>
+      </button>
+     </div>
+     <div class="theme-live-note"><span class="live-dot"></span><span>Live preview — selecting a theme updates this page immediately. Save to apply it to your dashboard.</span></div>
+    </div>
+    <div class="card">
+     <div class="card-head"><div><h2>Workspace settings</h2><p class="hint">Adjust your language and dashboard layout.</p></div></div>
      <div class="grid">
       <div class="field"><label>DASHBOARD LANGUAGE</label><select id="dashboardLang"><option value="en">English</option><option value="si">Sinhala</option></select></div>
-      <div class="field"><label>COLOR THEME</label><select id="dashboardTheme"><option value="dark">Dark</option><option value="light">Light</option></select></div>
       <div class="field"><label>DASHBOARD MODE</label><select id="dashboardMode"><option value="basic">Basic</option><option value="advanced">Advanced</option></select></div>
-     </div><p class="note" style="margin-top:12px">These preferences are saved to your account and used by the dashboard.</p>
+     </div>
     </div>
    </section>
    <section class="section" id="section-subscription">
@@ -177,10 +227,13 @@ function setAvatar(el,url,key){if(!el)return;el.innerHTML="";if(url){const img=d
 function renderAvatar(){["heroAvatar","avatarPreview","sideAvatar"].forEach(id=>setAvatar($(id),avatarUrl,avatarKey));}
 function renderAvatarOptions(){const root=$("avatarOptions");root.innerHTML="";avatars.forEach(([key,glyph],i)=>{const b=document.createElement("button");b.type="button";b.className="avatar-option"+(avatarSource==="default"&&avatarKey===key?" selected":"");const face=document.createElement("span");face.className="face";face.innerHTML=avatarSvg(key);face.style.background=["linear-gradient(135deg,#314b78,#58427d)","linear-gradient(135deg,#355d73,#5c4b8b)","linear-gradient(135deg,#274d62,#496d9a)","linear-gradient(135deg,#754c5a,#493c73)","linear-gradient(135deg,#2d675c,#35546f)","linear-gradient(135deg,#315c7b,#3e4e80)","linear-gradient(135deg,#7b4d43,#59416d)","linear-gradient(135deg,#48517b,#69588b)"][i];const small=document.createElement("small");small.textContent=key==="default"?"Classic":key[0].toUpperCase()+key.slice(1);b.append(face,small);b.addEventListener("click",()=>{avatarKey=key;avatarSource="default";avatarUrl="";renderAvatarOptions();renderAvatar();});root.appendChild(b)})}
 function makeBanks(accounts){const list=Array.isArray(accounts)?accounts.slice(0,3):[];while(list.length<3)list.push({});$("banks").innerHTML="";for(let i=0;i<3;i++){const a=list[i]||{},box=document.createElement("div");box.className="bank";box.innerHTML='<h3>Bank account '+(i+1)+'</h3><div class="grid"><div class="field"><label>BANK NAME</label><input data-bank="bank" maxlength="100"></div><div class="field"><label>BRANCH</label><input data-bank="branch" maxlength="100"></div><div class="field"><label>ACCOUNT HOLDER</label><input data-bank="account_name" maxlength="120"></div><div class="field"><label>ACCOUNT NUMBER</label><input data-bank="account_number" maxlength="60"></div></div>';box.querySelectorAll("[data-bank]").forEach(el=>el.value=String((el.dataset.bank==="bank"?a.bank||a.bank_name:a[el.dataset.bank])||""));$("banks").appendChild(box)}}
+function applyTheme(theme){const selected=theme==="light"?"light":"dark";document.documentElement.dataset.theme=selected;$("dashboardTheme").value=selected;document.querySelectorAll("[data-theme-choice]").forEach(btn=>{const active=btn.dataset.themeChoice===selected;btn.classList.toggle("selected",active);btn.setAttribute("aria-pressed",String(active))});$("themeSavedState").textContent="Live preview · "+(selected==="dark"?"Dark":"Light")}
+document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.addEventListener("click",()=>applyTheme(btn.dataset.themeChoice)));
+$("dashboardTheme").addEventListener("change",()=>applyTheme($("dashboardTheme").value));
 function showSection(name){document.querySelectorAll(".section").forEach(el=>el.classList.toggle("active",el.id==="section-"+name));document.querySelectorAll(".nav button").forEach(el=>el.classList.toggle("active",el.dataset.section===name));$("status").textContent="";if(name==="appearance")renderAvatar()}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.section)));$("dismissTrialOffer").addEventListener("click",async()=>{const btn=$("dismissTrialOffer");btn.disabled=true;try{const r=await fetch(api+"/api/client/trial-offer/dismiss",{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify({client_id:cid})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.detail||"Could not dismiss the trial offer.");$("trialOfferCard").hidden=true;}catch(err){$("status").className="status error";$("status").textContent=err.message;btn.disabled=false;}});
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.go)));
-async function load(){const res=await fetch(api+"/api/my/dashboard?client_id="+encodeURIComponent(cid),{headers:auth,cache:"no-store"});if(!res.ok)throw new Error("Could not load your account. Please sign in again.");profile=await res.json();$("trialOfferCard").hidden=!profile.trial_offer_available;$("dashboardLang").value=profile.dashboard_lang||"en";$("dashboardTheme").value=profile.dashboard_theme||"dark";$("dashboardMode").value=profile.dashboard_mode||"basic";document.documentElement.dataset.theme=profile.dashboard_theme==="light"?"light":"dark";
+async function load(){const res=await fetch(api+"/api/my/dashboard?client_id="+encodeURIComponent(cid),{headers:auth,cache:"no-store"});if(!res.ok)throw new Error("Could not load your account. Please sign in again.");profile=await res.json();$("trialOfferCard").hidden=!profile.trial_offer_available;$("dashboardLang").value=profile.dashboard_lang||"en";$("dashboardTheme").value=profile.dashboard_theme||"dark";$("dashboardMode").value=profile.dashboard_mode||"basic";applyTheme(profile.dashboard_theme||"dark");
 $("email").value=profile.email||session.email||"";$("clientId").value=profile.client_id||cid;$("storeName").value=profile.store_name||"";$("br").value=profile.business_reg_no||profile.br_number||"";$("owner").value=profile.owner_name||"";$("category").value=profile.business_type||"";$("ownerPhone").value=profile.contact_phone||profile.whatsapp_number||"";$("whatsapp").value=profile.whatsapp_number||profile.contact_phone||"";$("notifyEmail").value=profile.order_notification_email||"";$("area").value=profile.business_area||profile.delivery_info||"";
 $("heroName").textContent=profile.owner_name||profile.store_name||profile.username||"Your account";$("heroEmail").textContent=profile.email||session.email||"";$("sideName").textContent=profile.owner_name||profile.store_name||"Your account";$("sideEmail").textContent=profile.email||"";$("clientChip").textContent="Client ID "+cid;$("verifiedChip").textContent=profile.verification_status==="unverified"?"Verification pending":"Verified account";$("verifiedChip").classList.toggle("ok",profile.verification_status!=="unverified");
 $("overviewBusiness").value=profile.store_name||"—";$("overviewPlan").value=profile.plan||"—";$("overviewEmail").value=profile.email||"";$("overviewClient").value=cid;$("securityEmail").textContent=profile.email||"—";$("lastIp").textContent=profile.last_login_ip||"Not available";
