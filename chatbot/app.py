@@ -9037,7 +9037,7 @@ def my_dashboard(
         "profile_avatar_key": str(rec.get("profile_avatar_key") or "default"),
         "profile_avatar_source": avatar_source,
         "profile_avatar_url": avatar_url,
-        "trial_offer_available": bool(rec.get("trial_offer_eligible")) and not bool(rec.get("trial_offer_dismissed")) and not bool(rec.get("trial_3_days_used")),
+        "trial_offer_available": bool(rec.get("trial_offer_eligible")) and not bool(rec.get("trial_offer_dismissed")) and not bool(rec.get("trial_3_days_used")) and not bool(rec.get("trial_10_days_used")),
         "trial_3_days_used": bool(rec.get("trial_3_days_used")),
         "trial_10_days_used": bool(rec.get("trial_10_days_used")),
         "google_profile_photo_url": str(rec.get("social_auth_picture") or ""),
