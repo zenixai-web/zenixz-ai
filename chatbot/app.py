@@ -401,6 +401,47 @@ def _extract_client_ip(request: Optional[Request]) -> str:
     return "Unknown"
 
 
+def _request_device_details(request: Optional[Request]) -> Dict[str, str]:
+    if request is None:
+        return {"browser": "Unknown", "platform": "Unknown", "model": "Unknown", "label": "Unknown device"}
+    ua = str(request.headers.get("user-agent") or "")[:500]
+    model = str(request.headers.get("x-device-model") or request.headers.get("sec-ch-ua-model") or "").strip().strip('"')[:100]
+    lower = ua.lower()
+    if "edg/" in lower:
+        browser = "Microsoft Edge"
+    elif "opr/" in lower or "opera" in lower:
+        browser = "Opera"
+    elif "firefox/" in lower:
+        browser = "Firefox"
+    elif "chrome/" in lower or "crios/" in lower:
+        browser = "Chrome"
+    elif "safari/" in lower:
+        browser = "Safari"
+    else:
+        browser = "Unknown browser"
+    if "android" in lower:
+        platform = "Android"
+        if not model:
+            match = re.search(r";\s*([^;()]+?)\s+Build/", ua, re.IGNORECASE)
+            if match:
+                model = match.group(1).strip()[:100]
+    elif "iphone" in lower:
+        platform, model = "iOS", model or "iPhone"
+    elif "ipad" in lower:
+        platform, model = "iPadOS", model or "iPad"
+    elif "windows" in lower:
+        platform, model = "Windows", model or "Windows PC"
+    elif "mac os" in lower or "macintosh" in lower:
+        platform, model = "macOS", model or "Mac"
+    elif "linux" in lower:
+        platform, model = "Linux", model or "Linux device"
+    else:
+        platform, model = "Unknown", model or "Model not exposed by browser"
+    if not model:
+        model = "Model not exposed by browser"
+    return {"browser": browser, "platform": platform, "model": model, "label": f"{model} · {platform} · {browser}"}
+
+
 def _assert_signup_ip_not_blocked(db, ip_address: str) -> None:
     """Stop new registrations from an IP associated with a suspended client."""
     ip = str(ip_address or "").strip()
@@ -10089,6 +10130,12 @@ def _staff_client_document_ref(db, client_id: str):
     return None
 
 
+def _staff_link_cipher() -> Fernet:
+    # Encrypt recoverable staff credentials at rest; never store raw secret links or PINs.
+    key_material = hashlib.sha256(("zenix-staff-link-credentials-v1:" + SESSION_TOKEN_SECRET).encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(key_material))
+
+
 def _staff_link_control_seed_ids(db, client_id: str) -> list[str]:
     now = time.time()
     ids = []
@@ -10132,6 +10179,8 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
         "label": payload.label.strip(),
         "code_hash": digest,
         "pin_hash": pin_hash,
+        "secret_code_encrypted": _staff_link_cipher().encrypt(code.encode("utf-8")).decode("ascii"),
+        "pin_encrypted": _staff_link_cipher().encrypt(pin.encode("utf-8")).decode("ascii"),
         "pin_attempts": 0,
         "pin_locked_until": 0,
         "can_view_orders": can_view_orders,
@@ -10219,6 +10268,50 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
     return {"ok": True, "link_id": link_id, "code": code, "url": url, "pin": pin, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_confirm_orders": row["can_confirm_orders"], "warning": "Copy this secret link now. The full secret code is shown only once."}
 
 
+@app.get("/api/my/staff-links/credentials")
+def get_staff_link_credentials(
+    request: Request,
+    link_id: str = Query(..., min_length=8, max_length=80),
+    client_id: Optional[str] = Query(default=None),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target = (client_id or authed_cid or "").strip().upper()
+    if not authed_cid or authed_cid != target:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access service unavailable")
+    target_ref = None
+    target_row = None
+    for item in db.collection("staff_access_links").where("client_id", "==", target).stream():
+        row = item.to_dict() or {}
+        if str(row.get("link_id") or "") == link_id:
+            target_ref, target_row = item.reference, row
+            break
+    if target_ref is None or target_row is None:
+        raise HTTPException(status_code=404, detail="Staff link not found")
+    if target_row.get("revoked") is True:
+        raise HTTPException(status_code=410, detail="This staff link has been revoked.")
+    if float(target_row.get("expires_at_ts") or 0) <= time.time():
+        raise HTTPException(status_code=410, detail="This staff link has expired.")
+    encrypted_code = str(target_row.get("secret_code_encrypted") or "")
+    encrypted_pin = str(target_row.get("pin_encrypted") or "")
+    if not encrypted_code or not encrypted_pin:
+        raise HTTPException(status_code=409, detail="This older staff link cannot reveal its original credentials. Revoke it and create a new link.")
+    try:
+        cipher = _staff_link_cipher()
+        secret_code = cipher.decrypt(encrypted_code.encode("ascii")).decode("utf-8")
+        secret_pin = cipher.decrypt(encrypted_pin.encode("ascii")).decode("utf-8")
+    except (InvalidToken, ValueError, UnicodeDecodeError) as exc:
+        print(f"Staff credential decryption failed for {link_id}: {type(exc).__name__}")
+        raise HTTPException(status_code=503, detail="Staff link credentials could not be recovered. Recreate this staff link.") from exc
+    public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
+    url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(secret_code)}"
+    return {"ok": True, "link_id": link_id, "url": url, "pin": secret_pin, "expires_at": target_row.get("expires_at")}
+
+
 @app.post("/api/my/staff-links/revoke")
 def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
     authed_cid = _get_authed_client_id(authorization, x_client_token)
@@ -10295,7 +10388,15 @@ def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), a
 
 
 @app.get("/api/staff/orders")
-def staff_get_orders(request: Request, code: str = Query(...), x_staff_pin: str = Header(default="", alias="X-Staff-Pin"), pin: str = Query(default="", include_in_schema=False), full_tracking: bool = Query(default=False)):
+def staff_get_orders(
+    request: Request,
+    code: str = Query(...),
+    x_staff_pin: str = Header(default="", alias="X-Staff-Pin"),
+    pin: str = Query(default="", include_in_schema=False),
+    full_tracking: bool = Query(default=False),
+    x_staff_device_id: str = Header(default="", alias="X-Staff-Device-ID"),
+    x_staff_device_model: str = Header(default="", alias="X-Staff-Device-Model"),
+):
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access unavailable")
@@ -10328,8 +10429,56 @@ def staff_get_orders(request: Request, code: str = Query(...), x_staff_pin: str 
         safe.append(item)
     ip = _extract_client_ip(request)
     user_agent = str(request.headers.get("user-agent") or "")[:300]
-    ref.set({"last_access_at": _utc_now_iso(), "last_access_ip": ip, "last_access_user_agent": user_agent, "last_access_count": int(row.get("last_access_count") or 0) + 1}, merge=True)
-    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": ip, "accessed_at": _utc_now_iso(), "action": "view_orders"})
+    device = _request_device_details(request)
+    if x_staff_device_model.strip():
+        device["model"] = x_staff_device_model.strip()[:100]
+        device["label"] = f"{device['model']} · {device['platform']} · {device['browser']}"
+    device_id = re.sub(r"[^A-Za-z0-9_-]", "", x_staff_device_id)[:80]
+    if not device_id:
+        device_id = "ua-" + hashlib.sha256((user_agent + "|" + ip).encode("utf-8")).hexdigest()[:32]
+    access_transaction = db.transaction()
+
+    @firestore.transactional
+    def _record_staff_device(txn):
+        latest_snap = ref.get(transaction=txn)
+        latest = latest_snap.to_dict() or {} if latest_snap.exists else {}
+        devices = latest.get("access_devices") if isinstance(latest.get("access_devices"), list) else []
+        devices = [item for item in devices if isinstance(item, dict) and item.get("device_id")]
+        now_iso = _utc_now_iso()
+        existing = next((item for item in devices if item.get("device_id") == device_id), None)
+        is_new_device = existing is None
+        device_row = {
+            "device_id": device_id,
+            "device": device["label"],
+            "model": device["model"],
+            "platform": device["platform"],
+            "browser": device["browser"],
+            "ip": ip,
+            "user_agent": user_agent,
+            "first_seen_at": (existing or {}).get("first_seen_at") or now_iso,
+            "last_seen_at": now_iso,
+        }
+        devices = [item for item in devices if item.get("device_id") != device_id]
+        devices.append(device_row)
+        devices = devices[-25:]
+        txn.set(ref, {
+            "last_access_at": now_iso,
+            "last_access_ip": ip,
+            "last_access_user_agent": user_agent,
+            "last_access_device": device["label"],
+            "last_access_model": device["model"],
+            "last_access_count": len(devices),
+            "access_devices": devices,
+        }, merge=True)
+        return is_new_device
+
+    is_new_device = _record_staff_device(access_transaction)
+    if is_new_device:
+        db.collection("staff_access_logs").add({
+            "link_id": row.get("link_id"), "client_id": cid, "ip": ip,
+            "accessed_at": _utc_now_iso(), "action": "new_device_access",
+            "device": device["label"], "user_agent": user_agent,
+        })
     return {"ok": True, "client_id": cid, "orders": safe, "can_verify_payments": can_pay, "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "label": row.get("label"), "expires_at": row.get("expires_at")}
 
 
