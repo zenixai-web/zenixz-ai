@@ -10058,6 +10058,19 @@ def list_staff_links(client_id: Optional[str] = Query(default=None), authorizati
     return {"ok": True, "enabled": enabled, "links": rows, "limit": max(1, min(int(client_record.get("staff_link_limit", 5) or 5), 100))}
 
 
+def _staff_client_document_ref(db, client_id: str):
+    cid = str(client_id or "").strip().upper()
+    direct_ref = db.collection("clients").document(cid)
+    direct_snap = direct_ref.get()
+    if direct_snap.exists:
+        return direct_ref
+    for item in db.collection("clients").stream():
+        row = item.to_dict() or {}
+        if str(row.get("client_id") or item.id).strip().upper() == cid:
+            return item.reference
+    return None
+
+
 def _staff_link_control_seed_ids(db, client_id: str) -> list[str]:
     now = time.time()
     ids = []
@@ -10077,9 +10090,12 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access service unavailable")
-    client_ref, rec = _resolve_client(db, client_id=target)
-    if not client_ref or not rec:
+    resolved_client_id, rec = _resolve_client(db, client_id=target)
+    if not resolved_client_id or not rec:
         raise HTTPException(status_code=404, detail="Client account not found")
+    client_ref = _staff_client_document_ref(db, target)
+    if client_ref is None:
+        raise HTTPException(status_code=404, detail="Client account record not found in Firestore")
 
     code = secrets.token_urlsafe(36)
     digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
@@ -10328,7 +10344,8 @@ def staff_verify_payment(payload: StaffOrderStatusIn, request: Request):
     if not staff_row or staff_ref is None:
         raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
     cid = str(staff_row.get("client_id") or "").upper()
-    client_ref, client_record = _resolve_client(db, client_id=cid)
+    resolved_client_id, client_record = _resolve_client(db, client_id=cid)
+    client_ref = _staff_client_document_ref(db, cid) if resolved_client_id and client_record else None
     if not client_ref or not client_record or client_record.get("staff_order_access_enabled") is not True:
         raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
     if not staff_row.get("can_verify_payments"):
