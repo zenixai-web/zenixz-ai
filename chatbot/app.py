@@ -6103,8 +6103,8 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     entry.setdefault("dashboard_lang", "si")
 
     if payload.is_new_account or stored_new_acc:
-        # New signups may explore and save their private dashboard before approval.
-        # Admin verification controls account approval, not dashboard access.
+        # New signups must complete the first-login business onboarding before dashboard APIs are enabled.
+        # Admin verification remains a separate approval step after onboarding is submitted.
         entry["verification_status"] = "unverified"
         entry["onboarding_required"] = True
         entry["onboarding_completed"] = False
