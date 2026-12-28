@@ -10645,7 +10645,45 @@ def staff_view_payment_proof(
         raise HTTPException(status_code=404, detail="Order not found")
     upload_id = str(order.get("payment_proof_upload_id") or "").strip()
     if not upload_id:
-        raise HTTPException(status_code=404, detail="No uploaded Payment Proof is attached to this order")
+        legacy_proof = str(order.get("payment_proof") or "").strip()
+        if legacy_proof.startswith("https://"):
+            parsed = urllib.parse.urlparse(legacy_proof)
+            host = (parsed.hostname or "").lower()
+            allowed_host = (
+                host in {"firebasestorage.googleapis.com", "storage.googleapis.com"}
+                or host.endswith(".supabase.co")
+                or host.endswith(".r2.dev")
+                or host.endswith(".cloudflarestorage.com")
+            )
+            configured_r2 = urllib.parse.urlparse(os.environ.get("R2_ENDPOINT_URL", "").strip()).hostname
+            if configured_r2 and host == configured_r2.lower():
+                allowed_host = True
+            if parsed.scheme == "https" and allowed_host:
+                db.collection("staff_access_logs").add({
+                    "link_id": staff_row.get("link_id"), "client_id": cid,
+                    "accessed_at": _utc_now_iso(), "action": "view_legacy_payment_proof",
+                    "order_id": order_id,
+                })
+                return Response(status_code=302, headers={
+                    "Location": legacy_proof,
+                    "Cache-Control": "private, no-store",
+                    "X-Content-Type-Options": "nosniff",
+                })
+        if legacy_proof.startswith("data:") and "," in legacy_proof:
+            metadata, encoded = legacy_proof.split(",", 1)
+            media_type = metadata[5:].split(";", 1)[0].lower()
+            if media_type in {"application/pdf", "image/jpeg", "image/png"}:
+                try:
+                    content = base64.b64decode(encoded, validate=True)
+                except Exception:
+                    content = b""
+                if content and len(content) <= UPLOAD_MAX_BYTES:
+                    return Response(content=content, media_type=media_type, headers={
+                        "Content-Disposition": 'inline; filename="payment-proof"',
+                        "Cache-Control": "private, no-store",
+                        "X-Content-Type-Options": "nosniff",
+                    })
+        raise HTTPException(status_code=404, detail="No accessible Payment Proof file is attached to this order")
     upload_snap = db.collection("customer_uploads").document(upload_id).get()
     upload = upload_snap.to_dict() or {} if upload_snap.exists else None
     created = _parse_iso_dt(upload.get("created_at")) if upload else None
