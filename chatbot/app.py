@@ -4302,6 +4302,12 @@ class ClientSettingsUpdate(BaseModel):
     dashboard_mode: Optional[str] = Field(default=None, max_length=20)
     dashboard_theme: Optional[str] = Field(default=None, max_length=20)
     order_notification_email: Optional[str] = Field(default=None, max_length=254)
+    owner_name: Optional[str] = Field(default=None, max_length=120)
+    business_type: Optional[str] = Field(default=None, max_length=80)
+    business_area: Optional[str] = Field(default=None, max_length=180)
+    whatsapp_number: Optional[str] = Field(default=None, max_length=40)
+    bank_details: Optional[str] = Field(default=None, max_length=2000)
+    bank_accounts: Optional[List[Dict[str, str]]] = None
 
 
 class KnowledgeSave(BaseModel):
@@ -5575,6 +5581,36 @@ def update_client_settings(
             raise HTTPException(status_code=400, detail="Enter a valid order notification email address")
         entry["order_notification_email"] = notification_email
 
+    if payload.owner_name is not None:
+        entry["owner_name"] = payload.owner_name.strip()[:120]
+    if payload.business_type is not None:
+        entry["business_type"] = payload.business_type.strip()[:80]
+    if payload.business_area is not None:
+        entry["business_area"] = payload.business_area.strip()[:180]
+    if payload.whatsapp_number is not None:
+        phone = payload.whatsapp_number.strip()
+        digits = re.sub(r"\D", "", phone)
+        if len(digits) < 9 or len(digits) > 15:
+            raise HTTPException(status_code=400, detail="Enter a valid WhatsApp number with country code")
+        entry["whatsapp_number"] = phone
+        entry["contact_phone"] = phone
+    if payload.bank_details is not None:
+        entry["bank_details"] = payload.bank_details.strip()[:2000]
+    if payload.bank_accounts is not None:
+        if len(payload.bank_accounts) > 3:
+            raise HTTPException(status_code=400, detail="A maximum of 3 bank accounts is allowed")
+        clean_accounts = []
+        for account in payload.bank_accounts:
+            if not isinstance(account, dict):
+                continue
+            clean_accounts.append({
+                "bank_name": str(account.get("bank_name") or "")[:100],
+                "branch": str(account.get("branch") or "")[:100],
+                "account_name": str(account.get("account_name") or "")[:120],
+                "account_number": str(account.get("account_number") or "")[:60],
+            })
+        entry["bank_accounts"] = clean_accounts
+
     saved = _save_client_record(resolved_cid, entry)
 
     return {
@@ -5585,6 +5621,10 @@ def update_client_settings(
         "dashboard_mode": str(saved.get("dashboard_mode") or "basic"),
         "dashboard_theme": str(saved.get("dashboard_theme") or "dark"),
         "order_notification_email": saved.get("order_notification_email") or "",
+        "owner_name": saved.get("owner_name") or saved.get("full_name") or "",
+        "business_type": saved.get("business_type") or saved.get("business_category") or "",
+        "business_area": saved.get("business_area") or saved.get("delivery_info") or "",
+        "whatsapp_number": saved.get("whatsapp_number") or saved.get("contact_phone") or "",
     }
 
 
