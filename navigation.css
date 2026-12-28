@@ -377,3 +377,16 @@
   box-shadow:0 8px 22px rgba(35,82,145,.07)!important;
  }
 }
+
+
+/* Final shared navigation finish: clear at the top, softly frosted pill while scrolling. */
+@media(min-width:1061px){
+ .zx-header,.zx-header.is-scrolled{position:sticky!important;top:0!important;z-index:1200!important;background:transparent!important;border:0!important;box-shadow:none!important}
+ .zx-header:not(.is-scrolled) .zx-nav-layout{background:transparent!important;background-color:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .zx-header.is-scrolled .zx-nav-layout{width:min(1320px,calc(100% - 48px))!important;min-height:66px!important;padding:6px 14px 6px 12px!important;border:1px solid rgba(198,218,245,.58)!important;border-radius:999px!important;background:rgba(247,250,255,.76)!important;background-color:rgba(247,250,255,.76)!important;-webkit-backdrop-filter:blur(24px) saturate(160%)!important;backdrop-filter:blur(24px) saturate(160%)!important;box-shadow:0 10px 30px rgba(35,72,125,.09),inset 0 1px 0 rgba(255,255,255,.82)!important;transform:translateY(3px) scale(.995)!important}
+}
+@media(max-width:1060px){
+ .zx-header,.zx-header.is-scrolled{position:sticky!important;top:0!important;z-index:1200!important;background:transparent!important}
+ .zx-header:not(.is-scrolled) .zx-nav-layout{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+ .zx-header.is-scrolled .zx-nav-layout{width:calc(100% - 32px)!important;min-height:62px!important;border:1px solid rgba(198,218,245,.58)!important;border-radius:18px!important;background:rgba(247,250,255,.78)!important;-webkit-backdrop-filter:blur(20px) saturate(155%)!important;backdrop-filter:blur(20px) saturate(155%)!important;box-shadow:0 8px 22px rgba(35,72,125,.08),inset 0 1px 0 rgba(255,255,255,.8)!important}
+}
