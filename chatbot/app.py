@@ -4678,6 +4678,15 @@ def serve_client_analytics_page():
     )
 
 
+@app.get("/account-profile", include_in_schema=False)
+@app.get("/account-profile.html", include_in_schema=False)
+def serve_account_profile_page():
+    path = _resolve_chatbot_asset("account-profile.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="Account profile page not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+
+
 @app.get("/dashboard")
 @app.get("/dashboard.html")
 def serve_dashboard_page():
