@@ -589,6 +589,9 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
                 store_name: rec.store_name || "",
                 business_reg_no: rec.business_reg_no || "",
                 password: rec.password || "",
+                profile_avatar_key: rec.profile_avatar_key || "default",
+                legal_accepted: isRegister ? rec.legal_accepted === true : false,
+                legal_version: rec.legal_version || "",
                 is_new_account: isRegister
               };
 
@@ -1129,6 +1132,11 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       records = getRecords();
 
       const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
+      if (document.getElementById("signupLegalAccepted")?.checked !== true) {
+        showErrorPopup("Please read and accept the Privacy Policy and Terms & Conditions before creating your account.");
+        document.getElementById("openSignupLegal")?.focus();
+        return;
+      }
       const signupPassword = String(regPassInput.value || "").trim();
       const missingPasswordRules = [];
       if (signupPassword.length < 8) missingPasswordRules.push("At least 8 characters");
@@ -1182,10 +1190,13 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         const key = creds.client_id;
         const newRec = {
           client_id: key,
-          store_name: "",
+          store_name: String(document.getElementById("regStoreInput").value || "").trim(),
           email: emailVal,
           owner_email: emailVal,
-          business_reg_no: "",
+          business_reg_no: String(document.getElementById("regBrInput").value || "").trim().toUpperCase(),
+          profile_avatar_key: String(document.getElementById("regAvatarKey")?.value || "default"),
+          legal_accepted: true,
+          legal_version: "2026-12",
           username: creds.generated_username,
           generated_username: creds.generated_username,
           password: passwordCheck.formatted,
