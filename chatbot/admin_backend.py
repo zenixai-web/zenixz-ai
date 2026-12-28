@@ -722,6 +722,44 @@ def verify_client_account(payload: ClientVerificationUpdate, x_admin_secret: str
     return {"ok": True, "client_id": cid, "verification_status": "verified", "verified_at": updated.get("verified_at", now)}
 
 
+
+
+class GoogleSheetsAdminDisconnect(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+
+
+@app.post("/api/admin/portal/google/sheets/disconnect")
+def admin_disconnect_google_sheets(payload: GoogleSheetsAdminDisconnect, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = payload.client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="Valid client_id is required")
+    client_ref = db.collection("clients").document(cid)
+    snap = client_ref.get()
+    if not snap.exists:
+        found = None
+        for item in db.collection("clients").stream():
+            row = item.to_dict() or {}
+            if str(row.get("client_id") or item.id).strip().upper() == cid:
+                found = item.reference
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Client not found")
+        client_ref = found
+    connection_ref = client_ref.collection("google_connections").document("sheets")
+    connection_snap = connection_ref.get()
+    if not connection_snap.exists:
+        return {"ok": True, "client_id": cid, "connected": False, "already_disconnected": True}
+    connection_ref.delete()
+    now = _utc_iso()
+    db.collection("admin_portal_audit").add({
+        "action": "google_sheets_disconnected_by_admin",
+        "client_id": cid,
+        "at": now,
+        "by": ADMIN_EMAIL or "admin",
+    })
+    return {"ok": True, "client_id": cid, "connected": False, "disconnected_at": now}
+
 @app.post("/api/admin/portal/client/update")
 def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
