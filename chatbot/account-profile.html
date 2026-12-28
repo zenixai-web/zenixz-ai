@@ -74,8 +74,8 @@ function makeBanks(accounts){
  $("banks").innerHTML="";
  for(let i=0;i<3;i++){
   const a=list[i]||{}, box=document.createElement("div");box.className="bank";
-  box.innerHTML='<h3>Bank Account '+(i+1)+'</h3><div class="grid"><div class="field"><label>BANK NAME</label><input data-bank="bank_name" maxlength="100"></div><div class="field"><label>BRANCH</label><input data-bank="branch" maxlength="100"></div><div class="field"><label>ACCOUNT HOLDER NAME</label><input data-bank="account_name" maxlength="120"></div><div class="field"><label>ACCOUNT NUMBER</label><input data-bank="account_number" maxlength="60"></div></div>';
-  box.querySelectorAll("[data-bank]").forEach(el=>el.value=String(a[el.dataset.bank]||""));
+  box.innerHTML='<h3>Bank Account '+(i+1)+'</h3><div class="grid"><div class="field"><label>BANK NAME</label><input data-bank="bank" maxlength="100"></div><div class="field"><label>BRANCH</label><input data-bank="branch" maxlength="100"></div><div class="field"><label>ACCOUNT HOLDER NAME</label><input data-bank="account_name" maxlength="120"></div><div class="field"><label>ACCOUNT NUMBER</label><input data-bank="account_number" maxlength="60"></div></div>';
+  box.querySelectorAll("[data-bank]").forEach(el=>el.value=String((el.dataset.bank==="bank"?a.bank||a.bank_name:a[el.dataset.bank])||""));
   $("banks").appendChild(box);
  }
 }
