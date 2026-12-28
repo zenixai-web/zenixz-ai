@@ -751,6 +751,9 @@ def admin_disconnect_google_sheets(payload: GoogleSheetsAdminDisconnect, x_admin
     if not connection_snap.exists:
         return {"ok": True, "client_id": cid, "connected": False, "already_disconnected": True}
     connection_ref.delete()
+    # Clear the old sheet/script binding so a later reconnect must explicitly
+    # choose its stock spreadsheet and deploy a fresh reservation connector.
+    client_ref.set({"google_inventory": {}, "google_stock_reservation": {}}, merge=True)
     now = _utc_iso()
     db.collection("admin_portal_audit").add({
         "action": "google_sheets_disconnected_by_admin",
