@@ -465,3 +465,24 @@
 .zx-contact-gmail-inline{display:inline-flex;vertical-align:middle;margin-right:7px;width:15px;height:15px;align-items:center;justify-content:center}
 .zx-contact-gmail-inline svg{display:block;width:15px;height:15px;fill:none!important;stroke:none!important}
 .zx-contact-gmail-inline svg path{stroke:none!important}
+
+
+/* Compact floating navigation: slightly reduce the pill height without shrinking its width. */
+@media (min-width:1061px){
+ .zx-header.is-scrolled .zx-nav-layout{
+  min-height:58px!important;
+  padding:4px 12px 4px 10px!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  min-height:38px!important;
+  padding-left:18px!important;
+  padding-right:18px!important;
+ }
+}
+@media (max-width:1060px){
+ .zx-header.is-scrolled .zx-nav-layout{
+  min-height:56px!important;
+  padding-top:4px!important;
+  padding-bottom:4px!important;
+ }
+}
