@@ -2174,6 +2174,8 @@ def _save_client_order(cid: str, order_obj: Dict[str, Any]) -> Dict[str, Any]:
     record = dict(order_obj)
     record["client_id"] = clean_cid
     record["customer_ip"] = str(record.get("customer_ip") or "Unknown").strip()
+    if not str(record.get("status") or "").strip():
+        record["status"] = "Pending"
     record.setdefault(
         "order_id", f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}"
     )
