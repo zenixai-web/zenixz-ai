@@ -902,7 +902,7 @@
     }
     /* Brand and account stay fixed; only the menu list scrolls. */
     .rail-top-group::after {
-      content:"⌄  Scroll down";
+      content:"↓  Scroll down";
       position: sticky;
       bottom: -28px;
       align-self: center;
@@ -919,7 +919,8 @@
       background: linear-gradient(180deg, transparent, var(--panel) 42%);
       opacity: .72;
     }
-    .studio-left-rail:not(:hover) .rail-top-group::after { content:"⌄"; font-size:13px; }
+    .studio-left-rail:not(:hover) .rail-top-group::after { content:"↓"; font-size:13px; }
+    .rail-top-group.menu-at-end::after { display:none; content:none; }
 
     .rail-brand {
       display: flex;
@@ -8381,6 +8382,32 @@ function dashboardAvatarSvg(key){
         else if (query.addListener) query.addListener(place);
       });
       window.addEventListener("resize", place, { passive:true });
+    })();
+
+    // Keep the scroll cue centered above the fixed Account area and hide it
+    // as soon as the final menu item is fully visible.
+    (function syncRailScrollCue() {
+      const menu = document.querySelector(".rail-top-group");
+      if (!menu) return;
+      let frame = 0;
+      const update = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => {
+          const last = menu.lastElementChild;
+          if (!last) { menu.classList.add("menu-at-end"); return; }
+          const menuBox = menu.getBoundingClientRect();
+          const lastBox = last.getBoundingClientRect();
+          menu.classList.toggle("menu-at-end", lastBox.bottom <= menuBox.bottom - 8);
+        });
+      };
+      menu.addEventListener("scroll", update, { passive:true });
+      window.addEventListener("resize", update, { passive:true });
+      if (typeof ResizeObserver !== "undefined") {
+        const observer = new ResizeObserver(update);
+        observer.observe(menu);
+        if (menu.lastElementChild) observer.observe(menu.lastElementChild);
+      }
+      update();
     })();
 
     // Keep the preview panel's top offset matched to the wrapped 720p toolbar.
