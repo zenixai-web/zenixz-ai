@@ -2421,7 +2421,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       <span><span id="lblMetaEmail">Account / Email</span>: <strong id="metaEmail">-</strong></span>
       <span><span id="lblMetaBr">Business Reg (BR)</span>: <strong id="metaBr">-</strong></span>
       <span><span id="lblMetaLastIp">Last Login IP</span>: <strong id="metaLastIp">-</strong></span>
-      <span><span id="lblMetaApiBase">API Endpoint</span>: <strong id="metaApiBase">-</strong></span>
+      <span style="display:none" aria-hidden="true"><span id="lblMetaApiBase">API Endpoint</span>: <strong id="metaApiBase">-</strong></span>
       <span><span id="lblMetaExpiry">Session Expires</span>: <strong id="metaExpiry">-</strong></span>
     </div>
 
@@ -3890,6 +3890,8 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     const authPass = sessionInfo.session;
     const isLocalPreview = sessionInfo.isPreview;
     const ACTIVE_CLIENT_ID = String(authPass.client_id || "").trim().toUpperCase();
+    const accountRailLink = document.getElementById("railAccountProfileBtn");
+    if (accountRailLink) accountRailLink.title = String(authPass.store_name || authPass.email || authPass.user_email || "Account");
 
     function resolveApiBase() {
       // Production pages are hosted at zenixai.online, but the FastAPI API
@@ -3927,6 +3929,8 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         );
         if (!response.ok) return;
         const profile = await response.json();
+        const accountLink = document.getElementById("railAccountProfileBtn");
+        if (accountLink) accountLink.title = String(profile.store_name || profile.email || authPass.email || "Account");
         if (profile.onboarding_required !== true || profile.onboarding_completed === true) return;
 
         let step = Math.max(1, Math.min(3, Number(profile.onboarding_step || 1)));
