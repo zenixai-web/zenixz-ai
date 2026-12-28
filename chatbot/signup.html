@@ -1172,12 +1172,25 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
     if(!popup){ alert("Please allow pop-ups to continue with "+provider+"."); return; }
     socialBusy = true;
     providerButtons.forEach(button=>{button.disabled=true;});
+
+    // If the user closes the provider popup without signing in, restore both buttons.
+    let popupWatch = window.setInterval(()=>{
+      if(popup.closed){
+        window.clearInterval(popupWatch);
+        if(socialBusy){
+          socialBusy = false;
+          providerButtons.forEach(button=>{button.disabled=false;});
+        }
+      }
+    },400);
+
     try{
       const response = await fetch(apiBase+"/api/auth/oauth/"+provider+"/start",{method:"GET",cache:"no-store"});
       const data = await response.json().catch(()=>({}));
       if(!response.ok || !data.auth_url) throw new Error(data.detail || provider+" sign-in is not available yet.");
       popup.location.replace(data.auth_url);
     }catch(error){
+      window.clearInterval(popupWatch);
       try{popup.close();}catch(_){}
       alert(error.message || "Could not start social sign-in.");
       socialBusy = false;
