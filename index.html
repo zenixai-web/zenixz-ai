@@ -79,6 +79,78 @@ body .zx-cta-panel{
 }
 </style>
 
+<style id="zx-platform-menu-and-cta-fix">
+/* The Platform menu is a real three-column layout: intro, capabilities, workspace preview. */
+@media(min-width:1061px){
+ .zx-header .zx-platform-mega{
+  left:50%!important;
+  width:min(1160px,calc(100vw - 40px))!important;
+  max-width:1160px!important;
+  grid-template-columns:minmax(220px,.78fr) minmax(440px,1.35fr) minmax(240px,.85fr)!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  transform:translate(-50%,11px)!important;
+ }
+ .zx-nav-dropdown:hover .zx-platform-mega,
+ .zx-nav-dropdown:focus-within .zx-platform-mega,
+ .zx-nav-dropdown.open .zx-platform-mega{
+  transform:translate(-50%,0)!important;
+ }
+ .zx-platform-mega:after{content:none!important;display:none!important}
+ .zx-platform-workspace-preview{
+  display:flex!important;flex-direction:column!important;align-self:stretch!important;
+  min-width:0!important;margin:7px 3px 7px 0!important;padding:14px!important;
+  border:1px solid #e1eaf7!important;border-radius:16px!important;
+  background:linear-gradient(155deg,#f8fbff 0%,#eef5ff 100%)!important;
+  box-shadow:0 9px 24px rgba(31,73,133,.08)!important;
+ }
+ .zx-platform-workspace-label{
+  display:block!important;margin:1px 0 10px!important;color:#7f91aa!important;
+  font-size:8px!important;font-weight:850!important;letter-spacing:.11em!important;
+ }
+ .zx-platform-workspace-preview img{
+  display:block!important;width:100%!important;height:auto!important;max-height:215px!important;
+  object-fit:contain!important;border:1px solid #e4ebf5!important;border-radius:10px!important;
+  background:#fff!important;
+ }
+ .zx-platform-workspace-title{
+  margin:12px 0 7px!important;color:#263b5b!important;font-size:12px!important;
+  line-height:1.4!important;font-weight:820!important;
+ }
+ .zx-platform-workspace-preview>a{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;
+  margin-top:auto!important;color:#276bd8!important;font-size:10px!important;
+  line-height:1.4!important;font-weight:800!important;text-decoration:none!important;
+ }
+ .zx-platform-workspace-preview>a:hover{color:#124fb8!important}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-platform-mega{
+  width:min(1080px,calc(100vw - 28px))!important;
+  grid-template-columns:minmax(190px,.76fr) minmax(390px,1.28fr) minmax(220px,.86fr)!important;
+ }
+ .zx-platform-workspace-preview{padding:10px!important}
+ .zx-platform-workspace-preview img{max-height:185px!important}
+}
+@media(max-width:1060px){
+ .zx-header .zx-platform-mega:after{content:none!important;display:none!important}
+ .zx-platform-workspace-preview{
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+  margin:10px 2px 3px!important;padding:10px!important;
+  border:1px solid #e1eaf7!important;border-radius:13px!important;
+  background:linear-gradient(155deg,#f8fbff 0%,#eef5ff 100%)!important;
+ }
+ .zx-platform-workspace-label{color:#7f91aa!important;font-size:8px!important;font-weight:850!important;letter-spacing:.1em!important}
+ .zx-platform-workspace-preview img{display:block!important;width:100%!important;height:auto!important;max-height:220px!important;object-fit:contain!important;border-radius:9px!important;background:#fff!important}
+ .zx-platform-workspace-title{color:#263b5b!important;font-size:11px!important;font-weight:800!important}
+ .zx-platform-workspace-preview>a{color:#276bd8!important;font-size:10px!important;font-weight:800!important;text-decoration:none!important}
+}
+/* Remove the white strip around the final CTA while preserving its dark card and footer. */
+body section.zx-cta{
+ background:linear-gradient(180deg,#f0f6ff 0%,#edf4fc 100%)!important;
+ padding:18px 0 26px!important;
+}
+</style>
 </head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
 <a href="/">Home</a>
@@ -107,6 +179,12 @@ body .zx-cta-panel{
     </div>
     <div class="zx-platform-mega-note"><span aria-hidden="true">✦</span> From enquiry to order follow-up — keep the key steps together in one workspace.</div>
   </div>
+  <aside class="zx-platform-workspace-preview" aria-label="Featured Zenix AI workspace preview">
+    <span class="zx-platform-workspace-label">FEATURED WORKSPACE</span>
+    <img src="/platform-workspace-preview.svg" alt="Zenix AI business workspace dashboard preview" width="720" height="620">
+    <span class="zx-platform-workspace-title">Your business, in one workspace</span>
+    <a href="/ai-chatbot/">Explore the platform <span aria-hidden="true">↗</span></a>
+  </aside>
 </div>
 </div>
 <div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Business Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions Overview</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain &amp; Business Email</a><a href="/chat-integration/">Chat Integration</a></div></div>
@@ -142,7 +220,7 @@ body .zx-cta-panel{
 <article class="zx-solution-card"><div class="zx-solution-card-top"><span class="zx-solution-icon support">✉</span><span class="zx-solution-tag">BUSINESS IDENTITY</span></div><h3>Domain &amp; Business Email</h3><p>Build trust with a custom domain and professional email addresses for your business.</p><a class="zx-solution-meta" href="/domain-email/">EXPLORE DOMAIN &amp; EMAIL ↗</a></article>
 <article class="zx-solution-card"><div class="zx-solution-card-top"><span class="zx-solution-icon operations">↗</span><span class="zx-solution-tag">CONNECTED CHANNELS</span></div><h3>Chat Integration</h3><p>Connect customer messaging channels with business workflows, notifications and data tools.</p><a class="zx-solution-meta" href="/chat-integration/">EXPLORE CHAT INTEGRATION ↗</a></article>
 </div></div></section>
-<section class="zx-cta"><div class="zx-shell"><div class="zx-cta-panel"><span class="zx-kicker" style="color:#91c9ff">START WITH ZENIX AI</span><h2>Make room for the work that matters.</h2><p>Set up your assistant, add your business knowledge and connect the tools that support your workflow.</p><a class="zx-btn" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div></section></main><footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer><script>(()=>{const menu=document.getElementById('zxMenu'),nav=document.getElementById('zxNav');if(!nav)return;const closeAll=()=>{nav.classList.remove('open');if(menu){menu.setAttribute('aria-expanded','false');menu.textContent='☰'}nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{d.classList.remove('open');const b=d.querySelector('button');if(b)b.setAttribute('aria-expanded','false')})};if(menu)menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'✕':'☰'});nav.querySelectorAll('.zx-nav-dropdown>button').forEach(b=>b.addEventListener('click',()=>{const parent=b.parentElement;const open=parent.classList.toggle('open');b.setAttribute('aria-expanded',String(open));nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{if(d!==parent){d.classList.remove('open');const other=d.querySelector('button');if(other)other.setAttribute('aria-expanded','false')}})}));nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(window.matchMedia('(max-width: 1060px)').matches)closeAll()}));const path=location.pathname.replace(/\/$/,'')||'/';nav.querySelectorAll('a').forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,'')||'/';if(target===path)a.setAttribute('aria-current','page')});document.addEventListener('click',e=>{if(!e.target.closest('.zx-nav-layout'))closeAll()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()})})();</script><a class="zx-support-float" href="https://wa.me/94717953018?text=Hello%20Zenix%20AI%20Support" target="_blank" rel="noopener noreferrer" aria-label="Contact Zenix AI customer support on WhatsApp"><span class="zx-support-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.4a8 8 0 0 1-11.7 7L4 20l1.4-4A8 8 0 1 1 20 11.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.1c.2-.5.5-.7.9-.7h.4c.2 0 .3.1.4.3l.8 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4 0 .6.4.7 1.1 1.4 1.8 1.8.2.1.4.1.6-.1l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.3.3.3.5v.4c0 .4-.2.7-.6.9-.5.3-1 .4-1.6.3-1-.2-2.2-.8-3.4-2-1.1-1.1-1.8-2.4-2-3.4-.1-.6 0-1.1.2-1.5Z" fill="currentColor"/></svg></span><span class="zx-support-copy"><b>Customer Support</b><small>Message us on WhatsApp</small></span><span class="zx-support-arrow" aria-hidden="true">↗</span></a><div class="zx-ai-placeholder" id="zxAiPlaceholder"><button type="button" class="zx-ai-launcher" id="zxAiLauncher" aria-expanded="false" aria-controls="zxAiPreview"><span class="zx-ai-orb">✦</span><span>AI Assistant</span><span class="zx-ai-online"></span></button><section class="zx-ai-preview" id="zxAiPreview" hidden><div class="zx-ai-preview-head"><span class="zx-ai-orb">✦</span><div><b>Zenix AI Assistant</b><small>Chat widget preview</small></div><button type="button" id="zxAiClose" aria-label="Close chatbot preview">×</button></div><p>Your Zenix AI chatbot will appear here.</p><small class="zx-ai-preview-note">Widget placeholder · ready to replace</small></section></div><script>(()=>{const b=document.getElementById("zxAiLauncher"),p=document.getElementById("zxAiPreview"),c=document.getElementById("zxAiClose");if(!b||!p)return;const toggle=open=>{p.hidden=!open;b.setAttribute("aria-expanded",String(open));};b.addEventListener("click",()=>toggle(p.hidden));if(c)c.addEventListener("click",()=>toggle(false));})();</script><script>
+<section class="zx-cta"><div class="zx-shell"><div class="zx-cta-panel"><span class="zx-kicker" style="color:#91c9ff">START WITH ZENIX AI</span><h2>Make room for the work that matters.</h2><p>Set up your assistant, add your business knowledge and connect the tools that support your workflow.</p><a class="zx-btn" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div></section></main><footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer><script>(()=>{const menu=document.getElementById('zxMenu'),nav=document.getElementById('zxNav');if(!nav)return;const closeAll=()=>{nav.classList.remove('open');if(menu){menu.setAttribute('aria-expanded','false');menu.textContent='☰'}nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{d.classList.remove('open');const b=d.querySelector('button');if(b)b.setAttribute('aria-expanded','false')})};if(menu)menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'✕':'☰'});nav.querySelectorAll('.zx-nav-dropdown>button').forEach(b=>b.addEventListener('click',()=>{const parent=b.parentElement;const open=parent.classList.toggle('open');b.setAttribute('aria-expanded',String(open));nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{if(d!==parent){d.classList.remove('open');const other=d.querySelector('button');if(other)other.setAttribute('aria-expanded','false')}})}));const platformDropdown=nav.querySelector('.zx-platform-dropdown');if(platformDropdown){platformDropdown.addEventListener('pointerenter',()=>{if(window.matchMedia('(min-width: 1061px)').matches){platformDropdown.classList.add('open');const trigger=platformDropdown.querySelector(':scope > button');if(trigger)trigger.setAttribute('aria-expanded','true')}});}nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(window.matchMedia('(max-width: 1060px)').matches)closeAll()}));const path=location.pathname.replace(/\/$/,'')||'/';nav.querySelectorAll('a').forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,'')||'/';if(target===path)a.setAttribute('aria-current','page')});document.addEventListener('click',e=>{if(!e.target.closest('.zx-nav-layout'))closeAll()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()})})();</script><a class="zx-support-float" href="https://wa.me/94717953018?text=Hello%20Zenix%20AI%20Support" target="_blank" rel="noopener noreferrer" aria-label="Contact Zenix AI customer support on WhatsApp"><span class="zx-support-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.4a8 8 0 0 1-11.7 7L4 20l1.4-4A8 8 0 1 1 20 11.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.1c.2-.5.5-.7.9-.7h.4c.2 0 .3.1.4.3l.8 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4 0 .6.4.7 1.1 1.4 1.8 1.8.2.1.4.1.6-.1l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.3.3.3.5v.4c0 .4-.2.7-.6.9-.5.3-1 .4-1.6.3-1-.2-2.2-.8-3.4-2-1.1-1.1-1.8-2.4-2-3.4-.1-.6 0-1.1.2-1.5Z" fill="currentColor"/></svg></span><span class="zx-support-copy"><b>Customer Support</b><small>Message us on WhatsApp</small></span><span class="zx-support-arrow" aria-hidden="true">↗</span></a><div class="zx-ai-placeholder" id="zxAiPlaceholder"><button type="button" class="zx-ai-launcher" id="zxAiLauncher" aria-expanded="false" aria-controls="zxAiPreview"><span class="zx-ai-orb">✦</span><span>AI Assistant</span><span class="zx-ai-online"></span></button><section class="zx-ai-preview" id="zxAiPreview" hidden><div class="zx-ai-preview-head"><span class="zx-ai-orb">✦</span><div><b>Zenix AI Assistant</b><small>Chat widget preview</small></div><button type="button" id="zxAiClose" aria-label="Close chatbot preview">×</button></div><p>Your Zenix AI chatbot will appear here.</p><small class="zx-ai-preview-note">Widget placeholder · ready to replace</small></section></div><script>(()=>{const b=document.getElementById("zxAiLauncher"),p=document.getElementById("zxAiPreview"),c=document.getElementById("zxAiClose");if(!b||!p)return;const toggle=open=>{p.hidden=!open;b.setAttribute("aria-expanded",String(open));};b.addEventListener("click",()=>toggle(p.hidden));if(c)c.addEventListener("click",()=>toggle(false));})();</script><script>
 (()=> {
  const root=document.getElementById("zxDemoChat");
  if(!root)return;
