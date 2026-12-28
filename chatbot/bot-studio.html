@@ -293,10 +293,6 @@ html[data-theme="light"] .nav.active{background:#edf3ff;border-radius:8px}
 .head:has(.reset-defaults-btn){align-items:center;gap:12px}
 .mark{background:transparent!important;box-shadow:none!important}
 .mark img{display:block}
-.account-profile-photo-card{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.account-profile-photo-card .account-photo{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;background:#e9eef7;display:grid;place-items:center;color:#53647d;font-weight:800}
-.account-profile-photo-card strong{display:block;font-size:11px;color:#263247}
-.account-profile-photo-card small{display:block;font-size:9px;color:#8490a1;margin-top:3px}
 /* Zenix AI Bot Studio — deep charcoal editor theme */
 :root{
  --page:#0d1117!important;--panel:#171c24!important;--ink:#edf2f8!important;
@@ -843,7 +839,6 @@ html[data-theme=light] .studio-monitor-chat-message{background:#fff!important;co
  </div><div class="wizard-progress"><span id="wizardProgress"></span></div></div>
 <section class="section active" id="identity"><div class="crumb">Webchat / Bot Identity</div><div class="head"><div><h1>Bot Identity</h1><p class="sub">Set the bot name, avatar and messages customers see in the chat.</p></div></div>
 <div class="card"><div class="ct"><b>Bot Avatar</b><p>Upload an image to represent your bot in conversations.</p></div><div class="cb"><div class="avatarrow"><div class="avatar" id="avatar">Z</div><div class="avatar-actions"><div class="avatar-upload-panel"><div class="avatar-upload-copy"><b>Profile image</b><span>PNG, JPG or WebP · Square image recommended</span></div><label class="btn primary upload-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Choose Image</span><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><button class="remove-avatar-btn" id="removeAvatar" type="button">Remove</button></div></div></div></div>
-<div class="card"><div class="ct"><b>Account Profile Photo</b><p>This is the same photo used in your Zenix AI Account Center and dashboard Account menu.</p></div><div class="cb"><div class="account-profile-photo-card"><span class="account-photo" id="accountProfilePhotoFallback">A</span><div><strong id="accountProfilePhotoName">Account photo</strong><small id="accountProfilePhotoNote">Loading your saved account photo…</small></div></div></div></div>
 <div class="card"><div class="ct"><b>Identity details</b><p>Details shown in the chat header and welcome message.</p></div><div class="cb">
 <div class="field"><label>Display Name</label><input id="botName" type="text" value="Zenix AI Assistant"></div><div class="field"><label>Bot Description</label><textarea id="description">Your helpful business assistant, ready to answer questions and guide customers.</textarea></div><div class="grid2"><div class="field"><label>Welcome Message · Sinhala</label><textarea id="welcome">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.</textarea></div><div class="field"><label>Welcome Message · English</label><textarea id="welcomeEn">Hello! I'm ready to help. Ask me anything you'd like to know.</textarea></div></div>
 <div class="grid2"><div class="field"><label>Status Text · Sinhala</label><input id="statusText" type="text" value="AI Assistant • Online"></div><div class="field"><label>Status Text · English</label><input id="statusTextEn" type="text" value="AI Assistant • Online"></div></div>
@@ -1017,7 +1012,7 @@ const ACTIVE_CLIENT_ID=String(authPass?.client_id||"").trim().toUpperCase();
 const token=String(authPass?.token||"").trim();
 function resolveApiBase(){const host=location.hostname.toLowerCase();if(host==="test-complaints.onrender.com"||host==="test-api.zenixai.online")return location.origin;if(host==="zenixai.online"||host.endsWith(".zenixai.online"))return "https://zenixz-ai-1.onrender.com";if(host==="zenixz-ai-1.onrender.com")return location.origin;if(host==="localhost"||host==="127.0.0.1")return location.port==="8000"?location.origin:"http://127.0.0.1:8000";return "https://zenixz-ai-1.onrender.com"}
 const API_BASE=resolveApiBase();
-const DEFAULT_BOT_LOGO_URL=API_BASE+"/chatbot/brand-mark.svg";
+const DEFAULT_BOT_LOGO_URL=API_BASE+"/chatbot/Logo%203.png";
 function loadLiveChatPreview(force=false){
  const frame=$("liveChatPreview");
  if(!frame||!ACTIVE_CLIENT_ID)return;
@@ -1229,7 +1224,7 @@ function setPreviewAvatar(el,src,fallback){
  if(!el)return;
  el.replaceChildren();
  const custom=String(src||"").trim();
- const url=custom&&(custom.startsWith("https://")||custom.startsWith("http://")||custom.startsWith("data:image/"))?custom:DEFAULT_BOT_LOGO_URL;
+ const url=custom&&!custom.toLowerCase().includes("brand-mark.svg")&&(custom.startsWith("https://")||custom.startsWith("http://")||custom.startsWith("data:image/"))?custom:DEFAULT_BOT_LOGO_URL;
  const img=document.createElement("img");img.src=url;img.alt="Zenix AI logo";
  img.style.cssText="width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;padding:0";
  img.onerror=()=>{el.textContent=String(fallback||"Z").charAt(0).toUpperCase()};
@@ -1592,16 +1587,6 @@ async function loadWorkspace(){
   const data=await res.json().catch(()=>({}));
   if(!res.ok||!data.ok)throw new Error(data.detail||"Could not load your saved client settings");
   dashboardData=data;
-  const accountPhoto=$("accountProfilePhotoFallback");
-  if(accountPhoto){
-   if(data.profile_avatar_url){
-    const photo=document.createElement("img");photo.id="accountProfilePhotoFallback";photo.className="account-photo";photo.src=data.profile_avatar_url;photo.alt="Account profile photo";photo.referrerPolicy="no-referrer";
-    photo.onerror=()=>{const fallback=document.createElement("span");fallback.id="accountProfilePhotoFallback";fallback.className="account-photo";fallback.textContent="A";photo.replaceWith(fallback)};
-    accountPhoto.replaceWith(photo);
-   }else{accountPhoto.textContent=String(data.owner_name||data.store_name||"A").trim().slice(0,1).toUpperCase()||"A";}
-  }
-  const accountPhotoName=$("accountProfilePhotoName");if(accountPhotoName)accountPhotoName.textContent=String(data.owner_name||data.store_name||"Account photo");
-  const accountPhotoNote=$("accountProfilePhotoNote");if(accountPhotoNote)accountPhotoNote.textContent=data.profile_avatar_url?"Your saved account photo is active.":"No custom account photo is set yet.";
   mapAppearanceToForm(data);
   const kbEditor=$("studioKnowledgeEditor");
   if(kbEditor){kbEditor.value=String(data.knowledge_base||"");}
