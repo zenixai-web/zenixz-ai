@@ -2272,7 +2272,7 @@ def _update_order_status(
             return None, None, None, "not_found"
 
         old_status = str(current.get("status") or "Pending").strip()
-        old_key = old_status.casefold()
+        old_key = {"confirm": "confirmed", "cancel": "cancelled"}.get(old_status.casefold(), old_status.casefold())
         new_key = requested_status.casefold()
         if old_key == new_key:
             return None, None, None, "already_set"
