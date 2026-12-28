@@ -450,6 +450,9 @@ SAFE_CLIENT_FIELDS = (
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
     "appearance", "public_preview_enabled", "maintenance_enabled", "maintenance_message",
     "verification_status", "verified_at", "verified_by",
+    "onboarding_required", "onboarding_completed", "onboarding_step",
+    "onboarding_status", "onboarding_submitted_at", "business_type",
+    "business_description",
 )
 
 
