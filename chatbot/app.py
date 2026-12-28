@@ -5835,14 +5835,21 @@ def _consume_social_oauth_state(state: str, provider: str) -> Dict[str, Any]:
     state_id = hashlib.sha256(state.encode("utf-8")).hexdigest()
     ref = db.collection("social_oauth_states").document(state_id)
     try:
-        snap = ref.get()
-        stored = snap.to_dict() if snap.exists else None
-        if not stored or stored.get("provider") != provider or stored.get("nonce") != payload.get("nonce"):
-            raise HTTPException(status_code=400, detail="Sign-in state was already used or is invalid.")
-        if int(stored.get("expires_at") or 0) < int(time.time()):
-            ref.delete()
-            raise HTTPException(status_code=400, detail="Sign-in session expired. Please start again.")
-        ref.delete()
+        transaction = db.transaction()
+
+        @firestore.transactional
+        def _consume_once(tx):
+            snap = ref.get(transaction=tx)
+            stored = snap.to_dict() if snap.exists else None
+            if not stored or stored.get("provider") != provider or stored.get("nonce") != payload.get("nonce"):
+                raise HTTPException(status_code=400, detail="Sign-in state was already used or is invalid.")
+            if int(stored.get("expires_at") or 0) < int(time.time()):
+                tx.delete(ref)
+                raise HTTPException(status_code=400, detail="Sign-in session expired. Please start again.")
+            tx.delete(ref)
+            return True
+
+        _consume_once(transaction)
     except HTTPException:
         raise
     except Exception as exc:
