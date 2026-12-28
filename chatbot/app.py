@@ -10217,7 +10217,7 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
 
     @firestore.transactional
     def _create_atomically(txn):
-        client_snap = txn.get(client_ref)
+        client_snap = client_ref.get(transaction=txn)
         client_row = client_snap.to_dict() or {} if client_snap.exists else {}
         if client_row.get("staff_order_access_enabled") is not True:
             raise HTTPException(status_code=403, detail="Staff Order Access is disabled for this account by Admin")
@@ -10229,7 +10229,7 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
         candidate_ids = list(dict.fromkeys([*(str(value) for value in stored_ids if value), *seed_ids]))
         snapshots = {}
         for existing_digest in candidate_ids:
-            snapshots[existing_digest] = txn.get(links_collection.document(existing_digest))
+            snapshots[existing_digest] = links_collection.document(existing_digest).get(transaction=txn)
 
         active_ids = []
         active_confirmers = []
