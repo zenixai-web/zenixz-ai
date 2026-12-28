@@ -10324,6 +10324,127 @@ def get_staff_link_credentials(
     return {"ok": True, "link_id": link_id, "url": url, "pin": secret_pin, "expires_at": target_row.get("expires_at")}
 
 
+@app.post("/api/my/staff-links/reissue")
+def reissue_staff_link(
+    payload: StaffLinkRevokeIn,
+    request: Request,
+    client_id: str = Query(...),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    target = client_id.strip().upper()
+    if not authed_cid or authed_cid != target:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access service unavailable")
+
+    old_ref = None
+    for item in db.collection("staff_access_links").where("client_id", "==", target).stream():
+        row = item.to_dict() or {}
+        if str(row.get("link_id") or "") == payload.link_id:
+            old_ref = item.reference
+            break
+    if old_ref is None:
+        raise HTTPException(status_code=404, detail="Staff link not found")
+
+    now_ts = time.time()
+    new_code = secrets.token_urlsafe(36)
+    new_digest = hashlib.sha256(new_code.encode("utf-8")).hexdigest()
+    new_pin = f"{secrets.randbelow(100000000):08d}"
+    new_link_id = "STF-" + secrets.token_hex(6).upper()
+    now = _utc_now()
+    links_collection = db.collection("staff_access_links")
+    new_ref = links_collection.document(new_digest)
+    control_ref = db.collection("staff_access_controls").document(target)
+    seed_ids = _staff_link_control_seed_ids(db, target)
+    transaction = db.transaction()
+
+    @firestore.transactional
+    def _reissue_atomically(txn):
+        old_snap = txn.get(old_ref)
+        control_snap = control_ref.get(transaction=txn)
+        if not old_snap.exists:
+            raise HTTPException(status_code=404, detail="Staff link not found")
+        old_row = old_snap.to_dict() or {}
+        if old_row.get("revoked") is True:
+            raise HTTPException(status_code=409, detail="This staff link has already been revoked.")
+        old_expiry = float(old_row.get("expires_at_ts") or 0)
+        if old_expiry <= now_ts:
+            raise HTTPException(status_code=410, detail="This staff link has expired. Create a new staff link instead.")
+
+        control = control_snap.to_dict() or {} if control_snap.exists else {}
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else []
+        candidate_ids = list(dict.fromkeys([*(str(value) for value in stored_ids if value), *seed_ids, old_ref.id]))
+        snapshots = {}
+        for digest in candidate_ids:
+            if digest == old_ref.id:
+                snapshots[digest] = old_snap
+            else:
+                snapshots[digest] = txn.get(links_collection.document(digest))
+
+        active_ids = []
+        active_confirmers = []
+        for digest, snap in snapshots.items():
+            existing = snap.to_dict() or {} if snap.exists else {}
+            if snap.exists and str(existing.get("client_id") or "").upper() == target and existing.get("revoked") is not True and float(existing.get("expires_at_ts") or 0) > now_ts:
+                active_ids.append(digest)
+                if existing.get("can_confirm_orders") is True:
+                    active_confirmers.append(digest)
+
+        new_row = dict(old_row)
+        for key in ("last_access_at", "last_access_ip", "last_access_user_agent", "last_access_device", "last_access_model", "access_devices", "last_access_count"):
+            new_row.pop(key, None)
+        new_row.update({
+            "link_id": new_link_id,
+            "code_hash": new_digest,
+            "pin_hash": hashlib.sha256(new_pin.encode("utf-8")).hexdigest(),
+            "secret_code_encrypted": _staff_link_cipher().encrypt(new_code.encode("utf-8")).decode("ascii"),
+            "pin_encrypted": _staff_link_cipher().encrypt(new_pin.encode("utf-8")).decode("ascii"),
+            "pin_attempts": 0,
+            "pin_locked_until": 0,
+            "created_at": now.isoformat(),
+            "expires_at": datetime.fromtimestamp(old_expiry, timezone.utc).isoformat(),
+            "expires_at_ts": old_expiry,
+            "revoked": False,
+            "created_ip": _extract_client_ip(request),
+            "reissued_from": old_row.get("link_id"),
+        })
+
+        active_ids = [digest for digest in active_ids if digest != old_ref.id]
+        active_ids.append(new_digest)
+        if len(active_confirmers) > 1:
+            for duplicate_digest in active_confirmers:
+                if duplicate_digest != old_ref.id:
+                    txn.set(links_collection.document(duplicate_digest), {"can_confirm_orders": False}, merge=True)
+            active_confirmers = [old_ref.id] if old_ref.id in active_confirmers else []
+        confirmer_id = new_digest if old_ref.id in active_confirmers else (active_confirmers[0] if active_confirmers else "")
+        txn.set(old_ref, {"revoked": True, "revoked_at": now.isoformat(), "reissued_to": new_link_id}, merge=True)
+        txn.set(new_ref, new_row)
+        txn.set(control_ref, {
+            "client_id": target,
+            "active_link_ids": active_ids,
+            "confirmer_link_id": confirmer_id,
+            "updated_at": now.isoformat(),
+        }, merge=True)
+        return new_row
+
+    new_row = _reissue_atomically(transaction)
+    db.collection("staff_access_logs").add({
+        "link_id": new_link_id, "client_id": target, "accessed_at": _utc_now_iso(),
+        "action": "reissue_link", "replaced_link_id": payload.link_id,
+        "ip": _extract_client_ip(request),
+    })
+    public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
+    url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(new_code)}"
+    return {
+        "ok": True, "link_id": new_link_id, "replaced_link_id": payload.link_id,
+        "url": url, "pin": new_pin, "expires_at": new_row["expires_at"],
+        "warning": "The previous staff link was revoked. Share this replacement link and its separate access code.",
+    }
+
+
 @app.post("/api/my/staff-links/revoke")
 def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
     authed_cid = _get_authed_client_id(authorization, x_client_token)
