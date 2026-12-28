@@ -449,12 +449,18 @@ SAFE_CLIENT_FIELDS = (
     "bank_details", "bank_accounts", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
     "appearance", "public_preview_enabled", "maintenance_enabled", "maintenance_message",
+    "verification_status", "verified_at", "verified_by",
 )
 
 
 def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
     result = {key: raw.get(key) for key in SAFE_CLIENT_FIELDS if key in raw}
     result["client_id"] = str(raw.get("client_id") or cid).upper()
+    # Legacy accounts without this field are treated as verified; do not mutate them.
+    status = str(raw.get("verification_status") or "verified").strip().lower()
+    result["verification_status"] = "unverified" if status == "unverified" else "verified"
+    result["verified_at"] = raw.get("verified_at") or ""
+    result["verified_by"] = raw.get("verified_by") or ""
     result["email"] = str(raw.get("email") or raw.get("owner_email") or "")
     result["username"] = str(raw.get("username") or raw.get("generated_username") or "")
     result["store_name"] = str(raw.get("store_name") or "")
@@ -672,6 +678,42 @@ def validate_workflow_draft(payload: WorkflowDraft, x_admin_secret: str | None =
     _require_admin(x_admin_secret, x_admin_portal_token)
     errors = _validate_workflow(payload.nodes, payload.edges)
     return {"ok": True, "valid": not errors, "errors": errors}
+
+
+class ClientVerificationUpdate(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+
+
+@app.post("/api/admin/portal/client/verify")
+def verify_client_account(payload: ClientVerificationUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = payload.client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="Valid client_id is required")
+    doc_ref = db.collection("clients").document(cid)
+    snap = doc_ref.get()
+    if not snap.exists:
+        found = None
+        for doc in db.collection("clients").stream():
+            row = doc.to_dict() or {}
+            if str(row.get("client_id") or doc.id).strip().upper() == cid:
+                found = doc.reference
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Client not found")
+        doc_ref = found
+        snap = doc_ref.get()
+    current = snap.to_dict() or {}
+    existing_status = str(current.get("verification_status") or "verified").strip().lower()
+    if existing_status != "unverified":
+        return {"ok": True, "client_id": cid, "verification_status": "verified", "already_verified": True}
+    now = _utc_iso()
+    doc_ref.set({"verification_status": "verified", "verified_at": now, "verified_by": ADMIN_EMAIL or "admin"}, merge=True)
+    db.collection("admin_portal_audit").add({"action": "client_verified", "client_id": cid, "at": now, "admin_email": ADMIN_EMAIL or "admin"})
+    updated = doc_ref.get().to_dict() or {}
+    if str(updated.get("verification_status") or "").lower() != "verified":
+        raise HTTPException(status_code=503, detail="Firebase did not confirm the verification update")
+    return {"ok": True, "client_id": cid, "verification_status": "verified", "verified_at": updated.get("verified_at", now)}
 
 
 @app.post("/api/admin/portal/client/update")
