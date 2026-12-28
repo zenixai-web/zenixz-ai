@@ -6149,7 +6149,7 @@ def _social_auth_login(provider: str, profile: Dict[str, str], request: Request)
         identity = identity_snap.to_dict() or {}
         cid = str(identity.get("client_id") or "").strip().upper()
         rec = _fs_get_client(db, cid) if cid else None
-        if not rec or str(rec.get("email") or "").strip().lower() != email:
+        if not rec or str(rec.get("email") or rec.get("owner_email") or rec.get("client_email") or "").strip().lower() != email:
             raise HTTPException(status_code=403, detail="This sign-in identity is not linked to an active Zenix AI account.")
         if rec.get("suspended") is True:
             raise HTTPException(status_code=403, detail="Account is suspended.")
@@ -6193,7 +6193,7 @@ def _social_auth_login(provider: str, profile: Dict[str, str], request: Request)
     rec["last_login_at"] = now
     _save_client_record(cid, rec)
     confirmed = _fs_get_client(db, cid)
-    if not confirmed or str(confirmed.get("email") or "").strip().lower() != email:
+    if not confirmed or str(confirmed.get("email") or confirmed.get("owner_email") or confirmed.get("client_email") or "").strip().lower() != email:
         raise HTTPException(status_code=503, detail="Firebase account verification failed. Dashboard access was not granted.")
     return {
         "client_id": cid,
