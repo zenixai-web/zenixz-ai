@@ -413,6 +413,10 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       const value = String(regPassInput.value || "");
       const checks = {
         length: value.length >= 8,
+        uppercase: /[A-Z]/.test(value),
+        lowercase: /[a-z]/.test(value),
+        number: /[0-9]/.test(value),
+        symbol: /[^A-Za-z0-9]/.test(value),
       };
       document.querySelectorAll("#regPwRules [data-rule]").forEach((li) => {
         li.classList.toggle("valid", Boolean(checks[li.dataset.rule]));
@@ -1120,7 +1124,13 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
 
       const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
       const signupPassword = String(regPassInput.value || "").trim();
-      const passwordCheck = { valid: signupPassword.length >= 8, formatted: signupPassword, missing: signupPassword.length >= 8 ? [] : ["At least 8 characters"] };
+      const missingPasswordRules = [];
+      if (signupPassword.length < 8) missingPasswordRules.push("At least 8 characters");
+      if (!/[A-Z]/.test(signupPassword)) missingPasswordRules.push("One capital letter (A–Z)");
+      if (!/[a-z]/.test(signupPassword)) missingPasswordRules.push("One simple letter (a–z)");
+      if (!/[0-9]/.test(signupPassword)) missingPasswordRules.push("One number (0–9)");
+      if (!/[^A-Za-z0-9]/.test(signupPassword)) missingPasswordRules.push("One symbol");
+      const passwordCheck = { valid: missingPasswordRules.length === 0, formatted: signupPassword, missing: missingPasswordRules };
       const confirmPassword = String(regPassConfirmInput.value || "");
 
       if (!emailVal || !regPassInput.value || !confirmPassword) {
