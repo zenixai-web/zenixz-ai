@@ -2300,14 +2300,20 @@ def _update_order_status(
         marker = (latest or {}).get("_status_transition") if latest else None
         if not isinstance(marker, dict) or marker.get("token") != transition_token or marker.get("state") != "processing":
             return False
-        patch = dict(updated_order)
-        patch["_status_transition"] = {
-            "token": transition_token,
-            "state": "completed",
-            "from_status": previous_status_for_notification,
-            "to_status": requested_status,
-            "completed_at": _utc_now_iso(),
+        patch = {
+            "status": requested_status,
+            "updated_at": updated_order["updated_at"],
+            "_status_transition": {
+                "token": transition_token,
+                "state": "completed",
+                "from_status": previous_status_for_notification,
+                "to_status": requested_status,
+                "completed_at": _utc_now_iso(),
+            },
         }
+        for stock_flag in ("stock_deducted", "stock_restored"):
+            if stock_flag in updated_order:
+                patch[stock_flag] = updated_order[stock_flag]
         txn.set(order_ref, patch, merge=True)
         txn.set(customer_order_ref, patch, merge=True)
         return True
@@ -10085,11 +10091,11 @@ def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), a
 
 
 @app.get("/api/staff/orders")
-def staff_get_orders(request: Request, code: str = Query(...), x_staff_pin: str = Header(default="", alias="X-Staff-Pin"), full_tracking: bool = Query(default=False)):
+def staff_get_orders(request: Request, code: str = Query(...), x_staff_pin: str = Header(default="", alias="X-Staff-Pin"), pin: str = Query(default="", include_in_schema=False), full_tracking: bool = Query(default=False)):
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access unavailable")
-    ref, row = _staff_link_doc(db, code, x_staff_pin)
+    ref, row = _staff_link_doc(db, code, x_staff_pin or pin)
     if not row:
         raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
     cid = str(row.get("client_id") or "").upper()
