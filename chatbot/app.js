@@ -2262,8 +2262,36 @@
     return true;
   }
 
-  function cancelOrderConversation() {
+  async function requestOrderStockReservation(action, item, quantity, reservationId) {
+    const response = await fetch(API_BASE + "/api/public/stock/reservations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: CLIENT_ID,
+        action,
+        item: item || "",
+        quantity: Math.max(1, Number(quantity || 1)),
+        reservation_id: reservationId || ""
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.detail || data.reservation?.error || "Could not reserve stock. Please try again.");
+    return data;
+  }
+
+  async function cancelOrderConversation() {
     if (!orderConversation) return;
+    const reservationId = String(orderConversation.order?.stock_reservation_id || "");
+    if (reservationId) {
+      try {
+        await requestOrderStockReservation("release", orderConversation.order.item, 1, reservationId);
+      } catch (error) {
+        pushOrderTurn("assistant", lang === "si"
+          ? "Stock reservation එක release කරන්න බැරි වුණා. කරුණාකර නැවත උත්සාහ කරන්න."
+          : "I couldn't release the stock reservation yet. Please try again.");
+        return;
+      }
+    }
     orderConversation = null;
     if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false;
     syncOrderWrapVisibility();
@@ -2537,7 +2565,7 @@
     }
   }
 
-  function handleOrderConversationInput(value) {
+  async function handleOrderConversationInput(value) {
     if (!orderConversation) return false;
     if (orderConversation.step === "repeat_customer_details" || orderConversation.step === "repeat_product_choice") {
       pushOrderTurn("assistant", lang === "si" ? "කරුණාකර ඉහළ ඇති විකල්ප දෙකෙන් එකක් තෝරන්න." : "Please choose one of the options above.");
@@ -2595,6 +2623,16 @@
           ? "කණගාටුයි. " + orderConversation.order.item + " දැනට units " + availableUnits + "ක් පමණයි තිබෙන්නේ. කරුණාකර එම ප්‍රමාණයට සමාන හෝ අඩු quantity එකක් දෙන්න."
           : "Sorry, only " + availableUnits + " units of " + orderConversation.order.item + " are currently available. Please enter that quantity or less.");
         return true;
+      }
+      if (orderConversation.order.stock_reservation_id) {
+        try {
+          await requestOrderStockReservation("resize", orderConversation.order.item, qty, orderConversation.order.stock_reservation_id);
+        } catch (error) {
+          pushOrderTurn("assistant", lang === "si"
+            ? "කණගාටුයි. ඒ Quantity එකට ප්‍රමාණවත් Stock දැන් නැහැ. " + (error.message || "")
+            : "Sorry, that quantity is no longer available. " + (error.message || ""));
+          return true;
+        }
       }
       orderConversation.order.quantity = qty;
     } else if (step === "phone") {
@@ -2689,12 +2727,25 @@
     confirm.type = "button";
     confirm.className = "zx-payment-choice zx-product-confirm-primary";
     confirm.textContent = lang === "si" ? "ඔව්, මේ Product එකයි" : "Yes, confirm this product";
-    confirm.addEventListener("click", () => {
-      if (!orderConversation || !dismissChoiceGroup(confirm)) return;
-      orderConversation.order.item = productName;
-      orderConversation.pendingDetectedProduct = "";
-      pushOrderTurn("user", productName);
-      askOrderStep("quantity");
+    confirm.addEventListener("click", async () => {
+      if (!orderConversation || confirm.disabled) return;
+      confirm.disabled = true;
+      try {
+        const reservation = await requestOrderStockReservation("reserve", productName, 1, "");
+        if (!orderConversation) return;
+        orderConversation.order.item = productName;
+        orderConversation.order.stock_reservation_id = reservation.reservation_id;
+        orderConversation.pendingDetectedProduct = "";
+        saveLocalCache();
+        if (!dismissChoiceGroup(confirm)) return;
+        pushOrderTurn("user", productName);
+        askOrderStep("quantity");
+      } catch (error) {
+        confirm.disabled = false;
+        pushOrderTurn("assistant", lang === "si"
+          ? "කණගාටුයි. මේ Product එකේ Stock එක දැන් Reserve කරන්න බැහැ. " + (error.message || "")
+          : "Sorry, this product could not be reserved right now. " + (error.message || ""));
+      }
     });
     const change = document.createElement("button");
     change.type = "button";
@@ -2728,7 +2779,7 @@
       orderConversation.order.item = String(orderConversation.pendingDetectedProduct || "");
       delete orderConversation.order.quantity;
       pushOrderTurn("user", same.textContent);
-      askOrderStep("quantity");
+      showProductConfirmationCard(orderConversation.order.item);
     });
     const different = document.createElement("button");
     different.type = "button"; different.className = "zx-payment-choice";
@@ -2870,7 +2921,7 @@
   async function sendMessage(text, quickAction, orderPayload = null, fileOverride = null) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
-    if (!orderPayload && orderConversation && handleOrderConversationInput(rawText)) { if (ui.input) ui.input.value = ""; return; }
+    if (!orderPayload && orderConversation && await handleOrderConversationInput(rawText)) { if (ui.input) ui.input.value = ""; return; }
     const combined = rawText;
     const fileToUpload = fileOverride || attachedFile;
     const outgoingOrder = orderPayload && typeof orderPayload === "object" ? { ...orderPayload } : null;
