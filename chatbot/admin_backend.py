@@ -443,7 +443,8 @@ SAFE_CLIENT_FIELDS = (
     "business_reg_no", "br_number", "plan", "plan_active", "is_premium",
     "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd", "stock_deduction_enabled",
     "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
-    "table_rows_used", "table_rows_limit", "registration_ip", "last_login_ip", "stock_webapp_url",
+    "table_rows_used", "table_rows_limit", "registration_ip", "last_login_ip", "last_login_at",
+    "last_login_device", "last_login_model", "last_login_platform", "last_login_browser", "last_login_user_agent", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
     "bank_details", "bank_accounts", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
@@ -551,7 +552,7 @@ def list_staff_links(client_id: str, x_admin_secret: str | None = Header(default
     links = []
     for doc in db.collection("staff_access_links").where("client_id", "==", cid).stream():
         row = doc.to_dict() or {}
-        links.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_verify_payments": bool(row.get("can_verify_payments")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_count": int(row.get("last_access_count") or 0)})
+        links.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_verify_payments": bool(row.get("can_verify_payments")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_device": row.get("last_access_device"), "last_access_model": row.get("last_access_model"), "last_access_count": int(row.get("last_access_count") or 0), "access_devices": row.get("access_devices") if isinstance(row.get("access_devices"), list) else []})
     links.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
     logs = []
     for doc in db.collection("staff_access_logs").where("client_id", "==", cid).stream():
