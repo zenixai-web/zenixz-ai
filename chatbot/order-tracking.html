@@ -1026,11 +1026,15 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
         const sel = document.createElement("select");
         sel.className = "status-select";
         const currentStatus = String(o.status || "Pending");
-        const normalizedStatus = currentStatus === "Confirmed" ? "Confirm"
-          : currentStatus === "Cancelled" ? "Cancel" : currentStatus;
-        const allowedOptions = currentStatus === "Pending"
+        const currentKey = currentStatus.toLowerCase();
+        const isPending = currentKey === "pending";
+        const isConfirmed = currentKey === "confirmed" || currentKey === "confirm";
+        const isCancelled = currentKey === "cancelled" || currentKey === "cancel";
+        const isCompleted = currentKey === "completed";
+        const normalizedStatus = isConfirmed ? "Confirm" : isCancelled ? "Cancel" : currentStatus;
+        const allowedOptions = isPending
           ? ["Pending", "Confirm", "Cancel"]
-          : currentStatus === "Confirmed"
+          : isConfirmed
             ? ["Confirm", "Completed"]
             : [normalizedStatus];
         allowedOptions.forEach((st) => {
@@ -1046,8 +1050,8 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
         saveBtn.type = "button";
         saveBtn.className = "btn-ghost";
         saveBtn.textContent = "Save";
-        saveBtn.disabled = currentStatus === "Completed" || currentStatus === "Cancelled" || normalizedStatus === sel.value;
-        sel.addEventListener("change", () => { saveBtn.disabled = sel.value === normalizedStatus || currentStatus === "Completed" || currentStatus === "Cancelled"; });
+        saveBtn.disabled = isCompleted || isCancelled || normalizedStatus === sel.value;
+        sel.addEventListener("change", () => { saveBtn.disabled = sel.value === normalizedStatus || isCompleted || isCancelled; });
         saveBtn.addEventListener("click", async () => {
           let reason = "";
           if (sel.value === "Cancel") {
@@ -1062,7 +1066,7 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
           else saveBtn.disabled = false;
         });
         statusActions.append(saveBtn);
-        if (currentStatus === "Pending") {
+        if (isPending) {
           const cancelBtn = document.createElement("button");
           cancelBtn.type = "button";
           cancelBtn.className = "btn-ghost";
