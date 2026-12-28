@@ -3928,6 +3928,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         let businessType = String(profile.business_type || "");
         let businessDescription = String(profile.business_description || "");
         const previousOverflow = document.body.style.overflow;
+        const onboardingUrl = window.location.href;
 
         const overlay = document.createElement("div");
         overlay.id = "zenixMandatoryBusinessOnboarding";
@@ -4053,7 +4054,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
               step = 2;
             } else if (step === 2) {
               businessRegNo = businessRegNo.trim().toUpperCase();
-              if (!/^(BR|PV|NR)[-\\s]?\\d{4,10}$/i.test(businessRegNo)) throw new Error("Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).");
+              if (!/^(BR|PV|NR)[-\s]?\d{4,10}$/i.test(businessRegNo)) throw new Error("Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).");
               saving = true; nextButton.disabled = true; nextButton.textContent = "Saving…";
               await saveProgress({ store_name: storeName, business_reg_no: businessRegNo, next_step: 3 });
               step = 3;
@@ -4087,7 +4088,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         }
 
         function keepOnboardingOpen() {
-          window.history.pushState({ zenixBusinessOnboarding: true }, "", window.location.href);
+          window.history.pushState({ zenixBusinessOnboarding: true }, "", onboardingUrl);
         }
         function blockOnboardingEscape(event) {
           if (event.key === "Escape" || (event.key === "Backspace" && !/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) || (event.altKey && event.key === "ArrowLeft")) {
