@@ -432,23 +432,36 @@
 }
 
 
-/* Use the exact paper-plane/send SVG from the navigation Get Started button
-   on all primary contact/conversation calls to action. */
+
+/* Shared send-plane icon: match the primary navigation Get Started button. */
 .zx-contact-primary .zx-rocket-icon,
 .zx-contact-bottom .zx-rocket-icon,
 .zx-page-actions a.zx-btn-primary[href="/contact/"]>span,
 .zx-cta-panel a.zx-btn[href="/contact/"]>span[aria-hidden="true"]{display:none!important}
+.zx-contact-primary{gap:6px!important}
 .zx-contact-primary:after,
 .zx-contact-bottom a:after,
 .zx-page-actions a.zx-btn-primary[href="/contact/"]:after,
 .zx-cta-panel a.zx-btn[href="/contact/"]:after{
- content:"";display:inline-block;width:16px;height:16px;margin-left:7px;flex:0 0 16px;
+ content:"";display:inline-block;width:16px;height:16px;margin:0!important;flex:0 0 16px;
  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
-.zx-contact-bottom a{transition:transform .2s,box-shadow .2s,background .2s!important}
-.zx-contact-bottom a:hover{transform:translateY(-2px)!important;background:#f8fbff!important;box-shadow:0 12px 25px rgba(35,91,168,.16)!important}
+.zx-contact-bottom a{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+ min-height:44px!important;padding:0 19px!important;border:1px solid rgba(255,255,255,.3)!important;
+ border-radius:999px!important;background:linear-gradient(115deg,#1055e8 0%,#2168f2 62%,#168de8 100%)!important;
+ color:#fff!important;font-size:12px!important;font-weight:850!important;
+ box-shadow:0 8px 20px rgba(22,91,221,.26),inset 0 1px 0 rgba(255,255,255,.24)!important;
+ transition:transform .2s ease,box-shadow .2s ease,filter .2s ease!important
+}
+.zx-contact-bottom a:hover{transform:translateY(-2px)!important;filter:saturate(1.12)!important;background:linear-gradient(115deg,#1055e8 0%,#2168f2 62%,#168de8 100%)!important;box-shadow:0 12px 25px rgba(22,91,221,.34)!important}
 .zx-contact-bottom a:focus-visible,.zx-contact-primary:focus-visible,
 .zx-page-actions a.zx-btn-primary[href="/contact/"]:focus-visible,
-.zx-cta-panel a.zx-btn[href="/contact/"]:focus-visible{
- outline:3px solid rgba(54,128,238,.35)!important;outline-offset:3px!important
-}
+.zx-cta-panel a.zx-btn[href="/contact/"]:focus-visible{outline:3px solid rgba(54,128,238,.35)!important;outline-offset:3px!important}
+/* Keep Gmail's official multicolour mark intact; do not tint it with generic icon rules. */
+.zx-contact-icon-gmail{background:#f1f6ff!important;color:inherit!important}
+.zx-contact-icon-gmail svg{width:25px!important;height:25px!important;fill:none!important;stroke:none!important}
+.zx-contact-icon-gmail svg path{stroke:none!important}
+.zx-contact-gmail-inline{display:inline-flex;vertical-align:middle;margin-right:7px;width:15px;height:15px;align-items:center;justify-content:center}
+.zx-contact-gmail-inline svg{display:block;width:15px;height:15px;fill:none!important;stroke:none!important}
+.zx-contact-gmail-inline svg path{stroke:none!important}
