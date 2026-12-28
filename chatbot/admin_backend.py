@@ -557,7 +557,7 @@ def list_staff_links(client_id: str, x_admin_secret: str | None = Header(default
     logs = []
     for doc in db.collection("staff_access_logs").where("client_id", "==", cid).stream():
         row = doc.to_dict() or {}
-        logs.append({k: row.get(k) for k in ("link_id", "ip", "accessed_at", "action", "order_id", "status", "can_confirm_orders", "can_verify_payments", "revoked")})
+        logs.append({k: row.get(k) for k in ("link_id", "ip", "accessed_at", "action", "order_id", "status", "device", "user_agent", "can_confirm_orders", "can_verify_payments", "revoked")})
     logs.sort(key=lambda x: str(x.get("accessed_at") or ""), reverse=True)
     return {"ok": True, "client_id": cid, "links": links, "logs": logs[:200]}
 
