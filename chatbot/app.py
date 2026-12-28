@@ -967,7 +967,7 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
             data = snap.to_dict() or {}
             data["client_id"] = str(data.get("client_id") or snap.id or clean_cid).upper()
             return data
-        # Avoid scanning the entire clients collection for a legacy client_id.
+        # Prefer the indexed client_id lookup before the compatibility fallback.
         docs = (
             db.collection("clients")
             .where("client_id", "==", clean_cid)
@@ -1779,6 +1779,11 @@ def _resolve_client(
         fs_rec = _fs_get_client(db, cid)
         if fs_rec:
             return str(fs_rec.get("client_id") or cid).upper(), fs_rec
+        if strict_firestore and _FIRESTORE_LAST_ERROR:
+            raise HTTPException(
+                status_code=503,
+                detail="Account lookup is temporarily unavailable. Please try again.",
+            )
         local_map = _load_json(CLIENTS_FILE, {})
         l_cid, l_rec = _match_local_client(local_map, cid_upper=cid)
         if l_cid and l_rec:
