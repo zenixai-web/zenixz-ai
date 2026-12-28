@@ -452,7 +452,7 @@ SAFE_CLIENT_FIELDS = (
     "verification_status", "verified_at", "verified_by",
     "onboarding_required", "onboarding_completed", "onboarding_step",
     "onboarding_status", "onboarding_submitted_at", "business_type",
-    "business_description", "trial_3_days_used", "trial_10_days_used", "trial_started_at",
+    "business_description", "trial_offer_eligible", "trial_offer_dismissed", "trial_3_days_used", "trial_10_days_used", "trial_started_at",
 )
 
 
