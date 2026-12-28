@@ -10390,7 +10390,7 @@ def staff_verify_payment(payload: StaffOrderStatusIn, request: Request):
 
         order_data = order_snap.to_dict() or {} if order_snap.exists else {}
         customer_data = customer_order_snap.to_dict() or {} if customer_order_snap.exists else {}
-        current_order = order_data if order_snap.exists else customer_data
+        current_order = {**customer_data, **order_data}
         if not current_order or str(current_order.get("client_id") or "").upper() != cid:
             raise HTTPException(status_code=404, detail="Order not found")
         if (
