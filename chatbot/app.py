@@ -6086,6 +6086,11 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     entry.setdefault("dashboard_lang", "si")
 
     if payload.is_new_account or stored_new_acc:
+        # New signups may explore and save their private dashboard before approval.
+        # Admin verification controls account approval, not dashboard access.
+        entry["verification_status"] = "unverified"
+        # A new account must not publish a public/shareable chatbot automatically.
+        entry["public_preview_enabled"] = False
         entry["plan"] = "normal"
         entry["plan_active"] = False
         entry.setdefault("suspended", False)
