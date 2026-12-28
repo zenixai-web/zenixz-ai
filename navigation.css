@@ -366,3 +366,27 @@
  }
  .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
 }
+
+
+/* TEST-BRANCH FIX: preserve sticky navigation by avoiding a scroll container on html/body. */
+html,
+body {
+  overflow-x: clip !important;
+}
+@supports not (overflow: clip) {
+  html,
+  body {
+    overflow-x: hidden !important;
+  }
+}
+.zx-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1200 !important;
+}
+
+/* On the homepage, continue the hero's pale background behind the header.
+   The same base tone is used at the top of .zx-hero, removing the visible seam. */
+body:has(> .zx-header + main .zx-hero) > .zx-header {
+  background: #f7fbff !important;
+}
