@@ -3345,8 +3345,23 @@ def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[s
     config = current.get("google_orders_sheet") if isinstance(current.get("google_orders_sheet"), dict) else {}
     if config.get("spreadsheet_id"):
         access_token = _google_drive_access_for_client(resolved_cid)
-        header_range = str(config.get("worksheet") or "Orders") + "!A1:N1"
-        header_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:") + "?valueInputOption=RAW"
+        worksheet = str(config.get("worksheet") or "Orders").replace("'", "''")
+        spreadsheet_id = str(config["spreadsheet_id"])
+        legacy_status_range = "'" + worksheet + "'!M1:M"
+        legacy_status_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(legacy_status_range, safe="!:") + "?valueRenderOption=FORMATTED_VALUE"
+        legacy_status_rows = _google_sheets_api_call(access_token, legacy_status_url).get("values") or []
+        if legacy_status_rows and str((legacy_status_rows[0] or [""])[0]).strip().casefold() == "status":
+            # Older archive versions stored Status in column M. Move it to N
+            # before reusing M for Postal Code, preserving existing order history.
+            migrated_status = [["Status"]] + [[str((row or [""])[0] or "")] for row in legacy_status_rows[1:]]
+            status_write_range = "'" + worksheet + "'!N1:N" + str(len(migrated_status))
+            status_write_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(status_write_range, safe="!:") + "?valueInputOption=RAW"
+            _google_sheets_api_call(access_token, status_write_url, "PUT", {"range":status_write_range,"majorDimension":"ROWS","values":migrated_status})
+            clear_range = "'" + worksheet + "'!M1:M" + str(max(1, len(legacy_status_rows)))
+            clear_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(clear_range, safe="!:") + ":clear"
+            _google_sheets_api_call(access_token, clear_url, "POST", {})
+        header_range = "'" + worksheet + "'!A1:N1"
+        header_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:") + "?valueInputOption=RAW"
         _google_sheets_api_call(access_token, header_url, "PUT", {"range":header_range,"majorDimension":"ROWS","values":[["Order ID","Created At","Customer Name","Phone","Email","Address","City","Product","Quantity","Unit Price","Total Amount","Payment Method","Postal Code","Status"]]})
         return config
     access_token = _google_drive_access_for_client(resolved_cid)
