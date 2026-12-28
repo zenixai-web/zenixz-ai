@@ -2242,6 +2242,8 @@ def _update_order_status(
                         _apply_order_stock_transition(client_rec, clean_cid, stored, new_status)
                     updated_order = dict(stored)
                     orders.append(updated_order)
+            except HTTPException:
+                raise
             except Exception:
                 updated_order = None
     if not updated_order:
@@ -2687,39 +2689,50 @@ def _process_order_submission(
     order_id_for_save = str(order_obj.get("order_id") or "").strip() or f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}"
     reservation_id = str(order_obj.get("stock_reservation_id") or "").strip()
     reservation_config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
+    inventory_config = entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
+    if inventory_config.get("spreadsheet_id") and entry.get("stock_deduction_enabled", True) is not False and not reservation_config.get("web_app_url"):
+        raise HTTPException(status_code=503, detail="Automatic Stock Reservations are not ready for this Google Sheet. Reauthorize Google Sheets and complete the reservation setup before accepting orders.")
     if reservation_config.get("web_app_url"):
         if not reservation_id:
             raise HTTPException(status_code=409, detail="Your stock reservation expired. Please restart your order and confirm the product again.")
         attached = _call_stock_reservation_script(entry, cid, {"action":"attach","reservation_id":reservation_id,"order_id":order_id_for_save})
         if not attached.get("ok"):
             raise HTTPException(status_code=409, detail=str(attached.get("error") or "Your stock reservation could not be attached to this order."))
-    saved_order = _save_client_order(
-        cid,
-        {
-            "order_id": order_id_for_save,
-            "customer_name": str(order_obj.get("customer_name") or "").strip(),
-            "phone": str(order_obj.get("phone") or "").strip(),
-            "email": str(order_obj.get("email") or "").strip().lower(),
-            "customer_city": str(order_obj.get("customer_city") or "").strip(),
-            "address": str(order_obj.get("address") or "").strip(),
-            "postal_code": str(order_obj.get("postal_code") or "").strip(),
-            "customer_city": str(order_obj.get("customer_city") or "").strip(),
-            "item": item_name,
-            "quantity": qty,
-            "unit_price": unit_price,
-            "total_amount": round(unit_price * qty, 2),
-            "payment_method": pay_method,
-            "stock_deducted": False,
-            "stock_reservation_id": reservation_id,
-            "payment_proof": str(order_obj.get("payment_proof") or "").strip(),
-            "payment_proof_name": str(
-                order_obj.get("payment_proof_name") or ""
-            ).strip(),
-            "payment_proof_upload_id": str(order_obj.get("payment_proof_upload_id") or "").strip(),
-            "status": req_status,
-            "customer_ip": customer_ip,
-        },
-    )
+    try:
+        saved_order = _save_client_order(
+            cid,
+            {
+                "order_id": order_id_for_save,
+                "customer_name": str(order_obj.get("customer_name") or "").strip(),
+                "phone": str(order_obj.get("phone") or "").strip(),
+                "email": str(order_obj.get("email") or "").strip().lower(),
+                "customer_city": str(order_obj.get("customer_city") or "").strip(),
+                "address": str(order_obj.get("address") or "").strip(),
+                "postal_code": str(order_obj.get("postal_code") or "").strip(),
+                "customer_city": str(order_obj.get("customer_city") or "").strip(),
+                "item": item_name,
+                "quantity": qty,
+                "unit_price": unit_price,
+                "total_amount": round(unit_price * qty, 2),
+                "payment_method": pay_method,
+                "stock_deducted": False,
+                "stock_reservation_id": reservation_id,
+                "payment_proof": str(order_obj.get("payment_proof") or "").strip(),
+                "payment_proof_name": str(
+                    order_obj.get("payment_proof_name") or ""
+                ).strip(),
+                "payment_proof_upload_id": str(order_obj.get("payment_proof_upload_id") or "").strip(),
+                "status": req_status,
+                "customer_ip": customer_ip,
+            },
+        )
+    except Exception:
+        if reservation_id and reservation_config.get("web_app_url"):
+            try:
+                _call_stock_reservation_script(entry, cid, {"action":"cancel","reservation_id":reservation_id})
+            except Exception as release_exc:
+                print(f"Could not release reservation after order-save failure for {cid}: {type(release_exc).__name__}: {release_exc}")
+        raise
     if entry.get("stock_deduction_enabled", True) is not False and not saved_order.get("stock_deducted"):
         _apply_order_stock_transition(entry, cid, saved_order, str(saved_order.get("status") or "Pending"))
         if saved_order.get("stock_deducted") or saved_order.get("stock_restored"):
@@ -8687,6 +8700,16 @@ def my_google_status(
             connected[service] = False
         except Exception:
             connected[service] = True
+    if connected.get("sheets"):
+        try:
+            _, current_entry = _resolve_client(db, client_id=cid)
+            current_entry = current_entry or {}
+            current_inventory = current_entry.get("google_inventory") if isinstance(current_entry.get("google_inventory"), dict) else {}
+            current_reservations = current_entry.get("google_stock_reservation") if isinstance(current_entry.get("google_stock_reservation"), dict) else {}
+            if current_inventory.get("spreadsheet_id") and not current_reservations.get("web_app_url"):
+                _ensure_google_stock_reservation_script(current_entry, cid)
+        except Exception as setup_exc:
+            print(f"Automatic stock reservation setup remains pending for {cid}: {type(setup_exc).__name__}: {setup_exc}")
     return {"ok": True, "connected": connected, "access_tokens": access_tokens, "persistent_until_manual_disconnect": True}
 
 
