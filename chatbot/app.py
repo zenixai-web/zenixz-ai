@@ -2579,6 +2579,7 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
         safe_phone = html.escape(str(order.get("phone") or "-"))
         safe_address = html.escape(str(order.get("address") or "-"))
         safe_city = html.escape(str(order.get("customer_city") or ""))
+        safe_postal_code = html.escape(str(order.get("postal_code") or "-"))
         delivery_address = safe_address + (", " + safe_city if safe_city else "")
         safe_email = html.escape(recipient)
         status_color = "#16a34a" if status == "Confirmed" else ("#dc2626" if status == "Cancelled" else "#d97706")
@@ -2598,6 +2599,7 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
             f"<p><b>Phone:</b> {safe_phone}</p>"
             f"<p><b>Email:</b> {safe_email}</p>"
             f"<p><b>Delivery address:</b> {delivery_address}</p>"
+            f"<p><b>Postal Code:</b> {safe_postal_code}</p>"
             "<p>We will send further order updates to this email address.</p></div>"
         )
         subject_prefix = {
@@ -8640,6 +8642,15 @@ def google_oauth_callback(request: Request):
                 _ensure_google_stock_reservation_script(connected_entry, cid)
         except Exception as setup_exc:
             print(f"Google Sheets reservation script setup will retry for {cid}: {type(setup_exc).__name__}: {setup_exc}")
+    elif service == "drive":
+        try:
+            _, connected_entry = _resolve_client(db, client_id=cid)
+            connected_entry = connected_entry or {}
+            _ensure_google_orders_spreadsheet(connected_entry, cid)
+            for archived_order in _load_client_orders_from_store(cid):
+                _append_order_to_google_drive(connected_entry, cid, archived_order)
+        except Exception as drive_setup_exc:
+            print(f"Google Drive Orders archive setup will retry for {cid}: {type(drive_setup_exc).__name__}: {drive_setup_exc}")
     return HTMLResponse(
         "<!doctype html><html><head><meta charset='utf-8'><title>Google connected</title></head>"
         "<body><p>Google account connected. This window will close automatically.</p>"
@@ -10013,13 +10024,15 @@ def staff_update_order_status(payload: StaffOrderStatusIn, request: Request):
     if not client_record or client_record.get("staff_order_access_enabled") is not True:
         raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
     if not row.get("can_confirm_orders"):
-        raise HTTPException(status_code=403, detail="This staff link is view-only. Order confirmation permission was not granted.")
-    if payload.status.strip() != "Confirmed":
-        raise HTTPException(status_code=400, detail="Staff can only confirm orders")
-    updated = _update_order_status(cid, payload.order_id, "Confirmed")
+        raise HTTPException(status_code=403, detail="This staff link is view-only. Order status management permission was not granted.")
+    requested_status = payload.status.strip()
+    if requested_status not in {"Confirmed", "Cancelled"}:
+        raise HTTPException(status_code=400, detail="Staff can only confirm or cancel orders")
+    updated = _update_order_status(cid, payload.order_id, requested_status)
     if not updated:
         raise HTTPException(status_code=404, detail="Order not found")
-    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": "confirm_order", "order_id": payload.order_id})
+    action = "cancel_order" if requested_status == "Cancelled" else "confirm_order"
+    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": action, "order_id": payload.order_id, "status": requested_status})
     return {"ok": True, "order": updated}
 
 
