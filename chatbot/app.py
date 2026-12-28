@@ -5745,6 +5745,460 @@ def get_client_embed(
     }
 
 
+
+# ZENIX_SOCIAL_OAUTH_BACKEND_V1
+# Client sign-in OAuth is intentionally separate from per-client Google Drive/Sheets/Gmail OAuth.
+MICROSOFT_OAUTH_CLIENT_ID = os.environ.get("MICROSOFT_OAUTH_CLIENT_ID", "").strip()
+MICROSOFT_OAUTH_CLIENT_SECRET = os.environ.get("MICROSOFT_OAUTH_CLIENT_SECRET", "").strip()
+MICROSOFT_OAUTH_TENANT_ID = os.environ.get("MICROSOFT_OAUTH_TENANT_ID", "common").strip() or "common"
+
+
+def _social_oauth_state(provider: str, request: Request) -> str:
+    now = int(time.time())
+    payload = {
+        "provider": provider,
+        "nonce": secrets.token_urlsafe(24),
+        "issued_at": now,
+        "expires_at": now + 600,
+        "origin": _google_public_base_url(request),
+    }
+    encoded = base64.urlsafe_b64encode(
+        json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    ).decode("ascii").rstrip("=")
+    signature = hmac.new(
+        SESSION_TOKEN_SECRET.encode("utf-8"), encoded.encode("ascii"), hashlib.sha256
+    ).hexdigest()
+    state = encoded + "." + signature
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Authentication storage is unavailable")
+    state_id = hashlib.sha256(state.encode("utf-8")).hexdigest()
+    try:
+        db.collection("social_oauth_states").document(state_id).create({
+            "provider": provider,
+            "nonce": payload["nonce"],
+            "expires_at": payload["expires_at"],
+            "created_at": _utc_now_iso(),
+        })
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not initialize secure sign-in. Please retry.") from exc
+    return state
+
+
+def _consume_social_oauth_state(state: str, provider: str) -> Dict[str, Any]:
+    if not state or "." not in state:
+        raise HTTPException(status_code=400, detail="Invalid sign-in state. Please try again.")
+    encoded, signature = state.split(".", 1)
+    expected = hmac.new(
+        SESSION_TOKEN_SECRET.encode("utf-8"), encoded.encode("ascii"), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(signature, expected):
+        raise HTTPException(status_code=400, detail="Invalid sign-in state. Please try again.")
+    try:
+        padded = encoded + "=" * (-len(encoded) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid sign-in state. Please try again.") from exc
+    if payload.get("provider") != provider or int(payload.get("expires_at") or 0) < int(time.time()):
+        raise HTTPException(status_code=400, detail="Sign-in session expired. Please start again.")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Authentication storage is unavailable")
+    state_id = hashlib.sha256(state.encode("utf-8")).hexdigest()
+    ref = db.collection("social_oauth_states").document(state_id)
+    try:
+        snap = ref.get()
+        stored = snap.to_dict() if snap.exists else None
+        if not stored or stored.get("provider") != provider or stored.get("nonce") != payload.get("nonce"):
+            raise HTTPException(status_code=400, detail="Sign-in state was already used or is invalid.")
+        if int(stored.get("expires_at") or 0) < int(time.time()):
+            ref.delete()
+            raise HTTPException(status_code=400, detail="Sign-in session expired. Please start again.")
+        ref.delete()
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not validate sign-in session. Please retry.") from exc
+    return payload
+
+
+def _social_post_form(url: str, values: Dict[str, str], provider: str) -> Dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        data=urllib.parse.urlencode(values).encode("utf-8"),
+        headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            data = json.loads(response.read(1024 * 1024).decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("Invalid token response")
+            return data
+    except urllib.error.HTTPError as exc:
+        try:
+            body = json.loads(exc.read(65536).decode("utf-8"))
+        except Exception:
+            body = {}
+        detail = body.get("error_description") or body.get("error") or "Provider rejected sign-in"
+        raise HTTPException(status_code=502, detail=f"{provider.title()} sign-in failed: {str(detail)[:220]}")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach {provider.title()} sign-in service") from exc
+
+
+def _social_get_json(url: str, access_token: str, provider: str) -> Dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        headers={"Authorization": "Bearer " + access_token, "Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            data = json.loads(response.read(1024 * 1024).decode("utf-8"))
+            if not isinstance(data, dict):
+                raise ValueError("Invalid user profile")
+            return data
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Could not verify your {provider.title()} account") from exc
+
+
+def _social_provider_profile(provider: str, tokens: Dict[str, Any]) -> Dict[str, str]:
+    if provider == "google":
+        identity_token = str(tokens.get("id_token") or "")
+        if not identity_token:
+            raise HTTPException(status_code=502, detail="Google did not return a verified identity token.")
+        # Google tokeninfo verifies Google's signature/expiry; we additionally pin audience and issuer.
+        profile = _social_get_json(
+            "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(identity_token, safe=""),
+            "", "google"
+        ) if False else None
+        req = urllib.request.Request(
+            "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(identity_token, safe=""),
+            headers={"Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as response:
+                profile = json.loads(response.read(256 * 1024).decode("utf-8"))
+        except Exception as exc:
+            raise HTTPException(status_code=401, detail="Google identity could not be verified.") from exc
+        if str(profile.get("aud") or "") != GOOGLE_OAUTH_CLIENT_ID:
+            raise HTTPException(status_code=401, detail="Google sign-in was issued for a different application.")
+        if str(profile.get("iss") or "") not in ("accounts.google.com", "https://accounts.google.com"):
+            raise HTTPException(status_code=401, detail="Invalid Google identity issuer.")
+        if int(profile.get("exp") or 0) < int(time.time()):
+            raise HTTPException(status_code=401, detail="Google sign-in token has expired.")
+        if str(profile.get("email_verified") or "").lower() not in ("true", "1"):
+            raise HTTPException(status_code=403, detail="Please use a Google account with a verified email address.")
+        return {
+            "subject": str(profile.get("sub") or "").strip(),
+            "email": str(profile.get("email") or "").strip().lower(),
+            "name": str(profile.get("name") or "").strip()[:120],
+            "picture": str(profile.get("picture") or "").strip()[:1000],
+        }
+    if provider == "microsoft":
+        access_token = str(tokens.get("access_token") or "")
+        if not access_token:
+            raise HTTPException(status_code=502, detail="Microsoft did not return an access token.")
+        # Microsoft Graph's OIDC userinfo endpoint validates the bearer token with Microsoft.
+        profile = _social_get_json("https://graph.microsoft.com/oidc/userinfo", access_token, "microsoft")
+        email = str(profile.get("email") or "").strip().lower()
+        if not email:
+            raise HTTPException(status_code=403, detail="Microsoft did not provide an email address for this account. Please use another sign-in method.")
+        if profile.get("email_verified") is False:
+            raise HTTPException(status_code=403, detail="Microsoft did not confirm this email address.")
+        return {
+            "subject": str(profile.get("sub") or "").strip(),
+            "email": email,
+            "name": str(profile.get("name") or "").strip()[:120],
+            "picture": "",
+        }
+    raise HTTPException(status_code=400, detail="Unsupported sign-in provider.")
+
+
+def _social_auth_identity_doc(db, provider: str, subject: str):
+    identity_key = hashlib.sha256((provider + ":" + subject).encode("utf-8")).hexdigest()
+    return db.collection("social_auth_identities").document(identity_key)
+
+
+def _social_auth_error_page(message: str, origin: str = "") -> HTMLResponse:
+    safe_message = html.escape(str(message or "Sign-in failed.")[:300])
+    allowed_origin = origin if re.fullmatch(r"https://[A-Za-z0-9.-]+(?::\d+)?", origin or "") else ""
+    script = (
+        "<script>if(window.opener){window.opener.postMessage({type:'ZENIX_SOCIAL_AUTH_COMPLETE',ok:false,message:"
+        + json.dumps(str(message or "Sign-in failed.")[:300]) + "},"
+        + json.dumps(allowed_origin or "*") + ");window.close();}</script>"
+        if allowed_origin else ""
+    )
+    return HTMLResponse(
+        "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Sign-in unavailable</title><body style='font:15px system-ui;padding:28px;max-width:520px;margin:auto'>"
+        "<h2>Sign-in could not be completed</h2><p>" + safe_message + "</p><p>You can close this window and try again.</p>"
+        + script + "</body></html>",
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+
+
+def _social_auth_success_page(result: Dict[str, Any], origin: str) -> HTMLResponse:
+    safe_origin = origin if re.fullmatch(r"https://[A-Za-z0-9.-]+(?::\d+)?", origin or "") else ""
+    if not safe_origin:
+        return _social_auth_error_page("The sign-in origin could not be verified.")
+    payload = json.dumps(result, separators=(",", ":")).replace("<", "\\u003c")
+    script = (
+        "<script>const result=" + payload + ";"
+        "if(window.opener){window.opener.postMessage({type:'ZENIX_SOCIAL_AUTH_COMPLETE',ok:true,result:result},"
+        + json.dumps(safe_origin) + ");window.close();}"
+        "else{document.body.insertAdjacentText('beforeend',' Sign-in completed. Please return to the login page.');}</script>"
+    )
+    return HTMLResponse(
+        "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<title>Signed in</title><body style='font:15px system-ui;padding:28px;text-align:center'>"
+        "<h2>Signed in successfully</h2><p>Returning to Zenix AI…</p>" + script + "</body></html>",
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+
+
+def _create_social_client(db, provider: str, profile: Dict[str, str], request: Request) -> Dict[str, Any]:
+    email = str(profile.get("email") or "").strip().lower()
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}", email):
+        raise HTTPException(status_code=400, detail="The provider did not return a valid email address.")
+    duplicate = _find_duplicate_client(db, email=email)
+    if duplicate:
+        raise HTTPException(
+            status_code=409,
+            detail="An account already exists with this email address. Sign in using that account's original method; accounts are not automatically linked.",
+        )
+    # A Firestore email reservation prevents two simultaneous social signups from creating duplicates.
+    email_key = hashlib.sha256(email.encode("utf-8")).hexdigest()
+    email_ref = db.collection("social_auth_email_reservations").document(email_key)
+    try:
+        email_ref.create({"email": email, "status": "creating", "created_at": _utc_now_iso()})
+    except Exception as exc:
+        raise HTTPException(status_code=409, detail="An account registration is already in progress or already exists for this email.") from exc
+    try:
+        final_cid = ""
+        for _ in range(30):
+            candidate = "CLT-" + str(random.randint(100000, 999999))
+            _, found = _resolve_client(db, client_id=candidate, strict_firestore=True)
+            if not found:
+                final_cid = candidate
+                break
+        if not final_cid:
+            raise HTTPException(status_code=503, detail="Could not allocate a unique Client ID. Please retry.")
+        now = _utc_now_iso()
+        digits = "".join(ch for ch in final_cid if ch.isdigit())
+        username = "USR-" + digits
+        entry = {
+            "client_id": final_cid,
+            "email": email,
+            "owner_email": email,
+            "username": username,
+            "generated_username": username,
+            "store_name": "",
+            "dashboard_lang": "en",
+            "dashboard_mode": "basic",
+            "dashboard_theme": "dark",
+            "verification_status": "unverified",
+            "onboarding_required": True,
+            "onboarding_completed": False,
+            "onboarding_step": 1,
+            "onboarding_status": "incomplete",
+            "public_preview_enabled": False,
+            "plan": "normal",
+            "plan_active": False,
+            "suspended": False,
+            "conversations_limit": 0,
+            "conversations_used": 0,
+            "ai_credits": 0.0,
+            "ai_credits_usd": 0.0,
+            "ai_credits_used": 0.0,
+            "ai_credits_used_usd": 0.0,
+            "total_tokens_used": 0,
+            "file_storage_mb": 0,
+            "file_storage_limit_mb": 0,
+            "vector_db_mb": 0,
+            "vector_db_limit_mb": 0,
+            "table_rows_used": 0,
+            "table_rows_limit": 0,
+            "registration_ip": _extract_client_ip(request),
+            "last_login_ip": _extract_client_ip(request),
+            "last_login_at": now,
+            "social_auth_provider": provider,
+            "social_auth_subject": str(profile.get("subject") or ""),
+            "social_auth_name": str(profile.get("name") or "")[:120],
+            "social_auth_picture": str(profile.get("picture") or "")[:1000],
+        }
+        if not entry["social_auth_subject"]:
+            raise HTTPException(status_code=401, detail="The provider returned an invalid account identifier.")
+        _save_client_record(final_cid, entry)
+        saved = _fs_get_client(db, final_cid)
+        if not saved or str(saved.get("email") or "").lower() != email:
+            raise HTTPException(status_code=503, detail="Your account could not be confirmed in Firebase. Please try again.")
+        identity_ref = _social_auth_identity_doc(db, provider, entry["social_auth_subject"])
+        identity_ref.create({"provider": provider, "subject": entry["social_auth_subject"], "client_id": final_cid, "email": email, "created_at": now})
+        email_ref.set({"email": email, "client_id": final_cid, "status": "created", "updated_at": _utc_now_iso()}, merge=True)
+        return saved
+    except Exception:
+        try:
+            email_ref.delete()
+        except Exception:
+            pass
+        raise
+
+
+def _social_auth_login(provider: str, profile: Dict[str, str], request: Request) -> Dict[str, Any]:
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Client database is unavailable.")
+    subject = str(profile.get("subject") or "").strip()
+    email = str(profile.get("email") or "").strip().lower()
+    if not subject or not email:
+        raise HTTPException(status_code=401, detail="The provider did not return a valid account identity.")
+    identity_ref = _social_auth_identity_doc(db, provider, subject)
+    identity_snap = identity_ref.get()
+    if identity_snap.exists:
+        identity = identity_snap.to_dict() or {}
+        cid = str(identity.get("client_id") or "").strip().upper()
+        rec = _fs_get_client(db, cid) if cid else None
+        if not rec or str(rec.get("email") or "").strip().lower() != email:
+            raise HTTPException(status_code=403, detail="This sign-in identity is not linked to an active Zenix AI account.")
+        if rec.get("suspended") is True:
+            raise HTTPException(status_code=403, detail="Account is suspended.")
+        _assert_client_service_available(cid, rec)
+    else:
+        rec = _create_social_client(db, provider, profile, request)
+        cid = str(rec.get("client_id") or "").upper()
+    now = _utc_now_iso()
+    rec = dict(rec)
+    rec["previous_login_ip"] = str(rec.get("last_login_ip") or "")
+    rec["last_login_ip"] = _extract_client_ip(request)
+    rec["last_login_at"] = now
+    _save_client_record(cid, rec)
+    confirmed = _fs_get_client(db, cid)
+    if not confirmed or str(confirmed.get("email") or "").strip().lower() != email:
+        raise HTTPException(status_code=503, detail="Firebase account verification failed. Dashboard access was not granted.")
+    return {
+        "client_id": cid,
+        "email": email,
+        "owner_email": email,
+        "store_name": str(confirmed.get("store_name") or ""),
+        "username": str(confirmed.get("username") or confirmed.get("generated_username") or cid),
+        "generated_username": str(confirmed.get("generated_username") or confirmed.get("username") or cid),
+        "verification_status": str(confirmed.get("verification_status") or "unverified").lower(),
+        "onboarding_required": bool(confirmed.get("onboarding_required", False)),
+        "onboarding_completed": bool(confirmed.get("onboarding_completed", False)),
+        "dashboard_lang": _normalize_dashboard_lang(confirmed.get("dashboard_lang")),
+        "dashboard_mode": str(confirmed.get("dashboard_mode") or "basic"),
+        "dashboard_theme": str(confirmed.get("dashboard_theme") or "dark"),
+        "plan_active": bool(confirmed.get("plan_active", False)),
+        "suspended": bool(confirmed.get("suspended", False)),
+        "last_login_ip": str(confirmed.get("last_login_ip") or ""),
+        "previous_login_ip": str(confirmed.get("previous_login_ip") or ""),
+        "last_login_at": str(confirmed.get("last_login_at") or ""),
+        "token": _issue_client_token(cid, email),
+        "firebase_record_loaded": True,
+    }
+
+
+@app.get("/api/auth/oauth/{provider}/start")
+def social_oauth_start(provider: str, request: Request):
+    provider = str(provider or "").strip().lower()
+    if provider not in ("google", "microsoft"):
+        raise HTTPException(status_code=404, detail="Unknown sign-in provider.")
+    state = _social_oauth_state(provider, request)
+    base = _google_public_base_url(request)
+    if provider == "google":
+        if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+            raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server.")
+        redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
+        params = {
+            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "nonce": json.loads(base64.urlsafe_b64decode(state.split(".", 1)[0] + "=" * (-len(state.split(".", 1)[0]) % 4)))["nonce"],
+            "prompt": "select_account",
+        }
+        auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
+    else:
+        if not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET:
+            raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured on this server.")
+        redirect_uri = os.environ.get("MICROSOFT_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/microsoft/callback")
+        tenant = urllib.parse.quote(MICROSOFT_OAUTH_TENANT_ID, safe="")
+        params = {
+            "client_id": MICROSOFT_OAUTH_CLIENT_ID,
+            "response_type": "code",
+            "redirect_uri": redirect_uri,
+            "response_mode": "query",
+            "scope": "openid profile email User.Read",
+            "state": state,
+            "nonce": json.loads(base64.urlsafe_b64decode(state.split(".", 1)[0] + "=" * (-len(state.split(".", 1)[0]) % 4)))["nonce"],
+            "prompt": "select_account",
+        }
+        auth_url = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize?" + urllib.parse.urlencode(params)
+    return {"ok": True, "provider": provider, "auth_url": auth_url}
+
+
+def _social_oauth_callback(provider: str, request: Request):
+    origin = ""
+    try:
+        state_raw = str(request.query_params.get("state") or "")
+        state_payload = _consume_social_oauth_state(state_raw, provider)
+        origin = str(state_payload.get("origin") or "")
+        error = request.query_params.get("error")
+        code = request.query_params.get("code")
+        if error or not code:
+            return _social_auth_error_page("Sign-in was cancelled or denied.", origin)
+        base = _google_public_base_url(request)
+        if provider == "google":
+            if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+                raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
+            redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
+            tokens = _social_post_form("https://oauth2.googleapis.com/token", {
+                "code": str(code),
+                "client_id": GOOGLE_OAUTH_CLIENT_ID,
+                "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code",
+            }, provider)
+        else:
+            if not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET:
+                raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured.")
+            redirect_uri = os.environ.get("MICROSOFT_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/microsoft/callback")
+            tenant = urllib.parse.quote(MICROSOFT_OAUTH_TENANT_ID, safe="")
+            tokens = _social_post_form(f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token", {
+                "code": str(code),
+                "client_id": MICROSOFT_OAUTH_CLIENT_ID,
+                "client_secret": MICROSOFT_OAUTH_CLIENT_SECRET,
+                "redirect_uri": redirect_uri,
+                "grant_type": "authorization_code",
+                "scope": "openid profile email User.Read",
+            }, provider)
+        profile = _social_provider_profile(provider, tokens)
+        if not profile.get("subject"):
+            raise HTTPException(status_code=401, detail=f"{provider.title()} did not return a stable account identifier.")
+        result = _social_auth_login(provider, profile, request)
+        return _social_auth_success_page(result, origin)
+    except HTTPException as exc:
+        return _social_auth_error_page(str(exc.detail), origin)
+    except Exception as exc:
+        print(f"{provider.title()} client OAuth callback failed: {type(exc).__name__}: {exc}")
+        return _social_auth_error_page("Sign-in could not be completed. Please try again.", origin)
+
+
+@app.get("/api/auth/oauth/google/callback")
+def social_google_oauth_callback(request: Request):
+    return _social_oauth_callback("google", request)
+
+
+@app.get("/api/auth/oauth/microsoft/callback")
+def social_microsoft_oauth_callback(request: Request):
+    return _social_oauth_callback("microsoft", request)
+
+
+
 @app.post("/api/auth/password-login")
 @app.post("/api/password-login")  # Backward-compatible route alias
 
