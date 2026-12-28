@@ -5756,21 +5756,28 @@ MICROSOFT_OAUTH_TENANT_ID = os.environ.get("MICROSOFT_OAUTH_TENANT_ID", "common"
 
 
 def _social_auth_origin(request: Request) -> str:
-    configured = (
-        os.environ.get("GOOGLE_OAUTH_BASE_URL", "").strip()
-        or os.environ.get("PUBLIC_API_BASE", "").strip()
-    ).rstrip("/")
-    if configured:
-        parsed = urllib.parse.urlparse(configured)
-        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-            raise HTTPException(status_code=503, detail="Social sign-in base URL must be a valid HTTPS origin.")
+    # The postMessage target must be the actual login page origin, not necessarily the API host.
+    raw_origin = str(request.headers.get("origin") or "").strip().rstrip("/")
+    if raw_origin:
+        parsed = urllib.parse.urlparse(raw_origin)
+        host = (parsed.hostname or "").lower()
+        allowed_hosts = {
+            "zenixai.online", "www.zenixai.online", "test-api.zenixai.online",
+            "test-complaints.onrender.com", "zenixz-ai-1.onrender.com",
+            "localhost", "127.0.0.1",
+        }
+        if parsed.scheme not in ("https", "http") or host not in allowed_hosts or parsed.username or parsed.password:
+            raise HTTPException(status_code=400, detail="This login page origin is not approved for social sign-in.")
+        if host not in ("localhost", "127.0.0.1") and parsed.scheme != "https":
+            raise HTTPException(status_code=400, detail="Social sign-in requires HTTPS.")
         return parsed.scheme + "://" + parsed.netloc
-    host = (request.url.hostname or "").lower().strip(".")
-    if host == "localhost" or host == "127.0.0.1":
-        return ("http" if request.url.scheme == "http" else "https") + "://" + host + ((":" + str(request.url.port)) if request.url.port else "")
-    if host == "zenixai.online" or host.endswith(".zenixai.online") or host.endswith(".onrender.com"):
+    # Direct navigation fallback: the page and API are on the same approved host.
+    host = (request.url.hostname or "").lower()
+    if host in ("zenixai.online", "www.zenixai.online", "test-api.zenixai.online", "test-complaints.onrender.com", "zenixz-ai-1.onrender.com"):
         return "https://" + host
-    raise HTTPException(status_code=400, detail="This domain is not approved for social sign-in. Configure GOOGLE_OAUTH_BASE_URL.")
+    if host in ("localhost", "127.0.0.1"):
+        return ("http" if request.url.scheme == "http" else "https") + "://" + host + ((":" + str(request.url.port)) if request.url.port else "")
+    raise HTTPException(status_code=400, detail="This domain is not approved for social sign-in.")
 
 
 def _social_oauth_state(provider: str, request: Request) -> str:
@@ -5781,6 +5788,7 @@ def _social_oauth_state(provider: str, request: Request) -> str:
         "issued_at": now,
         "expires_at": now + 600,
         "origin": _social_auth_origin(request),
+        "api_base": _google_public_base_url(request),
     }
     encoded = base64.urlsafe_b64encode(
         json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -6219,7 +6227,7 @@ def _social_oauth_callback(provider: str, request: Request):
         code = request.query_params.get("code")
         if error or not code:
             return _social_auth_error_page("Sign-in was cancelled or denied.", origin)
-        base = str(state_payload.get("origin") or _social_auth_origin(request)).rstrip("/")
+        base = str(state_payload.get("api_base") or _google_public_base_url(request)).rstrip("/")
         if provider == "google":
             if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
                 raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
@@ -6248,6 +6256,10 @@ def _social_oauth_callback(provider: str, request: Request):
         if not profile.get("subject"):
             raise HTTPException(status_code=401, detail=f"{provider.title()} did not return a stable account identifier.")
         result = _social_auth_login(provider, profile, request)
+        result["api_base"] = base
+        result["business_reg_no"] = ""
+        result["br_number"] = ""
+        result["client_key"] = ""
         return _social_auth_success_page(result, origin)
     except HTTPException as exc:
         return _social_auth_error_page(str(exc.detail), origin)
