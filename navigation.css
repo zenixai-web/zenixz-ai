@@ -500,3 +500,17 @@
  .zx-footer-links{width:100%!important;justify-content:center!important;text-align:center!important}
  .zx-copyright{width:100%!important;text-align:center!important}
 }
+
+
+/* Shared WhatsApp-only floating support control. */
+.zx-support-float{position:fixed!important;right:22px!important;bottom:22px!important;z-index:1300!important;width:54px!important;height:54px!important;padding:0!important;display:grid!important;place-items:center!important;gap:0!important;border:1px solid rgba(255,255,255,.96)!important;border-radius:50%!important;background:#25D366!important;color:#fff!important;box-shadow:0 8px 24px rgba(15,90,54,.28)!important;text-decoration:none!important;transition:transform .2s ease,box-shadow .2s ease!important}
+.zx-support-float:hover,.zx-support-float:focus-visible,.zx-support-float.zx-tooltip-open{transform:translateY(-2px)!important;box-shadow:0 12px 30px rgba(15,90,54,.34)!important}
+.zx-support-icon{width:100%!important;height:100%!important;display:grid!important;place-items:center!important;flex:0 0 auto!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none!important}
+.zx-support-icon svg{display:block!important;width:31px!important;height:31px!important}
+.zx-support-copy,.zx-support-arrow{display:none!important}
+.zx-support-tooltip{position:absolute!important;right:calc(100% + 11px)!important;top:50%!important;transform:translate(5px,-50%)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important;white-space:nowrap!important;padding:9px 12px!important;border:1px solid rgba(220,232,246,.95)!important;border-radius:10px!important;background:rgba(18,39,70,.96)!important;color:#fff!important;font:700 11px/1.2 system-ui,sans-serif!important;box-shadow:0 8px 22px rgba(15,35,65,.2)!important;transition:opacity .16s ease,transform .16s ease,visibility .16s ease!important}
+.zx-support-tooltip:after{content:"";position:absolute;left:100%;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left-color:rgba(18,39,70,.96)}
+.zx-support-float:hover .zx-support-tooltip,.zx-support-float:focus-visible .zx-support-tooltip,.zx-support-float.zx-tooltip-open .zx-support-tooltip{opacity:1!important;visibility:visible!important;transform:translate(0,-50%)!important}
+@media(max-width:780px){.zx-support-float{right:14px!important;bottom:82px!important;width:50px!important;height:50px!important}.zx-support-icon svg{width:29px!important;height:29px!important}.zx-support-tooltip{right:calc(100% + 9px)!important}}
+@media(max-width:420px){.zx-support-float{right:12px!important;bottom:78px!important;width:48px!important;height:48px!important}}
+@media(prefers-reduced-motion:reduce){.zx-support-float,.zx-support-tooltip{transition:none!important}}
