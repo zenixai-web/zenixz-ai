@@ -1118,15 +1118,13 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       e.preventDefault();
       records = getRecords();
 
-      const storeName = document.getElementById("regStoreInput").value.trim();
       const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
-      const brVal = document.getElementById("regBrInput").value.trim().toUpperCase();
       const signupPassword = String(regPassInput.value || "").trim();
       const passwordCheck = { valid: signupPassword.length >= 8, formatted: signupPassword, missing: signupPassword.length >= 8 ? [] : ["At least 8 characters"] };
       const confirmPassword = String(regPassConfirmInput.value || "");
 
-      if (!storeName || !emailVal || !brVal || !regPassInput.value || !confirmPassword) {
-        showErrorPopup("Store Name, Email Address, Business Registration Number සහ Password fields සියල්ල පුරවන්න.");
+      if (!emailVal || !regPassInput.value || !confirmPassword) {
+        showErrorPopup("Email Address සහ Password fields සියල්ල පුරවන්න.");
         return;
       }
 
@@ -1148,12 +1146,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       }
       document.getElementById("regPwMatchError").classList.add("hidden");
 
-      if (!isValidBusinessReg(brVal)) {
-        showErrorPopup("Business Registration Number (BR / PV / NR + 4-10 digits) නිවැරදිව ඇතුළත් කරන්න.");
-        return;
-      }
-
-      const duplicateMsg = findDuplicateAccount(records, emailVal, brVal);
+      const duplicateMsg = findDuplicateAccount(records, emailVal, "");
       if (duplicateMsg) {
         showErrorPopup(duplicateMsg);
         return;
@@ -1173,10 +1166,10 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
         const key = creds.client_id;
         const newRec = {
           client_id: key,
-          store_name: storeName,
+          store_name: "",
           email: emailVal,
           owner_email: emailVal,
-          business_reg_no: brVal,
+          business_reg_no: "",
           username: creds.generated_username,
           generated_username: creds.generated_username,
           password: passwordCheck.formatted,
