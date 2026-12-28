@@ -707,6 +707,8 @@ def verify_client_account(payload: ClientVerificationUpdate, x_admin_secret: str
         doc_ref = found
         snap = doc_ref.get()
     current = snap.to_dict() or {}
+    if bool(current.get("onboarding_required")) and not bool(current.get("onboarding_completed")):
+        raise HTTPException(status_code=409, detail="The client must complete business onboarding before admin verification.")
     existing_status = str(current.get("verification_status") or "verified").strip().lower()
     if existing_status != "unverified":
         return {"ok": True, "client_id": cid, "verification_status": "verified", "already_verified": True}
