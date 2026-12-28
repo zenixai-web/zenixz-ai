@@ -783,7 +783,7 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
     selected_plan = str(patch.get("plan") or "").strip().lower()
     if selected_plan in {"trial_3_days", "trial_10_days"}:
         trial_flag = "trial_3_days_used" if selected_plan == "trial_3_days" else "trial_10_days_used"
-        already_used = bool(current.get(trial_flag))
+        already_used = bool(current.get("trial_3_days_used") or current.get("trial_10_days_used"))
         same_trial_plan = str(current.get("plan") or "").strip().lower() == selected_plan
         expiry_changed = "expires_at" in data and str(data.get("expires_at") or "").strip() != str(current.get("expires_at") or "").strip()
         if already_used and (not same_trial_plan or expiry_changed):
