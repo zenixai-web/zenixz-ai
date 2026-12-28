@@ -921,6 +921,19 @@
     @media(prefers-reduced-motion:reduce){.showcase-window,.typing-indicator i{animation:none!important}}
 
   
+
+    /* Social sign-in UI — presentation only; authentication is not connected yet. */
+    .social-auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 14px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em}
+    .social-auth-divider::before,.social-auth-divider::after{content:"";height:1px;flex:1;background:var(--border)}
+    .social-auth-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .social-auth-button{min-height:47px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--input);color:var(--text);font:650 13px/1.2 "Segoe UI",system-ui,sans-serif;opacity:.72;cursor:not-allowed}
+    .social-auth-button:disabled{opacity:.72}
+    .social-auth-button .google-mark{font-size:19px;font-weight:800;line-height:1;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 48%,#fbbc05 48% 70%,#ea4335 70% 86%,#4285f4 86%);background-clip:text;-webkit-background-clip:text;color:transparent}
+    .social-auth-button .ms-mark{display:grid;grid-template-columns:repeat(2,8px);grid-template-rows:repeat(2,8px);gap:2px;flex:0 0 auto}
+    .social-auth-button .ms-mark i:nth-child(1){background:#f25022}.social-auth-button .ms-mark i:nth-child(2){background:#7fba00}.social-auth-button .ms-mark i:nth-child(3){background:#00a4ef}.social-auth-button .ms-mark i:nth-child(4){background:#ffb900}
+    .social-auth-note{margin-top:9px;text-align:center;color:var(--muted);font-size:10.5px;line-height:1.45}
+    @media(max-width:360px){.social-auth-buttons{grid-template-columns:1fr}}
+
   </style>
 </head>
 <body>
@@ -1011,6 +1024,17 @@
         </div>
 
         <button type="submit" class="btn" id="continueBtn">Continue</button>
+
+      <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
+      <div class="social-auth-buttons" aria-label="Other sign-in options">
+        <button type="button" class="social-auth-button" disabled aria-disabled="true" title="Google sign-in will be available after authentication setup">
+          <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
+        </button>
+        <button type="button" class="social-auth-button" disabled aria-disabled="true" title="Microsoft sign-in will be available after authentication setup">
+          <span class="ms-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Microsoft</span>
+        </button>
+      </div>
+      <p class="social-auth-note">Google and Microsoft sign-in will be available soon.</p>
       </form>
 
       <!-- Send Client ID to Email Step -->
@@ -1131,6 +1155,17 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 
         <div class="otp-notice" style="margin: 8px 0 12px;">සෑම Login එකකටම සහ අලුත් Account එකක් සෑදීමට පෙර Email OTP Verification අනිවාර්යයි. Password එක නිවැරදි වුවත් OTP එක verify කරන තුරු Dashboard එකට ඇතුළු විය නොහැක.</div>
         <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
+
+      <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
+      <div class="social-auth-buttons" aria-label="Other sign-in options">
+        <button type="button" class="social-auth-button" disabled aria-disabled="true" title="Google sign-in will be available after authentication setup">
+          <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
+        </button>
+        <button type="button" class="social-auth-button" disabled aria-disabled="true" title="Microsoft sign-in will be available after authentication setup">
+          <span class="ms-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Microsoft</span>
+        </button>
+      </div>
+      <p class="social-auth-note">Google and Microsoft sign-in will be available soon.</p>
       </form>
       <div id="signupRouteSwitch" class="auth-route-switch hidden">
         <span>Already have an account?</span><a href="/chatbot/login">Log In</a>
