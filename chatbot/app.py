@@ -1468,7 +1468,7 @@ def _save_client_record(
         "generated_username": entry.get("generated_username")
         or entry.get("username")
         or clean_cid,
-        "store_name": (entry.get("store_name") or entry.get("business_name") or entry.get("company_name") or entry.get("name") or f"{clean_cid} Store"),
+        "store_name": ("" if entry.get("onboarding_required") and not entry.get("onboarding_completed") else (entry.get("store_name") or entry.get("business_name") or entry.get("company_name") or entry.get("name") or f"{clean_cid} Store")),
         "email": (entry.get("email") or entry.get("owner_email") or "").strip().lower(),
         "order_notification_email": str(entry.get("order_notification_email") or "").strip().lower(),
         "business_reg_no": br_val,
@@ -1543,6 +1543,16 @@ def _save_client_record(
         "vector_db_limit_mb": quota["vector_db_limit_mb"],
         "table_rows_used": quota["table_rows_used"],
         "table_rows_limit": quota["table_rows_limit"],
+        "verification_status": str(entry.get("verification_status") or "verified").strip().lower(),
+        "verified_at": entry.get("verified_at") or "",
+        "verified_by": entry.get("verified_by") or "",
+        "onboarding_required": bool(entry.get("onboarding_required", False)),
+        "onboarding_completed": bool(entry.get("onboarding_completed", True)),
+        "onboarding_step": max(1, min(int(entry.get("onboarding_step") or 1), 3)),
+        "onboarding_status": str(entry.get("onboarding_status") or ""),
+        "onboarding_submitted_at": entry.get("onboarding_submitted_at") or "",
+        "business_type": str(entry.get("business_type") or "").strip()[:80],
+        "business_description": str(entry.get("business_description") or "").strip()[:1200],
         "updated_at": _utc_now_iso(),
     }
     if password_hash:
@@ -4402,6 +4412,15 @@ class OtpVerifyIn(BaseModel):
     is_new_account: bool = False
 
 
+class ClientOnboardingProgress(BaseModel):
+    store_name: Optional[str] = Field(default=None, max_length=120)
+    business_reg_no: Optional[str] = Field(default=None, max_length=40)
+    business_type: Optional[str] = Field(default=None, max_length=80)
+    business_description: Optional[str] = Field(default=None, max_length=1200)
+    next_step: int = Field(default=1, ge=1, le=3)
+    complete: bool = False
+
+
 app = FastAPI(title="Zenix AI Client Server", version="5.8.0")
 
 
@@ -5827,15 +5846,9 @@ def save_client_appearance(
 @app.post("/api/password/reset/send-otp")
 def send_otp(payload: OtpSendIn, request: Request):
     if payload.is_new_account:
-        signup_store = str(payload.store_name or "").strip()
         signup_email = str(payload.email or "").strip().lower()
-        signup_br = str(payload.business_reg_no or "").strip().upper()
-        if len(signup_store) < 2 or len(signup_store) > 120:
-            raise HTTPException(status_code=400, detail="Enter a valid Store / Business Name (2–120 characters).")
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}", signup_email):
             raise HTTPException(status_code=400, detail="Enter a valid email address.")
-        if not re.fullmatch(r"(?:BR|PV|NR)[-\s]?\d{4,10}", signup_br, flags=re.I):
-            raise HTTPException(status_code=400, detail="Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).")
         signup_password = str(payload.password or "")
         missing_rules = []
         if len(signup_password) < 8: missing_rules.append("at least 8 characters")
@@ -5879,7 +5892,7 @@ def send_otp(payload: OtpSendIn, request: Request):
         duplicate = _find_duplicate_client(
             db,
             email=em_in,
-            business_reg_no=payload.business_reg_no or "",
+            business_reg_no="",
         )
         if duplicate:
             match_label = "email address" if duplicate.get("matched") == "email" else "Business Registration Number"
@@ -6067,7 +6080,7 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     store_clean = (payload.store_name or stored_store or (existing or {}).get("business_name") or (existing or {}).get("company_name") or (existing or {}).get("name") or "").strip()
     if store_clean:
         entry["store_name"] = store_clean
-    elif not existing:
+    elif not existing and not (payload.is_new_account or stored_new_acc):
         entry["store_name"] = f"{final_cid} Store"
 
     existing_br = str(entry.get("business_reg_no") or entry.get("br_number") or entry.get("business_registration") or entry.get("business_registration_no") or "").strip().upper()
@@ -6091,6 +6104,10 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         # New signups may explore and save their private dashboard before approval.
         # Admin verification controls account approval, not dashboard access.
         entry["verification_status"] = "unverified"
+        entry["onboarding_required"] = True
+        entry["onboarding_completed"] = False
+        entry["onboarding_step"] = 1
+        entry["onboarding_status"] = "incomplete"
         # A new account must not publish a public/shareable chatbot automatically.
         entry["public_preview_enabled"] = False
         entry["plan"] = "normal"
@@ -8246,6 +8263,77 @@ def my_google_sheets_rows_save(
         raise HTTPException(status_code=502, detail="Google Sheets save failed: " + message)
 
 
+@app.post("/api/client/onboarding/progress")
+def save_client_onboarding_progress(
+    payload: ClientOnboardingProgress,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="A valid client session is required")
+    db = _get_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Client database is unavailable")
+    resolved_cid, current = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not current:
+        raise HTTPException(status_code=404, detail="Client account not found")
+    if not bool(current.get("onboarding_required")):
+        raise HTTPException(status_code=409, detail="Business onboarding is not required for this account")
+    if bool(current.get("onboarding_completed")):
+        return {"ok": True, "completed": True, "already_completed": True}
+
+    store_name = str(payload.store_name if payload.store_name is not None else current.get("store_name") or "").strip()
+    br_number = str(payload.business_reg_no if payload.business_reg_no is not None else current.get("business_reg_no") or current.get("br_number") or "").strip().upper()
+    business_type = str(payload.business_type if payload.business_type is not None else current.get("business_type") or "").strip()
+    business_description = str(payload.business_description if payload.business_description is not None else current.get("business_description") or "").strip()
+
+    if payload.next_step >= 2 or payload.complete:
+        if len(store_name) < 2 or len(store_name) > 120:
+            raise HTTPException(status_code=400, detail="Enter a valid Store / Business Name (2–120 characters).")
+    if payload.next_step >= 3 or payload.complete:
+        if not re.fullmatch(r"(?:BR|PV|NR)[-\s]?\d{4,10}", br_number, flags=re.I):
+            raise HTTPException(status_code=400, detail="Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).")
+        duplicate = _find_duplicate_client(db, business_reg_no=br_number)
+        if duplicate and str(duplicate.get("client_id") or "").upper() != resolved_cid:
+            raise HTTPException(status_code=409, detail="This Business Registration Number is already linked to another account.")
+
+    now = _utc_now_iso()
+    patch = {
+        "store_name": store_name,
+        "business_name": store_name,
+        "business_reg_no": br_number,
+        "br_number": br_number,
+        "business_type": business_type[:80],
+        "business_description": business_description[:1200],
+        "onboarding_required": True,
+        "onboarding_completed": bool(payload.complete),
+        "onboarding_step": 3 if payload.complete else payload.next_step,
+        "onboarding_status": "submitted" if payload.complete else "in_progress",
+        "onboarding_updated_at": now,
+    }
+    if payload.complete:
+        patch["onboarding_submitted_at"] = now
+        patch["verification_status"] = "unverified"
+    try:
+        db.collection("clients").document(resolved_cid).set(patch, merge=True)
+        saved = _fs_get_client(db, resolved_cid) or {}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Business details could not be saved to Firebase") from exc
+    if str(saved.get("store_name") or "") != store_name or bool(saved.get("onboarding_completed")) != bool(payload.complete):
+        raise HTTPException(status_code=503, detail="Firebase did not confirm the business details update")
+    return {
+        "ok": True,
+        "completed": bool(payload.complete),
+        "onboarding_step": int(saved.get("onboarding_step") or payload.next_step),
+        "store_name": store_name,
+        "business_reg_no": br_number,
+        "business_type": business_type,
+        "business_description": business_description,
+        "verification_status": str(saved.get("verification_status") or "unverified"),
+    }
+
+
 @app.get("/api/my/dashboard")
 def my_dashboard(
     request: Request,
@@ -8301,6 +8389,13 @@ def my_dashboard(
         "client_key": embed_key,
         "username": rec.get("username") or resolved_cid,
         "store_name": store_name,
+        "onboarding_required": bool(rec.get("onboarding_required", False)),
+        "onboarding_completed": bool(rec.get("onboarding_completed", not rec.get("onboarding_required", False))),
+        "onboarding_step": max(1, min(int(rec.get("onboarding_step") or 1), 3)),
+        "onboarding_status": str(rec.get("onboarding_status") or ""),
+        "verification_status": str(rec.get("verification_status") or "verified"),
+        "business_type": str(rec.get("business_type") or ""),
+        "business_description": str(rec.get("business_description") or ""),
         "email": rec.get("email") or "",
         "order_notification_email": rec.get("order_notification_email") or "",
         "business_reg_no": br_no,
