@@ -461,7 +461,8 @@ def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
     result["client_id"] = str(raw.get("client_id") or cid).upper()
     # Legacy accounts without this field are treated as verified; do not mutate them.
     status = str(raw.get("verification_status") or "verified").strip().lower()
-    result["verification_status"] = "unverified" if status == "unverified" else "verified"
+    onboarding_pending = bool(raw.get("onboarding_required")) and not bool(raw.get("onboarding_completed"))
+    result["verification_status"] = "unverified" if status == "unverified" or onboarding_pending else "verified"
     result["verified_at"] = raw.get("verified_at") or ""
     result["verified_by"] = raw.get("verified_by") or ""
     result["email"] = str(raw.get("email") or raw.get("owner_email") or "")
