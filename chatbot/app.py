@@ -10593,14 +10593,18 @@ def staff_get_orders(
         }
         devices = [item for item in devices if item.get("device_id") != device_id]
         devices.append(device_row)
-        devices = devices[-25:]
+        devices = devices[-100:]
+        unique_device_count = int(latest.get("unique_device_count") or len(devices) - (1 if is_new_device else 0))
+        if is_new_device:
+            unique_device_count += 1
         txn.set(ref, {
             "last_access_at": now_iso,
             "last_access_ip": ip,
             "last_access_user_agent": user_agent,
             "last_access_device": device["label"],
             "last_access_model": device["model"],
-            "last_access_count": len(devices),
+            "last_access_count": unique_device_count,
+            "unique_device_count": unique_device_count,
             "access_devices": devices,
         }, merge=True)
         return is_new_device
