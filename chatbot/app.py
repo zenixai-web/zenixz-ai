@@ -5153,6 +5153,15 @@ def serve_account_profile_page():
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
 
 
+@app.get("/user-guide", include_in_schema=False)
+@app.get("/user-guide.html", include_in_schema=False)
+def serve_user_guide_page():
+    path = _resolve_chatbot_asset("user-guide.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="User Guide page not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+
+
 @app.get("/dashboard")
 @app.get("/dashboard.html")
 def serve_dashboard_page():
