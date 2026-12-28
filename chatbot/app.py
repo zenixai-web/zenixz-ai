@@ -2196,7 +2196,7 @@ def _sync_order_status_to_google_drive(cid: str, order: Dict[str, Any]) -> bool:
 
 
 def _update_order_status(
-    cid: str, order_id: str, new_status: str
+    cid: str, order_id: str, new_status: str, cancellation_reason: str = ""
 ) -> Optional[Dict[str, Any]]:
     """Apply an order status change once, with a Firestore per-order transition lock."""
     clean_cid = (cid or "").strip().upper()
@@ -2207,6 +2207,11 @@ def _update_order_status(
         raise HTTPException(status_code=503, detail="Order database is unavailable; status was not changed.")
     if not clean_cid or not clean_oid or not requested_status:
         raise HTTPException(status_code=400, detail="A valid client, order and status are required.")
+    if requested_status not in {"Confirmed", "Completed", "Cancelled"}:
+        raise HTTPException(status_code=400, detail="Orders can only move to Confirmed, Completed, or Cancelled.")
+    clean_cancel_reason = str(cancellation_reason or "").strip()[:500]
+    if requested_status == "Cancelled" and not clean_cancel_reason:
+        raise HTTPException(status_code=400, detail="A cancellation reason is required.")
 
     order_ref = db.collection("orders").document(clean_oid)
     customer_order_ref = db.collection("customer_orders").document(clean_oid)
@@ -2224,10 +2229,15 @@ def _update_order_status(
             return None, None, None, "not_found"
 
         old_status = str(current.get("status") or "Pending").strip()
-        if old_status.casefold() == requested_status.casefold():
+        old_key = old_status.casefold()
+        new_key = requested_status.casefold()
+        if old_key == new_key:
             return None, None, None, "already_set"
-        if old_status.casefold() == "cancelled" and requested_status.casefold() != "cancelled":
-            return None, None, None, "cancelled_final"
+        if old_key in {"cancelled", "completed"}:
+            return None, None, None, "terminal_final"
+        allowed_next = {"pending": {"confirmed", "cancelled"}, "confirmed": {"completed"}}
+        if new_key not in allowed_next.get(old_key, set()):
+            return None, None, None, "invalid_transition"
 
         existing_transition = current.get("_status_transition")
         if isinstance(existing_transition, dict) and existing_transition.get("state") in {"processing", "needs_review"}:
@@ -2253,8 +2263,10 @@ def _update_order_status(
         return None
     if claim_error == "already_set":
         raise HTTPException(status_code=409, detail=f"This order is already {requested_status.lower()}.")
-    if claim_error == "cancelled_final":
-        raise HTTPException(status_code=409, detail="Cancelled orders are final and cannot be reopened or confirmed.")
+    if claim_error == "terminal_final":
+        raise HTTPException(status_code=409, detail=f"{previous_status_for_notification if 'previous_status_for_notification' in locals() else 'This'} orders are final and cannot be changed again.")
+    if claim_error == "invalid_transition":
+        raise HTTPException(status_code=409, detail="Invalid order workflow. Pending orders can be Confirmed or Cancelled; Confirmed orders can only be Completed.")
     if claim_error == "in_progress":
         raise HTTPException(status_code=409, detail="Another status or stock operation is already processing for this order. Please refresh and try again later.")
     if not current_order or source_ref is None:
@@ -2264,11 +2276,15 @@ def _update_order_status(
     previous_status_for_notification = str(current_order.get("status") or "Pending").strip()
     updated_order["status"] = requested_status
     updated_order["updated_at"] = _utc_now_iso()
+    if requested_status == "Cancelled":
+        updated_order["cancellation_reason"] = clean_cancel_reason
+        updated_order["cancelled_at"] = updated_order["updated_at"]
 
     try:
-        _, client_rec = _resolve_client(db, client_id=clean_cid)
-        if client_rec:
-            _apply_order_stock_transition(client_rec, clean_cid, updated_order, requested_status)
+        if requested_status in {"Confirmed", "Cancelled"}:
+            _, client_rec = _resolve_client(db, client_id=clean_cid)
+            if client_rec:
+                _apply_order_stock_transition(client_rec, clean_cid, updated_order, requested_status)
     except Exception as exc:
         try:
             source_ref.set({
@@ -2311,7 +2327,7 @@ def _update_order_status(
                 "completed_at": _utc_now_iso(),
             },
         }
-        for stock_flag in ("stock_deducted", "stock_restored"):
+        for stock_flag in ("stock_deducted", "stock_restored", "cancellation_reason", "cancelled_at"):
             if stock_flag in updated_order:
                 patch[stock_flag] = updated_order[stock_flag]
         txn.set(order_ref, patch, merge=True)
@@ -2360,7 +2376,7 @@ def _update_order_status(
     if previous_status_for_notification != requested_status:
         _sync_order_status_to_google_drive(clean_cid, updated_order)
 
-    if previous_status_for_notification != requested_status and requested_status in ("Confirmed", "Cancelled"):
+    if previous_status_for_notification != requested_status and requested_status in ("Confirmed", "Completed", "Cancelled"):
         email_sent = _send_order_customer_status_notification(updated_order, requested_status)
         if not email_sent:
             print(f"Order status saved but customer Gmail notification was not sent for {clean_oid} (status={requested_status}).")
@@ -4908,6 +4924,7 @@ class OrderStatusUpdateIn(BaseModel):
     client_id: str = Field(..., min_length=1)
     order_id: str = Field(..., min_length=1)
     status: str = Field(..., min_length=1)
+    cancellation_reason: Optional[str] = Field(default="", max_length=500)
 
 
 class StaffLinkCreateIn(BaseModel):
@@ -4927,6 +4944,7 @@ class StaffOrderStatusIn(BaseModel):
     pin: str = Field(..., min_length=6, max_length=12)
     order_id: str = Field(..., min_length=4, max_length=120)
     status: str = Field(..., min_length=3, max_length=40)
+    cancellation_reason: Optional[str] = Field(default="", max_length=500)
 
 
 class CustomerChatSaveIn(BaseModel):
@@ -9984,7 +10002,7 @@ def my_order_status(
             status_code=400, detail="Status must be Confirm, Pending, Cancel, or Completed"
         )
 
-    updated = _update_order_status(target_cid, payload.order_id, st)
+    updated = _update_order_status(target_cid, payload.order_id, st, payload.cancellation_reason or "")
     if not updated:
         raise HTTPException(status_code=404, detail="Order not found")
 
@@ -10330,13 +10348,15 @@ def staff_update_order_status(payload: StaffOrderStatusIn, request: Request):
     if not row.get("can_confirm_orders"):
         raise HTTPException(status_code=403, detail="This staff link is view-only. Order status management permission was not granted.")
     requested_status = payload.status.strip()
-    if requested_status not in {"Confirmed", "Cancelled"}:
-        raise HTTPException(status_code=400, detail="Staff can only confirm or cancel orders")
-    updated = _update_order_status(cid, payload.order_id, requested_status)
+    if requested_status not in {"Confirmed", "Completed", "Cancelled"}:
+        raise HTTPException(status_code=400, detail="Staff can only Confirm, Complete, or Cancel an order")
+    if requested_status == "Cancelled" and not str(payload.cancellation_reason or "").strip():
+        raise HTTPException(status_code=400, detail="Please enter a reason before cancelling this order.")
+    updated = _update_order_status(cid, payload.order_id, requested_status, payload.cancellation_reason or "")
     if not updated:
         raise HTTPException(status_code=404, detail="Order not found")
-    action = "cancel_order" if requested_status == "Cancelled" else "confirm_order"
-    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": action, "order_id": payload.order_id, "status": requested_status})
+    action = {"Cancelled": "cancel_order", "Completed": "complete_order"}.get(requested_status, "confirm_order")
+    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": action, "order_id": payload.order_id, "status": requested_status, "cancellation_reason": payload.cancellation_reason if requested_status == "Cancelled" else ""})
     return {"ok": True, "order": updated}
 
 
