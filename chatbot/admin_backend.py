@@ -628,6 +628,8 @@ def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None 
                     active_confirmers.append(digest)
 
         target_row = target_snap.to_dict() or {}
+        if target_row.get("revoked") is True and not payload.revoked:
+            raise HTTPException(status_code=409, detail="Revoked staff links cannot be reactivated. Create a new staff link instead.")
         can_confirm = bool(payload.can_view_orders and payload.can_confirm_orders and not payload.revoked)
         target_is_active = target_ref.id in active_ids
         if can_confirm and target_is_active:
