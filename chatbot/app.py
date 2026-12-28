@@ -9985,29 +9985,48 @@ def _staff_link_doc(db, code: str, pin: str = ""):
     pin_value = (pin or "").strip()
     if len(token) < 20 or len(token) > 200:
         return None, None
+
     digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
     ref = db.collection("staff_access_links").document(digest)
-    snap = ref.get()
-    row = snap.to_dict() if snap.exists else None
-    if not row or row.get("revoked") is True or float(row.get("expires_at_ts") or 0) <= time.time():
-        return None, None
-    if float(row.get("pin_locked_until") or 0) > time.time():
-        raise HTTPException(status_code=429, detail="Too many incorrect access codes. This staff link is temporarily locked. Contact the business owner.")
-    expected_hash = str(row.get("pin_hash") or "")
-    # Keep already-issued 24-hour links working until their original expiry.
-    if not expected_hash:
-        return ref, row
-    actual_hash = hashlib.sha256(pin_value.encode("utf-8")).hexdigest() if pin_value else ""
-    if not secrets.compare_digest(expected_hash, actual_hash):
-        attempts = int(row.get("pin_attempts") or 0) + 1
-        patch = {"pin_attempts": attempts, "last_pin_attempt_at": _utc_now_iso()}
-        if attempts >= 5:
-            patch.update({"pin_locked_until": time.time() + 15 * 60, "pin_attempts": 0})
-        ref.set(patch, merge=True)
-        return None, None
-    ref.set({"pin_attempts": 0, "pin_locked_until": 0}, merge=True)
-    return ref, row
+    transaction = db.transaction()
 
+    @firestore.transactional
+    def _verify_link(txn):
+        snap = ref.get(transaction=txn)
+        row = snap.to_dict() if snap.exists else None
+        now = time.time()
+        if not row or row.get("revoked") is True or float(row.get("expires_at_ts") or 0) <= now:
+            return None, "invalid"
+        if float(row.get("pin_locked_until") or 0) > now:
+            return None, "locked"
+
+        expected_hash = str(row.get("pin_hash") or "")
+        # Keep already-issued legacy links working until their original expiry.
+        if not expected_hash:
+            return row, None
+
+        actual_hash = hashlib.sha256(pin_value.encode("utf-8")).hexdigest() if pin_value else ""
+        if not secrets.compare_digest(expected_hash, actual_hash):
+            attempts = int(row.get("pin_attempts") or 0) + 1
+            patch = {"pin_attempts": attempts, "last_pin_attempt_at": _utc_now_iso()}
+            if attempts >= 5:
+                patch.update({"pin_locked_until": now + 15 * 60, "pin_attempts": 0})
+            txn.set(ref, patch, merge=True)
+            return None, "locked" if attempts >= 5 else "invalid"
+
+        txn.set(ref, {"pin_attempts": 0, "pin_locked_until": 0}, merge=True)
+        return row, None
+
+    try:
+        row, error = _verify_link(transaction)
+    except Exception as exc:
+        print(f"Staff link verification failed: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Staff access verification is temporarily unavailable.")
+    if error == "locked":
+        raise HTTPException(status_code=429, detail="Too many incorrect access codes. This staff link is temporarily locked. Contact the business owner.")
+    if error or not row:
+        return None, None
+    return ref, row
 
 @app.get("/api/my/staff-links")
 def list_staff_links(client_id: Optional[str] = Query(default=None), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
