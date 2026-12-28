@@ -862,7 +862,7 @@ def _verify_client_token(token: str) -> Optional[Dict[str, Any]]:
 
 
 def _get_authed_client_id(
-    authorization: Optional[str], x_client_token: Optional[str]
+    authorization: Optional[str], x_client_token: Optional[str], allow_incomplete: bool = False
 ) -> Optional[str]:
     token = ""
     auth_h = (authorization or "").strip()
@@ -877,6 +877,8 @@ def _get_authed_client_id(
             _, client_record = _resolve_client(_get_db(), client_id=cid)
             if client_record and client_record.get("suspended") is True:
                 raise HTTPException(status_code=403, detail="Account is suspended")
+            if client_record and bool(client_record.get("onboarding_required")) and not bool(client_record.get("onboarding_completed")) and not allow_incomplete:
+                raise HTTPException(status_code=403, detail="Complete your mandatory business setup before using the dashboard.")
             _assert_client_service_available(cid, client_record)
             return cid
     return None
@@ -8269,7 +8271,7 @@ def save_client_onboarding_progress(
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
-    cid = _get_authed_client_id(authorization, x_client_token)
+    cid = _get_authed_client_id(authorization, x_client_token, allow_incomplete=True)
     if not cid:
         raise HTTPException(status_code=401, detail="A valid client session is required")
     db = _get_db()
@@ -8341,7 +8343,7 @@ def my_dashboard(
     authorization: Optional[str] = Header(default=None),
     x_client_token: Optional[str] = Header(default=None),
 ):
-    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    authed_cid = _get_authed_client_id(authorization, x_client_token, allow_incomplete=True)
     target_cid = (client_id or authed_cid or "").strip().upper()
     if not authed_cid or authed_cid != target_cid:
         raise HTTPException(status_code=403, detail="Unauthorized client access")
