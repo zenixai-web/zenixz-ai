@@ -10323,6 +10323,10 @@ def get_staff_link_credentials(
         raise HTTPException(status_code=503, detail="Staff link credentials could not be recovered. Recreate this staff link.") from exc
     public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
     url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(secret_code)}"
+    db.collection("staff_access_logs").add({
+        "link_id": link_id, "client_id": target, "accessed_at": _utc_now_iso(),
+        "action": "owner_view_credentials", "ip": _extract_client_ip(request),
+    })
     return {"ok": True, "link_id": link_id, "url": url, "pin": secret_pin, "expires_at": target_row.get("expires_at")}
 
 
