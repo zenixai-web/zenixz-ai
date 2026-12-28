@@ -6196,7 +6196,7 @@ def social_oauth_start(provider: str, request: Request):
     if provider == "microsoft" and (not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET):
         raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured on this server.")
     state = _social_oauth_state(provider, request)
-    base = _social_auth_origin(request)
+    base = _google_public_base_url(request).rstrip("/")
     if provider == "google":
         redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
         params = {
