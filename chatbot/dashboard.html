@@ -883,7 +883,21 @@
       padding: 10px 7px;
       overflow-y: auto;
       overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior: contain;
     }
+    .rail-top-group::-webkit-scrollbar { display:none; width:0; height:0; }
+    /* Subtle cue replaces the visible scrollbar while keeping the rail scrollable. */
+    .studio-left-rail::after {
+      content:"⌄  Scroll down";
+      position:absolute; left:0; right:0; bottom:66px;
+      padding:7px 4px 5px; text-align:center; pointer-events:none;
+      color:var(--muted); font-size:9px; letter-spacing:.02em;
+      background:linear-gradient(180deg,transparent,var(--panel) 42%);
+      opacity:.72;
+    }
+    .studio-left-rail:not(:hover)::after { content:"⌄"; font-size:13px; bottom:66px; }
 
     .rail-brand {
       display: flex;
@@ -2314,20 +2328,22 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 </style>
 <style id="dashboard-google-status-and-layout-fix">
 /* Keep a successful OAuth connection visible even if the stock-sheet preview has a separate API error. */
-#supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:12px!important}
-#supportContactGrid>.card{height:auto!important;min-height:0!important;padding:14px!important}
-#supportContactGrid #msgText{min-height:105px!important;max-height:180px}
-#supportContactGrid .field{margin-bottom:9px}
-#supportContactGrid .contact-item{padding:7px 0!important;font-size:12.5px!important}
-#supportContactGrid .contact-item>span:first-child{flex-basis:104px!important;font-size:11px!important}
-#supportContactGrid h3{font-size:14px!important;margin-bottom:9px!important}
+#supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:10px!important;width:100%;max-width:100%;margin-top:14px!important}
+#supportContactGrid>.card{height:auto!important;min-height:0!important;padding:11px 12px!important;min-width:0}
+#supportContactGrid #msgText{min-height:76px!important;max-height:120px;padding:8px 10px!important}
+#supportContactGrid #msgSub{padding:8px 10px!important}
+#supportContactGrid .field{margin-bottom:7px}
+#supportContactGrid .contact-item{padding:6px 0!important;font-size:12px!important}
+#supportContactGrid .contact-item>span:first-child{flex-basis:96px!important;font-size:10.5px!important}
+#supportContactGrid h3{font-size:13px!important;margin-bottom:7px!important}
+#supportContactGrid .btn{padding:7px 11px;font-size:12px}
 @media(max-width:760px){
  #supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
  #supportContactGrid #msgText{min-height:90px!important}
 }
 /* Give the center workspace enough room and keep the Flow Emulator fully scrollable. */
 @media(min-width:1061px){
- .studio-right-emulator{width:clamp(320px,28vw,370px)!important;flex:0 0 clamp(320px,28vw,370px)!important;min-width:0!important;overflow-x:hidden!important}
+ .studio-right-emulator{width:clamp(300px,25vw,340px)!important;flex:0 0 clamp(300px,25vw,340px)!important;min-width:0!important;overflow:hidden!important}
  #sideBotPreviewPanel{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
  #sideBotPreviewPanel #previewChatBox{flex:1 1 auto;min-height:180px;overflow-y:auto}
 }
@@ -8460,7 +8476,7 @@ document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEve
  if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);
 }));
 window.__zenixGoogleReadOnlyTokens=tokens;
-loadStatus();
+window.__zenixLoadGoogleStatus=loadStatus;
 })();
 (function initGoogleSheetPicker(){
 const panel=document.querySelector("[data-google-sheet-picker]");
@@ -8682,6 +8698,8 @@ save.addEventListener("click",async()=>{
 });
 window.__zenixRefreshGoogleSheets=()=>refreshPickers();
 refreshPickers();
+// Wait until the sheet picker exists before loading OAuth state; the status response can then populate it immediately.
+window.__zenixLoadGoogleStatus?.();
 })();
 function renderGoogleDocPreview(doc,documentId){
  const old=document.querySelector("[data-google-doc-rich-preview]");if(old)old.remove();
