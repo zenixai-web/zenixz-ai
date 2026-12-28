@@ -2794,8 +2794,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
    <label style="display:flex;gap:7px;align-items:center;margin:0;"><input type="checkbox" data-google-sheet-edit-toggle> Enable editing</label>
    <span data-google-sheet-limit style="font-size:11px;color:var(--muted);"></span>
   </div>
-  <label for="googleSheetValues">Stock table (tab-separated columns)</label>
-  <textarea id="googleSheetValues" data-google-sheet-values rows="10" readonly style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+  <label>Stock table</label>
   <div data-google-sheet-preview style="width:100%;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--panel);max-height:360px;">
    <table style="width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:12px;text-align:left;">
     <thead data-google-sheet-preview-head></thead><tbody data-google-sheet-preview-body></tbody>
@@ -8384,7 +8383,6 @@ const authHeaders={"Authorization":"Bearer "+String(authPass.token||""),"Content
 const file=panel.querySelector("[data-google-spreadsheet]");
 const tab=panel.querySelector("[data-google-worksheet]");
 const editor=panel.querySelector("[data-google-sheet-editor]");
-const area=panel.querySelector("[data-google-sheet-values]");
 const save=panel.querySelector("[data-google-save-sheet]");
 const open=panel.querySelector("[data-google-open-sheet]");
 const pick=panel.querySelector("[data-google-pick-sheet]");
@@ -8494,14 +8492,24 @@ function renderStockSheetPreview(headers,rows){
  const letters=n=>{let out="";for(n++;n>0;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;};
  headers.forEach((value,index)=>{
   const cell=document.createElement("th");cell.textContent=letters(index)+" · "+(value||"—");
-  cell.style.cssText="position:sticky;top:0;z-index:1;padding:10px 12px;background:var(--panel-2);color:var(--text);font-weight:700;white-space:nowrap;border-bottom:1px solid var(--border);border-right:1px solid var(--border);min-width:115px;";headerRow.appendChild(cell);
+  cell.style.cssText="position:sticky;top:0;z-index:1;padding:10px 12px;background:var(--panel-2);color:var(--text);font-weight:700;white-space:nowrap;border-bottom:1px solid var(--border);border-right:1px solid var(--border);min-width:115px;";
+  headerRow.appendChild(cell);
  });
  head.appendChild(headerRow);
  (rows||[]).forEach((row,rowIndex)=>{
-  const tr=document.createElement("tr");
+  const tr=document.createElement("tr");tr.dataset.stockRow="1";
   headers.forEach((_,index)=>{
-   const td=document.createElement("td");td.textContent=String(row&&row[index]!==undefined?row[index]:"");
-   td.style.cssText="padding:9px 12px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);border-right:1px solid var(--border);max-width:260px;overflow:hidden;text-overflow:ellipsis;";
+   const td=document.createElement("td");
+   td.style.cssText="padding:5px 8px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);border-right:1px solid var(--border);min-width:115px;max-width:260px;";
+   const value=String(row&&row[index]!==undefined?row[index]:"");
+   if(editToggle.checked){
+    const input=document.createElement("input");input.type="text";input.value=value;input.setAttribute("aria-label",letters(index)+" row "+(rowIndex+2));
+    input.style.cssText="width:100%;min-width:95px;box-sizing:border-box;padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--text);font:inherit;";
+    input.addEventListener("input",()=>{save.disabled=false;});
+    td.appendChild(input);
+   }else{
+    td.textContent=value;td.style.padding="9px 12px";td.style.overflow="hidden";td.style.textOverflow="ellipsis";
+   }
    tr.appendChild(td);
   });
   if(rowIndex%2===1)tr.style.background="var(--panel-2)";
@@ -8511,18 +8519,16 @@ function renderStockSheetPreview(headers,rows){
 }
 async function loadSheetData(){
  if(!file.value||!tab.value)return;
- editor.hidden=false;save.disabled=true;editToggle.checked=false;area.hidden=true;area.readOnly=true;area.value="Loading stock rows…";note("Loading stock rows within your plan limits…");
+ editor.hidden=false;save.disabled=true;save.textContent="Save stock changes";note("Loading stock rows within your plan limits…");
  try{
   const data=await backend("/api/my/google/sheets/rows");
   originalHeaders=(data.headers||[]).map(value=>String(value??""));
-  const rows=[originalHeaders,...(data.rows||[]).map(row=>(row||[]).map(value=>String(value??"")))];
-  area.value=rows.map(row=>row.join("\t")).join("\n");
-  if(!rows.length||!originalHeaders.length)area.value="";
   renderStockSheetPreview(originalHeaders,data.rows||[]);
   open.href=panel.dataset.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(file.value)+"/edit#gid="+encodeURIComponent(tab.value));
   limitLabel.textContent="Rows "+(data.rows_used||0)+"/"+(data.row_limit||0)+" · Columns "+(data.columns_used||0)+"/"+(data.column_limit||0);
-  note("Loaded "+(data.rows_used||0)+" product row(s). Editing is off until you enable it.");
- }catch(error){area.value="";const preview=panel.querySelector("[data-google-sheet-preview]");if(preview)preview.hidden=true;note(error.message||"Could not read stock rows.",true);}
+  save.disabled=!editToggle.checked;
+  note(editToggle.checked?"Editing enabled. Change cells directly in the table, then save.":"Loaded "+(data.rows_used||0)+" product row(s). Enable editing to change cells in place.");
+ }catch(error){const preview=panel.querySelector("[data-google-sheet-preview]");if(preview)preview.hidden=true;note(error.message||"Could not read stock rows.",true);}
 }
 async function refreshPickers(){
  if(!serviceToken())return;
@@ -8566,29 +8572,26 @@ tab.addEventListener("change",async()=>{
  editor.hidden=true;save.disabled=true;if(!tab.value)return;
  try{await saveSheetConfig();await loadSheetData();}catch(error){note(error.message||"Could not save stock worksheet selection.",true);}
 });
-editToggle.addEventListener("change",()=>{
- area.readOnly=!editToggle.checked;
- area.hidden=!editToggle.checked;
- const preview=panel.querySelector("[data-google-sheet-preview]");if(preview)preview.hidden=editToggle.checked;
- save.disabled=!editToggle.checked;
- if(editToggle.checked)note("Editing enabled. Keep the first header row unchanged, then save your product rows.");
- else note("Editing disabled. Stock data is read-only until you enable editing.");
+editToggle.addEventListener("change",async()=>{
+ if(!file.value||!tab.value){editToggle.checked=false;return;}
+ try{
+  await loadSheetData();
+  save.disabled=!editToggle.checked;
+  if(editToggle.checked)note("Editing enabled. Change cells directly in the table, then save.");
+  else note("Editing disabled. Stock table is read-only.");
+ }catch(error){editToggle.checked=false;note(error.message||"Could not change editing mode.",true);}
 });
 save.addEventListener("click",async()=>{
  if(!file.value||!tab.value||!editToggle.checked)return;
  save.disabled=true;save.textContent="Saving stock changes…";
  try{
-  const lines=area.value.replace(/\r/g,"").split("\n");
-  const parsed=lines.map(line=>line.split("\t"));
-  const headers=(parsed.shift()||[]).map(value=>String(value??""));
-  if(JSON.stringify(headers)!==JSON.stringify(originalHeaders))throw new Error("The header row cannot be changed here. Edit product rows only.");
-  const rows=parsed.filter(row=>row.some(cell=>String(cell??"").trim()));
+  const rows=Array.from(panel.querySelectorAll("[data-google-sheet-preview-body] tr[data-stock-row]"))
+   .map(tr=>Array.from(tr.querySelectorAll("input")).map(input=>input.value));
   const result=await backend("/api/my/google/sheets/rows","PUT",{rows});
-  note("Saved "+result.saved_rows+" product row(s) to the original Google Sheet. Plan limits were enforced.");
+  note("Saved "+result.saved_rows+" product row(s) to the original Google Sheet. Editing remains enabled.");
   await loadSheetData();
-  editToggle.checked=false;area.readOnly=true;save.disabled=true;
- }catch(error){note(error.message||"Could not save stock changes.",true);}
- finally{save.textContent="Save stock changes";save.disabled=!editToggle.checked;}
+ }catch(error){note(error.message||"Could not save stock changes.",true);save.disabled=false;}
+ finally{save.textContent="Save stock changes";if(editToggle.checked)save.disabled=false;}
 });
 window.__zenixRefreshGoogleSheets=()=>refreshPickers();
 refreshPickers();
