@@ -917,16 +917,21 @@
       white-space: nowrap;
       pointer-events: none;
       background: linear-gradient(180deg, transparent, var(--panel) 42%);
-      opacity: .72;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .16s ease, visibility .16s ease;
     }
-    .studio-left-rail:not(:hover) .rail-top-group::after { content:"↓"; font-size:13px; }
+    .studio-left-rail:hover .rail-top-group:not(.menu-at-end)::after {
+      opacity: .78;
+      visibility: visible;
+    }
     .rail-top-group.menu-at-end::after { display:none; content:none; }
 
     .rail-brand {
       display: flex;
       align-items: center;
       gap: 11px;
-      padding: 6px 8px 12px;
+      padding: 14px 8px 12px;
       margin-bottom: 4px;
       white-space: nowrap;
     }
