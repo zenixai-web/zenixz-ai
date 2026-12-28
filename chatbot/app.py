@@ -5709,6 +5709,27 @@ class PreviewLinkIn(BaseModel):
     client_id: str = Field(..., min_length=1, max_length=100)
 
 
+@app.post("/api/client/trial-offer/dismiss")
+def dismiss_client_trial_offer(
+    payload: PreviewLinkIn,
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    authed_cid = _get_authed_client_id(authorization, x_client_token, allow_incomplete=True)
+    target_cid = payload.client_id.strip().upper()
+    if not authed_cid or authed_cid != target_cid:
+        raise HTTPException(status_code=403, detail="Unauthorized client access")
+    db = _get_db()
+    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client not found")
+    if bool(rec.get("trial_3_days_used")):
+        return {"ok": True, "dismissed": True}
+    entry = dict(rec)
+    entry["trial_offer_dismissed"] = True
+    _save_client_record(resolved_cid, entry)
+    return {"ok": True, "dismissed": True}
+
 @app.post("/api/client/preview-link")
 def create_client_preview_link(
     payload: PreviewLinkIn,
@@ -6113,6 +6134,10 @@ def _create_social_client(db, provider: str, profile: Dict[str, str], request: R
             "social_auth_subject": str(profile.get("subject") or ""),
             "social_auth_name": str(profile.get("name") or "")[:120],
             "social_auth_picture": str(profile.get("picture") or "")[:1000],
+            "trial_offer_eligible": True,
+            "trial_offer_dismissed": False,
+            "trial_3_days_used": False,
+            "trial_10_days_used": False,
         }
         if not entry["social_auth_subject"]:
             raise HTTPException(status_code=401, detail="The provider returned an invalid account identifier.")
@@ -9012,6 +9037,9 @@ def my_dashboard(
         "profile_avatar_key": str(rec.get("profile_avatar_key") or "default"),
         "profile_avatar_source": avatar_source,
         "profile_avatar_url": avatar_url,
+        "trial_offer_available": bool(rec.get("trial_offer_eligible")) and not bool(rec.get("trial_offer_dismissed")) and not bool(rec.get("trial_3_days_used")),
+        "trial_3_days_used": bool(rec.get("trial_3_days_used")),
+        "trial_10_days_used": bool(rec.get("trial_10_days_used")),
         "google_profile_photo_url": str(rec.get("social_auth_picture") or ""),
         "google_profile_photo_available": bool(str(rec.get("social_auth_picture") or "").startswith("https://")),
         "store_name": store_name,
