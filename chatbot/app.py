@@ -7395,15 +7395,6 @@ def widget_status(client_id: str = Query(...)):
         }
 
     is_susp = bool(rec.get("suspended", False))
-    avatar_source = str(rec.get("profile_avatar_source") or ("google" if rec.get("social_auth_picture") else "default")).strip().lower()
-    avatar_url = ""
-    if avatar_source == "google":
-        avatar_url = str(rec.get("social_auth_picture") or "")
-    elif avatar_source == "upload" and str(rec.get("profile_avatar_path") or "").strip():
-        try:
-            avatar_url = _supabase_storage_request("POST", str(rec.get("profile_avatar_path")), signed_url=True)
-        except Exception as exc:
-            print(f"Profile avatar URL lookup failed for {resolved_cid}: {type(exc).__name__}")
     active, reason, changed = _is_client_active(rec)
     if changed:
         _save_client_record(resolved_cid, rec)
@@ -9003,12 +8994,24 @@ def my_dashboard(
     is_premium = bool(active and ("premium" in plan_name or "premium" in tier_name))
     br_no = (rec.get("business_reg_no") or rec.get("br_number") or rec.get("business_registration") or rec.get("business_registration_no") or "").strip().upper()
     is_susp = bool(rec.get("suspended", False))
+    avatar_source = str(rec.get("profile_avatar_source") or ("google" if rec.get("social_auth_picture") else "default")).strip().lower()
+    avatar_url = ""
+    if avatar_source == "google":
+        avatar_url = str(rec.get("social_auth_picture") or "")
+    elif avatar_source == "upload" and str(rec.get("profile_avatar_path") or "").strip():
+        try:
+            avatar_url = _supabase_storage_request("POST", str(rec.get("profile_avatar_path")), signed_url=True)
+        except Exception as exc:
+            print(f"Profile avatar URL lookup failed for {resolved_cid}: {type(exc).__name__}")
 
     return {
         "ok": True,
         "client_id": resolved_cid,
         "client_key": embed_key,
         "username": rec.get("username") or resolved_cid,
+        "profile_avatar_key": str(rec.get("profile_avatar_key") or "default"),
+        "profile_avatar_source": avatar_source,
+        "profile_avatar_url": avatar_url,
         "store_name": store_name,
         "onboarding_required": bool(rec.get("onboarding_required", False)),
         "onboarding_completed": bool(rec.get("onboarding_completed", not rec.get("onboarding_required", False))),
