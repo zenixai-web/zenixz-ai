@@ -2796,6 +2796,11 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
   </div>
   <label for="googleSheetValues">Stock table (tab-separated columns)</label>
   <textarea id="googleSheetValues" data-google-sheet-values rows="10" readonly style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);resize:vertical;"></textarea>
+  <div data-google-sheet-preview style="width:100%;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--panel);max-height:360px;">
+   <table style="width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:12px;text-align:left;">
+    <thead data-google-sheet-preview-head></thead><tbody data-google-sheet-preview-body></tbody>
+   </table>
+  </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;">
    <a class="btn-ghost" data-google-open-sheet target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;">Open original Sheet</a>
    <button type="button" class="btn" data-google-save-sheet disabled>Save stock changes</button>
@@ -8479,19 +8484,45 @@ async function retryReservationSetup(){
  finally{reservationSetupButton.disabled=false;}
 }
 if(reservationSetupButton)reservationSetupButton.addEventListener("click",retryReservationSetup);
+function renderStockSheetPreview(headers,rows){
+ const preview=panel.querySelector("[data-google-sheet-preview]");
+ const head=panel.querySelector("[data-google-sheet-preview-head]");
+ const body=panel.querySelector("[data-google-sheet-preview-body]");
+ if(!preview||!head||!body)return;
+ head.replaceChildren();body.replaceChildren();
+ const headerRow=document.createElement("tr");
+ const letters=n=>{let out="";for(n++;n>0;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;};
+ headers.forEach((value,index)=>{
+  const cell=document.createElement("th");cell.textContent=letters(index)+" · "+(value||"—");
+  cell.style.cssText="position:sticky;top:0;z-index:1;padding:10px 12px;background:var(--panel-2);color:var(--text);font-weight:700;white-space:nowrap;border-bottom:1px solid var(--border);border-right:1px solid var(--border);min-width:115px;";headerRow.appendChild(cell);
+ });
+ head.appendChild(headerRow);
+ (rows||[]).forEach((row,rowIndex)=>{
+  const tr=document.createElement("tr");
+  headers.forEach((_,index)=>{
+   const td=document.createElement("td");td.textContent=String(row&&row[index]!==undefined?row[index]:"");
+   td.style.cssText="padding:9px 12px;color:var(--text);white-space:nowrap;border-bottom:1px solid var(--border);border-right:1px solid var(--border);max-width:260px;overflow:hidden;text-overflow:ellipsis;";
+   tr.appendChild(td);
+  });
+  if(rowIndex%2===1)tr.style.background="var(--panel-2)";
+  body.appendChild(tr);
+ });
+ preview.hidden=false;
+}
 async function loadSheetData(){
  if(!file.value||!tab.value)return;
- editor.hidden=false;save.disabled=true;editToggle.checked=false;area.readOnly=true;area.value="Loading stock rows…";note("Loading stock rows within your plan limits…");
+ editor.hidden=false;save.disabled=true;editToggle.checked=false;area.hidden=true;area.readOnly=true;area.value="Loading stock rows…";note("Loading stock rows within your plan limits…");
  try{
   const data=await backend("/api/my/google/sheets/rows");
   originalHeaders=(data.headers||[]).map(value=>String(value??""));
   const rows=[originalHeaders,...(data.rows||[]).map(row=>(row||[]).map(value=>String(value??"")))];
   area.value=rows.map(row=>row.join("\t")).join("\n");
   if(!rows.length||!originalHeaders.length)area.value="";
+  renderStockSheetPreview(originalHeaders,data.rows||[]);
   open.href=panel.dataset.spreadsheetUrl||("https://docs.google.com/spreadsheets/d/"+encodeURIComponent(file.value)+"/edit#gid="+encodeURIComponent(tab.value));
   limitLabel.textContent="Rows "+(data.rows_used||0)+"/"+(data.row_limit||0)+" · Columns "+(data.columns_used||0)+"/"+(data.column_limit||0);
   note("Loaded "+(data.rows_used||0)+" product row(s). Editing is off until you enable it.");
- }catch(error){area.value="";note(error.message||"Could not read stock rows.",true);}
+ }catch(error){area.value="";const preview=panel.querySelector("[data-google-sheet-preview]");if(preview)preview.hidden=true;note(error.message||"Could not read stock rows.",true);}
 }
 async function refreshPickers(){
  if(!serviceToken())return;
@@ -8537,6 +8568,8 @@ tab.addEventListener("change",async()=>{
 });
 editToggle.addEventListener("change",()=>{
  area.readOnly=!editToggle.checked;
+ area.hidden=!editToggle.checked;
+ const preview=panel.querySelector("[data-google-sheet-preview]");if(preview)preview.hidden=editToggle.checked;
  save.disabled=!editToggle.checked;
  if(editToggle.checked)note("Editing enabled. Keep the first header row unchanged, then save your product rows.");
  else note("Editing disabled. Stock data is read-only until you enable editing.");
