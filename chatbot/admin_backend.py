@@ -452,7 +452,7 @@ SAFE_CLIENT_FIELDS = (
     "verification_status", "verified_at", "verified_by",
     "onboarding_required", "onboarding_completed", "onboarding_step",
     "onboarding_status", "onboarding_submitted_at", "business_type",
-    "business_description",
+    "business_description", "trial_3_days_used", "trial_10_days_used", "trial_started_at",
 )
 
 
@@ -780,6 +780,21 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
                 patch["generated_username"] = value
             if key == "business_reg_no":
                 patch["br_number"] = value.upper()
+    selected_plan = str(patch.get("plan") or "").strip().lower()
+    if selected_plan in {"trial_3_days", "trial_10_days"}:
+        trial_flag = "trial_3_days_used" if selected_plan == "trial_3_days" else "trial_10_days_used"
+        if bool(current.get(trial_flag)):
+            raise HTTPException(status_code=409, detail="This free trial has already been used for this account.")
+        patch[trial_flag] = True
+        patch["trial_started_at"] = _utc_iso()
+        patch["plan_active"] = True
+        if selected_plan == "trial_3_days":
+            patch["is_premium"] = False
+    if selected_plan == "starter":
+        patch["is_premium"] = False
+    elif selected_plan == "premium":
+        patch["is_premium"] = True
+
     if "bank_accounts" in data:
         accounts = data.get("bank_accounts")
         if not isinstance(accounts, list) or len(accounts) > 10:
