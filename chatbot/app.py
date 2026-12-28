@@ -2541,11 +2541,22 @@ def _apply_order_stock_transition(entry: Dict[str, Any], cid: str, order: Dict[s
                 raise HTTPException(status_code=409, detail="The deducted stock could not be restored or verified.")
             order["stock_restored"] = True
         return
-    # Legacy accounts without the atomic reservation connector keep their existing behaviour.
+    # Legacy accounts without the reservation connector use the existing stock source.
+    # If an inventory source is configured, never confirm the transition when deduction fails.
     if status in ("pending", "confirmed", "completed") and (not deducted or restored):
         if _deduct_stock_for_order(entry, cid, item_name, qty):
             order["stock_deducted"] = True
             order["stock_restored"] = False
+        else:
+            google_cfg = _google_inventory_config(entry)
+            plan_name = str(entry.get("plan") or "normal").strip().lower()
+            has_configured_stock = bool(
+                (google_cfg.get("spreadsheet_id") and google_cfg.get("worksheet"))
+                or (isinstance(entry.get("stock_json"), dict) and entry.get("stock_json") and "premium" in plan_name)
+                or (str(entry.get("stock_webapp_url") or "").strip() and str(entry.get("sheet_secret_key") or "").strip())
+            )
+            if has_configured_stock:
+                raise HTTPException(status_code=409, detail="Stock deduction could not be completed or verified. The order status was not changed.")
 
 
 def _has_order_submission(order_obj: Optional[Dict[str, Any]]) -> bool:
