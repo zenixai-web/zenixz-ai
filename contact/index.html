@@ -292,7 +292,7 @@
         }
     </style>
 <link rel="stylesheet" href="/navigation.css">
-<link rel="stylesheet" href="/contact-theme.css?v=20261228-test1">
+<link rel="stylesheet" href="/contact-theme.css?v=zenix-contact-refresh-20261228-2">
 </head>
 <body>
     <div class="snowfall-container" id="snowfallContainer" aria-hidden="true"></div>
@@ -333,6 +333,12 @@
     </div>
     <div class="zx-platform-mega-note"><span aria-hidden="true">✦</span> From enquiry to order follow-up — keep the key steps together in one workspace.</div>
   </div>
+  <aside class="zx-platform-workspace-preview" aria-label="Featured Zenix AI workspace preview">
+    <span class="zx-platform-workspace-label">FEATURED WORKSPACE</span>
+    <img src="/platform-workspace-preview.svg" alt="Zenix AI business workspace dashboard preview" width="720" height="620">
+    <span class="zx-platform-workspace-title">Your business, in one workspace</span>
+    <a href="/ai-chatbot/">Explore the platform <span aria-hidden="true">↗</span></a>
+  </aside>
 </div>
 </div>
 <div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Business Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions Overview</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain &amp; Business Email</a><a href="/chat-integration/">Chat Integration</a></div></div>
@@ -471,7 +477,23 @@
             }
         })();
     </script>
-    <script src="/script.js"></script>
+    <script id="zx-contact-nav-hover-fix">
+(function(){
+ const nav=document.getElementById("zxNav");
+ if(!nav)return;
+ const platform=nav.querySelector(".zx-platform-dropdown");
+ if(platform){
+  platform.addEventListener("pointerenter",function(){
+   if(window.matchMedia("(min-width:1061px)").matches){
+    platform.classList.add("open");
+    const trigger=platform.querySelector(":scope > button");
+    if(trigger)trigger.setAttribute("aria-expanded","true");
+   }
+  });
+ }
+})();
+</script>
+<script src="/script.js"></script>
     <script
         src="https://zenixz-ai-1.onrender.com/chatbot/app.js"
         data-api-base="https://zenixz-ai-1.onrender.com"
