@@ -2229,7 +2229,39 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 .studio-left-rail .rail-btn:hover,.studio-left-rail .rail-btn.active{background:rgba(79,124,255,.13);border-color:rgba(79,124,255,.25);color:var(--text)}
 @media(max-width:760px){.studio-left-rail .rail-btn{min-height:52px;padding:6px 3px;gap:3px;flex-direction:column;justify-content:center;white-space:normal;text-align:center}.studio-left-rail .rail-btn .rail-text{max-width:64px;overflow:hidden;text-overflow:ellipsis}}
 </style>
-<style id="dashboard-sidebar-type-polish">.studio-left-rail .rail-btn .rail-text{font-size:12px!important;line-height:1.3}.studio-left-rail .rail-btn{gap:9px}@media(max-width:760px){.usage-popover{left:10px!important;right:10px!important;top:auto!important;bottom:12px!important;width:auto!important;max-width:none!important;max-height:68dvh!important;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.42)}#railUsageIndicator{touch-action:manipulation;cursor:pointer}}</style></head>
+<style id="dashboard-sidebar-type-polish">.studio-left-rail .rail-btn .rail-text{font-size:12px!important;line-height:1.3}.studio-left-rail .rail-btn{gap:9px}@media(max-width:760px){.usage-popover{left:10px!important;right:10px!important;top:auto!important;bottom:12px!important;width:auto!important;max-width:none!important;max-height:68dvh!important;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.42)}#railUsageIndicator{touch-action:manipulation;cursor:pointer}}</style>
+  <style id="mobile-account-avatar-fit">
+    /* Mobile only: keep the Account photo square, rounded and undistorted. */
+    @media (max-width: 760px) {
+      .studio-left-rail #railAccountAvatar.rail-account-avatar {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        flex: 0 0 30px !important;
+        aspect-ratio: 1 / 1 !important;
+        border-radius: 50% !important;
+        overflow: hidden !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: var(--panel-2) !important;
+      }
+      .studio-left-rail #railAccountAvatar.rail-account-avatar img,
+      .studio-left-rail #railAccountAvatar.rail-account-avatar svg {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        aspect-ratio: 1 / 1 !important;
+        object-fit: cover !important;
+        object-position: center !important;
+        border-radius: 50% !important;
+      }
+    }
+  </style>
+
+</head>
 <body>
 
   <!-- Left Icon Rail -->
