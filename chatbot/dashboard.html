@@ -891,6 +891,15 @@
       position: relative;
     }
     .rail-top-group::-webkit-scrollbar { display:none; width:0; height:0; }
+    /* The divider belongs to the scrolling menu, not the fixed brand header. */
+    .rail-top-group::before {
+      content:"";
+      display:block;
+      flex:0 0 1px;
+      height:1px;
+      margin:0 0 8px;
+      background:var(--border);
+    }
     /* Brand and account stay fixed; only the menu list scrolls. */
     .rail-top-group::after {
       content:"⌄  Scroll down";
@@ -918,7 +927,6 @@
       gap: 11px;
       padding: 6px 8px 12px;
       margin-bottom: 4px;
-      border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
 
@@ -1053,6 +1061,8 @@
       }
       .rail-top-group::-webkit-scrollbar { display: none; }
       .rail-brand { display: none !important; }
+      .rail-top-group::after { display:none !important; content:none !important; }
+      .rail-top-group::before { display:none !important; content:none !important; }
       .rail-btn {
         flex: 0 0 66px; width: 66px !important; min-width: 66px; min-height: 52px;
         padding: 5px 3px !important; border-radius: 10px !important;
