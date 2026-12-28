@@ -390,3 +390,20 @@
  .zx-header:not(.is-scrolled) .zx-nav-layout{background:transparent!important;border-color:transparent!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
  .zx-header.is-scrolled .zx-nav-layout{width:calc(100% - 32px)!important;min-height:62px!important;border:1px solid rgba(198,218,245,.58)!important;border-radius:18px!important;background:rgba(247,250,255,.78)!important;-webkit-backdrop-filter:blur(20px) saturate(155%)!important;backdrop-filter:blur(20px) saturate(155%)!important;box-shadow:0 8px 22px rgba(35,72,125,.08),inset 0 1px 0 rgba(255,255,255,.8)!important}
 }
+
+
+/* Reliable desktop hover path: keep a continuous pointer bridge from Platform to its mega menu. */
+@media (min-width:1061px){
+ .zx-platform-dropdown{position:relative!important}
+ .zx-platform-dropdown>.zx-platform-mega{
+  top:calc(100% + 4px)!important;
+ }
+ .zx-platform-dropdown>.zx-platform-mega:before{
+  top:-8px!important;height:9px!important;
+ }
+ .zx-platform-dropdown:hover>.zx-platform-mega,
+ .zx-platform-dropdown:focus-within>.zx-platform-mega,
+ .zx-platform-dropdown.open>.zx-platform-mega{
+  pointer-events:auto!important;
+ }
+}

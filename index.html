@@ -11,6 +11,45 @@
 }
 .zx-header.is-scrolled{background:transparent!important}
 </style>
+
+<style id="zx-home-visual-refinements">
+/* Keep the final call-to-action card, but remove the stark white band around it. */
+body .zx-cta{
+  background:linear-gradient(180deg,#f1f6fd 0%,#edf4fc 100%)!important;
+  padding:26px 0 30px!important;
+}
+body .zx-cta .zx-shell{width:min(1200px,calc(100% - 48px))!important}
+body .zx-cta-panel{
+  border:1px solid rgba(151,190,238,.18)!important;
+  box-shadow:0 18px 46px rgba(24,65,140,.14),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+/* Make the workspace mock-up read as one connected dashboard, not separate pasted cards. */
+.zx-dashboard-preview{
+  border:1px solid #d9e6f7!important;
+  border-radius:22px!important;
+  background:linear-gradient(135deg,#f8fbff 0%,#eef5ff 100%)!important;
+  box-shadow:0 22px 56px rgba(29,70,128,.12)!important;
+  overflow:hidden!important;
+}
+.zx-preview-sidebar{background:linear-gradient(180deg,#14284a 0%,#10213e 100%)!important}
+.zx-preview-sidebrand b{font-size:12px!important;letter-spacing:.01em!important}
+.zx-preview-top small{font-size:9px!important;letter-spacing:.11em!important}
+.zx-preview-top b{font-size:14px!important}
+.zx-preview-stats small,.zx-preview-stats em,
+.zx-preview-order,.zx-preview-activity small{font-size:10px!important}
+.zx-preview-caption{font-size:11px!important}
+.zx-hero-actions .zx-btn{
+  border:1px solid rgba(34,92,176,.12)!important;
+  box-shadow:0 7px 18px rgba(28,76,145,.09)!important;
+  -webkit-font-smoothing:antialiased!important;
+  text-rendering:optimizeLegibility!important;
+}
+.zx-hero-actions .zx-btn-primary{
+  border-color:transparent!important;
+  box-shadow:0 10px 22px rgba(25,91,218,.22)!important;
+}
+.zx-hero-actions .zx-btn-ghost{background:rgba(255,255,255,.84)!important}
+</style>
 </head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
 <a href="/">Home</a>
