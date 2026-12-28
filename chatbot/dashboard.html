@@ -2312,6 +2312,29 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
   }
 }
 </style>
+<style id="dashboard-google-status-and-layout-fix">
+/* Keep a successful OAuth connection visible even if the stock-sheet preview has a separate API error. */
+#supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:12px!important}
+#supportContactGrid>.card{height:auto!important;min-height:0!important;padding:14px!important}
+#supportContactGrid #msgText{min-height:105px!important;max-height:180px}
+#supportContactGrid .field{margin-bottom:9px}
+#supportContactGrid .contact-item{padding:7px 0!important;font-size:12.5px!important}
+#supportContactGrid .contact-item>span:first-child{flex-basis:104px!important;font-size:11px!important}
+#supportContactGrid h3{font-size:14px!important;margin-bottom:9px!important}
+@media(max-width:760px){
+ #supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #supportContactGrid #msgText{min-height:90px!important}
+}
+/* Give the center workspace enough room and keep the Flow Emulator fully scrollable. */
+@media(min-width:1061px){
+ .studio-right-emulator{width:clamp(320px,28vw,370px)!important;flex:0 0 clamp(320px,28vw,370px)!important;min-width:0!important;overflow-x:hidden!important}
+ #sideBotPreviewPanel{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+ #sideBotPreviewPanel #previewChatBox{flex:1 1 auto;min-height:180px;overflow-y:auto}
+}
+@media(min-width:761px) and (max-width:1060px){
+ #supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style>
 </head>
 <body>
 
@@ -8345,6 +8368,7 @@ const tokens=Object.create(null);
 const authHeaders={"Authorization":"Bearer "+String(authPass.token||"")};
 const callbackMessage="ZENIX_GOOGLE_OAUTH_COMPLETE";
 let statusLoadPromise=null;
+let statusRequestId=0;
 function message(t,error){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=error?"#dc2626":"var(--muted)";});}
 function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";if(service==="sheets"){b.textContent=connected?"Update permissions":"Connect";b.disabled=false;}else{b.textContent=connected?"Disconnect":"Connect";b.disabled=false;}});}
 function setStatusUnavailable(){services.forEach(service=>{document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent="Status unavailable";x.style.color="#d97706";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.statusUnavailable="1";b.textContent="Retry";b.disabled=false;});});}
@@ -8362,7 +8386,7 @@ async function connect(service,button){
    window.removeEventListener("focus",onReturn);
    window.setTimeout(()=>{
     if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
-    loadStatus();
+    loadStatus(true);
    },700);
   };
   window.addEventListener("focus",onReturn,{once:true});
@@ -8386,20 +8410,37 @@ async function disconnect(service,button){
  }catch(e){message(e.message||"Could not disconnect Google service.",true);}
  finally{button.disabled=false;button.textContent=button.dataset.googleConnected==="1"?"Disconnect":"Connect";}
 }
-async function loadStatus(){
- if(statusLoadPromise)return statusLoadPromise;
- statusLoadPromise=(async()=>{
+async function loadStatus(force=false){
+ if(statusLoadPromise&&!force)return statusLoadPromise;
+ const requestId=++statusRequestId;
+ const token=String(authPass.token||"").trim();
+ if(!token){setStatusUnavailable();message("Your dashboard session is missing. Please sign in again.",true);return;}
+ const task=(async()=>{
   try{
    const r=await fetch(API_BASE+"/api/my/google/status",{headers:authHeaders,cache:"no-store"});
    const data=await r.json().catch(()=>({}));
-   if(!r.ok)throw new Error(data.detail||"Could not load Google connection status.");
+   if(!r.ok){
+    const error=new Error(data.detail||"Could not load Google connection status.");
+    error.status=r.status;
+    throw error;
+   }
+   if(requestId!==statusRequestId)return;
    services.forEach(service=>{setStatus(service,!!(data.connected&&data.connected[service]));if(data.access_tokens&&data.access_tokens[service])tokens[service]={accessToken:data.access_tokens[service]};else delete tokens[service];});
    if(data.persistent_until_manual_disconnect)message("Google Drive, Docs and Gmail can be disconnected here. Google Sheets is managed by Zenix AI to protect stock reservations.");
-   if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]"))await window.__zenixRefreshGoogleSheets?.();
-  }catch(e){setStatusUnavailable();message(e.message||"Google connection status is temporarily unavailable. Retry to check saved connections.",true);}
-  finally{statusLoadPromise=null;}
+   // A stock-sheet/config loading error must not overwrite a successful Google OAuth status.
+   if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]")){
+    try{await window.__zenixRefreshGoogleSheets?.();}
+    catch(sheetError){message("Google account connected. Stock spreadsheet details could not be refreshed: "+(sheetError.message||"Please retry."),true);}
+   }
+  }catch(e){
+   if(requestId!==statusRequestId)return;
+   if(e.status===401){setStatusUnavailable();message("Your dashboard login has expired. Please sign in again to check Google connections.",true);}
+   else{setStatusUnavailable();message(e.message||"Google connection status is temporarily unavailable. Retry to check saved connections.",true);}
+  }
+  finally{if(requestId===statusRequestId)statusLoadPromise=null;}
  })();
- return statusLoadPromise;
+ statusLoadPromise=task;
+ return task;
 }
 window.addEventListener("message",event=>{
  if(event.origin!==window.location.origin||!event.data||event.data.type!==callbackMessage)return;
@@ -8410,7 +8451,7 @@ window.addEventListener("message",event=>{
   if(event.data.ok){message("Google "+service+" connected. Refreshing connection status…");}
   else message("Google "+service+" connection was cancelled.",true);
  }
- loadStatus();
+ loadStatus(true);
 });
 document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{
  const service=button.dataset.googleConnect;
