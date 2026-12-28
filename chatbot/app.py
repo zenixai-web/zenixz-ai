@@ -5750,6 +5750,8 @@ def get_client_embed(
 
 # ZENIX_SOCIAL_OAUTH_BACKEND_V1
 # Client sign-in OAuth is intentionally separate from per-client Google Drive/Sheets/Gmail OAuth.
+GOOGLE_AUTH_CLIENT_ID = os.environ.get("GOOGLE_AUTH_CLIENT_ID", "").strip()
+GOOGLE_AUTH_CLIENT_SECRET = os.environ.get("GOOGLE_AUTH_CLIENT_SECRET", "").strip()
 MICROSOFT_OAUTH_CLIENT_ID = os.environ.get("MICROSOFT_OAUTH_CLIENT_ID", "").strip()
 MICROSOFT_OAUTH_CLIENT_SECRET = os.environ.get("MICROSOFT_OAUTH_CLIENT_SECRET", "").strip()
 MICROSOFT_OAUTH_TENANT_ID = os.environ.get("MICROSOFT_OAUTH_TENANT_ID", "common").strip() or "common"
@@ -5957,7 +5959,7 @@ def _social_provider_profile(provider: str, tokens: Dict[str, Any], expected_non
                 profile = json.loads(response.read(256 * 1024).decode("utf-8"))
         except Exception as exc:
             raise HTTPException(status_code=401, detail="Google identity could not be verified.") from exc
-        if str(profile.get("aud") or "") != GOOGLE_OAUTH_CLIENT_ID:
+        if str(profile.get("aud") or "") != GOOGLE_AUTH_CLIENT_ID:
             raise HTTPException(status_code=401, detail="Google sign-in was issued for a different application.")
         if str(profile.get("iss") or "") not in ("accounts.google.com", "https://accounts.google.com"):
             raise HTTPException(status_code=401, detail="Invalid Google identity issuer.")
@@ -6191,7 +6193,7 @@ def social_oauth_start(provider: str, request: Request):
     provider = str(provider or "").strip().lower()
     if provider not in ("google", "microsoft"):
         raise HTTPException(status_code=404, detail="Unknown sign-in provider.")
-    if provider == "google" and (not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET):
+    if provider == "google" and (not GOOGLE_AUTH_CLIENT_ID or not GOOGLE_AUTH_CLIENT_SECRET):
         raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server.")
     if provider == "microsoft" and (not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET):
         raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured on this server.")
@@ -6200,7 +6202,7 @@ def social_oauth_start(provider: str, request: Request):
     if provider == "google":
         redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
         params = {
-            "client_id": GOOGLE_OAUTH_CLIENT_ID,
+            "client_id": GOOGLE_AUTH_CLIENT_ID,
             "redirect_uri": redirect_uri,
             "response_type": "code",
             "scope": "openid email profile",
@@ -6238,13 +6240,13 @@ def _social_oauth_callback(provider: str, request: Request):
             return _social_auth_error_page("Sign-in was cancelled or denied.", origin)
         base = str(state_payload.get("api_base") or _google_public_base_url(request)).rstrip("/")
         if provider == "google":
-            if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
+            if not GOOGLE_AUTH_CLIENT_ID or not GOOGLE_AUTH_CLIENT_SECRET:
                 raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
             redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
             tokens = _social_post_form("https://oauth2.googleapis.com/token", {
                 "code": str(code),
-                "client_id": GOOGLE_OAUTH_CLIENT_ID,
-                "client_secret": GOOGLE_OAUTH_CLIENT_SECRET,
+                "client_id": GOOGLE_AUTH_CLIENT_ID,
+                "client_secret": GOOGLE_AUTH_CLIENT_SECRET,
                 "redirect_uri": redirect_uri,
                 "grant_type": "authorization_code",
             }, provider)
