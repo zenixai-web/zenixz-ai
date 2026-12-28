@@ -5658,7 +5658,7 @@ def update_client_settings(
         entry["profile_avatar_source"] = "default"
     if payload.profile_avatar_source is not None:
         avatar_source = payload.profile_avatar_source.strip().lower()
-        if avatar_source not in {"default", "google", "upload"}:
+        if avatar_source not in {"default", "animal", "google", "upload"}:
             raise HTTPException(status_code=400, detail="Invalid profile photo source.")
         if avatar_source == "google" and not str(entry.get("social_auth_picture") or "").startswith("https://"):
             raise HTTPException(status_code=400, detail="No Google profile photo is available for this account.")
@@ -9061,7 +9061,10 @@ def my_dashboard(
     is_premium = bool(active and ("premium" in plan_name or "premium" in tier_name))
     br_no = (rec.get("business_reg_no") or rec.get("br_number") or rec.get("business_registration") or rec.get("business_registration_no") or "").strip().upper()
     is_susp = bool(rec.get("suspended", False))
-    avatar_source = str(rec.get("profile_avatar_source") or ("google" if rec.get("social_auth_picture") else "default")).strip().lower()
+    avatar_source = str(rec.get("profile_avatar_source") or "default").strip().lower()
+    # Use the Google sign-in image until the client chooses a custom photo or animal avatar.
+    if avatar_source == "default" and str(rec.get("social_auth_picture") or "").startswith("https://"):
+        avatar_source = "google"
     avatar_url = ""
     if avatar_source == "google":
         avatar_url = str(rec.get("social_auth_picture") or "")
