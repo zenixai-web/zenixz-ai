@@ -5449,9 +5449,6 @@ def forgot_client_id(payload: ForgotIdIn):
         "ok": True,
         "client_id": resolved_cid,
         "username": rec.get("username") or resolved_cid,
-        "profile_avatar_key": str(rec.get("profile_avatar_key") or "default"),
-        "profile_avatar_source": avatar_source,
-        "profile_avatar_url": avatar_url,
         "email": em_in,
     }
 
