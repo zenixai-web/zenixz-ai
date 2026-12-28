@@ -366,3 +366,20 @@
  }
  .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
 }
+
+/* Shared sticky header + seamless top-of-page background. */
+html, body {
+  overflow-x: clip !important;
+}
+.zx-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1200 !important;
+  background: #f7fbff !important;
+}
+.zx-header.is-scrolled {
+  background: #f7fbff !important;
+}
+@supports not (overflow: clip) {
+  html, body { overflow-x: hidden !important; }
+}
