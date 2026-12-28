@@ -572,21 +572,110 @@ class StaffLinkAdminUpdate(BaseModel):
     revoked: bool = False
 
 
+def _staff_link_control_seed(db, client_id: str) -> list[str]:
+    now = time.time()
+    ids = []
+    for item in db.collection("staff_access_links").where("client_id", "==", client_id).stream():
+        row = item.to_dict() or {}
+        if row.get("revoked") is not True and float(row.get("expires_at_ts") or 0) > now:
+            ids.append(item.id)
+    return ids
+
+
 @app.post("/api/admin/portal/staff-link/update")
 def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
     cid = payload.client_id.strip().upper()
-    for doc in db.collection("staff_access_links").where("client_id", "==", cid).stream():
-        row = doc.to_dict() or {}
-        if str(row.get("link_id") or "") != payload.link_id:
-            continue
-        patch = {"label": payload.label.strip(), "can_view_orders": bool(payload.can_view_orders), "can_access_full_tracking": bool(payload.can_view_orders and payload.can_access_full_tracking), "can_confirm_orders": bool(payload.can_view_orders and payload.can_confirm_orders), "can_verify_payments": bool(payload.can_view_orders and payload.can_verify_payments), "revoked": bool(payload.revoked)}
-        if payload.revoked and not row.get("revoked"):
+    target_ref = None
+    for item in db.collection("staff_access_links").where("client_id", "==", cid).stream():
+        row = item.to_dict() or {}
+        if str(row.get("link_id") or "") == payload.link_id:
+            target_ref = item.reference
+            break
+    if target_ref is None:
+        raise HTTPException(status_code=404, detail="Staff link not found")
+
+    links_collection = db.collection("staff_access_links")
+    control_ref = db.collection("staff_access_controls").document(cid)
+    seed_ids = _staff_link_control_seed(db, cid)
+    transaction = db.transaction()
+
+    @firestore.transactional
+    def _apply_admin_link_update(txn):
+        control_snap = control_ref.get(transaction=txn)
+        control = control_snap.to_dict() or {} if control_snap.exists else {}
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else seed_ids
+        candidate_ids = list(dict.fromkeys(str(value) for value in stored_ids if value))
+        if target_ref.id not in candidate_ids:
+            candidate_ids.append(target_ref.id)
+
+        snapshots = {}
+        for digest in candidate_ids:
+            ref = links_collection.document(digest)
+            snapshots[digest] = txn.get(ref)
+        target_snap = snapshots.get(target_ref.id)
+        if target_snap is None or not target_snap.exists:
+            raise HTTPException(status_code=404, detail="Staff link not found")
+
+        now = time.time()
+        active_ids = []
+        active_confirmers = []
+        for digest, snap in snapshots.items():
+            row = snap.to_dict() or {} if snap.exists else {}
+            if row.get("revoked") is not True and float(row.get("expires_at_ts") or 0) > now:
+                active_ids.append(digest)
+                if row.get("can_confirm_orders") is True:
+                    active_confirmers.append(digest)
+
+        target_row = target_snap.to_dict() or {}
+        can_confirm = bool(payload.can_view_orders and payload.can_confirm_orders and not payload.revoked)
+        target_is_active = target_ref.id in active_ids
+        if can_confirm and target_is_active:
+            other_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+            if other_confirmers:
+                raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke or remove that permission from the current confirmer first.")
+
+        patch = {
+            "label": payload.label.strip(),
+            "can_view_orders": bool(payload.can_view_orders),
+            "can_access_full_tracking": bool(payload.can_view_orders and payload.can_access_full_tracking),
+            "can_confirm_orders": can_confirm,
+            "can_verify_payments": bool(payload.can_view_orders and payload.can_verify_payments),
+            "revoked": bool(payload.revoked),
+        }
+        if payload.revoked and not target_row.get("revoked"):
             patch["revoked_at"] = _utc_iso()
-        doc.reference.set(patch, merge=True)
-        db.collection("staff_access_logs").add({"link_id": payload.link_id, "client_id": cid, "accessed_at": _utc_iso(), "action": "admin_update", "revoked": bool(payload.revoked), "can_confirm_orders": patch["can_confirm_orders"], "can_verify_payments": patch["can_verify_payments"]})
-        return {"ok": True, "updated": True, "link_id": payload.link_id}
-    raise HTTPException(status_code=404, detail="Staff link not found")
+
+        if payload.revoked:
+            active_ids = [digest for digest in active_ids if digest != target_ref.id]
+        if target_ref.id in active_ids:
+            if can_confirm:
+                active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+                active_confirmers.append(target_ref.id)
+            else:
+                active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+
+        confirmer_id = active_confirmers[0] if active_confirmers else ""
+        txn.set(target_ref, patch, merge=True)
+        txn.set(control_ref, {
+            "client_id": cid,
+            "active_link_ids": active_ids,
+            "confirmer_link_id": confirmer_id,
+            "updated_at": _utc_iso(),
+        }, merge=True)
+        return patch
+
+    patch = _apply_admin_link_update(transaction)
+    db.collection("staff_access_logs").add({
+        "link_id": payload.link_id,
+        "client_id": cid,
+        "accessed_at": _utc_iso(),
+        "action": "admin_update",
+        "revoked": bool(payload.revoked),
+        "can_confirm_orders": patch["can_confirm_orders"],
+        "can_verify_payments": patch["can_verify_payments"],
+    })
+    return {"ok": True, "updated": True, "link_id": payload.link_id}
 
 
 
@@ -806,7 +895,7 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
                 if len(value) > max_len:
                     raise HTTPException(status_code=400, detail=f"{key} must be {max_len} characters or fewer")
             if key in {"chat_icon_scheme", "user_guide", "usage_rules"}:
-                if key == "chat_icon_scheme" and value not in {"gradient", "bubble", "outline", "minimal"}:
+                if key == "chat_icon_scheme" and value not in {"gradient", "bubble", "outline", "minimal", "black", "primary"}:
                     raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
                 if key in {"user_guide", "usage_rules"} and len(value) > 4000:
                     raise HTTPException(status_code=400, detail=f"{key} must be 4000 characters or fewer")
