@@ -2198,85 +2198,168 @@ def _sync_order_status_to_google_drive(cid: str, order: Dict[str, Any]) -> bool:
 def _update_order_status(
     cid: str, order_id: str, new_status: str
 ) -> Optional[Dict[str, Any]]:
-    clean_cid = cid.strip().upper()
-    clean_oid = order_id.strip()
+    """Apply an order status change once, with a Firestore per-order transition lock."""
+    clean_cid = (cid or "").strip().upper()
+    clean_oid = (order_id or "").strip()
+    requested_status = (new_status or "").strip()
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Order database is unavailable; status was not changed.")
-    orders = _cleanup_expired_orders()
-    updated_order = None
-    previous_status_for_notification = ""
+    if not clean_cid or not clean_oid or not requested_status:
+        raise HTTPException(status_code=400, detail="A valid client, order and status are required.")
 
-    for o in orders:
-        if (
-            str(o.get("client_id") or "").strip().upper() == clean_cid
-            and str(o.get("order_id") or "").strip() == clean_oid
-        ):
-            old_status = str(o.get("status") or "Pending")
-            if old_status.strip().casefold() == "cancelled" and new_status.strip().casefold() != "cancelled":
-                raise HTTPException(status_code=409, detail="Cancelled orders are final and cannot be reopened or confirmed.")
-            previous_status_for_notification = old_status
-            o["status"] = new_status
-            o["updated_at"] = _utc_now_iso()
-            _, client_rec = _resolve_client(db, client_id=clean_cid)
-            if client_rec:
-                _apply_order_stock_transition(client_rec, clean_cid, o, new_status)
-            updated_order = dict(o)
-            break
+    order_ref = db.collection("orders").document(clean_oid)
+    customer_order_ref = db.collection("customer_orders").document(clean_oid)
+    transition_token = secrets.token_urlsafe(18)
+    transaction = db.transaction()
 
-    if not updated_order:
-        db = _get_db()
-        if db:
-            try:
-                snap = db.collection("orders").document(clean_oid).get()
-                stored = snap.to_dict() if snap.exists else None
-                if stored and str(stored.get("client_id") or "").strip().upper() == clean_cid:
-                    old_status = str(stored.get("status") or "Pending")
-                    if old_status.strip().casefold() == "cancelled" and new_status.strip().casefold() != "cancelled":
-                        raise HTTPException(status_code=409, detail="Cancelled orders are final and cannot be reopened or confirmed.")
-                    previous_status_for_notification = old_status
-                    stored["status"] = new_status
-                    stored["updated_at"] = _utc_now_iso()
-                    _, client_rec = _resolve_client(db, client_id=clean_cid)
-                    if client_rec:
-                        _apply_order_stock_transition(client_rec, clean_cid, stored, new_status)
-                    updated_order = dict(stored)
-                    orders.append(updated_order)
-            except HTTPException:
-                raise
-            except Exception:
-                updated_order = None
-    if not updated_order:
-        return None
+    @firestore.transactional
+    def _claim_transition(txn):
+        order_snap = order_ref.get(transaction=txn)
+        customer_snap = customer_order_ref.get(transaction=txn)
+        source_ref = order_ref if order_snap.exists else customer_order_ref
+        source_snap = order_snap if order_snap.exists else customer_snap
+        current = source_snap.to_dict() if source_snap.exists else None
+        if not current or str(current.get("client_id") or "").strip().upper() != clean_cid:
+            return None, None, None, "not_found"
 
-    _save_json(ORDERS_FILE, orders[:5000])
+        old_status = str(current.get("status") or "Pending").strip()
+        if old_status.casefold() == requested_status.casefold():
+            return None, None, None, "already_set"
+        if old_status.casefold() == "cancelled" and requested_status.casefold() != "cancelled":
+            return None, None, None, "cancelled_final"
+
+        existing_transition = current.get("_status_transition")
+        if isinstance(existing_transition, dict) and existing_transition.get("state") in {"processing", "needs_review"}:
+            return None, None, None, "in_progress"
+
+        marker = {
+            "token": transition_token,
+            "state": "processing",
+            "from_status": old_status,
+            "to_status": requested_status,
+            "started_at": _utc_now_iso(),
+        }
+        txn.set(source_ref, {"_status_transition": marker}, merge=True)
+        return dict(current), source_ref, customer_snap.exists, None
+
     try:
-        db.collection("orders").document(clean_oid).set(updated_order, merge=True)
-        db.collection("customer_orders").document(clean_oid).set(updated_order, merge=True)
-        verify = db.collection("orders").document(clean_oid).get()
-        stored = verify.to_dict() if verify.exists else None
-        if not stored or str(stored.get("client_id") or "").upper() != clean_cid or str(stored.get("status") or "") != new_status:
-            raise RuntimeError("Order status write could not be verified")
+        current_order, source_ref, customer_doc_exists, claim_error = _claim_transition(transaction)
     except Exception as exc:
-        print(f"Order status persistence failed for {clean_cid}/{clean_oid}: {type(exc).__name__}: {exc}")
-        raise HTTPException(status_code=503, detail="Order status could not be saved. Please retry.") from exc
+        print(f"Order transition claim failed for {clean_cid}/{clean_oid}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Could not safely lock this order for a status change. Please retry.") from exc
 
-    _save_json(ORDERS_FILE, orders[:5000])
-    if previous_status_for_notification != new_status:
+    if claim_error == "not_found":
+        return None
+    if claim_error == "already_set":
+        raise HTTPException(status_code=409, detail=f"This order is already {requested_status.lower()}.")
+    if claim_error == "cancelled_final":
+        raise HTTPException(status_code=409, detail="Cancelled orders are final and cannot be reopened or confirmed.")
+    if claim_error == "in_progress":
+        raise HTTPException(status_code=409, detail="Another status or stock operation is already processing for this order. Please refresh and try again later.")
+    if not current_order or source_ref is None:
+        raise HTTPException(status_code=503, detail="Could not safely lock this order for a status change.")
+
+    updated_order = dict(current_order)
+    previous_status_for_notification = str(current_order.get("status") or "Pending").strip()
+    updated_order["status"] = requested_status
+    updated_order["updated_at"] = _utc_now_iso()
+
+    try:
+        _, client_rec = _resolve_client(db, client_id=clean_cid)
+        if client_rec:
+            _apply_order_stock_transition(client_rec, clean_cid, updated_order, requested_status)
+    except Exception as exc:
+        try:
+            source_ref.set({
+                "_status_transition": {
+                    "token": transition_token,
+                    "state": "needs_review",
+                    "from_status": previous_status_for_notification,
+                    "to_status": requested_status,
+                    "started_at": (current_order.get("_status_transition") or {}).get("started_at") if isinstance(current_order.get("_status_transition"), dict) else _utc_now_iso(),
+                    "updated_at": _utc_now_iso(),
+                    "error": f"{type(exc).__name__}: {str(exc)[:300]}",
+                }
+            }, merge=True)
+        except Exception as marker_exc:
+            print(f"Could not mark order transition for review {clean_oid}: {type(marker_exc).__name__}: {marker_exc}")
+        if isinstance(exc, HTTPException):
+            raise HTTPException(status_code=409, detail="Stock processing did not complete. This order is locked for safety and needs a stock check before another attempt.") from exc
+        print(f"Order stock transition failed for {clean_cid}/{clean_oid}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=409, detail="Stock processing did not complete. This order is locked for safety and needs a stock check before another attempt.") from exc
+
+    final_transaction = db.transaction()
+
+    @firestore.transactional
+    def _finish_transition(txn):
+        latest_order = order_ref.get(transaction=txn)
+        latest_customer = customer_order_ref.get(transaction=txn)
+        latest_snap = latest_order if latest_order.exists else latest_customer
+        latest = latest_snap.to_dict() if latest_snap.exists else None
+        marker = (latest or {}).get("_status_transition") if latest else None
+        if not isinstance(marker, dict) or marker.get("token") != transition_token or marker.get("state") != "processing":
+            return False
+        patch = dict(updated_order)
+        patch["_status_transition"] = {
+            "token": transition_token,
+            "state": "completed",
+            "from_status": previous_status_for_notification,
+            "to_status": requested_status,
+            "completed_at": _utc_now_iso(),
+        }
+        txn.set(order_ref, patch, merge=True)
+        txn.set(customer_order_ref, patch, merge=True)
+        return True
+
+    try:
+        committed = _finish_transition(final_transaction)
+        if not committed:
+            raise RuntimeError("Order transition lock changed before final commit")
+    except Exception as exc:
+        print(f"Order status finalization failed for {clean_cid}/{clean_oid}: {type(exc).__name__}: {exc}")
+        try:
+            source_ref.set({
+                "_status_transition": {
+                    "token": transition_token,
+                    "state": "needs_review",
+                    "from_status": previous_status_for_notification,
+                    "to_status": requested_status,
+                    "updated_at": _utc_now_iso(),
+                    "error": "Stock operation completed but order status finalization could not be verified.",
+                }
+            }, merge=True)
+        except Exception:
+            pass
+        raise HTTPException(status_code=503, detail="Stock processing may have completed, but the order status could not be finalized. The order is locked for safety and needs review.") from exc
+
+    updated_order.pop("_status_transition", None)
+    orders = _cleanup_expired_orders()
+    found_local = False
+    for cached_order in orders:
+        if (
+            str(cached_order.get("client_id") or "").strip().upper() == clean_cid
+            and str(cached_order.get("order_id") or "").strip() == clean_oid
+        ):
+            cached_order.update(updated_order)
+            found_local = True
+            break
+    if not found_local:
+        orders.append(dict(updated_order))
+    try:
+        _save_json(ORDERS_FILE, orders[:5000])
+    except Exception as exc:
+        print(f"Order cache update failed for {clean_cid}/{clean_oid}: {type(exc).__name__}: {exc}")
+
+    if previous_status_for_notification != requested_status:
         _sync_order_status_to_google_drive(clean_cid, updated_order)
 
-    # Notify the customer only when the order moves to a new Confirmed/Cancelled
-    # state. Email failure must never undo an order status that was saved.
-    if previous_status_for_notification != new_status and new_status in ("Confirmed", "Cancelled"):
-        email_sent = _send_order_customer_status_notification(updated_order, new_status)
+    if previous_status_for_notification != requested_status and requested_status in ("Confirmed", "Cancelled"):
+        email_sent = _send_order_customer_status_notification(updated_order, requested_status)
         if not email_sent:
-            print(
-                f"Order status saved but customer Gmail notification was not sent "
-                f"for {clean_oid} (status={new_status})."
-            )
+            print(f"Order status saved but customer Gmail notification was not sent for {clean_oid} (status={requested_status}).")
 
     return updated_order
-
 
 def _deduct_stock_if_present(
     entry: Dict[str, Any], cid: str, item_name: str, qty: int
@@ -2448,8 +2531,9 @@ def _apply_order_stock_transition(entry: Dict[str, Any], cid: str, order: Dict[s
         return
     if status == "cancelled":
         if deducted and not restored:
-            if _restore_stock_for_order(entry, cid, item_name, qty):
-                order["stock_restored"] = True
+            if not _restore_stock_for_order(entry, cid, item_name, qty):
+                raise HTTPException(status_code=409, detail="The deducted stock could not be restored or verified.")
+            order["stock_restored"] = True
         return
     # Legacy accounts without the atomic reservation connector keep their existing behaviour.
     if status in ("pending", "confirmed", "completed") and (not deducted or restored):
@@ -10001,11 +10085,11 @@ def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), a
 
 
 @app.get("/api/staff/orders")
-def staff_get_orders(request: Request, code: str = Query(...), pin: str = Query(...), full_tracking: bool = Query(default=False)):
+def staff_get_orders(request: Request, code: str = Query(...), x_staff_pin: str = Header(default="", alias="X-Staff-Pin"), full_tracking: bool = Query(default=False)):
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access unavailable")
-    ref, row = _staff_link_doc(db, code, pin)
+    ref, row = _staff_link_doc(db, code, x_staff_pin)
     if not row:
         raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
     cid = str(row.get("client_id") or "").upper()
