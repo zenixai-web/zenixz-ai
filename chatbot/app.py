@@ -9012,6 +9012,8 @@ def my_dashboard(
         "profile_avatar_key": str(rec.get("profile_avatar_key") or "default"),
         "profile_avatar_source": avatar_source,
         "profile_avatar_url": avatar_url,
+        "google_profile_photo_url": str(rec.get("social_auth_picture") or ""),
+        "google_profile_photo_available": bool(str(rec.get("social_auth_picture") or "").startswith("https://")),
         "store_name": store_name,
         "onboarding_required": bool(rec.get("onboarding_required", False)),
         "onboarding_completed": bool(rec.get("onboarding_completed", not rec.get("onboarding_required", False))),
