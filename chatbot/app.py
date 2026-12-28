@@ -877,9 +877,10 @@ def _get_authed_client_id(
             _, client_record = _resolve_client(_get_db(), client_id=cid)
             if client_record and client_record.get("suspended") is True:
                 raise HTTPException(status_code=403, detail="Account is suspended")
-            if client_record and bool(client_record.get("onboarding_required")) and not bool(client_record.get("onboarding_completed")) and not allow_incomplete:
-                raise HTTPException(status_code=403, detail="Complete your mandatory business setup before using the dashboard.")
-            _assert_client_service_available(cid, client_record)
+            # Incomplete onboarding must not globally block unrelated dashboard APIs.
+            # The dashboard's mandatory full-screen onboarding UI handles the first-login gate.
+            if not allow_incomplete:
+                _assert_client_service_available(cid, client_record)
             return cid
     return None
 
@@ -1545,7 +1546,7 @@ def _save_client_record(
         "vector_db_limit_mb": quota["vector_db_limit_mb"],
         "table_rows_used": quota["table_rows_used"],
         "table_rows_limit": quota["table_rows_limit"],
-        "verification_status": str(entry.get("verification_status") or "verified").strip().lower(),
+        "verification_status": ("unverified" if bool(entry.get("onboarding_required")) and not bool(entry.get("onboarding_completed")) else str(entry.get("verification_status") or "verified").strip().lower()),
         "verified_at": entry.get("verified_at") or "",
         "verified_by": entry.get("verified_by") or "",
         "onboarding_required": bool(entry.get("onboarding_required", False)),
@@ -6177,6 +6178,12 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     return {
         "ok": True,
         "verified": True,
+        "verification_status": str(saved_entry.get("verification_status") or "unverified").strip().lower(),
+        "onboarding_required": bool(saved_entry.get("onboarding_required", False)),
+        "onboarding_completed": bool(saved_entry.get("onboarding_completed", False)),
+        "dashboard_lang": _normalize_dashboard_lang(saved_entry.get("dashboard_lang")),
+        "dashboard_mode": str(saved_entry.get("dashboard_mode") or "basic"),
+        "dashboard_theme": str(saved_entry.get("dashboard_theme") or "dark"),
         "client_id": final_cid,
         "username": saved_entry.get("username") or default_user,
         "generated_username": saved_entry.get("generated_username")
