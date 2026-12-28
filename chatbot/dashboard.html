@@ -8295,7 +8295,7 @@ const authHeaders={"Authorization":"Bearer "+String(authPass.token||"")};
 const callbackMessage="ZENIX_GOOGLE_OAUTH_COMPLETE";
 let statusLoadPromise=null;
 function message(t,error){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=error?"#dc2626":"var(--muted)";});}
-function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";b.textContent=connected?"Disconnect":"Connect";b.disabled=false;});}
+function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";if(service==="sheets"){b.textContent=connected?"Managed by Zenix AI":"Connect";b.disabled=connected;}else{b.textContent=connected?"Disconnect":"Connect";b.disabled=false;}});}
 function setStatusUnavailable(){services.forEach(service=>{document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent="Status unavailable";x.style.color="#d97706";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.statusUnavailable="1";b.textContent="Retry";b.disabled=false;});});}
 async function connect(service,button){
  const popup=window.open("about:blank","zenixGoogleOAuth","popup=yes,width=520,height=700,left=200,top=100");
@@ -8364,6 +8364,7 @@ window.addEventListener("message",event=>{
 document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{
  const service=button.dataset.googleConnect;
  if(button.dataset.statusUnavailable==="1"){loadStatus();return;}
+ if(service==="sheets"&&button.dataset.googleConnected==="1")return;
  if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);
 }));
 window.__zenixGoogleReadOnlyTokens=tokens;
