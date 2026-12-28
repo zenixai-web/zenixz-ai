@@ -3908,6 +3908,204 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
     const API_BASE = resolveApiBase();
 
+    // First-login business onboarding is mandatory for newly registered accounts.
+    // The completion flag lives in Firestore, so reloads and later sign-ins resume it.
+    (async function enforceFirstLoginBusinessOnboarding() {
+      const token = String(authPass.token || "").trim();
+      if (!API_BASE || !token) return;
+      try {
+        const response = await fetch(
+          API_BASE + "/api/my/dashboard?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID),
+          { headers: { "Authorization": "Bearer " + token }, cache: "no-store" }
+        );
+        if (!response.ok) return;
+        const profile = await response.json();
+        if (profile.onboarding_required !== true || profile.onboarding_completed === true) return;
+
+        let step = Math.max(1, Math.min(3, Number(profile.onboarding_step || 1)));
+        let storeName = String(profile.onboarding_store_name || "");
+        let businessRegNo = String(profile.business_reg_no || profile.br_number || "");
+        let businessType = String(profile.business_type || "");
+        let businessDescription = String(profile.business_description || "");
+        const previousOverflow = document.body.style.overflow;
+
+        const overlay = document.createElement("div");
+        overlay.id = "zenixMandatoryBusinessOnboarding";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:22px;background:rgba(3,8,20,.94);backdrop-filter:blur(12px);font-family:Inter,system-ui,sans-serif;";
+        const panel = document.createElement("section");
+        panel.style.cssText = "width:min(560px,100%);max-height:calc(100dvh - 44px);overflow-y:auto;padding:clamp(22px,5vw,38px);border:1px solid rgba(125,170,235,.25);border-radius:22px;background:linear-gradient(145deg,#14213c,#0b1428);color:#f4f7ff;box-shadow:0 28px 90px rgba(0,0,0,.55);";
+        const eyebrow = document.createElement("div");
+        eyebrow.textContent = "ZENIX AI · FIRST-TIME SETUP";
+        eyebrow.style.cssText = "color:#82bdff;font-size:10px;font-weight:800;letter-spacing:.16em;margin-bottom:12px;";
+        const heading = document.createElement("h2");
+        heading.style.cssText = "font-size:clamp(23px,5vw,30px);line-height:1.2;margin:0 0 9px;color:#fff;";
+        const intro = document.createElement("p");
+        intro.style.cssText = "font-size:13px;line-height:1.7;color:#aebfda;margin:0 0 22px;";
+        const progress = document.createElement("div");
+        progress.style.cssText = "height:5px;border-radius:99px;background:#263958;overflow:hidden;margin-bottom:24px;";
+        const progressFill = document.createElement("div");
+        progressFill.style.cssText = "height:100%;border-radius:99px;background:linear-gradient(90deg,#3189f5,#4bd4e8);transition:width .2s;";
+        progress.appendChild(progressFill);
+        const content = document.createElement("div");
+        content.style.cssText = "display:grid;gap:16px;";
+        const error = document.createElement("p");
+        error.setAttribute("role", "alert");
+        error.style.cssText = "min-height:18px;margin:12px 0 0;color:#ffaaa8;font-size:12px;line-height:1.5;";
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
+        const nextButton = document.createElement("button");
+        nextButton.type = "button";
+        nextButton.style.cssText = "flex:1;min-width:160px;min-height:48px;border:0;border-radius:12px;background:linear-gradient(100deg,#2678ed,#3b9cff);color:#fff;font-weight:800;font-size:14px;cursor:pointer;";
+        const skipButton = document.createElement("button");
+        skipButton.type = "button";
+        skipButton.textContent = "Skip optional details";
+        skipButton.style.cssText = "min-height:48px;padding:0 16px;border:1px solid rgba(160,190,235,.25);border-radius:12px;background:transparent;color:#c8d8ef;font-weight:650;cursor:pointer;display:none;";
+        panel.append(eyebrow, heading, intro, progress, content, error, actions);
+        actions.append(nextButton, skipButton);
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+        document.body.style.overflow = "hidden";
+
+        function makeField(labelText, value, placeholder, type) {
+          const wrap = document.createElement("label");
+          wrap.style.cssText = "display:grid;gap:8px;color:#c4d4ec;font-size:12px;font-weight:700;";
+          const label = document.createElement("span");
+          label.textContent = labelText;
+          const input = document.createElement(type === "textarea" ? "textarea" : "input");
+          if (type !== "textarea") input.type = type || "text";
+          input.value = value || "";
+          input.placeholder = placeholder || "";
+          input.required = true;
+          input.style.cssText = "width:100%;min-height:" + (type === "textarea" ? "112px" : "49px") + ";padding:13px 14px;border:1px solid rgba(145,180,230,.25);border-radius:11px;background:#081326;color:#f5f8ff;font:14px/1.5 Inter,system-ui,sans-serif;outline:none;resize:vertical;";
+          wrap.append(label, input);
+          content.appendChild(wrap);
+          return input;
+        }
+
+        function makeNotice(text) {
+          const notice = document.createElement("div");
+          notice.textContent = text;
+          notice.style.cssText = "padding:12px 13px;border:1px solid rgba(246,185,75,.35);border-radius:11px;background:rgba(166,105,22,.13);color:#f9dca2;font-size:12px;line-height:1.65;";
+          content.appendChild(notice);
+        }
+
+        async function saveProgress(payload) {
+          const result = await fetch(API_BASE + "/api/client/onboarding/progress", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+            body: JSON.stringify(payload)
+          });
+          const data = await result.json().catch(() => ({}));
+          if (!result.ok || data.ok !== true) throw new Error(data.detail || "Could not save your business details. Please try again.");
+          return data;
+        }
+
+        function renderStep() {
+          content.innerHTML = "";
+          error.textContent = "";
+          skipButton.style.display = step === 3 ? "inline-block" : "none";
+          progressFill.style.width = (step * 33.333) + "%";
+          if (step === 1) {
+            heading.textContent = "What is your Store Name?";
+            intro.textContent = "Let's start by adding the name of your store or business. You need to complete this setup before using your dashboard.";
+            makeField("Store / Business Name", storeName, "Enter your store or business name", "text").addEventListener("input", event => { storeName = event.target.value; });
+            nextButton.textContent = "Continue";
+          } else if (step === 2) {
+            heading.textContent = "Business Registration Number";
+            intro.textContent = "Please enter the correct registration number for your business.";
+            makeField("Business Registration Number", businessRegNo, "e.g. BR-12345", "text").addEventListener("input", event => { businessRegNo = event.target.value.toUpperCase(); event.target.value = businessRegNo; });
+            makeNotice("IMPORTANT — This Business Registration Number cannot be changed after you submit your business setup. Please make sure it is correct.\n\nවැදගත් — මෙම Business Registration Number එක submit කළ පසු වෙනස් කළ නොහැක. එබැවින් නිවැරදි අංකය ඇතුළත් කරන්න.");
+            nextButton.textContent = "Continue";
+          } else {
+            heading.textContent = "Tell us a little about your business";
+            intro.textContent = "These details help us tailor the Zenix AI setup to your business. This step is optional.";
+            const wrap = document.createElement("label");
+            wrap.style.cssText = "display:grid;gap:8px;color:#c4d4ec;font-size:12px;font-weight:700;";
+            const label = document.createElement("span");
+            label.textContent = "Business Category (Optional)";
+            const select = document.createElement("select");
+            select.style.cssText = "width:100%;min-height:49px;padding:12px 14px;border:1px solid rgba(145,180,230,.25);border-radius:11px;background:#081326;color:#f5f8ff;font:14px Inter,system-ui,sans-serif;";
+            [["","Choose a category (optional)"],["retail","Retail / General Store"],["food","Food & Beverage"],["fashion","Clothing & Fashion"],["electronics","Electronics"],["sports","Sports & Fitness"],["beauty","Beauty & Personal Care"],["education","Education"],["services","Professional / Other Services"],["other","Other"]].forEach(item => {
+              const option = document.createElement("option");
+              option.value = item[0];
+              option.textContent = item[1];
+              select.appendChild(option);
+            });
+            select.value = businessType;
+            select.addEventListener("change", event => { businessType = event.target.value; });
+            wrap.append(label, select);
+            content.appendChild(wrap);
+            makeField("A few details about your business (Optional)", businessDescription, "What products or services do you offer?", "textarea").addEventListener("input", event => { businessDescription = event.target.value; });
+            nextButton.textContent = "Finish Setup";
+          }
+        }
+
+        let saving = false;
+        async function advance(skipOptional) {
+          if (saving) return;
+          error.textContent = "";
+          try {
+            if (step === 1) {
+              storeName = storeName.trim();
+              if (storeName.length < 2 || storeName.length > 120) throw new Error("Please enter a Store Name between 2 and 120 characters.");
+              saving = true; nextButton.disabled = true; nextButton.textContent = "Saving…";
+              await saveProgress({ store_name: storeName, next_step: 2 });
+              step = 2;
+            } else if (step === 2) {
+              businessRegNo = businessRegNo.trim().toUpperCase();
+              if (!/^(BR|PV|NR)[-\\s]?\\d{4,10}$/i.test(businessRegNo)) throw new Error("Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).");
+              saving = true; nextButton.disabled = true; nextButton.textContent = "Saving…";
+              await saveProgress({ store_name: storeName, business_reg_no: businessRegNo, next_step: 3 });
+              step = 3;
+            } else {
+              saving = true; nextButton.disabled = true; skipButton.disabled = true; nextButton.textContent = "Submitting…";
+              await saveProgress({
+                store_name: storeName,
+                business_reg_no: businessRegNo,
+                business_type: skipOptional ? "" : businessType,
+                business_description: skipOptional ? "" : businessDescription,
+                next_step: 3,
+                complete: true
+              });
+              window.removeEventListener("popstate", keepOnboardingOpen);
+              window.removeEventListener("keydown", blockOnboardingEscape);
+              document.body.style.overflow = previousOverflow;
+              overlay.remove();
+              window.location.reload();
+              return;
+            }
+            renderStep();
+          } catch (err) {
+            error.textContent = err.message || "Something went wrong. Please try again.";
+          } finally {
+            saving = false;
+            nextButton.disabled = false;
+            skipButton.disabled = false;
+            if (step === 1 || step === 2) nextButton.textContent = "Continue";
+            else if (step === 3) nextButton.textContent = "Finish Setup";
+          }
+        }
+
+        function keepOnboardingOpen() {
+          window.history.pushState({ zenixBusinessOnboarding: true }, "", window.location.href);
+        }
+        function blockOnboardingEscape(event) {
+          if (event.key === "Escape" || (event.key === "Backspace" && !/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) || (event.altKey && event.key === "ArrowLeft")) {
+            event.preventDefault();
+            event.stopPropagation();
+          }
+        }
+        window.history.pushState({ zenixBusinessOnboarding: true }, "", window.location.href);
+        window.addEventListener("popstate", keepOnboardingOpen);
+        window.addEventListener("keydown", blockOnboardingEscape);
+        nextButton.addEventListener("click", () => advance(false));
+        skipButton.addEventListener("click", () => advance(true));
+        renderStep();
+      } catch (error) {
+        console.warn("First-login business onboarding could not be checked:", error);
+      }
+    })();
+
     // Dashboard preferences are stored on the authenticated client's own record.
     // Serialize writes so quick successive changes cannot overwrite one another.
     let dashboardPreferenceSaveQueue = Promise.resolve();
