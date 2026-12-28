@@ -10165,6 +10165,11 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
 
         if len(active_ids) >= limit:
             raise HTTPException(status_code=409, detail=f"You have reached your {limit} active staff-link limit")
+        if len(active_confirmers) > 1:
+            # Repair duplicate legacy confirmer permissions atomically before allowing new links.
+            for duplicate_digest in active_confirmers[1:]:
+                txn.set(links_collection.document(duplicate_digest), {"can_confirm_orders": False}, merge=True)
+            active_confirmers = active_confirmers[:1]
         if can_confirm_orders and active_confirmers:
             raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke the current confirmer link or remove its permission before assigning another staff member.")
 
