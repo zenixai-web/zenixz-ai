@@ -3944,20 +3944,20 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
         const overlay = document.createElement("div");
         overlay.id = "zenixMandatoryBusinessOnboarding";
-        overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:22px;background:rgba(3,8,20,.94);backdrop-filter:blur(12px);font-family:Inter,system-ui,sans-serif;";
+        overlay.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:clamp(12px,3vw,28px);background:rgba(2,6,16,.62);backdrop-filter:blur(10px) saturate(.72);-webkit-backdrop-filter:blur(10px) saturate(.72);font-family:Inter,system-ui,sans-serif;";
         const panel = document.createElement("section");
-        panel.style.cssText = "width:min(560px,100%);max-height:calc(100dvh - 44px);overflow-y:auto;padding:clamp(22px,5vw,38px);border:1px solid rgba(125,170,235,.25);border-radius:22px;background:linear-gradient(145deg,#14213c,#0b1428);color:#f4f7ff;box-shadow:0 28px 90px rgba(0,0,0,.55);";
+        panel.style.cssText = "width:min(700px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;padding:clamp(22px,4.5vw,42px);border:1px solid rgba(116,153,205,.22);border-radius:26px;background:radial-gradient(ellipse at 88% 0%,rgba(38,76,128,.22),transparent 42%),linear-gradient(145deg,#0d1729 0%,#080f1c 58%,#101b2e 100%);color:#f4f7ff;box-shadow:0 32px 100px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.035);";
         const eyebrow = document.createElement("div");
         eyebrow.textContent = "ZENIX AI · FIRST-TIME SETUP";
-        eyebrow.style.cssText = "color:#82bdff;font-size:10px;font-weight:800;letter-spacing:.16em;margin-bottom:12px;";
+        eyebrow.style.cssText = "color:#8ebcff;font-size:10px;font-weight:800;letter-spacing:.18em;margin-bottom:10px;";
         const heading = document.createElement("h2");
-        heading.style.cssText = "font-size:clamp(23px,5vw,30px);line-height:1.2;margin:0 0 9px;color:#fff;";
+        heading.style.cssText = "font-size:clamp(25px,4.6vw,34px);line-height:1.16;letter-spacing:-.035em;margin:0 0 10px;color:#f7faff;";
         const intro = document.createElement("p");
-        intro.style.cssText = "font-size:13px;line-height:1.7;color:#aebfda;margin:0 0 22px;";
+        intro.style.cssText = "max-width:590px;font-size:14px;line-height:1.75;color:#a9bad2;margin:0 0 25px;";
         const progress = document.createElement("div");
-        progress.style.cssText = "height:5px;border-radius:99px;background:#263958;overflow:hidden;margin-bottom:24px;";
+        progress.style.cssText = "height:5px;border-radius:99px;background:#1a2a42;overflow:hidden;margin-bottom:27px;";
         const progressFill = document.createElement("div");
-        progressFill.style.cssText = "height:100%;border-radius:99px;background:linear-gradient(90deg,#3189f5,#4bd4e8);transition:width .2s;";
+        progressFill.style.cssText = "height:100%;border-radius:99px;background:linear-gradient(90deg,#397fe0,#70b7ff);transition:width .25s;box-shadow:0 0 14px rgba(73,145,235,.3);";
         progress.appendChild(progressFill);
         const content = document.createElement("div");
         content.style.cssText = "display:grid;gap:16px;";
@@ -3968,12 +3968,16 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         actions.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;";
         const nextButton = document.createElement("button");
         nextButton.type = "button";
-        nextButton.style.cssText = "flex:1;min-width:160px;min-height:48px;border:0;border-radius:12px;background:linear-gradient(100deg,#2678ed,#3b9cff);color:#fff;font-weight:800;font-size:14px;cursor:pointer;";
+        nextButton.style.cssText = "flex:1;min-width:160px;min-height:50px;border:0;border-radius:13px;background:linear-gradient(105deg,#2869c5,#397fda);color:#fff;font-weight:800;font-size:14px;letter-spacing:.01em;cursor:pointer;box-shadow:0 8px 24px rgba(32,101,190,.22);";
         const skipButton = document.createElement("button");
         skipButton.type = "button";
         skipButton.textContent = "Skip optional details";
         skipButton.style.cssText = "min-height:48px;padding:0 16px;border:1px solid rgba(160,190,235,.25);border-radius:12px;background:transparent;color:#c8d8ef;font-weight:650;cursor:pointer;display:none;";
-        panel.append(eyebrow, heading, intro, progress, content, error, actions);
+        const hero = document.createElement("div");
+        hero.setAttribute("aria-hidden", "true");
+        hero.style.cssText = "min-height:126px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 22px;margin-bottom:23px;border:1px solid rgba(105,151,214,.17);border-radius:19px;background:linear-gradient(110deg,rgba(24,48,80,.74),rgba(13,27,47,.42));overflow:hidden;box-sizing:border-box;";
+        hero.innerHTML = "<div style=\"min-width:0\"><div style=\"font-size:10px;font-weight:800;letter-spacing:.17em;color:#8ebcff;margin-bottom:8px\">YOUR BUSINESS, YOUR STORY</div><div style=\"font-size:clamp(16px,2.6vw,21px);font-weight:750;line-height:1.3;color:#eef5ff\">Let’s build something<br>great together.</div><div style=\"font-size:11px;color:#91a8c5;margin-top:7px\">A few details to personalise your workspace.</div></div><svg viewBox=\"0 0 180 112\" width=\"180\" height=\"112\" style=\"flex:0 0 180px;max-width:42%;overflow:visible\" xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"zenixStoreGlow\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#72b9ff\"/><stop offset=\"1\" stop-color=\"#3978d5\"/></linearGradient></defs><circle cx=\"129\" cy=\"52\" r=\"43\" fill=\"#397bd0\" opacity=\".12\"/><path d=\"M37 43h105v57H37z\" fill=\"#122944\" stroke=\"#4c82c4\" stroke-width=\"1.5\"/><path d=\"M29 43l10-25h91l12 25z\" fill=\"#1c3d63\" stroke=\"#639bdf\" stroke-width=\"1.5\"/><path d=\"M29 43c0 8 13 11 18 2 5 9 18 8 21-1 5 10 19 9 23 0 5 9 19 9 23 0 5 9 19 8 28-1\" fill=\"none\" stroke=\"url(#zenixStoreGlow)\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M49 59h28v41H49zM89 59h37v24H89z\" fill=\"#0a1729\" stroke=\"#4e80bd\" stroke-width=\"1.4\"/><path d=\"M96 65h23M96 72h18\" stroke=\"#75baff\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M62 60v39\" stroke=\"#4e80bd\" stroke-width=\"1.2\"/><path d=\"M18 101h142\" stroke=\"#4b6e9c\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M146 18l4-8 4 8 8 4-8 4-4 8-4-8-8-4z\" fill=\"#79baff\" opacity=\".9\"/><circle cx=\"25\" cy=\"28\" r=\"3\" fill=\"#76b8ff\"/><circle cx=\"158\" cy=\"83\" r=\"2.5\" fill=\"#76b8ff\"/></svg>";
+        panel.append(hero, eyebrow, heading, intro, progress, content, error, actions);
         actions.append(nextButton, skipButton);
         overlay.appendChild(panel);
         document.body.appendChild(overlay);
@@ -3981,7 +3985,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
         function makeField(labelText, value, placeholder, type) {
           const wrap = document.createElement("label");
-          wrap.style.cssText = "display:grid;gap:8px;color:#c4d4ec;font-size:12px;font-weight:700;";
+          wrap.style.cssText = "display:grid;gap:9px;color:#c8d7eb;font-size:12px;font-weight:700;";
           const label = document.createElement("span");
           label.textContent = labelText;
           const input = document.createElement(type === "textarea" ? "textarea" : "input");
@@ -3989,7 +3993,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           input.value = value || "";
           input.placeholder = placeholder || "";
           input.required = true;
-          input.style.cssText = "width:100%;min-height:" + (type === "textarea" ? "112px" : "49px") + ";padding:13px 14px;border:1px solid rgba(145,180,230,.25);border-radius:11px;background:#081326;color:#f5f8ff;font:14px/1.5 Inter,system-ui,sans-serif;outline:none;resize:vertical;";
+          input.style.cssText = "width:100%;min-height:" + (type === "textarea" ? "126px" : "52px") + ";padding:14px 15px;border:1px solid rgba(115,151,199,.25);border-radius:12px;background:#091426;color:#f5f8ff;font:14px/1.55 Inter,system-ui,sans-serif;outline:none;resize:vertical;box-sizing:border-box;";
           wrap.append(label, input);
           content.appendChild(wrap);
           return input;
@@ -4019,27 +4023,27 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
           skipButton.style.display = step === 3 ? "inline-block" : "none";
           progressFill.style.width = (step * 33.333) + "%";
           if (step === 1) {
-            heading.textContent = "What is your Store Name?";
-            intro.textContent = "Let's start by adding the name of your store or business. You need to complete this setup before using your dashboard.";
+            heading.textContent = "Let’s get to know your business";
+            intro.textContent = "Start with your business name and WhatsApp contact. We’ll use these details to prepare your Zenix AI workspace.";
             makeField("Store / Business Name", storeName, "Enter your store or business name", "text").addEventListener("input", event => { storeName = event.target.value; });
             makeField("WhatsApp Number (Required)", whatsappNumber, "+94 77 123 4567", "tel").addEventListener("input", event => { whatsappNumber = event.target.value; });
             makeNotice("Please include your country code. Your WhatsApp number is required for business contact and order communication.");
             nextButton.textContent = "Continue";
           } else if (step === 2) {
-            heading.textContent = "Business Registration Number";
-            intro.textContent = "Please enter the correct registration number for your business.";
+            heading.textContent = "Add your business registration";
+            intro.textContent = "Enter the registration number exactly as it appears on your business documents.";
             makeField("Business Registration Number", businessRegNo, "e.g. BR-12345", "text").addEventListener("input", event => { businessRegNo = event.target.value.toUpperCase(); event.target.value = businessRegNo; });
             makeNotice("IMPORTANT — This Business Registration Number cannot be changed after you submit your business setup. Please make sure it is correct.\n\nවැදගත් — මෙම Business Registration Number එක submit කළ පසු වෙනස් කළ නොහැක. එබැවින් නිවැරදි අංකය ඇතුළත් කරන්න.");
             nextButton.textContent = "Continue";
           } else {
-            heading.textContent = "Tell us a little about your business";
-            intro.textContent = "These details help us tailor the Zenix AI setup to your business. This step is optional.";
+            heading.textContent = "What makes your business unique?";
+            intro.textContent = "Share a little about what you offer so we can personalise your Zenix AI experience. This step is optional.";
             const wrap = document.createElement("label");
             wrap.style.cssText = "display:grid;gap:8px;color:#c4d4ec;font-size:12px;font-weight:700;";
             const label = document.createElement("span");
             label.textContent = "Business Category (Optional)";
             const select = document.createElement("select");
-            select.style.cssText = "width:100%;min-height:49px;padding:12px 14px;border:1px solid rgba(145,180,230,.25);border-radius:11px;background:#081326;color:#f5f8ff;font:14px Inter,system-ui,sans-serif;";
+            select.style.cssText = "width:100%;min-height:52px;padding:13px 15px;border:1px solid rgba(115,151,199,.25);border-radius:12px;background:#091426;color:#f5f8ff;font:14px Inter,system-ui,sans-serif;";
             [["","Choose a category (optional)"],["retail","Retail / General Store"],["food","Food & Beverage"],["fashion","Clothing & Fashion"],["electronics","Electronics"],["sports","Sports & Fitness"],["beauty","Beauty & Personal Care"],["education","Education"],["services","Professional / Other Services"],["other","Other"]].forEach(item => {
               const option = document.createElement("option");
               option.value = item[0];
