@@ -1,311 +1,18 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
-    <title>Contact & About Us — Zenix AI</title>
-    <link rel="stylesheet" href="/style.css">
-    <!-- Google Fonts & FontAwesome Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Custom Fixes for Logo, Mobile Menu, Dropdown Alignment, Login Icon & Horizontal Overflow Prevention -->
-    <style>
-        html, body {
-            overflow-x: hidden;
-            max-width: 100vw;
-        }
-
-        .brand-box img {
-            height: 65px;
-            width: auto;
-        }
-
-        /* Mobile Menu Toggle Button */
-        .mobile-menu-toggle {
-            display: none;
-            background: transparent;
-            border: none;
-            color: #ffffff;
-            font-size: 1.6rem;
-            cursor: pointer;
-            padding: 5px 10px;
-            z-index: 1001;
-            transition: transform 0.2s ease;
-        }
-
-        .mobile-menu-toggle:active {
-            transform: scale(0.9);
-        }
-
-        /* Navigation Dropdown Core Styling (Desktop) */
-        .nav-item.dropdown {
-            position: relative;
-            display: inline-block;
-        }
-
-        .nav-item.dropdown::after {
-            content: "";
-            position: absolute;
-            top: 100%;
-            left: 0;
-            width: 100%;
-            height: 16px;
-        }
-
-        .dropdown-link {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            cursor: pointer;
-            color: #e2e8f0;
-            text-decoration: none;
-        }
-
-        .dropdown-icon {
-            font-size: 0.75rem;
-            transition: transform 0.3s ease;
-        }
-
-        .nav-item.dropdown.open .dropdown-icon,
-        .nav-item.dropdown.active .dropdown-icon {
-            transform: rotate(180deg);
-        }
-
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            top: calc(100% + 8px);
-            left: 50%;
-            transform: translateX(-50%) translateY(5px);
-            min-width: 270px;
-            background: rgba(10, 12, 18, 0.98);
-            border: 1px solid rgba(6, 182, 212, 0.3);
-            border-radius: 12px;
-            padding: 10px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7), 0 0 15px rgba(6, 182, 212, 0.15);
-            z-index: 1050;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .nav-item.dropdown.open .dropdown-menu,
-        .nav-item.dropdown.active .dropdown-menu {
-            display: flex;
-        }
-
-        .dropdown-menu a {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 10px 14px;
-            color: var(--text-secondary);
-            font-size: 0.88rem;
-            border-radius: 8px;
-            transition: all 0.2s ease;
-            text-decoration: none;
-            white-space: nowrap;
-        }
-
-        .dropdown-menu a i {
-            color: var(--accent-cyan);
-            font-size: 0.95rem;
-            width: 20px;
-            text-align: center;
-            flex-shrink: 0;
-        }
-
-        .dropdown-menu a:hover {
-            background: rgba(6, 182, 212, 0.12);
-            color: #ffffff;
-            transform: translateX(4px);
-        }
-
-        /* Desktop Login Icon Only */
-        .nav-menu a.nav-login-btn {
-            display: inline-flex !important;
-            align-items: center !important;
-            justify-content: center !important;
-            width: 44px !important;
-            height: 44px !important;
-            padding: 0 !important;
-            border-radius: 50% !important;
-            overflow: hidden !important;
-            flex-shrink: 0 !important;
-            text-decoration: none !important;
-            border: none !important;
-            background: transparent !important;
-            box-shadow: none !important;
-            transition: transform 0.2s ease;
-        }
-
-        .nav-menu a.nav-login-btn img {
-            width: 100% !important;
-            height: 100% !important;
-            object-fit: cover !important;
-            display: block !important;
-            border-radius: 50% !important;
-        }
-
-        .nav-menu a.nav-login-btn:hover {
-            transform: scale(1.06);
-        }
-
-        .nav-menu a.nav-login-btn .mobile-login-label {
-            display: none !important;
-        }
-
-        /* ==========================================
-           Mobile & Tablet Perfect Fit Media Query
-           ========================================== */
-        @media (max-width: 768px) {
-            .mobile-menu-toggle {
-                display: block;
-            }
-
-            .nav-container {
-                padding: 0 15px;
-                gap: 5px;
-            }
-
-            .nav-menu {
-                position: fixed;
-                top: 0;
-                right: -100%;
-                width: 85%;
-                max-width: 310px;
-                height: 100vh;
-                background: rgba(10, 12, 18, 0.98);
-                backdrop-filter: blur(16px);
-                -webkit-backdrop-filter: blur(16px);
-                border-left: 1px solid rgba(6, 182, 212, 0.3);
-                flex-direction: column;
-                align-items: flex-start;
-                padding: 85px 20px 30px;
-                gap: 15px;
-                transition: right 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-                z-index: 1000;
-                box-shadow: -15px 0 40px rgba(0, 0, 0, 0.8);
-                overflow-y: auto;
-                box-sizing: border-box;
-            }
-
-            .nav-menu.active {
-                right: 0;
-            }
-
-            .nav-menu > a:not(.nav-login-btn),
-            .dropdown-link {
-                font-size: 0.95rem;
-                width: 100%;
-                padding: 4px 0;
-            }
-
-            .nav-item.dropdown {
-                width: 100%;
-            }
-
-            /* Dropdown Box Fitted Perfectly Inside Mobile Sidebar */
-            .dropdown-menu {
-                position: static !important;
-                left: auto !important;
-                right: auto !important;
-                top: auto !important;
-                transform: none !important;
-                box-shadow: none !important;
-                border: 1px solid rgba(6, 182, 212, 0.18) !important;
-                background: rgba(255, 255, 255, 0.03) !important;
-                margin-top: 10px !important;
-                padding: 8px 10px !important;
-                width: 100% !important;
-                max-width: 100% !important;
-                box-sizing: border-box !important;
-                display: none;
-                flex-direction: column;
-                border-radius: 10px !important;
-            }
-
-            .nav-item.dropdown.active .dropdown-menu,
-            .nav-item.dropdown.open .dropdown-menu {
-                display: flex !important;
-            }
-
-            .dropdown-menu a {
-                font-size: 0.85rem !important;
-                padding: 10px 12px !important;
-                white-space: normal !important;
-                display: flex !important;
-                align-items: center !important;
-                gap: 12px !important;
-                color: var(--text-secondary) !important;
-                border-radius: 6px !important;
-                transform: none !important;
-                box-sizing: border-box !important;
-            }
-
-            .dropdown-menu a i {
-                font-size: 0.95rem !important;
-                width: 20px !important;
-                text-align: center !important;
-                flex-shrink: 0 !important;
-                color: var(--accent-cyan) !important;
-            }
-
-            .dropdown-menu a:hover {
-                background: rgba(6, 182, 212, 0.12) !important;
-                color: #ffffff !important;
-            }
-
-            /* Mobile Menu: Icon on Left + "Login" Right Next to It */
-            .nav-menu a.nav-login-btn {
-                display: flex !important;
-                flex-direction: row !important;
-                align-items: center !important;
-                justify-content: flex-start !important;
-                gap: 12px !important;
-                width: 100% !important;
-                height: auto !important;
-                padding: 10px 12px !important;
-                margin-top: 6px !important;
-                border-radius: 8px !important;
-                background: rgba(6, 182, 212, 0.1) !important;
-                border: 1px solid rgba(6, 182, 212, 0.25) !important;
-                transform: none !important;
-            }
-
-            .nav-menu a.nav-login-btn img {
-                width: 30px !important;
-                height: 30px !important;
-                border-radius: 50% !important;
-                object-fit: cover !important;
-                flex-shrink: 0 !important;
-            }
-
-            .nav-menu a.nav-login-btn .mobile-login-label {
-                display: inline-block !important;
-                font-size: 0.95rem !important;
-                font-weight: 600 !important;
-                color: #e2e8f0 !important;
-                white-space: nowrap !important;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7fbff">
+<meta name="description" content="Talk to Zenix AI about AI assistants, business automation, software development and connected workflows.">
+<title>Contact Zenix AI — Let's Build What's Next</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+<link rel="stylesheet" href="/marketing.css?v=zenix-home-preview-20261226-v2">
 <link rel="stylesheet" href="/navigation.css">
-<link rel="stylesheet" href="/contact-theme.css?v=zenix-contact-refresh-20261228-2">
+<link rel="stylesheet" href="/contact-theme.css?v=zenix-contact-complete-refresh-20261228-3">
 </head>
-<body>
-    <div class="snowfall-container" id="snowfallContainer" aria-hidden="true"></div>
-
-    <!-- Dynamic Tech Ambient Background -->
-    <div class="bg-glow-container">
-        <div class="bg-grid-overlay"></div>
-        <div class="glow-orb orb-1"></div>
-        <div class="glow-orb orb-2"></div>
-    </div>
-
-    <!-- Header Navigation with Dropdown Menu & Mobile Toggle -->
-    <header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
+<body class="zx-contact-page">
+<header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
 <a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
 <a href="/">Home</a>
 <div class="zx-nav-dropdown zx-platform-dropdown">
@@ -345,67 +52,54 @@
 <a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a>
 <div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login">Sign In</a></div>
 </nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header>
-
-    <!-- Page Header / Hero -->
-    <section class="hero-section" style="padding: 90px 0 40px;">
-        <div class="container hero-content">
-            <div class="hero-tag glow-badge fade-in">Get In Touch</div>
-            <h1 class="hero-title fade-in">Let's Build the <span class="shimmer-text">Future of AI</span> Together</h1>
-            <p class="hero-desc fade-in">Have a project in mind or want to automate your business customer support? Reach out to our engineering team directly.</p>
-        </div>
-    </section>
-
-    <!-- About & Contact Section -->
-    <section class="services-section" style="border-top: none; padding-top: 20px;">
-        <div class="container">
-
-            <!-- About Zenix AI Section -->
-            <div class="feature-card reveal-on-scroll visible" style="margin-bottom: 50px; background: rgba(13, 13, 18, 0.85); border-color: rgba(59, 130, 246, 0.3);">
-                <div class="card-glow-bg" style="opacity: 1;"></div>
-                <h2 style="font-size: 1.8rem; margin-bottom: 15px; color: var(--text-primary);"><i class="fa-solid fa-sparkles" style="color: var(--accent-cyan);"></i> About Zenix AI</h2>
-                <p style="color: var(--text-secondary); line-height: 1.8; font-size: 1.05rem;">
-                    At <strong>Zenix AI</strong>, we specialize in engineering high-performance software architectures and customized Artificial Intelligence solutions. Our core focus is helping modern enterprises eliminate communication bottlenecks, capture 100% of incoming customer leads, and scale operations through intelligent 24/7 conversational agents.
-                </p>
-                <p style="color: var(--text-secondary); line-height: 1.8; font-size: 1.05rem; margin-top: 12px;">
-                    From fine-tuning domain-specific models to seamlessly connecting automated AI workflows into personal messaging platforms (WhatsApp, Telegram, and Web UI), we provide production-grade, secure systems built for global scale.
-                </p>
-            </div>
-
-            <!-- Contact Grid: Direct Info + Message Form -->
-            <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px;">
-
-                <!-- Left: Direct Info Cards -->
-                <div style="display: flex; flex-direction: column; gap: 20px;">
-                    <div class="contact-card reveal-on-scroll visible">
-                        <i class="fa-solid fa-envelope contact-icon"></i>
-                        <h3>Official Support Email</h3>
-                        <p><a href="mailto:support@zenixai.online">support@zenixai.online</a></p>
-                    </div>
-
-                    <div class="contact-card reveal-on-scroll visible">
-                        <i class="fa-solid fa-phone contact-icon"></i>
-                        <h3>Direct Phone / WhatsApp</h3>
-                        <p><a href="tel:0717953018">+94 71 795 3018</a></p>
-                    </div>
-
-                    <div class="contact-card reveal-on-scroll visible">
-                        <i class="fa-brands fa-facebook contact-icon"></i>
-                        <h3>Facebook Page</h3>
-                        <p><a href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank">Zenix AI Official</a></p>
-                    </div>
-
-                    <div class="contact-card reveal-on-scroll visible">
-                        <i class="fa-solid fa-location-dot contact-icon"></i>
-                        <h3>Operations Hub</h3>
-                        <p style="color: var(--text-secondary);">Sri Lanka (Global Digital Lab)</p>
-                    </div>
-                </div>
-
-                <!-- Right: Interactive Message Form -->
-                <div class="feature-card reveal-on-scroll visible" style="grid-column: span 2; background: var(--surface-color);">
-                    <h3 style="font-size: 1.5rem; margin-bottom: 20px; color: var(--text-primary);">Send Us a Message</h3>
-
-                    <form action="https://formspree.io/f/mgaabgyr" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
+<main>
+<section class="zx-contact-hero">
+ <div class="zx-shell zx-contact-hero-inner">
+  <div class="zx-contact-hero-copy">
+   <span class="zx-contact-eyebrow"><i></i> LET'S TALK ABOUT YOUR NEXT MOVE</span>
+   <h1>Let's build something <span>smarter.</span></h1>
+   <p>Tell us what your business is working towards. From AI-powered customer experiences to connected business systems, our team is ready to help you move forward.</p>
+   <div class="zx-contact-hero-actions">
+    <a class="zx-contact-primary" href="#contact-form">Start a conversation <span aria-hidden="true">↗</span></a>
+    <a class="zx-contact-secondary" href="mailto:support@zenixai.online">Email our team</a>
+   </div>
+   <div class="zx-contact-proof"><span class="zx-contact-proof-mark">✦</span><span>Practical technology. Thoughtful engineering. Real business outcomes.</span></div>
+  </div>
+  <div class="zx-contact-hero-art" aria-label="Connected business communication illustration">
+   <div class="zx-art-orbit zx-art-orbit-one"></div><div class="zx-art-orbit zx-art-orbit-two"></div>
+   <div class="zx-art-card zx-art-card-main">
+    <div class="zx-art-top"><span class="zx-art-brand-dot">z</span><span>ZENIX AI · CONNECTED WORKSPACE</span><b>● LIVE</b></div>
+    <div class="zx-art-title">One conversation can move business forward.</div>
+    <div class="zx-art-chat"><span class="zx-art-avatar">AI</span><div><b>How can we help?</b><small>Customer conversations, orders and workflows — connected.</small></div></div>
+    <div class="zx-art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="zx-art-bottom"><span>Customer experience</span><span>Business automation</span><span>✦</span></div>
+   </div>
+   <div class="zx-art-float zx-art-float-mail"><span>✉</span><div><b>Direct support</b><small>We're ready to listen</small></div></div>
+   <div class="zx-art-float zx-art-float-spark"><span>✦</span></div>
+  </div>
+ </div>
+</section>
+<section class="zx-contact-main" id="contact-form">
+ <div class="zx-shell">
+  <div class="zx-contact-section-heading"><span>GET IN TOUCH</span><h2>Let's make your next idea happen.</h2><p>Choose the easiest way to reach us, or send a message with a little detail about what you need.</p></div>
+  <div class="zx-contact-layout">
+   <aside class="zx-contact-sidebar">
+    <div class="zx-contact-info-card">
+     <span class="zx-contact-icon">✉</span><div><small>EMAIL OUR TEAM</small><h3>Official support</h3><a href="mailto:support@zenixai.online">support@zenixai.online</a></div><span class="zx-contact-arrow">↗</span>
+    </div>
+    <div class="zx-contact-info-card">
+     <span class="zx-contact-icon">⌕</span><div><small>CALL OR MESSAGE</small><h3>Phone / WhatsApp</h3><a href="tel:+94717953018">+94 71 795 3018</a></div><span class="zx-contact-arrow">↗</span>
+    </div>
+    <a class="zx-contact-info-card" href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank" rel="noopener noreferrer">
+     <span class="zx-contact-icon">f</span><div><small>FOLLOW OUR UPDATES</small><h3>Facebook page</h3><span class="zx-contact-link">Zenix AI Official</span></div><span class="zx-contact-arrow">↗</span>
+    </a>
+    <div class="zx-contact-location-card"><span class="zx-contact-location-icon">✦</span><div><small>WHERE WE WORK</small><h3>Built in Sri Lanka.<br>Connected to the world.</h3><p>Our digital operations hub supports businesses wherever they are.</p></div><span class="zx-contact-location-line"></span></div>
+    <div class="zx-contact-note"><span>✦</span><p>Not sure where to start? Send us a short note. We'll help you find the right direction.</p></div>
+   </aside>
+   <section class="zx-contact-form-card">
+    <div class="zx-contact-form-heading"><div><span>YOUR PROJECT STARTS HERE</span><h2>Send us a message</h2></div><div class="zx-form-mark">↗</div></div>
+    <p class="zx-contact-form-intro">Share a few details and our team will get back to you.</p>
+    <form action="https://formspree.io/f/mgaabgyr" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
                             <div>
                                 <label style="display: block; font-size: 0.88rem; color: var(--text-secondary); margin-bottom: 6px;">Your Name</label>
@@ -431,70 +125,27 @@
                             <span>Submit Inquiry <i class="fa-solid fa-paper-plane"></i></span>
                         </button>
                     </form>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer>
-
-    <!-- JavaScript for Mobile Menu, Smooth Hover/Click Dropdown & Dynamic Icon Toggling -->
-    <script>
-(function(){
- const nav=document.getElementById("zxNav"),menu=document.getElementById("zxMenu");
- if(!nav||!menu)return;
- const dropdowns=Array.from(nav.querySelectorAll(".zx-nav-dropdown"));
- function closeDropdowns(except){dropdowns.forEach(item=>{if(item===except)return;item.classList.remove("open");const b=item.querySelector(":scope > button");if(b)b.setAttribute("aria-expanded","false");});}
- function closeMenu(){nav.classList.remove("open");menu.setAttribute("aria-expanded","false");menu.setAttribute("aria-label","Open menu");menu.textContent="☰";closeDropdowns();}
- menu.addEventListener("click",function(e){e.stopPropagation();const open=!nav.classList.contains("open");nav.classList.toggle("open",open);menu.setAttribute("aria-expanded",String(open));menu.setAttribute("aria-label",open?"Close menu":"Open menu");menu.textContent=open?"×":"☰";if(!open)closeDropdowns();});
- dropdowns.forEach(item=>{const button=item.querySelector(":scope > button");if(!button)return;button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();const open=!item.classList.contains("open");closeDropdowns(item);item.classList.toggle("open",open);button.setAttribute("aria-expanded",String(open));});});
- nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",function(){if(window.matchMedia("(max-width: 1060px)").matches)closeMenu();}));
- document.addEventListener("click",function(e){if(!e.target.closest(".zx-nav-layout"))closeMenu();});
- document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenu();});
- const path=location.pathname.replace(/\/$/,"")||"/";
- nav.querySelectorAll("a").forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,"")||"/";if(target===path)a.setAttribute("aria-current","page");});
-})();
-
-        (function initSnowfall() {
-            const container = document.getElementById('snowfallContainer');
-            if (!container) return;
-            const flakeCount = window.innerWidth <= 768 ? 28 : 55;
-            for (let i = 0; i < flakeCount; i++) {
-                const flake = document.createElement('span');
-                flake.className = 'snowflake';
-                const size = (Math.random() * 4 + 2).toFixed(1);
-                flake.style.width = `${size}px`;
-                flake.style.height = `${size}px`;
-                flake.style.left = `${(Math.random() * 100).toFixed(2)}%`;
-                flake.style.opacity = (Math.random() * 0.5 + 0.35).toFixed(2);
-                const duration = (Math.random() * 7 + 7).toFixed(2);
-                const delay = (Math.random() * -12).toFixed(2);
-                flake.style.animationDuration = `${duration}s`;
-                flake.style.animationDelay = `${delay}s`;
-                container.appendChild(flake);
-            }
-        })();
-    </script>
-    <script id="zx-contact-nav-hover-fix">
-(function(){
- const nav=document.getElementById("zxNav");
- if(!nav)return;
- const platform=nav.querySelector(".zx-platform-dropdown");
- if(platform){
-  platform.addEventListener("pointerenter",function(){
-   if(window.matchMedia("(min-width:1061px)").matches){
-    platform.classList.add("open");
-    const trigger=platform.querySelector(":scope > button");
-    if(trigger)trigger.setAttribute("aria-expanded","true");
-   }
-  });
- }
+    <div class="zx-contact-form-foot"><span>🔒</span> Your information is only used to respond to your enquiry.</div>
+   </section>
+  </div>
+ </div>
+</section>
+<section class="zx-contact-bottom"><div class="zx-shell"><div><span>READY WHEN YOU ARE</span><h2>Make room for better ways of working.</h2></div><a href="mailto:support@zenixai.online">Talk to Zenix AI <span>↗</span></a></div></section>
+</main>
+<footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer>
+<script id="zx-contact-navigation-script">
+(()=>{const menu=document.getElementById('zxMenu'),nav=document.getElementById('zxNav');if(!nav)return;
+const closeAll=()=>{nav.classList.remove('open');if(menu){menu.setAttribute('aria-expanded','false');menu.textContent='☰'}nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{d.classList.remove('open');const b=d.querySelector('button');if(b)b.setAttribute('aria-expanded','false')})};
+if(menu)menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'✕':'☰'});
+nav.querySelectorAll('.zx-nav-dropdown>button').forEach(b=>b.addEventListener('click',()=>{const d=b.parentElement,open=d.classList.toggle('open');b.setAttribute('aria-expanded',String(open));nav.querySelectorAll('.zx-nav-dropdown').forEach(x=>{if(x!==d){x.classList.remove('open');const t=x.querySelector('button');if(t)t.setAttribute('aria-expanded','false')}})}));
+const platform=nav.querySelector('.zx-platform-dropdown');if(platform)platform.addEventListener('pointerenter',()=>{if(matchMedia('(min-width:1061px)').matches){platform.classList.add('open');platform.querySelector(':scope > button')?.setAttribute('aria-expanded','true')}});
+nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(matchMedia('(max-width:1060px)').matches)closeAll()}));
+document.addEventListener('click',e=>{if(!e.target.closest('.zx-nav-layout'))closeAll()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+const path=location.pathname.replace(/\/$/,'')||'/';nav.querySelectorAll('a').forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,'')||'/';if(target===path)a.setAttribute('aria-current','page')});
 })();
 </script>
-<script src="/script.js"></script>
-    <script
+<script id="zx-scroll-morphing-navigation-script">(function(){const header=document.querySelector(".zx-header");if(!header)return;const update=()=>header.classList.toggle("is-scrolled",window.scrollY>28);update();window.addEventListener("scroll",update,{passive:true});})();</script>
+<script
         src="https://zenixz-ai-1.onrender.com/chatbot/app.js"
         data-api-base="https://zenixz-ai-1.onrender.com"
         data-client-id="CLT-9682"
@@ -502,6 +153,4 @@
         data-client-name="Zenix AI"
         defer
     ></script>
-<script id="zx-scroll-morphing-navigation-script">(function(){const header=document.querySelector(".zx-header");if(!header)return;const update=()=>header.classList.toggle("is-scrolled",window.scrollY>28);update();window.addEventListener("scroll",update,{passive:true});})();</script>
-</body>
-</html>
+</body></html>
