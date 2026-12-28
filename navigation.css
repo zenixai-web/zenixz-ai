@@ -367,26 +367,27 @@
  .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
 }
 
-
-/* TEST-BRANCH FIX: preserve sticky navigation by avoiding a scroll container on html/body. */
-html,
-body {
-  overflow-x: clip !important;
-}
-@supports not (overflow: clip) {
-  html,
-  body {
-    overflow-x: hidden !important;
-  }
-}
-.zx-header {
-  position: sticky !important;
-  top: 0 !important;
+/* TEST BRANCH: transparent, in-flow navigation. It scrolls away with the page. */
+.zx-header,
+.zx-header.is-scrolled {
+  position: relative !important;
+  top: auto !important;
   z-index: 1200 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
-
-/* On the homepage, continue the hero's pale background behind the header.
-   The same base tone is used at the top of .zx-hero, removing the visible seam. */
-body:has(> .zx-header + main .zx-hero) > .zx-header {
+.zx-header .zx-nav-layout,
+.zx-header.is-scrolled .zx-nav-layout {
+  background: transparent !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+}
+/* Keep the homepage's soft blue hero tone behind the transparent header. */
+body:has(> .zx-header + main .zx-hero) {
   background: #f7fbff !important;
 }
