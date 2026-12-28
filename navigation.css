@@ -345,49 +345,35 @@
  .zx-platform-feature small{font-size:8.5px!important;line-height:1.5!important}
 }
 
-
-/* Keep the compact scroll morph, but remove the tinted glass panel and its border line. */
-@media(min-width:1061px){
- .zx-header.is-scrolled,
- .zx-header:not(.is-scrolled){background:transparent!important;border:0!important;box-shadow:none!important}
- .zx-header.is-scrolled .zx-nav-layout{outline:0!important}
+/* Sticky glass navigation: transparent at page top, curved translucent blur on scroll. */
+.zx-header,.zx-header.is-scrolled{
+ position:sticky!important;top:0!important;z-index:1200!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
 }
-
-
-/* Keep the desktop header clear in both scroll states; preserve menu and dropdown motion. */
-@media(min-width:1061px){
- .zx-header .zx-nav-layout,
+.zx-header .zx-nav-layout,.zx-header:not(.is-scrolled) .zx-nav-layout{
+ background:transparent!important;background-color:transparent!important;
+ border-color:transparent!important;box-shadow:none!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ transform:translateY(0) scale(1)!important;
+}
+.zx-header.is-scrolled .zx-nav-layout{
+ width:min(1320px,calc(100% - 48px))!important;min-height:66px!important;
+ padding:6px 14px 6px 12px!important;
+ border:1px solid rgba(151,190,238,.30)!important;border-radius:999px!important;
+ background:rgba(210,230,255,.27)!important;background-color:rgba(210,230,255,.27)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(155%)!important;
+ backdrop-filter:blur(22px) saturate(155%)!important;
+ box-shadow:0 9px 28px rgba(35,82,145,.075),inset 0 1px 0 rgba(255,255,255,.22)!important;
+ transform:translateY(3px) scale(.995)!important;
+}
+@media(max-width:1060px){
+ .zx-header,.zx-header.is-scrolled{position:sticky!important;top:0!important;background:transparent!important}
  .zx-header.is-scrolled .zx-nav-layout{
-  background:transparent!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+  width:calc(100% - 32px)!important;min-height:62px!important;
+  border:1px solid rgba(151,190,238,.28)!important;border-radius:18px!important;
+  background:rgba(210,230,255,.27)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(150%)!important;
+  backdrop-filter:blur(18px) saturate(150%)!important;
+  box-shadow:0 8px 22px rgba(35,82,145,.07)!important;
  }
- .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
-}
-
-/* TEST BRANCH: transparent, in-flow navigation. It scrolls away with the page. */
-.zx-header,
-.zx-header.is-scrolled {
-  position: relative !important;
-  top: auto !important;
-  z-index: 1200 !important;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-}
-.zx-header .zx-nav-layout,
-.zx-header.is-scrolled .zx-nav-layout {
-  background: transparent !important;
-  background-color: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  transform: none !important;
-}
-/* Keep the homepage's soft blue hero tone behind the transparent header. */
-body:has(> .zx-header + main .zx-hero) {
-  background: #f7fbff !important;
 }
