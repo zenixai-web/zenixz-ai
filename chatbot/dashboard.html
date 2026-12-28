@@ -3924,6 +3924,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
         let step = Math.max(1, Math.min(3, Number(profile.onboarding_step || 1)));
         let storeName = String(profile.onboarding_store_name || "");
+        let whatsappNumber = String(profile.whatsapp_number || profile.contact_phone || "");
         let businessRegNo = String(profile.business_reg_no || profile.br_number || "");
         let businessType = String(profile.business_type || "");
         let businessDescription = String(profile.business_description || "");
@@ -4010,6 +4011,8 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
             heading.textContent = "What is your Store Name?";
             intro.textContent = "Let's start by adding the name of your store or business. You need to complete this setup before using your dashboard.";
             makeField("Store / Business Name", storeName, "Enter your store or business name", "text").addEventListener("input", event => { storeName = event.target.value; });
+            makeField("WhatsApp Number (Required)", whatsappNumber, "+94 77 123 4567", "tel").addEventListener("input", event => { whatsappNumber = event.target.value; });
+            makeNotice("Please include your country code. Your WhatsApp number is required for business contact and order communication.");
             nextButton.textContent = "Continue";
           } else if (step === 2) {
             heading.textContent = "Business Registration Number";
@@ -4050,19 +4053,22 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
               storeName = storeName.trim();
               if (storeName.length < 2 || storeName.length > 120) throw new Error("Please enter a Store Name between 2 and 120 characters.");
               saving = true; nextButton.disabled = true; nextButton.textContent = "Saving…";
-              await saveProgress({ store_name: storeName, next_step: 2 });
+              const phoneDigits = whatsappNumber.replace(/\D/g, "");
+              if (phoneDigits.length < 9 || phoneDigits.length > 15) throw new Error("Please enter a valid WhatsApp number with country code.");
+              await saveProgress({ store_name: storeName, whatsapp_number: whatsappNumber, next_step: 2 });
               step = 2;
             } else if (step === 2) {
               businessRegNo = businessRegNo.trim().toUpperCase();
               if (!/^(BR|PV|NR)[-\s]?\d{4,10}$/i.test(businessRegNo)) throw new Error("Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).");
               saving = true; nextButton.disabled = true; nextButton.textContent = "Saving…";
-              await saveProgress({ store_name: storeName, business_reg_no: businessRegNo, next_step: 3 });
+              await saveProgress({ store_name: storeName, whatsapp_number: whatsappNumber, business_reg_no: businessRegNo, next_step: 3 });
               step = 3;
             } else {
               saving = true; nextButton.disabled = true; skipButton.disabled = true; nextButton.textContent = "Submitting…";
               await saveProgress({
                 store_name: storeName,
                 business_reg_no: businessRegNo,
+                whatsapp_number: whatsappNumber,
                 business_type: skipOptional ? "" : businessType,
                 business_description: skipOptional ? "" : businessDescription,
                 next_step: 3,
