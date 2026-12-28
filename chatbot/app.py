@@ -5676,7 +5676,7 @@ async def upload_client_profile_avatar(
     content = await file.read(5 * 1024 * 1024 + 1)
     if not content or len(content) > 5 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Profile photos must be 5 MB or smaller.")
-    signatures = {"image/jpeg": content.startswith(b"\\xff\\xd8\\xff"), "image/png": content.startswith(b"\\x89PNG\\r\\n\\x1a\\n"), "image/webp": len(content) > 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP"}
+    signatures = {"image/jpeg": content.startswith(b"\xff\xd8\xff"), "image/png": content.startswith(b"\x89PNG\r\n\x1a\n"), "image/webp": len(content) > 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP"}
     if not signatures.get(content_type, False):
         raise HTTPException(status_code=400, detail="The uploaded file does not match its image format.")
     db = _get_db()
