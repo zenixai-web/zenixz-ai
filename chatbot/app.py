@@ -5491,7 +5491,7 @@ def update_client_quotas(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     db = _get_db()
-    resolved_cid, rec = _resolve_client(db, client_id=target_cid, strict_firestore=True)
+    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Client not found")
 
@@ -9002,7 +9002,7 @@ def my_dashboard(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     db = _get_db()
-    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
+    resolved_cid, rec = _resolve_client(db, client_id=target_cid, strict_firestore=True)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Client not found")
 
