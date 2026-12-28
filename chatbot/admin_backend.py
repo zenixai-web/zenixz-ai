@@ -783,10 +783,14 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
     selected_plan = str(patch.get("plan") or "").strip().lower()
     if selected_plan in {"trial_3_days", "trial_10_days"}:
         trial_flag = "trial_3_days_used" if selected_plan == "trial_3_days" else "trial_10_days_used"
-        if bool(current.get(trial_flag)):
+        already_used = bool(current.get(trial_flag))
+        same_trial_plan = str(current.get("plan") or "").strip().lower() == selected_plan
+        expiry_changed = "expires_at" in data and str(data.get("expires_at") or "").strip() != str(current.get("expires_at") or "").strip()
+        if already_used and (not same_trial_plan or expiry_changed):
             raise HTTPException(status_code=409, detail="This free trial has already been used for this account.")
-        patch[trial_flag] = True
-        patch["trial_started_at"] = _utc_iso()
+        if not already_used:
+            patch[trial_flag] = True
+            patch["trial_started_at"] = _utc_iso()
         patch["plan_active"] = True
         if selected_plan == "trial_3_days":
             patch["is_premium"] = False
