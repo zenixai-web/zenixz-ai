@@ -8198,23 +8198,28 @@ function dashboardAvatarSvg(key){
     const staffAuthToken = String(authPass.token || '').trim();
     loadFirestoreClientData();
 
-    // Keep Usage in the navigation rail: inline with menu items on phones, in the lower rail on desktop.
-    // Short-height desktop layouts may use the toolbar row to avoid squeezing the rail.
-    (function placeUsageIndicatorByViewport() {
+    // Keep Account reachable in the mobile navigation dock; restore its desktop position.
+    // Usage remains beside the mobile menu items and in the lower rail on desktop.
+    (function placeAccountAndUsageByViewport() {
       const indicator = document.getElementById("railUsageIndicator");
+      const accountButton = document.getElementById("railAccountProfileBtn");
       const controls = document.querySelector(".topbar > .controls-group");
       const railBottom = document.querySelector(".rail-bottom-group");
       const railTop = document.querySelector(".rail-top-group");
-      if (!indicator || !controls || !railBottom || !railTop) return;
+      if (!indicator || !accountButton || !controls || !railBottom || !railTop) return;
       const mobile = window.matchMedia("(max-width: 760px)");
       const compactDesktop = window.matchMedia("(min-width: 761px) and (max-height: 800px)");
       const place = () => {
         if (mobile.matches) {
+          railTop.insertBefore(accountButton, railTop.children[1] || null);
           railTop.appendChild(indicator);
-        } else if (compactDesktop.matches) {
-          controls.insertBefore(indicator, controls.firstElementChild);
         } else {
-          railBottom.appendChild(indicator);
+          railBottom.insertBefore(accountButton, railBottom.firstChild);
+          if (compactDesktop.matches) {
+            controls.insertBefore(indicator, controls.firstElementChild);
+          } else {
+            railBottom.appendChild(indicator);
+          }
         }
       };
       place();
