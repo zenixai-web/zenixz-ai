@@ -2742,7 +2742,7 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
         safe_postal_code = html.escape(str(order.get("postal_code") or "-"))
         delivery_address = safe_address + (", " + safe_city if safe_city else "")
         safe_email = html.escape(recipient)
-        status_color = "#16a34a" if status == "Confirmed" else ("#dc2626" if status == "Cancelled" else "#d97706")
+        status_color = "#16a34a" if status in {"Confirmed", "Completed"} else ("#dc2626" if status == "Cancelled" else "#d97706")
         status_label = html.escape(status.upper())
         html_body = (
             "<div style='font-family:Arial,sans-serif;line-height:1.65;color:#172033;max-width:620px'>"
@@ -2760,7 +2760,8 @@ def _send_order_customer_status_notification(order: Dict[str, Any], status: str)
             f"<p><b>Email:</b> {safe_email}</p>"
             f"<p><b>Delivery address:</b> {delivery_address}</p>"
             f"<p><b>Postal Code:</b> {safe_postal_code}</p>"
-            "<p>We will send further order updates to this email address.</p></div>"
+            + (f"<p><b>Cancellation reason:</b> {html.escape(str(order.get('cancellation_reason') or ''))}</p>" if status == "Cancelled" and str(order.get("cancellation_reason") or "").strip() else "")
+            + "<p>We will send further order updates to this email address.</p></div>"
         )
         subject_prefix = {
             "Pending": "Order Processing",
