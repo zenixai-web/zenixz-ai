@@ -951,7 +951,7 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
       requestAnimationFrame(() => detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     }
 
-    async function updateStatusBackend(orderId, newStatus) {
+    async function updateStatusBackend(orderId, newStatus, cancellationReason = "") {
       if (!API_BASE || !TOKEN || !orderId) return;
       try {
         const response = await fetch(API_BASE + "/api/my/orders/status", {
@@ -963,7 +963,8 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
           body: JSON.stringify({
             client_id: ACTIVE_CLIENT_ID,
             order_id: orderId,
-            status: newStatus
+            status: newStatus,
+            cancellation_reason: cancellationReason
           })
         });
         if (!response.ok) {
@@ -1027,7 +1028,12 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
         const currentStatus = String(o.status || "Pending");
         const normalizedStatus = currentStatus === "Confirmed" ? "Confirm"
           : currentStatus === "Cancelled" ? "Cancel" : currentStatus;
-        ["Confirm", "Pending", "Cancel", "Completed"].forEach((st) => {
+        const allowedOptions = currentStatus === "Pending"
+          ? ["Pending", "Confirm", "Cancel"]
+          : currentStatus === "Confirmed"
+            ? ["Confirm", "Completed"]
+            : [normalizedStatus];
+        allowedOptions.forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
@@ -1040,24 +1046,39 @@ body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-
         saveBtn.type = "button";
         saveBtn.className = "btn-ghost";
         saveBtn.textContent = "Save";
+        saveBtn.disabled = currentStatus === "Completed" || currentStatus === "Cancelled" || normalizedStatus === sel.value;
+        sel.addEventListener("change", () => { saveBtn.disabled = sel.value === normalizedStatus || currentStatus === "Completed" || currentStatus === "Cancelled"; });
         saveBtn.addEventListener("click", async () => {
+          let reason = "";
+          if (sel.value === "Cancel") {
+            const answer = prompt("Please enter the reason for cancelling this pending order:");
+            if (answer === null) return;
+            reason = answer.trim();
+            if (!reason) { alert("A cancellation reason is required."); return; }
+          }
           saveBtn.disabled = true;
-          const ok = await updateStatusBackend(String(o.order_id || ""), sel.value);
-          saveBtn.disabled = false;
-          if (ok) o.status = sel.value;
+          const ok = await updateStatusBackend(String(o.order_id || ""), sel.value, reason);
+          if (ok) o.status = sel.value === "Confirm" ? "Confirmed" : sel.value === "Cancel" ? "Cancelled" : sel.value;
+          else saveBtn.disabled = false;
         });
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className = "btn-ghost";
-        cancelBtn.textContent = "Cancel order";
-        cancelBtn.addEventListener("click", async () => {
-          sel.value = "Cancel";
-          cancelBtn.disabled = true;
-          const ok = await updateStatusBackend(String(o.order_id || ""), "Cancel");
-          cancelBtn.disabled = false;
-          if (ok) o.status = "Cancelled";
-        });
-        statusActions.append(saveBtn, cancelBtn);
+        statusActions.append(saveBtn);
+        if (currentStatus === "Pending") {
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-ghost";
+          cancelBtn.textContent = "Cancel order";
+          cancelBtn.addEventListener("click", async () => {
+            const answer = prompt("Please enter the reason for cancelling this pending order:");
+            if (answer === null) return;
+            const reason = answer.trim();
+            if (!reason) { alert("A cancellation reason is required."); return; }
+            cancelBtn.disabled = true;
+            const ok = await updateStatusBackend(String(o.order_id || ""), "Cancel", reason);
+            cancelBtn.disabled = false;
+            if (ok) o.status = "Cancelled";
+          });
+          statusActions.appendChild(cancelBtn);
+        }
         tdStatus.append(sel, statusActions);
 
         const dateDisp = o.created_at
