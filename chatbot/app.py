@@ -10143,8 +10143,8 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
 
         control_snap = control_ref.get(transaction=txn)
         control = control_snap.to_dict() or {} if control_snap.exists else {}
-        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else seed_ids
-        candidate_ids = list(dict.fromkeys(str(value) for value in stored_ids if value))
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else []
+        candidate_ids = list(dict.fromkeys([*(str(value) for value in stored_ids if value), *seed_ids]))
         snapshots = {}
         for existing_digest in candidate_ids:
             snapshots[existing_digest] = txn.get(links_collection.document(existing_digest))
@@ -10229,8 +10229,8 @@ def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), a
     def _revoke_atomically(txn):
         control_snap = control_ref.get(transaction=txn)
         control = control_snap.to_dict() or {} if control_snap.exists else {}
-        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else seed_ids
-        candidate_ids = list(dict.fromkeys(str(value) for value in stored_ids if value))
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else []
+        candidate_ids = list(dict.fromkeys([*(str(value) for value in stored_ids if value), *seed_ids]))
         if target_ref.id not in candidate_ids:
             candidate_ids.append(target_ref.id)
 
