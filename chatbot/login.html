@@ -1027,10 +1027,10 @@
 
       <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
       <div class="social-auth-buttons" aria-label="Other sign-in options">
-        <button type="button" class="social-auth-button" id="googleAuthBtn" title="Continue with Google">
+        <button type="button" class="social-auth-button" id="googleAuthBtn" data-social-provider="google" title="Continue with Google">
           <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
         </button>
-        <button type="button" class="social-auth-button" id="microsoftAuthBtn" title="Continue with Microsoft">
+        <button type="button" class="social-auth-button" id="microsoftAuthBtn" data-social-provider="microsoft" title="Continue with Microsoft">
           <span class="ms-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Microsoft</span>
         </button>
       </div>
@@ -1158,10 +1158,10 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 
       <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
       <div class="social-auth-buttons" aria-label="Other sign-in options">
-        <button type="button" class="social-auth-button" disabled aria-disabled="true" title="Google sign-in will be available after authentication setup">
+        <button type="button" class="social-auth-button" data-social-provider="google" title="Continue with Google">
           <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
         </button>
-        <button type="button" class="social-auth-button" disabled aria-disabled="true" title="Microsoft sign-in will be available after authentication setup">
+        <button type="button" class="social-auth-button" data-social-provider="microsoft" title="Continue with Microsoft">
           <span class="ms-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>Microsoft</span>
         </button>
       </div>
@@ -1183,18 +1183,20 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 <script>
 (function connectZenixSocialAuthentication(){
   const apiBase = String(OTP_CONFIG.API_BASE_URL || "").replace(/\/+$/, "");
-  const providerButtons = {
-    google: document.getElementById("googleAuthBtn"),
-    microsoft: document.getElementById("microsoftAuthBtn")
-  };
+  const providerButtons = Array.from(document.querySelectorAll("[data-social-provider]"));
   let socialBusy = false;
 
   async function begin(provider){
     if(socialBusy) return;
+    if(!apiBase){
+      alert("Sign-in server URL is missing. Please refresh the page and try again.");
+      return;
+    }
+    // Open synchronously inside the click gesture so browsers do not block the OAuth popup.
     const popup = window.open("about:blank","zenix-social-auth","popup=yes,width=520,height=680,resizable=yes,scrollbars=yes");
     if(!popup){ alert("Please allow pop-ups to continue with "+provider+"."); return; }
     socialBusy = true;
-    Object.values(providerButtons).forEach(button=>{if(button)button.disabled=true;});
+    providerButtons.forEach(button=>{button.disabled=true;});
     try{
       const response = await fetch(apiBase+"/api/auth/oauth/"+provider+"/start",{method:"GET",cache:"no-store"});
       const data = await response.json().catch(()=>({}));
@@ -1204,12 +1206,13 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       try{popup.close();}catch(_){}
       alert(error.message || "Could not start social sign-in.");
       socialBusy = false;
-      Object.values(providerButtons).forEach(button=>{if(button)button.disabled=false;});
+      providerButtons.forEach(button=>{button.disabled=false;});
     }
   }
 
-  Object.entries(providerButtons).forEach(([provider,button])=>{
-    if(button){button.addEventListener("click",()=>begin(provider));}
+  // Bind both the visible Login and Sign Up provider buttons.
+  providerButtons.forEach(button=>{
+    button.addEventListener("click",()=>begin(button.dataset.socialProvider));
   });
 
   window.addEventListener("message",async event=>{
