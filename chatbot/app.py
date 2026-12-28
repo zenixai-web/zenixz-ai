@@ -10324,17 +10324,18 @@ def staff_verify_payment(payload: StaffOrderStatusIn, request: Request):
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access unavailable")
-    ref, row = _staff_link_doc(db, payload.code, payload.pin)
-    if not row:
+    staff_ref, staff_row = _staff_link_doc(db, payload.code, payload.pin)
+    if not staff_row or staff_ref is None:
         raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
-    cid = str(row.get("client_id") or "").upper()
-    _, client_record = _resolve_client(db, client_id=cid)
-    if not client_record or client_record.get("staff_order_access_enabled") is not True:
+    cid = str(staff_row.get("client_id") or "").upper()
+    client_ref, client_record = _resolve_client(db, client_id=cid)
+    if not client_ref or not client_record or client_record.get("staff_order_access_enabled") is not True:
         raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
-    if not row.get("can_verify_payments"):
+    if not staff_row.get("can_verify_payments"):
         raise HTTPException(status_code=403, detail="Payment verification permission is not enabled")
     if payload.status not in {"Payment Verified", "Payment Rejected"}:
         raise HTTPException(status_code=400, detail="Invalid payment verification action")
+
     all_orders = _cleanup_expired_orders()
     target = next((o for o in all_orders if str(o.get("client_id") or "").upper() == cid and str(o.get("order_id")) == payload.order_id), None)
     if not target:
@@ -10343,14 +10344,74 @@ def staff_verify_payment(payload: StaffOrderStatusIn, request: Request):
             all_orders.append(target)
     if not target:
         raise HTTPException(status_code=404, detail="Order not found")
-    target["payment_verification_status"] = "Verified" if payload.status == "Payment Verified" else "Rejected"
-    target["payment_verified_at"] = _utc_now_iso()
-    target["payment_verified_by_staff_link"] = row.get("link_id")
+
+    order_ref = db.collection("orders").document(payload.order_id)
+    customer_order_ref = db.collection("customer_orders").document(payload.order_id)
+    transaction = db.transaction()
+    next_status = "Verified" if payload.status == "Payment Verified" else "Rejected"
+    verified_at = _utc_now_iso()
+
+    @firestore.transactional
+    def _verify_payment_atomically(txn):
+        current_staff_snap = txn.get(staff_ref)
+        current_client_snap = txn.get(client_ref)
+        order_snap = txn.get(order_ref)
+        customer_order_snap = txn.get(customer_order_ref)
+
+        current_staff = current_staff_snap.to_dict() or {} if current_staff_snap.exists else {}
+        current_client = current_client_snap.to_dict() or {} if current_client_snap.exists else {}
+        if (
+            not current_staff_snap.exists
+            or current_staff.get("revoked") is True
+            or float(current_staff.get("expires_at_ts") or 0) <= time.time()
+            or current_staff.get("can_verify_payments") is not True
+            or str(current_staff.get("client_id") or "").upper() != cid
+        ):
+            raise HTTPException(status_code=403, detail="This staff link no longer has payment verification permission")
+        if not current_client_snap.exists or current_client.get("staff_order_access_enabled") is not True:
+            raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
+
+        order_data = order_snap.to_dict() or {} if order_snap.exists else {}
+        customer_data = customer_order_snap.to_dict() or {} if customer_order_snap.exists else {}
+        current_order = order_data if order_snap.exists else customer_data
+        if not current_order or str(current_order.get("client_id") or "").upper() != cid:
+            raise HTTPException(status_code=404, detail="Order not found")
+        if (
+            str(order_data.get("payment_verification_status") or "").strip().lower() in {"verified", "rejected"}
+            or str(customer_data.get("payment_verification_status") or "").strip().lower() in {"verified", "rejected"}
+        ):
+            raise HTTPException(status_code=409, detail="This payment proof has already been reviewed. Refresh the order before taking another action.")
+        if not (current_order.get("payment_proof_upload_id") or current_order.get("payment_proof")):
+            raise HTTPException(status_code=409, detail="This order does not have an attached payment proof to verify.")
+
+        updated = dict(current_order)
+        updated.update({
+            "payment_verification_status": next_status,
+            "payment_verified_at": verified_at,
+            "payment_verified_by_staff_link": current_staff.get("link_id"),
+        })
+        txn.set(order_ref, updated, merge=True)
+        txn.set(customer_order_ref, updated, merge=True)
+        return updated
+
+    updated_order = _verify_payment_atomically(transaction)
+    for index, item in enumerate(all_orders):
+        if str(item.get("order_id")) == payload.order_id and str(item.get("client_id") or "").upper() == cid:
+            all_orders[index] = updated_order
+            break
+    else:
+        all_orders.append(updated_order)
     _save_json(ORDERS_FILE, all_orders[:5000])
-    db.collection("orders").document(payload.order_id).set(target, merge=True)
-    db.collection("customer_orders").document(payload.order_id).set(target, merge=True)
-    db.collection("staff_access_logs").add({"link_id": row.get("link_id"), "client_id": cid, "ip": _extract_client_ip(request), "accessed_at": _utc_now_iso(), "action": "payment_verification", "order_id": payload.order_id, "status": payload.status})
-    return {"ok": True, "order": target}
+    db.collection("staff_access_logs").add({
+        "link_id": staff_row.get("link_id"),
+        "client_id": cid,
+        "ip": _extract_client_ip(request),
+        "accessed_at": _utc_now_iso(),
+        "action": "payment_verification",
+        "order_id": payload.order_id,
+        "status": payload.status,
+    })
+    return {"ok": True, "order": updated_order}
 
 
 @app.get("/{file_path:path}")
