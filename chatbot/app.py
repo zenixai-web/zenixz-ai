@@ -1498,6 +1498,9 @@ def _save_client_record(
         "delivery_info": area_val,
         "bank_details": (entry.get("bank_details") or "").strip(),
         "bank_accounts": entry.get("bank_accounts") if isinstance(entry.get("bank_accounts"), list) else [],
+        "profile_avatar_key": str(entry.get("profile_avatar_key") or "default").strip().lower(),
+        "profile_avatar_source": str(entry.get("profile_avatar_source") or "default").strip().lower(),
+        "profile_avatar_path": str(entry.get("profile_avatar_path") or "").strip(),
         "basic_info": (entry.get("basic_info") or "").strip(),
         "ai_fallback_message": str(entry.get("ai_fallback_message") or "").strip()[:2000],
         "ai_fallback_contact": str(entry.get("ai_fallback_contact") or "").strip()[:100],
@@ -5666,7 +5669,17 @@ def update_client_settings(
             raise HTTPException(status_code=400, detail="Upload a profile photo first.")
         entry["profile_avatar_source"] = avatar_source
 
+    old_profile_avatar_path = str(entry.get("profile_avatar_path") or "").strip()
+    if payload.profile_avatar_source is not None and str(payload.profile_avatar_source).strip().lower() != "upload":
+        entry["profile_avatar_path"] = ""
+
     saved = _save_client_record(resolved_cid, entry)
+    if old_profile_avatar_path and not str(saved.get("profile_avatar_path") or "").strip():
+        if old_profile_avatar_path.startswith(f"profile-avatars/{resolved_cid}/"):
+            try:
+                _supabase_storage_delete(old_profile_avatar_path)
+            except Exception as exc:
+                print(f"Profile avatar removal cleanup failed for {resolved_cid}: {type(exc).__name__}")
 
     return {
         "ok": True,
