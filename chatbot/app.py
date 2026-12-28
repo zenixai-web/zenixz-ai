@@ -2424,11 +2424,28 @@ def _apply_order_stock_transition(entry: Dict[str, Any], cid: str, order: Dict[s
     status = str(new_status or "").strip().casefold()
     deducted = bool(order.get("stock_deducted"))
     restored = bool(order.get("stock_restored"))
+    reservation_id = str(order.get("stock_reservation_id") or "").strip()
+    reservation_config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
+    if reservation_id and reservation_config.get("web_app_url"):
+        if status == "cancelled":
+            result = _call_stock_reservation_script(entry, cid, {"action":"cancel","reservation_id":reservation_id})
+            if not result.get("ok"):
+                raise HTTPException(status_code=409, detail=str(result.get("error") or "Could not release the stock reservation."))
+            order["stock_restored"] = True
+            return
+        if status in ("confirmed", "completed") and not deducted:
+            result = _call_stock_reservation_script(entry, cid, {"action":"confirm","reservation_id":reservation_id})
+            if not result.get("ok"):
+                raise HTTPException(status_code=409, detail=str(result.get("error") or "Could not commit the stock reservation."))
+            order["stock_deducted"] = True
+            order["stock_restored"] = False
+        return
     if status == "cancelled":
         if deducted and not restored:
             if _restore_stock_for_order(entry, cid, item_name, qty):
                 order["stock_restored"] = True
         return
+    # Legacy accounts without the atomic reservation connector keep their existing behaviour.
     if status in ("pending", "confirmed", "completed") and (not deducted or restored):
         if _deduct_stock_for_order(entry, cid, item_name, qty):
             order["stock_deducted"] = True
@@ -2663,11 +2680,19 @@ def _process_order_submission(
             if isinstance(stock_info, dict):
                 unit_price = _parse_currency_amount(stock_info.get("price_amount", stock_info.get("price")))
             break
+    order_id_for_save = str(order_obj.get("order_id") or "").strip() or f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}"
+    reservation_id = str(order_obj.get("stock_reservation_id") or "").strip()
+    reservation_config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
+    if reservation_config.get("web_app_url"):
+        if not reservation_id:
+            raise HTTPException(status_code=409, detail="Your stock reservation expired. Please restart your order and confirm the product again.")
+        attached = _call_stock_reservation_script(entry, cid, {"action":"attach","reservation_id":reservation_id,"order_id":order_id_for_save})
+        if not attached.get("ok"):
+            raise HTTPException(status_code=409, detail=str(attached.get("error") or "Your stock reservation could not be attached to this order."))
     saved_order = _save_client_order(
         cid,
         {
-            "order_id": str(order_obj.get("order_id") or "").strip()
-            or f"ORD-{int(time.time())}-{secrets.randbelow(900) + 100}",
+            "order_id": order_id_for_save,
             "customer_name": str(order_obj.get("customer_name") or "").strip(),
             "phone": str(order_obj.get("phone") or "").strip(),
             "email": str(order_obj.get("email") or "").strip().lower(),
@@ -2681,6 +2706,7 @@ def _process_order_submission(
             "total_amount": round(unit_price * qty, 2),
             "payment_method": pay_method,
             "stock_deducted": False,
+            "stock_reservation_id": reservation_id,
             "payment_proof": str(order_obj.get("payment_proof") or "").strip(),
             "payment_proof_name": str(
                 order_obj.get("payment_proof_name") or ""
@@ -3440,6 +3466,328 @@ def _verify_orders_password(password: str, salt: str, expected_hash: str) -> boo
         return False
 
 
+
+def _google_apps_script_api_call(access_token: str, url: str, method: str = "GET", payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=body, headers={"Authorization": "Bearer " + access_token, "Content-Type": "application/json"}, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            raw = response.read(2 * 1024 * 1024).decode("utf-8", errors="replace")
+            data = json.loads(raw) if raw else {}
+            return data if isinstance(data, dict) else {}
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = json.loads(exc.read().decode("utf-8", errors="replace"))
+        except Exception:
+            detail = {}
+        message = str((detail.get("error") or {}).get("message") or "Google Apps Script API request failed")
+        if exc.code in (401, 403):
+            raise RuntimeError("Google Apps Script permission is not available. Reconnect Google Sheets and enable Apps Script API access in your Google Apps Script dashboard. Google said: " + message)
+        raise RuntimeError("Google Apps Script API HTTP " + str(exc.code) + ": " + message)
+    except Exception as exc:
+        raise RuntimeError("Could not reach Google Apps Script API: " + str(exc))
+
+
+def _build_stock_reservation_apps_script(cid: str, secret_key: str, spreadsheet_id: str, stock_sheet_name: str, header_row: int, columns: Dict[str, Any]) -> str:
+    config = {
+        "client_id": cid.upper(),
+        "secret_key": secret_key,
+        "spreadsheet_id": spreadsheet_id,
+        "stock_sheet_name": stock_sheet_name,
+        "header_row": max(1, min(20, int(header_row or 1))),
+        "columns": {key: str((columns or {}).get(key) or "") for key in ("name", "quantity", "price", "sku", "description")},
+        "reservation_sheet_name": "Stock Reservations",
+    }
+    config_json = json.dumps(config, ensure_ascii=False, separators=(",", ":"))
+    return r'''const CFG = __CONFIG_JSON__;
+
+function jsonOut_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value)).setMimeType(ContentService.MimeType.JSON);
+}
+function authorized_(data) {
+  return String(data.client_id || "").toUpperCase() === CFG.client_id &&
+    String(data.secret_key || "") === CFG.secret_key;
+}
+function withLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function book_() { return SpreadsheetApp.openById(CFG.spreadsheet_id); }
+function stock_() {
+  const sheet = book_().getSheetByName(CFG.stock_sheet_name);
+  if (!sheet) throw new Error("Configured Stock worksheet was not found.");
+  return sheet;
+}
+function reservations_() {
+  const ss = book_();
+  let sheet = ss.getSheetByName(CFG.reservation_sheet_name);
+  if (!sheet) {
+    sheet = ss.insertSheet(CFG.reservation_sheet_name);
+    sheet.getRange(1, 1, 1, 8).setValues([["Reservation ID","Product","Quantity","Status","Order ID","Created At","Expires At","Updated At"]]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+function stockColumns_(sheet) {
+  const headers = sheet.getRange(CFG.header_row, 1, 1, Math.max(1, sheet.getLastColumn())).getDisplayValues()[0].map(v => String(v || "").trim().toLowerCase());
+  const find = (configured, aliases, fallback) => {
+    const wanted = String(configured || "").trim().toLowerCase();
+    if (wanted) { const exact = headers.indexOf(wanted); if (exact >= 0) return exact + 1; }
+    for (const alias of aliases) { const idx = headers.indexOf(alias); if (idx >= 0) return idx + 1; }
+    return fallback;
+  };
+  return {
+    name: find(CFG.columns.name, ["product","product name","product_name","item","name"], 1),
+    quantity: find(CFG.columns.quantity, ["quantity","qty","stock"], 2),
+    price: find(CFG.columns.price, ["price","unit price","unit_price","selling_price"], 0),
+    sku: find(CFG.columns.sku, ["sku","code","product_code"], 0),
+    description: find(CFG.columns.description, ["description","details"], 0)
+  };
+}
+function cleanExpired_(sheet) {
+  const last = sheet.getLastRow();
+  if (last < 2) return;
+  const rows = sheet.getRange(2, 1, last - 1, 8).getValues();
+  const now = Date.now();
+  rows.forEach((row, i) => {
+    if (String(row[3] || "") !== "RESERVED") return;
+    const expires = row[6] instanceof Date ? row[6].getTime() : Date.parse(String(row[6] || ""));
+    if (expires && expires <= now) sheet.getRange(i + 2, 4).setValue("EXPIRED");
+  });
+}
+function reservationRow_(sheet, id) {
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+  const ids = sheet.getRange(2, 1, last - 1, 1).getDisplayValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
+  return 0;
+}
+function productRow_(sheet, cols, name) {
+  const last = sheet.getLastRow();
+  if (last <= CFG.header_row) return 0;
+  const names = sheet.getRange(CFG.header_row + 1, cols.name, last - CFG.header_row, 1).getDisplayValues();
+  const wanted = String(name || "").trim().toLowerCase();
+  for (let i = 0; i < names.length; i++) if (String(names[i][0] || "").trim().toLowerCase() === wanted) return CFG.header_row + 1 + i;
+  return 0;
+}
+function activeReserved_(sheet, product, exceptId) {
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+  const rows = sheet.getRange(2, 1, last - 1, 8).getValues();
+  let total = 0;
+  rows.forEach(row => {
+    if (String(row[1] || "").trim().toLowerCase() !== String(product || "").trim().toLowerCase()) return;
+    if (String(row[0]) === String(exceptId || "")) return;
+    const status = String(row[3] || "");
+    if (status === "PENDING" || status === "RESERVED") total += Math.max(0, Number(row[2]) || 0);
+  });
+  return total;
+}
+function resultForProduct_(sheet, cols, product) {
+  const row = productRow_(sheet, cols, product);
+  if (!row) return {ok:false,error:"Product not found"};
+  const physical = Math.max(0, Number(sheet.getRange(row, cols.quantity).getValue()) || 0);
+  const reserved = activeReserved_(reservations_(), product, "");
+  return {ok:true,product:String(sheet.getRange(row, cols.name).getDisplayValue()),quantity:physical,available:Math.max(0,physical-reserved),reserved:reserved};
+}
+function handle_(data) {
+  if (!authorized_(data)) return {ok:false,error:"Unauthorized"};
+  const action = String(data.action || "").toLowerCase();
+  const stock = stock_(), cols = stockColumns_(stock), reservations = reservations_();
+  cleanExpired_(reservations);
+  if (action === "available") {
+    const last = stock.getLastRow(), products = [];
+    if (last > CFG.header_row) {
+      const rows = stock.getRange(CFG.header_row + 1, 1, last - CFG.header_row, Math.max(cols.name, cols.quantity, cols.price, cols.sku, cols.description)).getValues();
+      rows.forEach(row => {
+        const name = String(row[cols.name - 1] || "").trim();
+        if (!name) return;
+        const physical = Math.max(0, Number(row[cols.quantity - 1]) || 0);
+        const reserved = activeReserved_(reservations, name, "");
+        products.push({name:name,quantity:physical,available:Math.max(0,physical-reserved),reserved:reserved});
+      });
+    }
+    return {ok:true,products:products};
+  }
+  const id = String(data.reservation_id || "");
+  const product = String(data.item || "").trim();
+  const qty = Math.max(1, Math.floor(Number(data.quantity) || 1));
+  if (action === "reserve") {
+    if (!id || !product) return {ok:false,error:"Reservation ID and product are required"};
+    const row = productRow_(stock, cols, product);
+    if (!row) return {ok:false,error:"Product not found"};
+    const physical = Math.max(0, Number(stock.getRange(row, cols.quantity).getValue()) || 0);
+    const available = physical - activeReserved_(reservations, product, "");
+    if (available < qty) return {ok:false,error:"Insufficient available stock",available:Math.max(0,available)};
+    if (reservationRow_(reservations, id)) return {ok:true,reservation_id:id,existing:true};
+    const now = new Date(), expiry = new Date(now.getTime() + 10 * 60 * 1000);
+    reservations.appendRow([id,product,qty,"RESERVED","",now,expiry,now]);
+    return {ok:true,reservation_id:id,available:available-qty,expires_at:expiry.toISOString()};
+  }
+  const r = reservationRow_(reservations, id);
+  if (!r) return {ok:false,error:"Reservation not found or expired"};
+  const values = reservations.getRange(r, 1, 1, 8).getValues()[0];
+  const reservedProduct = String(values[1] || "");
+  const currentQty = Math.max(1, Number(values[2]) || 1);
+  const status = String(values[3] || "");
+  if (action === "resize") {
+    if (status !== "RESERVED") return {ok:false,error:"Reservation is no longer editable"};
+    const stockRow = productRow_(stock, cols, reservedProduct);
+    if (!stockRow) return {ok:false,error:"Product not found"};
+    const physical = Math.max(0, Number(stock.getRange(stockRow, cols.quantity).getValue()) || 0);
+    const availableForThis = physical - activeReserved_(reservations, reservedProduct, id);
+    if (availableForThis < qty) return {ok:false,error:"Insufficient available stock",available:Math.max(0,availableForThis)};
+    const now = new Date(), expiry = new Date(now.getTime() + 10 * 60 * 1000);
+    reservations.getRange(r, 3).setValue(qty);
+    reservations.getRange(r, 7).setValue(expiry);
+    reservations.getRange(r, 8).setValue(now);
+    return {ok:true,reservation_id:id,quantity:qty,available:availableForThis-qty,expires_at:expiry.toISOString()};
+  }
+  if (action === "release") {
+    if (status === "RESERVED") reservations.getRange(r, 4).setValue("RELEASED");
+    reservations.getRange(r, 8).setValue(new Date());
+    return {ok:true,reservation_id:id,status:"RELEASED"};
+  }
+  if (action === "attach") {
+    if (status === "PENDING" && String(values[4] || "") === String(data.order_id || "")) return {ok:true,reservation_id:id,status:"PENDING"};
+    if (status !== "RESERVED") return {ok:false,error:"Reservation is not available for this order"};
+    reservations.getRange(r, 4, 1, 5).setValues([["PENDING",String(data.order_id || ""),values[5],"",new Date()]]);
+    return {ok:true,reservation_id:id,status:"PENDING"};
+  }
+  if (action === "confirm") {
+    if (status === "COMMITTED") return {ok:true,reservation_id:id,status:"COMMITTED",already_committed:true};
+    if (status !== "PENDING") return {ok:false,error:"Only a pending reservation can be confirmed"};
+    const stockRow = productRow_(stock, cols, reservedProduct);
+    if (!stockRow) return {ok:false,error:"Product not found"};
+    const physical = Math.max(0, Number(stock.getRange(stockRow, cols.quantity).getValue()) || 0);
+    if (physical < currentQty) return {ok:false,error:"Stock quantity changed below the reserved amount"};
+    stock.getRange(stockRow, cols.quantity).setValue(physical-currentQty);
+    reservations.getRange(r, 4).setValue("COMMITTED");
+    reservations.getRange(r, 8).setValue(new Date());
+    return {ok:true,reservation_id:id,status:"COMMITTED",remaining:physical-currentQty};
+  }
+  if (action === "cancel") {
+    if (status === "RESTORED" || status === "RELEASED" || status === "EXPIRED") return {ok:true,reservation_id:id,status:status,already_cancelled:true};
+    if (status === "COMMITTED") {
+      const stockRow = productRow_(stock, cols, reservedProduct);
+      if (!stockRow) return {ok:false,error:"Product not found"};
+      const physical = Math.max(0, Number(stock.getRange(stockRow, cols.quantity).getValue()) || 0);
+      stock.getRange(stockRow, cols.quantity).setValue(physical+currentQty);
+      reservations.getRange(r, 4).setValue("RESTORED");
+    } else {
+      reservations.getRange(r, 4).setValue("RELEASED");
+    }
+    reservations.getRange(r, 8).setValue(new Date());
+    return {ok:true,reservation_id:id,status:"CANCELLED"};
+  }
+  return {ok:false,error:"Unsupported action"};
+}
+function doGet(e) {
+  const data = (e && e.parameter) || {};
+  try { return jsonOut_(withLock_(function(){ return handle_(data); })); }
+  catch (err) { return jsonOut_({ok:false,error:String(err)}); }
+}
+function doPost(e) {
+  let data = {};
+  try { data = JSON.parse((e && e.postData && e.postData.contents) || "{}"); }
+  catch (err) { return jsonOut_({ok:false,error:"Invalid JSON"}); }
+  try { return jsonOut_(withLock_(function(){ return handle_(data); })); }
+  catch (err) { return jsonOut_({ok:false,error:String(err)}); }
+}
+'''.replace("__CONFIG_JSON__", config_json)
+
+
+def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> Dict[str, Any]:
+    """Create the bound Apps Script and Stock Reservations tab for the selected inventory sheet."""
+    db = _get_db()
+    if not db:
+        raise RuntimeError("Google connection storage is unavailable")
+    resolved_cid, current = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not current:
+        raise RuntimeError("Client account could not be loaded")
+    current = dict(current)
+    inventory = current.get("google_inventory") if isinstance(current.get("google_inventory"), dict) else {}
+    spreadsheet_id = str(inventory.get("spreadsheet_id") or "").strip()
+    stock_tab = str(inventory.get("worksheet") or "").strip()
+    if not spreadsheet_id or not stock_tab:
+        raise RuntimeError("Select the Google Sheets stock spreadsheet and worksheet first.")
+    access_token = _google_sheets_access_for_client(resolved_cid)
+    meta = _google_sheets_api_call(access_token, "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "?fields=sheets(properties(sheetId,title))")
+    sheets = meta.get("sheets") if isinstance(meta.get("sheets"), list) else []
+    titles = [str(((item or {}).get("properties") or {}).get("title") or "") for item in sheets if isinstance(item, dict)]
+    if stock_tab not in titles:
+        raise RuntimeError("The selected stock worksheet no longer exists in the connected spreadsheet.")
+    if "Stock Reservations" not in titles:
+        _google_sheets_api_call(access_token, "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + ":batchUpdate", "POST", {"requests":[{"addSheet":{"properties":{"title":"Stock Reservations"}}}]})
+    script_config = current.get("google_stock_reservation") if isinstance(current.get("google_stock_reservation"), dict) else {}
+    if str(script_config.get("spreadsheet_id") or "") != spreadsheet_id:
+        script_config = {}
+    secret_key = ""
+    if script_config.get("secret_encrypted"):
+        try:
+            secret_key = _google_token_cipher().decrypt(str(script_config["secret_encrypted"]).encode("ascii")).decode("utf-8")
+        except Exception:
+            secret_key = ""
+    if not secret_key:
+        secret_key = secrets.token_urlsafe(36)
+        script_config["secret_encrypted"] = _google_token_cipher().encrypt(secret_key.encode("utf-8")).decode("ascii")
+    script_id = str(script_config.get("script_id") or "")
+    if not script_id:
+        project = _google_apps_script_api_call(access_token, "https://script.googleapis.com/v1/projects", "POST", {"title":"Zenix AI Stock Reservations - " + resolved_cid, "parentId":spreadsheet_id})
+        script_id = str(project.get("scriptId") or "")
+        if not script_id:
+            raise RuntimeError("Google did not return an Apps Script project ID.")
+        script_config.update({"script_id":script_id,"spreadsheet_id":spreadsheet_id,"created_at":_utc_now_iso(),"status":"creating"})
+        current["google_stock_reservation"] = script_config
+        _save_client_record(resolved_cid,current)
+    source = _build_stock_reservation_apps_script(resolved_cid,secret_key,spreadsheet_id,stock_tab,int(inventory.get("header_row") or 1),inventory.get("columns") if isinstance(inventory.get("columns"),dict) else {})
+    manifest = {
+        "timeZone":"Asia/Colombo",
+        "exceptionLogging":"STACKDRIVER",
+        "runtimeVersion":"V8",
+        "webapp":{"access":"ANYONE_ANONYMOUS","executeAs":"USER_DEPLOYING"},
+        "oauthScopes":["https://www.googleapis.com/auth/spreadsheets"]
+    }
+    _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/content","PUT",{"files":[{"name":"Code","type":"SERVER_JS","source":source},{"name":"appsscript","type":"JSON","source":json.dumps(manifest,separators=(",",":"))}]})
+    version = _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/versions","POST",{"description":"Zenix AI stock reservation connector"})
+    version_number = int(version.get("versionNumber") or 0)
+    if not version_number:
+        raise RuntimeError("Google did not create a version for the stock reservation script.")
+    deployment = _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/deployments","POST",{"versionNumber":version_number,"manifestFileName":"appsscript","description":"Zenix AI atomic stock reservations"})
+    entry_points = deployment.get("entryPoints") if isinstance(deployment.get("entryPoints"),list) else []
+    web_app = next((item.get("webApp") for item in entry_points if isinstance(item,dict) and item.get("entryPointType")=="WEB_APP" and isinstance(item.get("webApp"),dict)),{})
+    web_app_url = str((web_app or {}).get("url") or "")
+    if not web_app_url:
+        raise RuntimeError("Google created the Apps Script deployment but did not return its Web App URL.")
+    script_config.update({"script_id":script_id,"deployment_id":str(deployment.get("deploymentId") or ""),"web_app_url":web_app_url,"spreadsheet_id":spreadsheet_id,"worksheet":stock_tab,"status":"active","updated_at":_utc_now_iso()})
+    current["google_stock_reservation"] = script_config
+    _save_client_record(resolved_cid,current)
+    return script_config
+
+
+def _call_stock_reservation_script(entry: Dict[str, Any], cid: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+    config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"),dict) else {}
+    url = str(config.get("web_app_url") or "").strip()
+    encrypted = str(config.get("secret_encrypted") or "")
+    if not url or not encrypted:
+        raise RuntimeError("Automatic Stock Reservations are not configured for this Google Sheet.")
+    secret_key = _google_token_cipher().decrypt(encrypted.encode("ascii")).decode("utf-8")
+    body = dict(payload)
+    body.update({"client_id":cid.upper(),"secret_key":secret_key})
+    req = urllib.request.Request(url,data=json.dumps(body).encode("utf-8"),headers={"Content-Type":"application/json"},method="POST")
+    try:
+        with urllib.request.urlopen(req,timeout=20) as response:
+            result = json.loads(response.read(1024*1024).decode("utf-8",errors="replace"))
+        if not isinstance(result,dict):
+            raise RuntimeError("Invalid response from the stock reservation script.")
+        return result
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError("Stock reservation script returned HTTP "+str(exc.code))
+    except Exception as exc:
+        raise RuntimeError("Stock reservation request failed: "+str(exc))
+
+
 def _google_inventory_config(entry: Dict[str, Any]) -> Dict[str, Any]:
     return entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
 
@@ -3541,6 +3889,20 @@ def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str,
                 "sku": str(cell("sku", "")),
                 "description": str(cell("description", "")),
             }
+        reservation_config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
+        if reservation_config.get("web_app_url"):
+            try:
+                live = _call_stock_reservation_script(entry, cid, {"action":"available"})
+                available = {str(row.get("name") or "").strip().casefold(): max(0, int(row.get("available") or 0)) for row in (live.get("products") or []) if isinstance(row, dict)}
+                for product_name, product in out.items():
+                    key = str(product_name).strip().casefold()
+                    if key in available:
+                        product["quantity"] = available[key]
+            except Exception as exc:
+                print(f"Reserved stock availability lookup failed for {cid}: {type(exc).__name__}: {exc}")
+                # Fail closed: do not advertise physical stock if reservation state cannot be checked.
+                for product in out.values():
+                    product["quantity"] = 0
         return out
     except Exception:
         return {}
@@ -8052,7 +8414,7 @@ def customer_orders_15m_by_ip(
 GOOGLE_CONNECTION_SERVICES = {
     # Least-privilege permissions for the four demo integrations. Each service can use a different Google account.
     "drive": "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets",
-    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly",
+    "sheets": "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/script.projects https://www.googleapis.com/auth/script.deployments",
     "docs": "https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/drive.file",
     "gmail": "https://www.googleapis.com/auth/gmail.send",
 }
@@ -8252,6 +8614,13 @@ def google_oauth_callback(request: Request):
         "last_used_at": now,
         "updated_at": now,
     }, merge=True)
+    if service == "sheets":
+        try:
+            _, connected_entry = _resolve_client(db, client_id=cid)
+            if isinstance((connected_entry or {}).get("google_inventory"), dict):
+                _ensure_google_stock_reservation_script(connected_entry, cid)
+        except Exception as setup_exc:
+            print(f"Google Sheets reservation script setup will retry for {cid}: {type(setup_exc).__name__}: {setup_exc}")
     return HTMLResponse(
         "<!doctype html><html><head><meta charset='utf-8'><title>Google connected</title></head>"
         "<body><p>Google account connected. This window will close automatically.</p>"
@@ -8756,6 +9125,42 @@ def my_google_orders_sheet_open(payload: Dict[str, Any], authorization: Optional
     return {"ok": True, "url": url}
 
 
+
+
+@app.post("/api/public/stock/reservations")
+def public_stock_reservations(payload: Dict[str, Any]):
+    cid = str(payload.get("client_id") or "").strip().upper()
+    action = str(payload.get("action") or "").strip().lower()
+    if not cid or action not in {"reserve","resize","release"}:
+        raise HTTPException(status_code=400, detail="Invalid stock reservation request.")
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Stock reservation service is unavailable.")
+    resolved_cid, entry = _resolve_client(db, client_id=cid)
+    if not resolved_cid or not entry:
+        raise HTTPException(status_code=404, detail="Client account not found.")
+    reservation_id = str(payload.get("reservation_id") or "").strip()
+    item = str(payload.get("item") or "").strip()
+    try:
+        if action == "reserve":
+            if not item:
+                raise HTTPException(status_code=400, detail="Choose a product first.")
+            quantity = max(1, min(999, int(payload.get("quantity") or 1)))
+            reservation_id = "RSV-" + secrets.token_hex(20)
+        else:
+            if not re.fullmatch(r"RSV-[a-f0-9]{40}", reservation_id):
+                raise HTTPException(status_code=400, detail="Invalid stock reservation reference.")
+            quantity = max(1, min(999, int(payload.get("quantity") or 1)))
+        result = _call_stock_reservation_script(entry, resolved_cid, {"action":action,"reservation_id":reservation_id,"item":item,"quantity":quantity})
+        if not result.get("ok"):
+            raise HTTPException(status_code=409, detail=str(result.get("error") or "Stock reservation could not be completed."))
+        return {"ok":True,"reservation_id":reservation_id,"reservation":result}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=str(exc)[:300])
+
+
 @app.post("/api/my/google/sheets/create")
 def my_google_sheets_create(
     payload: Dict[str, Any],
@@ -8849,7 +9254,27 @@ def my_google_sheets_config_save(
         "updated_at": _utc_now_iso(),
     }
     _save_client_record(resolved_cid, entry)
-    return {"ok": True, "config": entry["google_inventory"]}
+    try:
+        reservation_script = _ensure_google_stock_reservation_script(entry, resolved_cid)
+        return {"ok": True, "config": entry["google_inventory"], "reservation_setup": {"ok": True, "status": reservation_script.get("status"), "web_app_url": reservation_script.get("web_app_url")}}
+    except Exception as exc:
+        print(f"Automatic Stock Reservations setup pending for {resolved_cid}: {type(exc).__name__}: {exc}")
+        return {"ok": True, "config": entry["google_inventory"], "reservation_setup": {"ok": False, "error": str(exc)[:400]}}
+
+
+@app.post("/api/my/google/sheets/reservations/setup")
+def my_google_sheets_reservations_setup(authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
+    cid = _get_authed_client_id(authorization, x_client_token)
+    if not cid:
+        raise HTTPException(status_code=401, detail="Client login required")
+    _, entry = _resolve_client(_get_db(), client_id=cid)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Client not found")
+    try:
+        config = _ensure_google_stock_reservation_script(entry, cid)
+        return {"ok":True,"status":config.get("status"),"web_app_url":config.get("web_app_url")}
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)[:400])
 
 
 @app.get("/api/my/google/sheets/rows")
