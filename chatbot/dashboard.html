@@ -2219,6 +2219,9 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 </style>
 <script src="/session-guard.js"></script>
 <style id="zenix-navigation-alignment">
+.studio-left-rail .rail-account-btn{margin-bottom:6px}
+.studio-left-rail .rail-account-btn .rail-ico{width:22px;height:22px;flex-basis:22px}
+
 .studio-left-rail .rail-btn{box-sizing:border-box;width:100%;min-width:0;min-height:42px;margin:2px 0;padding:9px 10px;display:flex;align-items:center;justify-content:flex-start;gap:12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:inherit;text-align:left;line-height:1.25;white-space:nowrap;text-decoration:none;cursor:pointer}
 .studio-left-rail .rail-btn .rail-ico{width:20px;height:20px;flex:0 0 20px;display:inline-flex;align-items:center;justify-content:center;line-height:0}
 .studio-left-rail .rail-btn .rail-ico svg{display:block;max-width:100%;max-height:100%}
@@ -2312,6 +2315,10 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     </div>
 
     <div class="rail-bottom-group">
+      <a class="rail-btn rail-account-btn" id="railAccountProfileBtn" href="/account-profile" title="Account" aria-label="Account Details">
+        <span class="rail-ico" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/><circle cx="12" cy="12" r="10"/></svg></span>
+        <span class="rail-text">Account</span>
+      </a>
       <div class="rail-usage-indicator" id="railUsageIndicator" title="Usage" aria-label="Overall limit usage 0 percent" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">
         <span class="rail-usage-value" id="railUsagePercent">0%</span>
         <span class="rail-usage-label rail-text">Usage</span>
@@ -4186,7 +4193,6 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     syncClientLinks();
 
     document.getElementById("metaClientId").textContent = ACTIVE_CLIENT_ID;
-    document.getElementById("metaApiBase").textContent = API_BASE;
     document.getElementById("metaExpiry").textContent = authPass.expires_at
       ? new Date(Number(authPass.expires_at)).toLocaleString()
       : "-";
