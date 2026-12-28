@@ -5585,6 +5585,8 @@ def create_client_preview_link(
     resolved_cid, rec = _resolve_client(db, client_id=target_cid)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Client not found")
+    if str(rec.get("verification_status") or "verified").strip().lower() == "unverified":
+        raise HTTPException(status_code=403, detail="This account is awaiting administrator verification")
     if rec.get("public_preview_enabled") is False:
         raise HTTPException(status_code=403, detail="Shareable preview is disabled by the administrator")
     active, reason, _ = _is_client_active(rec)
@@ -5621,7 +5623,7 @@ def public_client_preview(token: str):
         raise HTTPException(status_code=404, detail="This preview link is disabled")
     cid = str(link.get("client_id") or matches[0].id).strip().upper()
     resolved_cid, rec = _resolve_client(db, client_id=cid)
-    if not resolved_cid or not rec or rec.get("public_preview_enabled") is False:
+    if not resolved_cid or not rec or rec.get("public_preview_enabled") is False or str(rec.get("verification_status") or "verified").strip().lower() == "unverified":
         raise HTTPException(status_code=404, detail="This preview is unavailable")
     active, _, _ = _is_client_active(rec)
     if not active or rec.get("suspended") is True:
