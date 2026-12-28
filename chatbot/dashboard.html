@@ -5707,11 +5707,6 @@ if (optimizeKbBtn && kbInput) {
       e.preventDefault();
       basicStatus.textContent = "";
       basicError.textContent = "";
-      if (!isPlanActive) {
-        basicError.textContent = tr("errPlanKb");
-        return;
-      }
-
       const bStore = basicStoreNameInput.value.trim() || String((currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID] && (currentDataset.clients[ACTIVE_CLIENT_ID].store_name || currentDataset.clients[ACTIVE_CLIENT_ID].business_name)) || authPass.store_name || (ACTIVE_CLIENT_ID + " Store"));
       const bPhone = basicPhoneInput.value.trim();
       const bLoc = basicLocationInput.value.trim();
@@ -5832,7 +5827,7 @@ if (optimizeKbBtn && kbInput) {
         const kbHint = document.getElementById("basicKbSaveHint");
         if (kbHint) kbHint.textContent = "";
       } finally {
-        saveBasicBtn.disabled = !isPlanActive;
+        saveBasicBtn.disabled = false;
       }
     });
 
