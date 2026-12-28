@@ -2165,6 +2165,36 @@ def _save_client_order(cid: str, order_obj: Dict[str, Any]) -> Dict[str, Any]:
     return record
 
 
+def _sync_order_status_to_google_drive(cid: str, order: Dict[str, Any]) -> bool:
+    """Keep the Drive Orders archive status aligned with the authoritative Firestore order."""
+    db = _get_db()
+    if not db:
+        return False
+    try:
+        _, entry = _resolve_client(db, client_id=cid)
+        config = (entry or {}).get("google_orders_sheet") if isinstance((entry or {}).get("google_orders_sheet"), dict) else {}
+        spreadsheet_id = str(config.get("spreadsheet_id") or "").strip()
+        if not spreadsheet_id:
+            return False
+        access_token = _google_drive_access_for_client(cid)
+        worksheet = str(config.get("worksheet") or "Orders").replace("'", "''")
+        cell_range = "'" + worksheet + "'!A:A"
+        read_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:") + "?valueRenderOption=UNFORMATTED_VALUE"
+        values = _google_sheets_api_call(access_token, read_url).get("values") or []
+        wanted_id = str(order.get("order_id") or order.get("oid") or "").strip()
+        row_number = next((i + 1 for i, row in enumerate(values) if row and str(row[0]).strip() == wanted_id), 0)
+        if not row_number:
+            # A previous Drive export may have failed; retry the idempotent archive append.
+            return _append_order_to_google_drive(entry or {}, cid, order)
+        status_range = "'" + worksheet + "'!M" + str(row_number)
+        write_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(status_range, safe="!:") + "?valueInputOption=RAW"
+        _google_sheets_api_call(access_token, write_url, "PUT", {"range": status_range, "majorDimension": "ROWS", "values": [[str(order.get("status") or "Pending")]]})
+        return True
+    except Exception as exc:
+        print(f"Google Drive Orders status sync failed for {cid}/{order.get('order_id')}: {type(exc).__name__}: {exc}")
+        return False
+
+
 def _update_order_status(
     cid: str, order_id: str, new_status: str
 ) -> Optional[Dict[str, Any]]:
@@ -2226,6 +2256,8 @@ def _update_order_status(
         raise HTTPException(status_code=503, detail="Order status could not be saved. Please retry.") from exc
 
     _save_json(ORDERS_FILE, orders[:5000])
+    if previous_status_for_notification != new_status:
+        _sync_order_status_to_google_drive(clean_cid, updated_order)
 
     # Notify the customer only when the order moves to a new Confirmed/Cancelled
     # state. Email failure must never undo an order status that was saved.
@@ -8475,9 +8507,19 @@ def my_google_disconnect(
         raise HTTPException(status_code=401, detail="Client login required")
     if service not in GOOGLE_CONNECTION_SERVICES:
         raise HTTPException(status_code=404, detail="Unknown Google service")
+    if service == "sheets":
+        raise HTTPException(status_code=403, detail="Google Sheets is managed by Zenix AI to protect active stock reservations. Contact the platform administrator if you need it disconnected.")
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Google connection storage is unavailable")
+    if service == "docs":
+        resolved_cid, entry = _resolve_client(db, client_id=cid)
+        if resolved_cid and entry:
+            entry = dict(entry)
+            entry["google_docs_selected_sources"] = []
+            entry.pop("google_docs_knowledge_sources", None)
+            entry.pop("google_docs_knowledge", None)
+            _save_client_record(resolved_cid, entry)
     _google_connection_doc(db, cid, service).delete()
     return {"ok": True, "service": service, "connected": False}
 
