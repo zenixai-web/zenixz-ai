@@ -10058,6 +10058,16 @@ def list_staff_links(client_id: Optional[str] = Query(default=None), authorizati
     return {"ok": True, "enabled": enabled, "links": rows, "limit": max(1, min(int(client_record.get("staff_link_limit", 5) or 5), 100))}
 
 
+def _staff_link_control_seed_ids(db, client_id: str) -> list[str]:
+    now = time.time()
+    ids = []
+    for item in db.collection("staff_access_links").where("client_id", "==", client_id).stream():
+        row = item.to_dict() or {}
+        if row.get("revoked") is not True and float(row.get("expires_at_ts") or 0) > now:
+            ids.append(item.id)
+    return ids
+
+
 @app.post("/api/my/staff-links")
 def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: str = Query(...), authorization: Optional[str] = Header(default=None), x_client_token: Optional[str] = Header(default=None)):
     authed_cid = _get_authed_client_id(authorization, x_client_token)
@@ -10067,33 +10077,104 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access service unavailable")
-    _, rec = _resolve_client(db, client_id=target)
-    rec = rec or {}
-    if rec.get("staff_order_access_enabled") is not True:
-        raise HTTPException(status_code=403, detail="Staff Order Access is disabled for this account by Admin")
-    limit = max(1, min(int(rec.get("staff_link_limit", 5) or 5), 100))
-    active = []
-    for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
-        row = doc.to_dict() or {}
-        if not row.get("revoked") and float(row.get("expires_at_ts") or 0) > time.time():
-            active.append(row)
-    if len(active) >= limit:
-        raise HTTPException(status_code=409, detail=f"You have reached your {limit} active staff-link limit")
-    if payload.can_confirm_orders and any(bool(item.get("can_confirm_orders")) for item in active):
-        raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke the current confirmer link before assigning another staff member.")
+    client_ref, rec = _resolve_client(db, client_id=target)
+    if not client_ref or not rec:
+        raise HTTPException(status_code=404, detail="Client account not found")
+
     code = secrets.token_urlsafe(36)
     digest = hashlib.sha256(code.encode("utf-8")).hexdigest()
     pin = f"{secrets.randbelow(100000000):08d}"
     pin_hash = hashlib.sha256(pin.encode("utf-8")).hexdigest()
     link_id = "STF-" + secrets.token_hex(6).upper()
     now = _utc_now()
-    row = {"link_id": link_id, "client_id": target, "label": payload.label.strip(), "code_hash": digest, "pin_hash": pin_hash, "pin_attempts": 0, "pin_locked_until": 0,
-           "can_view_orders": bool(payload.can_view_orders), "can_access_full_tracking": bool(payload.can_access_full_tracking),
-           "can_verify_payments": bool(payload.can_verify_payments), "can_confirm_orders": bool(payload.can_confirm_orders),
-           "created_at": now.isoformat(), "expires_at": (now + timedelta(hours=24)).isoformat(),
-           "expires_at_ts": time.time() + 86400, "revoked": False, "created_ip": _extract_client_ip(request)}
-    db.collection("staff_access_links").document(digest).set(row)
-    db.collection("staff_access_logs").add({"link_id": link_id, "client_id": target, "ip": row["created_ip"], "accessed_at": _utc_now_iso(), "action": "create_link", "can_view_orders": row["can_view_orders"], "can_access_full_tracking": row["can_access_full_tracking"], "can_confirm_orders": row["can_confirm_orders"], "can_verify_payments": row["can_verify_payments"]})
+    now_ts = time.time()
+    can_view_orders = bool(payload.can_view_orders)
+    can_access_full_tracking = can_view_orders and bool(payload.can_access_full_tracking)
+    can_confirm_orders = can_view_orders and bool(payload.can_confirm_orders)
+    can_verify_payments = can_view_orders and bool(payload.can_verify_payments)
+    row = {
+        "link_id": link_id,
+        "client_id": target,
+        "label": payload.label.strip(),
+        "code_hash": digest,
+        "pin_hash": pin_hash,
+        "pin_attempts": 0,
+        "pin_locked_until": 0,
+        "can_view_orders": can_view_orders,
+        "can_access_full_tracking": can_access_full_tracking,
+        "can_verify_payments": can_verify_payments,
+        "can_confirm_orders": can_confirm_orders,
+        "created_at": now.isoformat(),
+        "expires_at": (now + timedelta(hours=24)).isoformat(),
+        "expires_at_ts": now_ts + 86400,
+        "revoked": False,
+        "created_ip": _extract_client_ip(request),
+    }
+
+    links_collection = db.collection("staff_access_links")
+    new_link_ref = links_collection.document(digest)
+    control_ref = db.collection("staff_access_controls").document(target)
+    seed_ids = _staff_link_control_seed_ids(db, target)
+    transaction = db.transaction()
+
+    @firestore.transactional
+    def _create_atomically(txn):
+        client_snap = txn.get(client_ref)
+        client_row = client_snap.to_dict() or {} if client_snap.exists else {}
+        if client_row.get("staff_order_access_enabled") is not True:
+            raise HTTPException(status_code=403, detail="Staff Order Access is disabled for this account by Admin")
+        limit = max(1, min(int(client_row.get("staff_link_limit", 5) or 5), 100))
+
+        control_snap = control_ref.get(transaction=txn)
+        control = control_snap.to_dict() or {} if control_snap.exists else {}
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else seed_ids
+        candidate_ids = list(dict.fromkeys(str(value) for value in stored_ids if value))
+        snapshots = {}
+        for existing_digest in candidate_ids:
+            snapshots[existing_digest] = txn.get(links_collection.document(existing_digest))
+
+        active_ids = []
+        active_confirmers = []
+        for existing_digest, snap in snapshots.items():
+            existing = snap.to_dict() or {} if snap.exists else {}
+            if (
+                snap.exists
+                and str(existing.get("client_id") or "").upper() == target
+                and existing.get("revoked") is not True
+                and float(existing.get("expires_at_ts") or 0) > now_ts
+            ):
+                active_ids.append(existing_digest)
+                if existing.get("can_confirm_orders") is True:
+                    active_confirmers.append(existing_digest)
+
+        if len(active_ids) >= limit:
+            raise HTTPException(status_code=409, detail=f"You have reached your {limit} active staff-link limit")
+        if can_confirm_orders and active_confirmers:
+            raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke the current confirmer link or remove its permission before assigning another staff member.")
+
+        active_ids.append(digest)
+        confirmer_id = digest if can_confirm_orders else (active_confirmers[0] if active_confirmers else "")
+        txn.set(new_link_ref, row)
+        txn.set(control_ref, {
+            "client_id": target,
+            "active_link_ids": active_ids,
+            "confirmer_link_id": confirmer_id,
+            "updated_at": _utc_now_iso(),
+        }, merge=True)
+        return limit
+
+    _create_atomically(transaction)
+    db.collection("staff_access_logs").add({
+        "link_id": link_id,
+        "client_id": target,
+        "ip": row["created_ip"],
+        "accessed_at": _utc_now_iso(),
+        "action": "create_link",
+        "can_view_orders": row["can_view_orders"],
+        "can_access_full_tracking": row["can_access_full_tracking"],
+        "can_confirm_orders": row["can_confirm_orders"],
+        "can_verify_payments": row["can_verify_payments"],
+    })
     public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
     url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(code)}"
     return {"ok": True, "link_id": link_id, "code": code, "url": url, "pin": pin, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_confirm_orders": row["can_confirm_orders"], "warning": "Copy this secret link now. The full secret code is shown only once."}
@@ -10108,15 +10189,69 @@ def revoke_staff_link(payload: StaffLinkRevokeIn, client_id: str = Query(...), a
     db = _get_db()
     if not db:
         raise HTTPException(status_code=503, detail="Staff access service unavailable")
-    found = False
-    for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
-        row = doc.to_dict() or {}
+
+    target_ref = None
+    for item in db.collection("staff_access_links").where("client_id", "==", target).stream():
+        row = item.to_dict() or {}
         if row.get("link_id") == payload.link_id:
-            doc.reference.set({"revoked": True, "revoked_at": _utc_now_iso()}, merge=True)
-            found = True
+            target_ref = item.reference
             break
-    if not found:
+    if target_ref is None:
         raise HTTPException(status_code=404, detail="Staff link not found")
+
+    links_collection = db.collection("staff_access_links")
+    control_ref = db.collection("staff_access_controls").document(target)
+    seed_ids = _staff_link_control_seed_ids(db, target)
+    transaction = db.transaction()
+
+    @firestore.transactional
+    def _revoke_atomically(txn):
+        control_snap = control_ref.get(transaction=txn)
+        control = control_snap.to_dict() or {} if control_snap.exists else {}
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else seed_ids
+        candidate_ids = list(dict.fromkeys(str(value) for value in stored_ids if value))
+        if target_ref.id not in candidate_ids:
+            candidate_ids.append(target_ref.id)
+
+        snapshots = {}
+        for digest in candidate_ids:
+            snapshots[digest] = txn.get(links_collection.document(digest))
+        target_snap = snapshots.get(target_ref.id)
+        if target_snap is None or not target_snap.exists:
+            raise HTTPException(status_code=404, detail="Staff link not found")
+
+        now_ts = time.time()
+        active_ids = []
+        active_confirmers = []
+        for digest, snap in snapshots.items():
+            existing = snap.to_dict() or {} if snap.exists else {}
+            if (
+                snap.exists
+                and str(existing.get("client_id") or "").upper() == target
+                and existing.get("revoked") is not True
+                and float(existing.get("expires_at_ts") or 0) > now_ts
+            ):
+                active_ids.append(digest)
+                if existing.get("can_confirm_orders") is True:
+                    active_confirmers.append(digest)
+
+        txn.set(target_ref, {"revoked": True, "revoked_at": _utc_now_iso()}, merge=True)
+        active_ids = [digest for digest in active_ids if digest != target_ref.id]
+        active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+        txn.set(control_ref, {
+            "client_id": target,
+            "active_link_ids": active_ids,
+            "confirmer_link_id": active_confirmers[0] if active_confirmers else "",
+            "updated_at": _utc_now_iso(),
+        }, merge=True)
+
+    _revoke_atomically(transaction)
+    db.collection("staff_access_logs").add({
+        "link_id": payload.link_id,
+        "client_id": target,
+        "accessed_at": _utc_now_iso(),
+        "action": "revoke_link",
+    })
     return {"ok": True, "revoked": True, "link_id": payload.link_id}
 
 
