@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f131a"><title>Zenix AI — Bot Studio</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5"><link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -287,6 +288,15 @@ html[data-theme="light"] .nav.active{background:#edf3ff;border-radius:8px}
   clip-path: circle(50% at 50% 50%) !important;
 }
 
+/* Bot Studio typography and account-photo alignment */
+.setting-copy,.setting-copy b,.setting-copy small,.setting-row label{font-style:normal!important}
+.head:has(.reset-defaults-btn){align-items:center;gap:12px}
+.mark{background:transparent!important;box-shadow:none!important}
+.mark img{display:block}
+.account-profile-photo-card{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.account-profile-photo-card .account-photo{width:48px;height:48px;flex:0 0 48px;border-radius:50%;object-fit:cover;background:#e9eef7;display:grid;place-items:center;color:#53647d;font-weight:800}
+.account-profile-photo-card strong{display:block;font-size:11px;color:#263247}
+.account-profile-photo-card small{display:block;font-size:9px;color:#8490a1;margin-top:3px}
 /* Zenix AI Bot Studio — deep charcoal editor theme */
 :root{
  --page:#0d1117!important;--panel:#171c24!important;--ink:#edf2f8!important;
@@ -817,7 +827,7 @@ html[data-theme=light] .studio-monitor-chat-message{background:#fff!important;co
 </head>
 <body>
 <div class="app">
-<header class="top"><div class="brand"><div class="mark">Z</div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn back-dashboard" id="backToDashboard" type="button" title="Return to Dashboard">← Back to Dashboard</button><button class="btn" id="discardChanges" type="button" disabled>Discard Changes</button><button class="btn" id="export">Export settings</button><button class="btn primary" id="save" disabled>Save Changes</button></div></header>
+<header class="top"><div class="brand"><div class="mark"><img src="/favicon.svg?v=5" alt="Zenix AI" style="display:block;width:25px;height:25px;object-fit:contain"></div>Zenix AI <span style="font-weight:450;color:#98a2b3">/ Bot Studio</span></div><div class="actions"><span class="status" id="connectionStatus">Connecting to your workspace…</span><button class="btn back-dashboard" id="backToDashboard" type="button" title="Return to Dashboard">← Back to Dashboard</button><button class="btn" id="discardChanges" type="button" disabled>Discard Changes</button><button class="btn" id="export">Export settings</button><button class="btn primary" id="save" disabled>Save Changes</button></div></header>
 <div class="mobile-workspace-switch" role="group" aria-label="Bot Studio workspace view"><button type="button" data-mobile-view="edit" aria-pressed="true">✎ <span>Edit settings</span></button><button type="button" data-mobile-view="preview" aria-pressed="false">▣ <span>Live preview</span></button></div>
  <aside class="side">
 <div class="group">Workspace</div><button class="nav" data-page="overview"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Overview</button><button class="nav" data-page="integrations"><span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.7 10.5 6.6-3M8.7 13.5l6.6 3"/></svg></span>Integrations</button><button class="nav" data-page="knowledge"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 4.5v17M9 7h7M9 11h7M9 15h5"/></svg></span>Knowledge Base</button><button class="nav" data-page="monitor"><span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>Monitor</button>
@@ -833,6 +843,7 @@ html[data-theme=light] .studio-monitor-chat-message{background:#fff!important;co
  </div><div class="wizard-progress"><span id="wizardProgress"></span></div></div>
 <section class="section active" id="identity"><div class="crumb">Webchat / Bot Identity</div><div class="head"><div><h1>Bot Identity</h1><p class="sub">Set the bot name, avatar and messages customers see in the chat.</p></div></div>
 <div class="card"><div class="ct"><b>Bot Avatar</b><p>Upload an image to represent your bot in conversations.</p></div><div class="cb"><div class="avatarrow"><div class="avatar" id="avatar">Z</div><div class="avatar-actions"><div class="avatar-upload-panel"><div class="avatar-upload-copy"><b>Profile image</b><span>PNG, JPG or WebP · Square image recommended</span></div><label class="btn primary upload-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14"/></svg><span>Choose Image</span><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"></label></div><button class="remove-avatar-btn" id="removeAvatar" type="button">Remove</button></div></div></div></div>
+<div class="card"><div class="ct"><b>Account Profile Photo</b><p>This is the same photo used in your Zenix AI Account Center and dashboard Account menu.</p></div><div class="cb"><div class="account-profile-photo-card"><span class="account-photo" id="accountProfilePhotoFallback">A</span><div><strong id="accountProfilePhotoName">Account photo</strong><small id="accountProfilePhotoNote">Loading your saved account photo…</small></div></div></div></div>
 <div class="card"><div class="ct"><b>Identity details</b><p>Details shown in the chat header and welcome message.</p></div><div class="cb">
 <div class="field"><label>Display Name</label><input id="botName" type="text" value="Zenix AI Assistant"></div><div class="field"><label>Bot Description</label><textarea id="description">Your helpful business assistant, ready to answer questions and guide customers.</textarea></div><div class="grid2"><div class="field"><label>Welcome Message · Sinhala</label><textarea id="welcome">ආයුබෝවන්! මම ඔබට උදව් කරන්න සූදානම්. ඔබට දැනගන්න අවශ්‍ය දේ අහන්න.</textarea></div><div class="field"><label>Welcome Message · English</label><textarea id="welcomeEn">Hello! I'm ready to help. Ask me anything you'd like to know.</textarea></div></div>
 <div class="grid2"><div class="field"><label>Status Text · Sinhala</label><input id="statusText" type="text" value="AI Assistant • Online"></div><div class="field"><label>Status Text · English</label><input id="statusTextEn" type="text" value="AI Assistant • Online"></div></div>
@@ -1581,6 +1592,16 @@ async function loadWorkspace(){
   const data=await res.json().catch(()=>({}));
   if(!res.ok||!data.ok)throw new Error(data.detail||"Could not load your saved client settings");
   dashboardData=data;
+  const accountPhoto=$("accountProfilePhotoFallback");
+  if(accountPhoto){
+   if(data.profile_avatar_url){
+    const photo=document.createElement("img");photo.id="accountProfilePhotoFallback";photo.className="account-photo";photo.src=data.profile_avatar_url;photo.alt="Account profile photo";photo.referrerPolicy="no-referrer";
+    photo.onerror=()=>{const fallback=document.createElement("span");fallback.id="accountProfilePhotoFallback";fallback.className="account-photo";fallback.textContent="A";photo.replaceWith(fallback)};
+    accountPhoto.replaceWith(photo);
+   }else{accountPhoto.textContent=String(data.owner_name||data.store_name||"A").trim().slice(0,1).toUpperCase()||"A";}
+  }
+  const accountPhotoName=$("accountProfilePhotoName");if(accountPhotoName)accountPhotoName.textContent=String(data.owner_name||data.store_name||"Account photo");
+  const accountPhotoNote=$("accountProfilePhotoNote");if(accountPhotoNote)accountPhotoNote.textContent=data.profile_avatar_url?"Your saved account photo is active.":"No custom account photo is set yet.";
   mapAppearanceToForm(data);
   const kbEditor=$("studioKnowledgeEditor");
   if(kbEditor){kbEditor.value=String(data.knowledge_base||"");}
