@@ -4310,7 +4310,8 @@ class ClientSettingsUpdate(BaseModel):
     whatsapp_number: Optional[str] = Field(default=None, max_length=40)
     bank_details: Optional[str] = Field(default=None, max_length=2000)
     bank_accounts: Optional[List[Dict[str, str]]] = None
-
+    profile_avatar_key: Optional[str] = Field(default=None, max_length=40)
+    profile_avatar_source: Optional[str] = Field(default=None, max_length=20)
 
 class KnowledgeSave(BaseModel):
     client_id: str = Field(..., min_length=1)
@@ -5448,6 +5449,9 @@ def forgot_client_id(payload: ForgotIdIn):
         "ok": True,
         "client_id": resolved_cid,
         "username": rec.get("username") or resolved_cid,
+        "profile_avatar_key": str(rec.get("profile_avatar_key") or "default"),
+        "profile_avatar_source": avatar_source,
+        "profile_avatar_url": avatar_url,
         "email": em_in,
     }
 
@@ -5622,6 +5626,23 @@ def update_client_settings(
             })
         entry["bank_accounts"] = clean_accounts
 
+    if payload.profile_avatar_key is not None:
+        avatar_key = payload.profile_avatar_key.strip().lower()
+        allowed_avatar_keys = {"default", "spark", "orbit", "nova", "leaf", "wave", "ember", "luna"}
+        if avatar_key not in allowed_avatar_keys:
+            raise HTTPException(status_code=400, detail="Choose a valid default avatar.")
+        entry["profile_avatar_key"] = avatar_key
+        entry["profile_avatar_source"] = "default"
+    if payload.profile_avatar_source is not None:
+        avatar_source = payload.profile_avatar_source.strip().lower()
+        if avatar_source not in {"default", "google", "upload"}:
+            raise HTTPException(status_code=400, detail="Invalid profile photo source.")
+        if avatar_source == "google" and not str(entry.get("social_auth_picture") or "").startswith("https://"):
+            raise HTTPException(status_code=400, detail="No Google profile photo is available for this account.")
+        if avatar_source == "upload" and not str(entry.get("profile_avatar_path") or "").strip():
+            raise HTTPException(status_code=400, detail="Upload a profile photo first.")
+        entry["profile_avatar_source"] = avatar_source
+
     saved = _save_client_record(resolved_cid, entry)
 
     return {
@@ -5637,6 +5658,51 @@ def update_client_settings(
         "business_area": saved.get("business_area") or saved.get("delivery_info") or "",
         "whatsapp_number": saved.get("whatsapp_number") or saved.get("contact_phone") or "",
     }
+
+
+@app.post("/api/client/profile-avatar")
+async def upload_client_profile_avatar(
+    file: UploadFile = File(...),
+    authorization: Optional[str] = Header(default=None),
+    x_client_token: Optional[str] = Header(default=None),
+):
+    authed_cid = _get_authed_client_id(authorization, x_client_token)
+    if not authed_cid:
+        raise HTTPException(status_code=401, detail="Sign in to update your profile photo.")
+    content_type = str(file.content_type or "").lower().strip()
+    allowed = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+    if content_type not in allowed:
+        raise HTTPException(status_code=400, detail="Upload a JPG, PNG or WEBP image.")
+    content = await file.read(5 * 1024 * 1024 + 1)
+    if not content or len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Profile photos must be 5 MB or smaller.")
+    signatures = {"image/jpeg": content.startswith(b"\\xff\\xd8\\xff"), "image/png": content.startswith(b"\\x89PNG\\r\\n\\x1a\\n"), "image/webp": len(content) > 12 and content[:4] == b"RIFF" and content[8:12] == b"WEBP"}
+    if not signatures.get(content_type, False):
+        raise HTTPException(status_code=400, detail="The uploaded file does not match its image format.")
+    db = _get_db()
+    resolved_cid, rec = _resolve_client(db, client_id=authed_cid)
+    if not resolved_cid or not rec:
+        raise HTTPException(status_code=404, detail="Client account not found.")
+    path = f"profile-avatars/{resolved_cid}/{secrets.token_hex(16)}.{allowed[content_type]}"
+    try:
+        _supabase_storage_upload(path, content, content_type)
+        entry = dict(rec)
+        old_path = str(entry.get("profile_avatar_path") or "").strip()
+        entry["profile_avatar_path"] = path
+        entry["profile_avatar_source"] = "upload"
+        _save_client_record(resolved_cid, entry)
+        if old_path and old_path.startswith(f"profile-avatars/{resolved_cid}/"):
+            try:
+                _supabase_storage_delete(old_path)
+            except Exception as exc:
+                print(f"Old profile avatar cleanup failed for {resolved_cid}: {type(exc).__name__}")
+        signed_url = _supabase_storage_request("POST", path, signed_url=True)
+        return {"ok": True, "profile_avatar_url": signed_url, "profile_avatar_source": "upload"}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"Profile avatar upload failed for {resolved_cid}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Profile photo could not be saved. Please try again.") from exc
 
 
 class PreviewLinkIn(BaseModel):
@@ -7329,6 +7395,15 @@ def widget_status(client_id: str = Query(...)):
         }
 
     is_susp = bool(rec.get("suspended", False))
+    avatar_source = str(rec.get("profile_avatar_source") or ("google" if rec.get("social_auth_picture") else "default")).strip().lower()
+    avatar_url = ""
+    if avatar_source == "google":
+        avatar_url = str(rec.get("social_auth_picture") or "")
+    elif avatar_source == "upload" and str(rec.get("profile_avatar_path") or "").strip():
+        try:
+            avatar_url = _supabase_storage_request("POST", str(rec.get("profile_avatar_path")), signed_url=True)
+        except Exception as exc:
+            print(f"Profile avatar URL lookup failed for {resolved_cid}: {type(exc).__name__}")
     active, reason, changed = _is_client_active(rec)
     if changed:
         _save_client_record(resolved_cid, rec)
