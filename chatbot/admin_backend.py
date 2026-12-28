@@ -634,6 +634,13 @@ def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None 
             other_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
             if other_confirmers:
                 raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke or remove that permission from the current confirmer first.")
+            active_confirmers = [target_ref.id]
+        else:
+            # Clean up duplicate confirmer permissions left by older non-atomic versions.
+            active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+            for duplicate_digest in active_confirmers[1:]:
+                txn.set(links_collection.document(duplicate_digest), {"can_confirm_orders": False}, merge=True)
+            active_confirmers = active_confirmers[:1]
 
         patch = {
             "label": payload.label.strip(),
