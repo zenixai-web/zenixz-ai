@@ -928,7 +928,11 @@
     .social-auth-buttons{display:grid;grid-template-columns:1fr;gap:10px}
     .social-auth-button{min-height:47px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--input);color:var(--text);font:650 13px/1.2 "Segoe UI",system-ui,sans-serif;opacity:1;cursor:pointer}
     .social-auth-button:disabled{opacity:.72}
-    .social-auth-button .google-mark{font-size:19px;font-weight:800;line-height:1;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 48%,#fbbc05 48% 70%,#ea4335 70% 86%,#4285f4 86%);background-clip:text;-webkit-background-clip:text;color:transparent}
+    .social-auth-button .google-mark{width:19px;height:19px;display:inline-grid;place-items:center;flex:0 0 19px}.social-auth-button .google-mark svg{width:19px;height:19px;display:block}
+    .signup-avatar-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.signup-avatar-option{min-height:66px;display:grid;place-items:center;gap:3px;border:1px solid var(--border);border-radius:12px;background:var(--input);color:var(--text);font:600 11px/1.3 system-ui,sans-serif;cursor:pointer}.signup-avatar-option .animal{font-size:25px;line-height:1.1}.signup-avatar-option[aria-pressed=true]{border-color:#6b8cff;box-shadow:0 0 0 2px #6b8cff35}.signup-avatar-hint{font-size:10px;color:var(--muted);margin-top:6px}
+    .signup-legal-row{display:flex;gap:9px;align-items:flex-start;margin:12px 0 15px;font-size:12px;line-height:1.5;color:var(--muted)}.signup-legal-row input{margin-top:3px;accent-color:#6b8cff}.signup-legal-row button{border:0;background:none;color:#8eabff;padding:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+    #signupLegalModal[hidden]{display:none!important}#signupLegalModal{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;background:rgba(3,7,18,.78);backdrop-filter:blur(9px)}.signup-legal-dialog{width:min(900px,100%);height:min(780px,calc(100dvh - 32px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#101827;box-shadow:0 24px 90px #0009}.signup-legal-head,.signup-legal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}.signup-legal-head strong{font-size:15px}.signup-legal-tabs,.signup-legal-langs{display:flex;gap:7px;flex-wrap:wrap}.signup-legal-tabs button,.signup-legal-langs button{padding:8px 11px;font-size:11px}.signup-legal-tabs button.active,.signup-legal-langs button.active{border-color:#7895ff;background:#7895ff22}.signup-legal-frame{flex:1;width:100%;min-height:0;border:0;background:#fff}.signup-legal-links{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 16px;font-size:11px}.signup-legal-links a{color:#9bb4ff}.signup-legal-foot{border-top:1px solid var(--border);border-bottom:0}.signup-legal-foot small{color:var(--muted);font-size:10px}.signup-legal-foot button{min-width:105px}
+    @media(max-width:520px){.signup-legal-dialog{height:calc(100dvh - 18px);border-radius:14px}.signup-legal-head{align-items:flex-start;flex-direction:column}.signup-legal-foot{align-items:stretch;flex-direction:column}.signup-legal-foot button{width:100%}.signup-avatar-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
     .social-auth-note{margin-top:9px;text-align:center;color:var(--muted);font-size:10.5px;line-height:1.45}
     @media(max-width:360px){.social-auth-buttons{grid-template-columns:1fr}}
 
@@ -1026,7 +1030,7 @@
       <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
       <div class="social-auth-buttons" aria-label="Other sign-in options">
         <button type="button" class="social-auth-button" id="googleAuthBtn" data-social-provider="google" title="Continue with Google">
-          <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
+          <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.12 7.14-10.2 7.14-17.56Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.27-8.28 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></span><span>Google</span>
         </button>
       </div>
       <p class="social-auth-note">Secure sign-in with your Google account.</p>
@@ -1148,13 +1152,30 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
           <input id="regBrInput" type="text" placeholder="e.g. BR-12345" required />
         </div>
 
+        <div class="field" id="signupAvatarField">
+          <label>CHOOSE A PROFILE AVATAR · OPTIONAL</label>
+          <div class="signup-avatar-options" role="group" aria-label="Choose a profile avatar">
+            <button type="button" class="signup-avatar-option" data-signup-avatar="default" aria-pressed="true"><span class="animal">🐻</span><span>Bear · Default</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="spark" aria-pressed="false"><span class="animal">🐰</span><span>Rabbit</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="orbit" aria-pressed="false"><span class="animal">🦝</span><span>Opossum</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="nova" aria-pressed="false"><span class="animal">🐍</span><span>Snake</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="leaf" aria-pressed="false"><span class="animal">🦊</span><span>Fox</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="wave" aria-pressed="false"><span class="animal">🐱</span><span>Cat</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="ember" aria-pressed="false"><span class="animal">🐼</span><span>Panda</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="luna" aria-pressed="false"><span class="animal">🦉</span><span>Owl</span></button>
+          </div>
+          <div class="signup-avatar-hint">Choose one, or skip this step to keep the default Bear avatar.</div>
+          <input type="hidden" id="regAvatarKey" value="default">
+          <button type="button" id="skipSignupAvatar" class="text-link-btn" style="margin-top:5px">Skip · Use default avatar</button>
+        </div>
+        <div class="signup-legal-row"><input type="checkbox" id="signupLegalAccepted"><label for="signupLegalAccepted">I have read and agree to the <button type="button" id="openSignupLegal">Privacy Policy and Terms &amp; Conditions</button>. Acceptance is required to create an account.</label></div>
         <div class="otp-notice" style="margin: 8px 0 12px;">සෑම Login එකකටම සහ අලුත් Account එකක් සෑදීමට පෙර Email OTP Verification අනිවාර්යයි. Password එක නිවැරදි වුවත් OTP එක verify කරන තුරු Dashboard එකට ඇතුළු විය නොහැක.</div>
         <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
 
       <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
       <div class="social-auth-buttons" aria-label="Other sign-in options">
         <button type="button" class="social-auth-button" data-social-provider="google" title="Continue with Google">
-          <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
+          <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.12 7.14-10.2 7.14-17.56Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.27-8.28 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></span><span>Google</span>
         </button>
       </div>
       <p class="social-auth-note">Continue with Google to sign in or create your Zenix AI account.</p>
@@ -1170,6 +1191,14 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
     </div>
   </main>
 
+  <div id="signupLegalModal" hidden>
+    <section class="signup-legal-dialog" role="dialog" aria-modal="true" aria-labelledby="signupLegalTitle">
+      <div class="signup-legal-head"><strong id="signupLegalTitle">Zenix AI · Legal Documents</strong><div class="signup-legal-tabs"><button type="button" class="active" id="showPrivacyDoc">Privacy Policy</button><button type="button" id="showTermsDoc">Terms &amp; Conditions</button></div></div>
+      <div class="signup-legal-links"><a id="openLegalFullPage" href="https://zenix-ai-home-preview-static.onrender.com/privacy/" target="_blank" rel="noopener">Open full Privacy Policy in a new tab ↗</a><div class="signup-legal-langs"><button type="button" class="active" id="legalEnglish">English</button><button type="button" id="legalSinhala">සිංහල</button></div></div>
+      <iframe class="signup-legal-frame" id="signupLegalFrame" title="Zenix AI Privacy Policy" src="https://zenix-ai-home-preview-static.onrender.com/privacy/"></iframe>
+      <div class="signup-legal-foot"><small>Review both documents before accepting. You must accept to continue registration.</small><div style="display:flex;gap:8px"><button type="button" class="btn-secondary" id="cancelSignupLegal">Cancel</button><button type="button" class="btn" id="acceptSignupLegal">Accept &amp; Continue</button></div></div>
+    </section>
+  </div>
   <script src="./auth.js"></script>
 
 <script>
@@ -1284,6 +1313,17 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 })();
 </script>
 
+<script id="auth-page-navigation">(function(){
+const home=document.getElementById("homeNavBtn");if(home)home.addEventListener("click",()=>window.location.assign("/"));
+const modal=document.getElementById("signupLegalModal"),frame=document.getElementById("signupLegalFrame"),full=document.getElementById("openLegalFullPage"),accepted=document.getElementById("signupLegalAccepted");
+const urls={privacy:"https://zenix-ai-home-preview-static.onrender.com/privacy/",terms:"https://zenix-ai-home-preview-static.onrender.com/terms/"};
+let doc="privacy",lang="en";
+function render(){const url=urls[doc];frame.src=lang==="si"?"https://translate.google.com/translate?sl=en&tl=si&u="+encodeURIComponent(url):url;frame.title=doc==="privacy"?"Zenix AI Privacy Policy":"Zenix AI Terms & Conditions";full.href=url;full.textContent="Open full "+(doc==="privacy"?"Privacy Policy":"Terms & Conditions")+" in a new tab ↗";document.getElementById("showPrivacyDoc").classList.toggle("active",doc==="privacy");document.getElementById("showTermsDoc").classList.toggle("active",doc==="terms");document.getElementById("legalEnglish").classList.toggle("active",lang==="en");document.getElementById("legalSinhala").classList.toggle("active",lang==="si");}
+document.getElementById("openSignupLegal")?.addEventListener("click",()=>{modal.hidden=false;document.body.style.overflow="hidden";render();});
+document.getElementById("showPrivacyDoc")?.addEventListener("click",()=>{doc="privacy";render();});document.getElementById("showTermsDoc")?.addEventListener("click",()=>{doc="terms";render();});document.getElementById("legalEnglish")?.addEventListener("click",()=>{lang="en";render();});document.getElementById("legalSinhala")?.addEventListener("click",()=>{lang="si";render();});
+document.getElementById("cancelSignupLegal")?.addEventListener("click",()=>{accepted.checked=false;modal.hidden=true;document.body.style.overflow="";});document.getElementById("acceptSignupLegal")?.addEventListener("click",()=>{accepted.checked=true;modal.hidden=true;document.body.style.overflow="";});
+const hidden=document.getElementById("regAvatarKey");document.querySelectorAll("[data-signup-avatar]").forEach(btn=>btn.addEventListener("click",()=>{hidden.value=btn.dataset.signupAvatar;document.querySelectorAll("[data-signup-avatar]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));}));document.getElementById("skipSignupAvatar")?.addEventListener("click",()=>{hidden.value="default";document.querySelectorAll("[data-signup-avatar]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.signupAvatar==="default")));});
+})();</script>
 <script>
 (function showPlatformMaintenanceNotice(){
   const url = OTP_CONFIG.API_BASE_URL + "/api/maintenance";
