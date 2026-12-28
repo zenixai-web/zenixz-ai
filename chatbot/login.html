@@ -937,6 +937,8 @@
     @media(max-width:360px){.social-auth-buttons{grid-template-columns:1fr}}
 
   </style>
+
+<style id="signup-legal-mobile-polish">@media(max-width:640px){#signupLegalModal{padding:0;place-items:stretch}.signup-legal-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border-left:0;border-right:0}.signup-legal-head{align-items:flex-start;flex-direction:column;gap:10px;padding:12px}.signup-legal-tabs,.signup-legal-langs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.signup-legal-tabs button,.signup-legal-langs button{min-height:40px}.signup-legal-links{display:flex;flex-wrap:wrap;gap:9px;padding:9px 12px}.signup-legal-frame{min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch}.signup-legal-foot{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:11px 12px}.signup-legal-foot>div{width:100%}.signup-legal-foot button{flex:1;min-height:44px}}.social-auth-button .google-mark{width:21px;height:21px;flex-basis:21px}.social-auth-button .google-mark svg{width:21px;height:21px}</style>
 </head>
 <body>
   <div id="errorPopupWrap" class="error-popup-wrap hidden" role="alert" aria-live="assertive">
@@ -1316,7 +1318,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
 <script id="auth-page-navigation">(function(){
 const home=document.getElementById("homeNavBtn");if(home)home.addEventListener("click",()=>window.location.assign("/"));
 const modal=document.getElementById("signupLegalModal"),frame=document.getElementById("signupLegalFrame"),full=document.getElementById("openLegalFullPage"),accepted=document.getElementById("signupLegalAccepted");
-const urls={privacy:"https://zenix-ai-home-preview-static.onrender.com/privacy/",terms:"https://zenix-ai-home-preview-static.onrender.com/terms/"};
+const urls={privacy:"/privacy/",terms:"/terms/"};
 let doc="privacy",lang="en";
 function render(){const url=urls[doc];frame.src=lang==="si"?"https://translate.google.com/translate?sl=en&tl=si&u="+encodeURIComponent(url):url;frame.title=doc==="privacy"?"Zenix AI Privacy Policy":"Zenix AI Terms & Conditions";full.href=url;full.textContent="Open full "+(doc==="privacy"?"Privacy Policy":"Terms & Conditions")+" in a new tab ↗";document.getElementById("showPrivacyDoc").classList.toggle("active",doc==="privacy");document.getElementById("showTermsDoc").classList.toggle("active",doc==="terms");document.getElementById("legalEnglish").classList.toggle("active",lang==="en");document.getElementById("legalSinhala").classList.toggle("active",lang==="si");}
 document.getElementById("openSignupLegal")?.addEventListener("click",()=>{modal.hidden=false;document.body.style.overflow="hidden";render();});
