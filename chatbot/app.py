@@ -6855,6 +6855,12 @@ def _social_auth_login(provider: str, profile: Dict[str, str], request: Request)
     rec["previous_login_ip"] = str(rec.get("last_login_ip") or "")
     rec["last_login_ip"] = _extract_client_ip(request)
     rec["last_login_at"] = now
+    login_device = _request_device_details(request)
+    rec["last_login_device"] = login_device["label"]
+    rec["last_login_model"] = login_device["model"]
+    rec["last_login_platform"] = login_device["platform"]
+    rec["last_login_browser"] = login_device["browser"]
+    rec["last_login_user_agent"] = str(request.headers.get("user-agent") or "")[:500]
     _save_client_record(cid, rec)
     confirmed = _fs_get_client(db, cid)
     if not confirmed or str(confirmed.get("email") or confirmed.get("owner_email") or confirmed.get("client_email") or "").strip().lower() != email:
@@ -7409,6 +7415,12 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         entry["previous_login_ip"] = prev_ip
     entry["last_login_ip"] = login_ip
     entry["last_login_at"] = _utc_now_iso()
+    login_device = _request_device_details(request)
+    entry["last_login_device"] = login_device["label"]
+    entry["last_login_model"] = login_device["model"]
+    entry["last_login_platform"] = login_device["platform"]
+    entry["last_login_browser"] = login_device["browser"]
+    entry["last_login_user_agent"] = str(request.headers.get("user-agent") or "")[:500]
 
     if payload.is_new_account or stored_new_acc:
         if not stored_password_hash:
@@ -10480,6 +10492,76 @@ def staff_get_orders(
             "device": device["label"], "user_agent": user_agent,
         })
     return {"ok": True, "client_id": cid, "orders": safe, "can_verify_payments": can_pay, "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "label": row.get("label"), "expires_at": row.get("expires_at")}
+
+
+@app.get("/api/staff/orders/{order_id}/payment-proof")
+def staff_view_payment_proof(
+    order_id: str,
+    code: str = Query(...),
+    x_staff_pin: str = Header(default="", alias="X-Staff-Pin"),
+):
+    db = _get_db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Staff access unavailable")
+    staff_ref, staff_row = _staff_link_doc(db, code, x_staff_pin)
+    if not staff_row or staff_ref is None:
+        raise HTTPException(status_code=401, detail="This staff link is invalid, expired or revoked")
+    cid = str(staff_row.get("client_id") or "").strip().upper()
+    if staff_row.get("can_verify_payments") is not True:
+        raise HTTPException(status_code=403, detail="Payment proof viewing permission is not enabled for this staff link")
+    _, client_record = _resolve_client(db, client_id=cid)
+    if not client_record or client_record.get("staff_order_access_enabled") is not True:
+        raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
+
+    order_ref = db.collection("orders").document(order_id)
+    customer_order_ref = db.collection("customer_orders").document(order_id)
+    order_snap = order_ref.get()
+    customer_snap = customer_order_ref.get()
+    order_data = order_snap.to_dict() or {} if order_snap.exists else {}
+    customer_data = customer_snap.to_dict() or {} if customer_snap.exists else {}
+    order = {**customer_data, **order_data}
+    if not order or str(order.get("client_id") or "").strip().upper() != cid:
+        raise HTTPException(status_code=404, detail="Order not found")
+    upload_id = str(order.get("payment_proof_upload_id") or "").strip()
+    if not upload_id:
+        raise HTTPException(status_code=404, detail="No uploaded Payment Proof is attached to this order")
+    upload_snap = db.collection("customer_uploads").document(upload_id).get()
+    upload = upload_snap.to_dict() or {} if upload_snap.exists else None
+    created = _parse_iso_dt(upload.get("created_at")) if upload else None
+    expires = created + timedelta(days=30) if created else (_parse_iso_dt(upload.get("expires_at")) if upload else None)
+    if (
+        not upload
+        or str(upload.get("client_id") or "").strip().upper() != cid
+        or upload.get("purpose") != "payment_proof"
+        or (expires is not None and expires <= _utc_now())
+    ):
+        raise HTTPException(status_code=404, detail="Payment Proof record was not found or has expired")
+    storage_path = str(upload.get("storage_path") or "").strip()
+    if not storage_path:
+        raise HTTPException(status_code=404, detail="Payment Proof file is no longer available")
+    try:
+        content = _customer_upload_storage_download(
+            storage_path, str(upload.get("storage_provider") or "r2").strip().lower()
+        )
+    except Exception as exc:
+        print(f"Staff payment proof download failed for {cid}/{upload_id}: {type(exc).__name__}: {exc}")
+        raise HTTPException(status_code=503, detail="Payment Proof could not be retrieved from private storage") from exc
+    file_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(str(upload.get("file_name") or "payment-proof")).name)[:100]
+    media_type = str(upload.get("content_type") or "application/octet-stream")
+    db.collection("staff_access_logs").add({
+        "link_id": staff_row.get("link_id"), "client_id": cid,
+        "accessed_at": _utc_now_iso(), "action": "view_payment_proof",
+        "order_id": order_id,
+    })
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'inline; filename="{file_name}"',
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @app.post("/api/staff/orders/status")
