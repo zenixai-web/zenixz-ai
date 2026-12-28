@@ -977,7 +977,20 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
         for d in docs:
             data = d.to_dict() or {}
             data["client_id"] = str(data.get("client_id") or d.id or clean_cid).strip().upper()
+            globals()["_FIRESTORE_LAST_ERROR"] = ""
             return data
+
+        # Admin listing also recognizes a client by its Firestore document ID,
+        # even when the document has no client_id field or uses a different case.
+        # Keep this full scan as a fallback only; the indexed lookups above stay first.
+        for d in db.collection("clients").stream():
+            data = d.to_dict() or {}
+            doc_cid = str(d.id or "").strip().upper()
+            field_cid = str(data.get("client_id") or "").strip().upper()
+            if clean_cid in (doc_cid, field_cid):
+                data["client_id"] = field_cid or doc_cid or clean_cid
+                globals()["_FIRESTORE_LAST_ERROR"] = ""
+                return data
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
     return None
@@ -1748,6 +1761,11 @@ def _resolve_client(
     if strict_firestore:
         # A failed Firestore read must not be misreported as a missing account.
         _FIRESTORE_LAST_ERROR = ""
+        if not db:
+            raise HTTPException(
+                status_code=503,
+                detail="Account database is temporarily unavailable. Please try again.",
+            )
     cid = (client_id or "").strip().upper()
     em = (email or "").strip().lower()
     usr = (username or "").strip()
@@ -5473,7 +5491,7 @@ def update_client_quotas(
         raise HTTPException(status_code=403, detail="Unauthorized client access")
 
     db = _get_db()
-    resolved_cid, rec = _resolve_client(db, client_id=target_cid)
+    resolved_cid, rec = _resolve_client(db, client_id=target_cid, strict_firestore=True)
     if not resolved_cid or not rec:
         raise HTTPException(status_code=404, detail="Client not found")
 
