@@ -96,6 +96,21 @@
 @media(max-width:680px){.zx-contact-hero{padding:45px 0 35px}.zx-contact-hero-inner{gap:0}.zx-contact-hero h1{font-size:clamp(39px,11vw,52px)}.zx-contact-hero-copy>p{font-size:13px}.zx-contact-hero-art{min-height:270px;margin-top:15px}.zx-art-card-main{width:min(91%,390px);padding:17px}.zx-art-title{font-size:19px;margin:17px 0}.zx-art-float-mail{right:0;bottom:8px}.zx-art-float-spark{left:0;top:13px}.zx-art-orbit-one{width:320px;height:220px}.zx-art-orbit-two{width:270px;height:185px}.zx-contact-main{padding:48px 0 54px}.zx-contact-section-heading{margin-bottom:25px}.zx-contact-section-heading h2{font-size:29px}.zx-contact-layout{grid-template-columns:1fr;gap:17px}.zx-contact-sidebar{display:grid;grid-template-columns:1fr 1fr;gap:10px}.zx-contact-info-card{min-height:105px;align-items:flex-start;padding:12px;gap:9px}.zx-contact-icon{width:34px;height:34px;flex-basis:34px}.zx-contact-info-card h3{font-size:11px}.zx-contact-info-card a,.zx-contact-link{font-size:10px}.zx-contact-arrow{position:absolute;right:10px;top:9px}.zx-contact-location-card{grid-column:1/-1;min-height:120px}.zx-contact-note{grid-column:1/-1}.zx-contact-form-card{padding:21px 17px;border-radius:17px}.zx-contact-form-heading h2{font-size:22px}.zx-contact-form-card form>div:first-child{grid-template-columns:1fr}.zx-contact-bottom>.zx-shell{align-items:flex-start;flex-direction:column}.zx-contact-bottom a{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){.zx-contact-page *{scroll-behavior:auto!important;transition:none!important}.zx-contact-info-card:hover,.zx-contact-primary:hover,.zx-contact-form-card form button:hover{transform:none}}
 
+
+/* Refined contact actions, recognizable brand icons and clearer form fields. */
+.zx-contact-primary .zx-rocket-icon,.zx-contact-bottom .zx-rocket-icon{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px}
+.zx-contact-primary .zx-rocket-icon svg,.zx-contact-bottom .zx-rocket-icon svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zx-contact-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zx-contact-icon-facebook svg{fill:currentColor;stroke:none;width:23px;height:23px}
+.zx-contact-icon-whatsapp{background:linear-gradient(145deg,#e7fbf1,#e8f8ff);color:#159b69}
+.zx-contact-icon-facebook{background:linear-gradient(145deg,#eaf1ff,#e8f5ff);color:#1877f2}
+.zx-contact-form-card form textarea{min-height:160px!important;padding:15px 16px!important;border:1.5px solid #d5e2f2!important;border-radius:13px!important;background:#fff!important;color:#203654!important;line-height:1.65!important;box-shadow:inset 0 1px 2px rgba(25,58,99,.025)}
+.zx-contact-form-card form textarea:focus{border-color:#397fe7!important;box-shadow:0 0 0 4px rgba(44,116,224,.13),0 5px 16px rgba(35,88,160,.06)!important}
+.zx-contact-form-card form input:focus{border-color:#397fe7!important;box-shadow:0 0 0 4px rgba(44,116,224,.13)!important}
+.zx-contact-form-card form textarea::placeholder{color:#8798ae!important}
+.zx-contact-secondary{display:inline-flex;align-items:center;gap:6px}
+.zx-contact-info-card a[href^="https://wa.me"]{color:#13885e}
+@media(max-width:680px){.zx-contact-form-card form textarea{min-height:145px!important}}
 </style>
 </head>
 <body class="zx-contact-page">
@@ -147,8 +162,8 @@
    <h1>Let's build something <span>smarter.</span></h1>
    <p>Tell us what your business is working towards. From AI-powered customer experiences to connected business systems, our team is ready to help you move forward.</p>
    <div class="zx-contact-hero-actions">
-    <a class="zx-contact-primary" href="#contact-form">Start a conversation <span aria-hidden="true">↗</span></a>
-    <a class="zx-contact-secondary" href="mailto:support@zenixai.online">Email our team</a>
+    <a class="zx-contact-primary" href="#contact-form">Start a conversation <span class="zx-rocket-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 4.2c2.2-1.9 4.5-2.2 5.3-2.2.1.8-.2 3.1-2.1 5.3l-4.2 4.2-3.2-3.2 4.2-4.1Z"/><path d="m10.3 8.3-4.1.5-3 3 5.2 1.1m3.3-3.3-.5 4.1-3 3-1.1-5.2"/><path d="M7.2 16.8c-.2 1.7-1.1 2.9-2.8 3.7.8-1.7 2-2.6 3.7-2.8"/><circle cx="15.8" cy="6.2" r="1"/></svg></span></a>
+    <a class="zx-contact-secondary" href="https://mail.google.com/mail/?view=cm&fs=1&to=support%40zenixai.online" target="_blank" rel="noopener noreferrer">Email our team</a>
    </div>
    <div class="zx-contact-proof"><span class="zx-contact-proof-mark">✦</span><span>Practical technology. Thoughtful engineering. Real business outcomes.</span></div>
   </div>
@@ -172,13 +187,13 @@
   <div class="zx-contact-layout">
    <aside class="zx-contact-sidebar">
     <div class="zx-contact-info-card">
-     <span class="zx-contact-icon">✉</span><div><small>EMAIL OUR TEAM</small><h3>Official support</h3><a href="mailto:support@zenixai.online">support@zenixai.online</a></div><span class="zx-contact-arrow">↗</span>
+     <span class="zx-contact-icon">✉</span><div><small>EMAIL OUR TEAM</small><h3>Official support</h3><a href="https://mail.google.com/mail/?view=cm&fs=1&to=support%40zenixai.online" target="_blank" rel="noopener noreferrer">support@zenixai.online</a></div><span class="zx-contact-arrow">↗</span>
     </div>
     <div class="zx-contact-info-card">
-     <span class="zx-contact-icon">⌕</span><div><small>CALL OR MESSAGE</small><h3>Phone / WhatsApp</h3><a href="tel:+94717953018">+94 71 795 3018</a></div><span class="zx-contact-arrow">↗</span>
+     <span class="zx-contact-icon zx-contact-icon-whatsapp"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L3 20l1.2-4.9a8.2 8.2 0 1 1 16-3.4Z"/><path d="M8.2 7.8c.2-.5.5-.5.8-.5h.5c.2 0 .3.1.4.4l.7 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4 0 .6.5.9 1.2 1.6 2.1 2.1.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.6.8c.3.1.4.2.4.4 0 .3-.2 1.2-.8 1.6-.5.4-1.1.6-1.8.4-1-.2-2.2-.8-3.5-1.9-1.1-1-2-2.3-2.2-3.2-.2-.9.1-1.9.5-2.6Z"/></svg></span><div><small>CALL OR MESSAGE</small><h3>Phone / WhatsApp</h3><a href="https://wa.me/94717953018" target="_blank" rel="noopener noreferrer">+94 71 795 3018</a></div><span class="zx-contact-arrow">↗</span>
     </div>
     <a class="zx-contact-info-card" href="https://web.facebook.com/profile.php?id=61596125531182" target="_blank" rel="noopener noreferrer">
-     <span class="zx-contact-icon">f</span><div><small>FOLLOW OUR UPDATES</small><h3>Facebook page</h3><span class="zx-contact-link">Zenix AI Official</span></div><span class="zx-contact-arrow">↗</span>
+     <span class="zx-contact-icon zx-contact-icon-facebook"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 21v-8h2.7l.4-3H14V8.1c0-.9.3-1.5 1.5-1.5h1.7V3.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H8v3h2.5v8H14Z"/></svg></span><div><small>FOLLOW OUR UPDATES</small><h3>Facebook page</h3><span class="zx-contact-link">Zenix AI Official</span></div><span class="zx-contact-arrow">↗</span>
     </a>
     <div class="zx-contact-location-card"><span class="zx-contact-location-icon">✦</span><div><small>WHERE WE WORK</small><h3>Built in Sri Lanka.<br>Connected to the world.</h3><p>Our digital operations hub supports businesses wherever they are.</p></div><span class="zx-contact-location-line"></span></div>
     <div class="zx-contact-note"><span>✦</span><p>Not sure where to start? Send us a short note. We'll help you find the right direction.</p></div>
@@ -217,7 +232,7 @@
   </div>
  </div>
 </section>
-<section class="zx-contact-bottom"><div class="zx-shell"><div><span>READY WHEN YOU ARE</span><h2>Make room for better ways of working.</h2></div><a href="mailto:support@zenixai.online">Talk to Zenix AI <span>↗</span></a></div></section>
+<section class="zx-contact-bottom"><div class="zx-shell"><div><span>READY WHEN YOU ARE</span><h2>Make room for better ways of working.</h2></div><a href="https://mail.google.com/mail/?view=cm&fs=1&to=support%40zenixai.online" target="_blank" rel="noopener noreferrer">Talk to Zenix AI <span class="zx-rocket-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 4.2c2.2-1.9 4.5-2.2 5.3-2.2.1.8-.2 3.1-2.1 5.3l-4.2 4.2-3.2-3.2 4.2-4.1Z"/><path d="m10.3 8.3-4.1.5-3 3 5.2 1.1m3.3-3.3-.5 4.1-3 3-1.1-5.2"/><path d="M7.2 16.8c-.2 1.7-1.1 2.9-2.8 3.7.8-1.7 2-2.6 3.7-2.8"/><circle cx="15.8" cy="6.2" r="1"/></svg></span></a></div></section>
 </main>
 <footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer>
 <script id="zx-contact-navigation-script">
