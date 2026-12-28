@@ -604,8 +604,8 @@ def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None 
     def _apply_admin_link_update(txn):
         control_snap = control_ref.get(transaction=txn)
         control = control_snap.to_dict() or {} if control_snap.exists else {}
-        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else seed_ids
-        candidate_ids = list(dict.fromkeys(str(value) for value in stored_ids if value))
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else []
+        candidate_ids = list(dict.fromkeys([*(str(value) for value in stored_ids if value), *seed_ids]))
         if target_ref.id not in candidate_ids:
             candidate_ids.append(target_ref.id)
 
