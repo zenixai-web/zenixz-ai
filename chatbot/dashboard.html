@@ -2802,6 +2802,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
   </div>
  </div>
  <div data-google-sheet-message style="font-size:11px;color:var(--muted);margin-top:8px;" aria-live="polite">Connect Google Sheets to choose the stock spreadsheet.</div>
+ <button type="button" class="btn-ghost" data-google-reservation-setup style="margin-top:8px;">Retry automatic Stock Reservations setup</button>
 </div>
 <div class="google-sheet-picker" data-google-doc-editor style="margin-top:12px;">
  <strong style="font-size:13px;">Google Docs — Live Knowledge Sources (Read only)</strong>
@@ -8295,7 +8296,7 @@ const authHeaders={"Authorization":"Bearer "+String(authPass.token||"")};
 const callbackMessage="ZENIX_GOOGLE_OAUTH_COMPLETE";
 let statusLoadPromise=null;
 function message(t,error){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=error?"#dc2626":"var(--muted)";});}
-function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";if(service==="sheets"){b.textContent=connected?"Managed by Zenix AI":"Connect";b.disabled=connected;}else{b.textContent=connected?"Disconnect":"Connect";b.disabled=false;}});}
+function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";if(service==="sheets"){b.textContent=connected?"Update permissions":"Connect";b.disabled=false;}else{b.textContent=connected?"Disconnect":"Connect";b.disabled=false;}});}
 function setStatusUnavailable(){services.forEach(service=>{document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent="Status unavailable";x.style.color="#d97706";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.statusUnavailable="1";b.textContent="Retry";b.disabled=false;});});}
 async function connect(service,button){
  const popup=window.open("about:blank","zenixGoogleOAuth","popup=yes,width=520,height=700,left=200,top=100");
@@ -8343,7 +8344,7 @@ async function loadStatus(){
    const data=await r.json().catch(()=>({}));
    if(!r.ok)throw new Error(data.detail||"Could not load Google connection status.");
    services.forEach(service=>{setStatus(service,!!(data.connected&&data.connected[service]));if(data.access_tokens&&data.access_tokens[service])tokens[service]={accessToken:data.access_tokens[service]};else delete tokens[service];});
-   if(data.persistent_until_manual_disconnect)message("Each Google service stays connected to its selected account until you disconnect it.");
+   if(data.persistent_until_manual_disconnect)message("Google Drive, Docs and Gmail can be disconnected here. Google Sheets is managed by Zenix AI to protect stock reservations.");
    if(tokens.sheets&&document.querySelector("[data-google-sheet-picker]"))await window.__zenixRefreshGoogleSheets?.();
   }catch(e){setStatusUnavailable();message(e.message||"Google connection status is temporarily unavailable. Retry to check saved connections.",true);}
   finally{statusLoadPromise=null;}
@@ -8355,7 +8356,7 @@ window.addEventListener("message",event=>{
  const service=String(event.data.service||"");
  if(services.includes(service)){
   const button=document.querySelector('[data-google-connect="'+service+'"]');
-  if(button){button.disabled=false;button.textContent=button.dataset.googleConnected==="1"?"Disconnect":"Connect";}
+  if(button){button.disabled=false;button.textContent=service==="sheets"?(button.dataset.googleConnected==="1"?"Update permissions":"Connect"):(button.dataset.googleConnected==="1"?"Disconnect":"Connect");}
   if(event.data.ok){message("Google "+service+" connected. Refreshing connection status…");}
   else message("Google "+service+" connection was cancelled.",true);
  }
@@ -8364,7 +8365,7 @@ window.addEventListener("message",event=>{
 document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{
  const service=button.dataset.googleConnect;
  if(button.dataset.statusUnavailable==="1"){loadStatus();return;}
- if(service==="sheets"&&button.dataset.googleConnected==="1")return;
+ if(service==="sheets"){connect(service,button);return;}
  if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);
 }));
 window.__zenixGoogleReadOnlyTokens=tokens;
@@ -8384,6 +8385,7 @@ const open=panel.querySelector("[data-google-open-sheet]");
 const pick=panel.querySelector("[data-google-pick-sheet]");
 const editToggle=panel.querySelector("[data-google-sheet-edit-toggle]");
 const limitLabel=panel.querySelector("[data-google-sheet-limit]");
+const reservationSetupButton=panel.querySelector("[data-google-reservation-setup]");
 let originalHeaders=[];
 let selectedSpreadsheetName="";
 let pickerApiPromise=null;
@@ -8459,8 +8461,24 @@ async function saveSheetConfig(){
  if(!id||!worksheet)return;
  const saved=await backend("/api/my/google/sheets/config");
  const previous=saved.config||{};
- await backend("/api/my/google/sheets/config","POST",{spreadsheet_id:id,spreadsheet_name:selectedSpreadsheetName||file.options[file.selectedIndex]?.text||"",worksheet,header_row:previous.header_row||1,columns:previous.columns||{}});
+ const result=await backend("/api/my/google/sheets/config","POST",{spreadsheet_id:id,spreadsheet_name:selectedSpreadsheetName||file.options[file.selectedIndex]?.text||"",worksheet,header_row:previous.header_row||1,columns:previous.columns||{}});
+ if(result.reservation_setup&&result.reservation_setup.ok){
+  note("Stock sheet saved. Stock Reservations tab and automatic Apps Script are ready.");
+ }else if(result.reservation_setup){
+  note("Stock sheet saved, but automatic reservation setup needs attention: "+(result.reservation_setup.error||"Unknown setup error")+". Reauthorize Sheets permissions and retry setup.",true);
+ }
 }
+async function retryReservationSetup(){
+ if(!reservationSetupButton)return;
+ reservationSetupButton.disabled=true;
+ note("Creating Stock Reservations tab and deploying the automatic Apps Script…");
+ try{
+  const result=await backend("/api/my/google/sheets/reservations/setup","POST",{});
+  note("Automatic Stock Reservations is active. The connected spreadsheet is protected by a reservation lock.");
+ }catch(error){note(error.message||"Could not set up Stock Reservations.",true);}
+ finally{reservationSetupButton.disabled=false;}
+}
+if(reservationSetupButton)reservationSetupButton.addEventListener("click",retryReservationSetup);
 async function loadSheetData(){
  if(!file.value||!tab.value)return;
  editor.hidden=false;save.disabled=true;editToggle.checked=false;area.readOnly=true;area.value="Loading stock rows…";note("Loading stock rows within your plan limits…");
