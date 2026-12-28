@@ -33,6 +33,21 @@ input,textarea,select{width:100%;min-height:44px;border:1px solid var(--line);bo
 .plan-card{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(110deg,#ffffff12,#ffffff10),var(--panel2)}.plan-card strong{font-size:17px}.plan-card p{margin:3px 0 0;color:var(--muted);font-size:11px}
 .section{display:none}.section.active{display:block}.security-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.security-row:last-child{border:0}
 .trial{padding:17px;border:1px solid #d9a85c55;border-radius:14px;background:linear-gradient(120deg,#d9a85c13,#8b6bd00d);margin-bottom:16px}.trial strong{font-size:14px}.trial p{font-size:12px;color:var(--muted);margin:4px 0 12px}
+
+.subscription-intro{margin:14px 0 16px;color:var(--muted);font-size:12px;line-height:1.65}
+.subscription-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.subscription-tier{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);min-width:0}
+.subscription-tier.current{border-color:#45d6a177;box-shadow:inset 0 0 0 1px #45d6a122}
+.subscription-tier h3{font-size:14px;margin:0 0 5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.subscription-tier p{font-size:11px;color:var(--muted);margin:0 0 10px;line-height:1.55}
+.subscription-tier ul,.trial-check-list{margin:0;padding-left:17px;display:grid;gap:7px}
+.subscription-tier li,.trial-check-list li{font-size:11px;color:var(--muted);line-height:1.5}
+.subscription-tier li::marker,.trial-check-list li::marker{color:var(--ok)}
+.subscription-subhead{font-size:12px;font-weight:800;margin:18px 0 8px}
+.subscription-admin-note{margin-top:15px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:11px;color:var(--muted);line-height:1.65}
+.subscription-admin-note strong{color:var(--text)}
+@media(max-width:560px){.subscription-grid{grid-template-columns:1fr}.subscription-tier{padding:14px}}
+
 @media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static}.side-user{display:flex;align-items:center;gap:12px;padding:8px 8px 14px}.side-user strong{margin:0}.side-avatar{width:46px;height:46px;border-radius:15px}.nav{display:flex;overflow:auto;padding-top:8px}.nav button{white-space:nowrap}.profile-banner{grid-template-columns:auto 1fr}.profile-banner .btn{grid-column:1/-1}.avatar-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.hero{display:block}.hero .actions{margin-top:14px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.profile-banner{gap:12px;padding:14px}.avatar-large{width:66px;height:66px;border-radius:20px}.profile-name{font-size:17px}.card{padding:16px}header{height:60px}.actions .btn{padding:8px 10px;font-size:11px}}
 
@@ -288,7 +303,43 @@ main{margin-top:12px!important}
    <section class="section" id="section-subscription">
     <div class="card"><div class="card-head"><div><h2>Subscription & plan</h2><p class="hint">Your current access level and billing status.</p></div></div>
      <div class="plan-card"><div><strong id="planName">Checking plan…</strong><p id="planExpiry">Plan expiry not available</p></div><span class="chip" id="planStatus">Checking</span></div>
-     <p class="note" style="margin-top:14px">Plan upgrades, trial approvals and expiry changes are managed by the Zenix AI Admin Portal.</p>
+     <p class="subscription-intro">Your subscription determines which chatbot, inventory and automation tools are available to your business. The features below describe the standard plan levels; some options may also depend on Admin-enabled access.</p>
+     <div class="subscription-grid">
+      <article class="subscription-tier" id="starterPlanInfo">
+       <h3>Starter <span class="chip" id="starterPlanBadge">Core plan</span></h3>
+       <p>Core tools to set up and run your business chatbot.</p>
+       <ul>
+        <li>Configure your chatbot, business details and Knowledge Base.</li>
+        <li>Customize the chatbot appearance and preview the customer experience.</li>
+        <li>Connect the chatbot to your website using the embed code.</li>
+        <li>Use standard inventory tools, with the Starter inventory limit.</li>
+        <li>Use standard order collection and tracking when enabled for your account.</li>
+       </ul>
+      </article>
+      <article class="subscription-tier" id="premiumPlanInfo">
+       <h3>Premium <span class="chip">Advanced access</span></h3>
+       <p>Additional tools for businesses that need deeper automation.</p>
+       <ul>
+        <li>Advanced stock tools and supported Google Sheets / Apps Script integration.</li>
+        <li>Automatic stock deduction and related order automation features.</li>
+        <li>Premium order automation controls when enabled.</li>
+        <li>Access to AI credit top-up requests from the dashboard.</li>
+       </ul>
+      </article>
+     </div>
+     <h3 class="subscription-subhead">What can I test during the 3-day free trial?</h3>
+     <div class="trial" style="margin:0">
+      <strong>Explore the Starter-level experience</strong>
+      <p>Your 3-day trial is intended to let you try the core workflow before choosing a subscription.</p>
+      <ul class="trial-check-list">
+       <li>Set up your business details and add information to the Knowledge Base.</li>
+       <li>Customize the chatbot and preview how it responds.</li>
+       <li>Connect the chatbot to your website and test the customer-facing experience.</li>
+       <li>Try standard order collection and inventory features that are enabled for your account.</li>
+      </ul>
+      <p style="margin:10px 0 0">Premium-only automation and advanced stock tools are not included in the standard 3-day trial unless Zenix Admin specifically enables them.</p>
+     </div>
+     <div class="subscription-admin-note"><strong>Plan management</strong><br>Plan upgrades, trial eligibility and activation rules, trial duration, and subscription expiry changes are managed by the Zenix AI Admin Portal. Contact the Zenix AI team if you want to request an upgrade or need help with your plan. These settings cannot be changed from this Account Profile page.</div>
     </div>
    </section>
    <div class="footer"><div id="status" class="status" role="status"></div><button class="primary" id="save" type="button">Save account changes</button></div>
@@ -338,7 +389,7 @@ $("overviewBusiness").value=profile.store_name||"—";$("overviewPlan").value=pr
 const requiredProfileFields=[profile.owner_name,profile.email,profile.contact_phone||profile.whatsapp_number,profile.business_type,profile.whatsapp_number||profile.contact_phone,profile.business_area||profile.delivery_info,profile.profile_avatar_url||profile.profile_avatar_key];
 const completeCount=requiredProfileFields.filter(value=>String(value||"").trim()).length;
 $("accountHealth").textContent=profile.plan_active?"Active":"Needs attention";$("businessHealth").textContent=profile.verification_status==="unverified"?"Pending review":"Verified";$("profileCompleteness").textContent=Math.round(completeCount/requiredProfileFields.length*100)+"%";
-$("planName").textContent=String(profile.plan||"Standard").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());$("planExpiry").textContent=profile.expires_at?"Expires "+new Date(profile.expires_at).toLocaleString():"No expiry date provided";$("planStatus").textContent=profile.plan_active?"Active":"Inactive";$("googleConnection").textContent=profile.google_profile_photo_available?"Google profile photo is available.":"No Google profile photo detected."; $("googleStatus").textContent=profile.google_profile_photo_available?"Available":"Not linked";
+const normalizedPlan=String(profile.plan||"normal").toLowerCase();const isPremiumPlan=normalizedPlan.includes("premium");$("planName").textContent=String(profile.plan||"Standard").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());$("planExpiry").textContent=profile.expires_at?"Expires "+new Date(profile.expires_at).toLocaleString():"No expiry date provided";$("planStatus").textContent=profile.plan_active?"Active":"Inactive";$("starterPlanInfo").classList.toggle("current",!isPremiumPlan&&profile.plan_active===true);$("premiumPlanInfo").classList.toggle("current",isPremiumPlan&&profile.plan_active===true);$("starterPlanBadge").textContent=(!isPremiumPlan&&profile.plan_active===true)?"Your current level":"Core plan";$("googleConnection").textContent=profile.google_profile_photo_available?"Google profile photo is available.":"No Google profile photo detected."; $("googleStatus").textContent=profile.google_profile_photo_available?"Available":"Not linked";
 avatarKey=profile.profile_avatar_key||"default";avatarSource=profile.profile_avatar_source||"default";avatarUrl=profile.profile_avatar_url||""; $("useGoogle").disabled=!profile.google_profile_photo_available;$("useGoogle").textContent=profile.google_profile_photo_available?"Use Google photo":"Google photo unavailable";$("googlePhotoNote").textContent=profile.google_profile_photo_available?"Google profile photo is ready. Select it to use it as your Zenix AI avatar.":"No Google profile photo is linked to this account.";
 renderAvatarOptions();renderAvatar();makeBanks(profile.bank_accounts||[]);
 }
