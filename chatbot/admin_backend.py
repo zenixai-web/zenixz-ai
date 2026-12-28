@@ -792,8 +792,7 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
             patch[trial_flag] = True
             patch["trial_started_at"] = _utc_iso()
         patch["plan_active"] = True
-        if selected_plan == "trial_3_days":
-            patch["is_premium"] = False
+        patch["is_premium"] = False
     if selected_plan == "starter":
         patch["is_premium"] = False
     elif selected_plan == "premium":
