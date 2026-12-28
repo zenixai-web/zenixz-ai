@@ -10396,7 +10396,7 @@ def reissue_staff_link(
                     active_confirmers.append(digest)
 
         new_row = dict(old_row)
-        for key in ("last_access_at", "last_access_ip", "last_access_user_agent", "last_access_device", "last_access_model", "access_devices", "last_access_count"):
+        for key in ("last_access_at", "last_access_ip", "last_access_user_agent", "last_access_device", "last_access_model", "access_devices", "last_access_count", "unique_device_count"):
             new_row.pop(key, None)
         new_row.update({
             "link_id": new_link_id,
