@@ -3929,6 +3929,34 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         );
         if (!response.ok) return;
         const profile = await response.json();
+        if (profile.trial_offer_available === true && !document.getElementById("zenixTrialOfferBanner")) {
+          const trialBanner = document.createElement("aside");
+          trialBanner.id = "zenixTrialOfferBanner";
+          trialBanner.style.cssText = "position:fixed;right:22px;top:82px;z-index:1200;width:min(360px,calc(100vw - 28px));padding:17px 18px;border:1px solid rgba(220,168,92,.38);border-radius:16px;background:linear-gradient(135deg,#17243a,#111827);color:#f7f8fc;box-shadow:0 18px 55px rgba(0,0,0,.38);font:13px/1.55 Inter,system-ui,sans-serif;";
+          const trialHead = document.createElement("div");
+          trialHead.style.cssText = "display:flex;justify-content:space-between;gap:12px;align-items:center;font-weight:800;font-size:14px;";
+          const trialTitle = document.createElement("span");
+          trialTitle.textContent = "✦ Your 3-day free trial is available";
+          const trialClose = document.createElement("button");
+          trialClose.type = "button";
+          trialClose.textContent = "×";
+          trialClose.setAttribute("aria-label","Dismiss trial offer");
+          trialClose.style.cssText = "border:0;background:transparent;color:#cbd5e1;font-size:21px;cursor:pointer;line-height:1;";
+          const trialText = document.createElement("p");
+          trialText.textContent = "Once your business is verified, our team can activate your one-time trial from the Admin Portal.";
+          trialText.style.cssText = "margin:8px 0 0;color:#aab8cc;font-size:12px;";
+          trialClose.addEventListener("click", async () => {
+            trialClose.disabled = true;
+            try {
+              const dismissed = await fetch(API_BASE + "/api/client/trial-offer/dismiss", {method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({client_id:ACTIVE_CLIENT_ID})});
+              if (!dismissed.ok) throw new Error("Dismiss failed");
+              trialBanner.remove();
+            } catch (_) { trialClose.disabled = false; }
+          });
+          trialHead.append(trialTitle,trialClose);
+          trialBanner.append(trialHead,trialText);
+          document.body.appendChild(trialBanner);
+        }
         const accountLink = document.getElementById("railAccountProfileBtn");
         if (accountLink) accountLink.title = String(profile.store_name || profile.email || authPass.email || "Account");
         const railAvatar = document.getElementById("railAccountAvatar");
