@@ -3715,7 +3715,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     };
 
     function getCurrentLang() {
-      return "si";
+      return "en";
     }
 
     function getCurrentMode() {
@@ -3822,7 +3822,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
-      try { localStorage.setItem("zenix_ui_theme", next); } catch (_) {}
+      // Theme preference is stored per client in Firestore, not shared browser storage.
       if (next === "light") {
         themeBtn.innerHTML = ICON_MOON_SVG + "<span>" + escapeHtml(tr("themeDark")) + "</span>";
       } else {
@@ -3830,7 +3830,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       }
     }
 
-    applyTheme((() => { try { return localStorage.getItem("zenix_ui_theme") || "dark"; } catch (_) { return "dark"; } })());
+    applyTheme("dark");
     themeBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
       const next = current === "dark" ? "light" : "dark";
@@ -5251,8 +5251,9 @@ if (optimizeKbBtn && kbInput) {
       const clientData = (currentDataset.clients && currentDataset.clients[ACTIVE_CLIENT_ID]) || null;
       const verifiedBadge = document.getElementById("metaClientVerified");
       if (verifiedBadge) {
-        verifiedBadge.textContent = clientData && !isLocalPreview ? "✓ Verified" : (isLocalPreview ? "Preview" : "—");
-        verifiedBadge.style.color = clientData && !isLocalPreview ? "var(--success, #16a34a)" : "var(--muted)";
+        const isVerified = clientData && String(clientData.verification_status || authPass.verification_status || "verified").toLowerCase() !== "unverified";
+        verifiedBadge.textContent = isLocalPreview ? "Preview" : (isVerified ? "✓ Verified" : "Unverified · Admin review pending");
+        verifiedBadge.style.color = isLocalPreview ? "var(--muted)" : (isVerified ? "var(--success, #16a34a)" : "var(--warn, #d97706)");
       }
       showLastLoginIpPopupIfNeeded(clientData);
 
@@ -5457,6 +5458,15 @@ if (optimizeKbBtn && kbInput) {
             const identityEmail = String(dashJson.email || dashJson.account_email || dashJson.user_email || authPass.email || authPass.user_email || authPass.client_email || "").trim();
             const identityBr = String(dashJson.business_reg_no || dashJson.br_number || dashJson.business_registration || dashJson.business_registration_no || dashJson.registration_number || authPass.business_reg_no || authPass.br_number || "").trim();
             const identityIp = String(dashJson.last_login_ip || authPass.last_login_ip || "").trim();
+            authPass.verification_status = String(dashJson.verification_status || authPass.verification_status || "verified");
+            authPass.dashboard_lang = dashJson.dashboard_lang === "si" ? "si" : "en";
+            authPass.dashboard_mode = dashJson.dashboard_mode === "advanced" ? "advanced" : "basic";
+            authPass.dashboard_theme = dashJson.dashboard_theme === "light" ? "light" : "dark";
+            currentLang = authPass.dashboard_lang;
+            applyStaticTranslations();
+            setMode(authPass.dashboard_mode, { persist: false });
+            applyTheme(authPass.dashboard_theme);
+            try { sessionStorage.setItem("zenix_auth_pass", JSON.stringify(authPass)); } catch (_) {}
             // Persist the server-verified identity into the in-memory session object.
             // Static translation refreshes read from authPass, so this prevents them
             // from replacing the freshly loaded Firebase values with empty login data.
