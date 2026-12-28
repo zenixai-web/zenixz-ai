@@ -10279,7 +10279,7 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
     })
     public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
     url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(code)}"
-    return {"ok": True, "link_id": link_id, "code": code, "url": url, "pin": pin, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_confirm_orders": row["can_confirm_orders"], "warning": "Copy this secret link now. The full secret code is shown only once."}
+    return {"ok": True, "link_id": link_id, "code": code, "url": url, "pin": pin, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_confirm_orders": row["can_confirm_orders"], "warning": "This secret link and its separate access code can be viewed again from Staff Order Desk while the link remains active."}
 
 
 @app.get("/api/my/staff-links/credentials")
