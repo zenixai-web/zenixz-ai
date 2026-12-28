@@ -25,6 +25,17 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
       })()
     };
 
+    async function getLoginDeviceHeaders() {
+      let model = "";
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          const hints = await navigator.userAgentData.getHighEntropyValues(["model"]);
+          model = String(hints.model || "").slice(0, 100);
+        }
+      } catch (_) {}
+      return model ? { "X-Device-Model": model } : {};
+    }
+
     const ALLOWED_BR_PREFIXES = ["BR", "PV", "NR"];
     const BR_REGEX = new RegExp(`^(${ALLOWED_BR_PREFIXES.join("|")})[-\\s]?\\d{4,10}$`, "i");
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
@@ -772,7 +783,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
             if (pendingFlowType === "reset") {
               let resetConfirmRes = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/password/reset/confirm`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...(await getLoginDeviceHeaders()) },
                 body: JSON.stringify({
                   client_id: rec.client_id,
                   username: resolvedUsername,
@@ -785,7 +796,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
               if (resetConfirmRes.status === 404) {
                 resetConfirmRes = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/otp/verify`, {
                   method: "POST",
-                  headers: { "Content-Type": "application/json" },
+                  headers: { "Content-Type": "application/json", ...(await getLoginDeviceHeaders()) },
                   body: JSON.stringify({
                     client_id: rec.client_id,
                     username: resolvedUsername,
@@ -811,7 +822,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
             } else {
               const verifyRes = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/otp/verify`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...(await getLoginDeviceHeaders()) },
                 body: JSON.stringify({
                   client_id: pendingFlowType === "register" ? "" : rec.client_id,
                   email: boundEmail,
