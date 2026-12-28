@@ -5613,7 +5613,7 @@ def update_client_settings(
             if not isinstance(account, dict):
                 continue
             clean_accounts.append({
-                "bank_name": str(account.get("bank_name") or "")[:100],
+                "bank": str(account.get("bank") or account.get("bank_name") or "")[:100],
                 "branch": str(account.get("branch") or "")[:100],
                 "account_name": str(account.get("account_name") or "")[:120],
                 "account_number": str(account.get("account_number") or "")[:60],
