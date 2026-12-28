@@ -486,3 +486,17 @@
   padding-bottom:4px!important;
  }
 }
+
+
+/* Shared mobile navigation: keep the brand in the header only. */
+@media(max-width:1060px){
+ .zx-glass-nav .zx-mobile-menu-brand{display:none!important}
+ .zx-nav-layout{min-height:56px!important}
+ .zx-nav-layout>.zx-brand{display:flex!important;align-items:center!important;justify-content:flex-start!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-menu-toggle{display:grid!important;place-items:center!important}
+ .zx-footer-inner{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important}
+ .zx-footer-inner>.zx-brand{align-self:center!important;justify-content:center!important;margin-inline:auto!important}
+ .zx-footer-inner>.zx-brand img{object-position:center!important}
+ .zx-footer-links{width:100%!important;justify-content:center!important;text-align:center!important}
+ .zx-copyright{width:100%!important;text-align:center!important}
+}
