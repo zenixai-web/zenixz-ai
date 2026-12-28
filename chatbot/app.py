@@ -3344,6 +3344,10 @@ def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[s
     current = dict(current)
     config = current.get("google_orders_sheet") if isinstance(current.get("google_orders_sheet"), dict) else {}
     if config.get("spreadsheet_id"):
+        access_token = _google_drive_access_for_client(resolved_cid)
+        header_range = str(config.get("worksheet") or "Orders") + "!A1:N1"
+        header_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:") + "?valueInputOption=RAW"
+        _google_sheets_api_call(access_token, header_url, "PUT", {"range":header_range,"majorDimension":"ROWS","values":[["Order ID","Created At","Customer Name","Phone","Email","Address","City","Product","Quantity","Unit Price","Total Amount","Payment Method","Postal Code","Status"]]})
         return config
     access_token = _google_drive_access_for_client(resolved_cid)
     business_name = str(current.get("store_name") or entry.get("store_name") or resolved_cid).strip()
