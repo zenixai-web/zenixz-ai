@@ -865,7 +865,7 @@
       border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       z-index: 60;
       overflow: hidden;
       transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
@@ -878,26 +878,39 @@
 
     .rail-top-group {
       display: flex;
+      flex: 1 1 auto;
+      min-height: 0;
       flex-direction: column;
       gap: 4px;
-      padding: 10px 7px;
+      padding: 10px 7px 28px;
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-width: none;
       -ms-overflow-style: none;
       overscroll-behavior: contain;
+      position: relative;
     }
     .rail-top-group::-webkit-scrollbar { display:none; width:0; height:0; }
-    /* Subtle cue replaces the visible scrollbar while keeping the rail scrollable. */
-    .studio-left-rail::after {
+    /* Brand and account stay fixed; only the menu list scrolls. */
+    .rail-top-group::after {
       content:"⌄  Scroll down";
-      position:absolute; left:0; right:0; bottom:66px;
-      padding:7px 4px 5px; text-align:center; pointer-events:none;
-      color:var(--muted); font-size:9px; letter-spacing:.02em;
-      background:linear-gradient(180deg,transparent,var(--panel) 42%);
-      opacity:.72;
+      position: sticky;
+      bottom: -28px;
+      align-self: center;
+      flex: 0 0 auto;
+      margin-top: auto;
+      padding: 7px 5px 5px;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.2;
+      letter-spacing: .02em;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent, var(--panel) 42%);
+      opacity: .72;
     }
-    .studio-left-rail:not(:hover)::after { content:"⌄"; font-size:13px; bottom:66px; }
+    .studio-left-rail:not(:hover) .rail-top-group::after { content:"⌄"; font-size:13px; }
 
     .rail-brand {
       display: flex;
@@ -2357,11 +2370,11 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
   <!-- Left Icon Rail -->
   <nav class="studio-left-rail" aria-label="Studio Navigation">
-    <div class="rail-top-group">
       <div class="rail-brand">
         <span class="rail-brand-icon" style="background:transparent;padding:0;overflow:hidden"><img src="/favicon.svg" alt="Zenix AI" width="24" height="24" style="display:block;width:24px;height:24px;object-fit:contain"></span>
         <span class="rail-text" style="font-weight:700; font-size:14px;">Zenix Studio</span>
       </div>
+    <div class="rail-top-group">
       <button type="button" class="rail-btn active" data-jump="metricsGrid" title="Overview & Usage">
         <span class="rail-ico">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>
