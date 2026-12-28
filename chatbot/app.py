@@ -2305,7 +2305,7 @@ def _update_order_status(
     if claim_error == "already_set":
         raise HTTPException(status_code=409, detail=f"This order is already {requested_status.lower()}.")
     if claim_error == "terminal_final":
-        raise HTTPException(status_code=409, detail=f"{previous_status_for_notification if 'previous_status_for_notification' in locals() else 'This'} orders are final and cannot be changed again.")
+        raise HTTPException(status_code=409, detail="Completed and Cancelled orders are final and cannot be changed again.")
     if claim_error == "invalid_transition":
         raise HTTPException(status_code=409, detail="Invalid order workflow. Pending orders can be Confirmed or Cancelled; Confirmed orders can only be Completed.")
     if claim_error == "in_progress":
@@ -10124,7 +10124,7 @@ def list_staff_links(client_id: Optional[str] = Query(default=None), authorizati
     rows = []
     for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
         row = doc.to_dict() or {}
-        rows.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_verify_payments": bool(row.get("can_verify_payments")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_count": int(row.get("last_access_count") or 0)})
+        rows.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_verify_payments": bool(row.get("can_verify_payments")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_device": row.get("last_access_device"), "last_access_model": row.get("last_access_model"), "last_access_count": int(row.get("last_access_count") or 0), "access_devices": row.get("access_devices") if isinstance(row.get("access_devices"), list) else []})
     rows.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
     return {"ok": True, "enabled": enabled, "links": rows, "limit": max(1, min(int(client_record.get("staff_link_limit", 5) or 5), 100))}
 
