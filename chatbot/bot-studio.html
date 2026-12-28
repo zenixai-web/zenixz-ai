@@ -818,6 +818,10 @@ html[data-theme=light] .theme-tile.active,html[data-theme=light] .header-tile.ac
 html[data-theme=light] .studio-kb-source-group{border-color:#e1e8f2!important}
 html[data-theme=light] .studio-kb-source-item button{background:#fff7f7!important;color:#a33b4a!important;border-color:#eccbd0!important}
 html[data-theme=light] .studio-monitor-chat-message{background:#fff!important;color:#253247!important}
+
+/* Mobile refinements: compact avatar uploader and language-aware setup intro */
+@media(max-width:620px){.avatar-upload-panel{max-width:245px!important;min-height:0!important;padding:8px 10px!important;gap:6px!important;border-radius:10px!important}.avatar-upload-copy{flex:1 1 auto!important;min-width:0!important}.avatar-upload-copy b{font-size:10px!important;line-height:1.25!important}.avatar-upload-copy span{font-size:9px!important;line-height:1.35!important}.avatar-upload-panel .upload-btn{min-height:36px!important;padding:7px 10px!important;font-size:10px!important;white-space:nowrap!important}.avatar-actions{align-items:flex-start!important}}
+@media(max-width:380px){.avatar-upload-panel{max-width:220px!important;padding:7px 8px!important}.avatar-upload-panel .upload-btn{min-height:34px!important}}
 </style>
 <script src="/session-guard.js"></script>
 </head>
@@ -1254,6 +1258,10 @@ function update(){
  chat.style.setProperty("--pattern",pattern());
  chat.style.fontFamily=state.fontFamily+", Inter, Noto Sans Sinhala, system-ui, sans-serif";
  const isEnglish=lang==="en";
+ const wizardTitle=$("studioWizard")?.querySelector(".wizard-heading b");
+ const wizardSubtitle=$("studioWizard")?.querySelector(".wizard-heading small");
+ if(wizardTitle)wizardTitle.textContent=isEnglish?"Let’s set up your chatbot":"ඔබේ chatbot එක සකස් කරමු";
+ if(wizardSubtitle)wizardSubtitle.textContent=isEnglish?"Follow the steps to customise your chatbot easily":"පියවරෙන් පියවර පහසුවෙන් සකස් කරන්න";
  const welcomeText=isEnglish?state.welcomeEn:state.welcome;
  const statusText=isEnglish?state.statusTextEn:state.statusText;
  const placeholderText=isEnglish?state.placeholderEn:state.placeholder;
