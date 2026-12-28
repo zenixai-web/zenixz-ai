@@ -5972,6 +5972,7 @@ def _social_provider_profile(provider: str, tokens: Dict[str, Any], expected_non
         return {
             "subject": str(profile.get("sub") or "").strip(),
             "email": str(profile.get("email") or "").strip().lower(),
+            "email_verified": "true",
             "name": str(profile.get("name") or "").strip()[:120],
             "picture": str(profile.get("picture") or "").strip()[:1000],
         }
@@ -6154,8 +6155,37 @@ def _social_auth_login(provider: str, profile: Dict[str, str], request: Request)
             raise HTTPException(status_code=403, detail="Account is suspended.")
         _assert_client_service_available(cid, rec)
     else:
-        rec = _create_social_client(db, provider, profile, request)
-        cid = str(rec.get("client_id") or "").upper()
+        # A verified Google email may be linked to an existing password/OTP client.
+        # This preserves the original account and password; it does not create a duplicate.
+        duplicate = _find_duplicate_client(db, email=email)
+        if duplicate:
+            cid = str(duplicate.get("client_id") or "").strip().upper()
+            rec = _fs_get_client(db, cid) if cid else None
+            if not rec or str(rec.get("email") or rec.get("owner_email") or rec.get("client_email") or "").strip().lower() != email:
+                raise HTTPException(status_code=503, detail="The existing email account could not be safely verified in Firebase. Please try again.")
+            if provider != "google" or str(profile.get("email_verified") or "").lower() not in ("true", "1"):
+                raise HTTPException(status_code=403, detail="This provider has not verified the account email, so it cannot be linked automatically.")
+            if rec.get("suspended") is True:
+                raise HTTPException(status_code=403, detail="Account is suspended.")
+            _assert_client_service_available(cid, rec)
+            try:
+                identity_ref.create({
+                    "provider": provider,
+                    "subject": subject,
+                    "client_id": cid,
+                    "email": email,
+                    "linked_existing_account": True,
+                    "created_at": _utc_now_iso(),
+                })
+            except Exception:
+                # A simultaneous callback may have created the same identity first.
+                linked_snap = identity_ref.get()
+                linked_data = linked_snap.to_dict() or {} if linked_snap.exists else {}
+                if not linked_snap.exists or str(linked_data.get("client_id") or "").strip().upper() != cid:
+                    raise HTTPException(status_code=409, detail="This Google identity is already linked to another account. Please contact support.")
+        else:
+            rec = _create_social_client(db, provider, profile, request)
+            cid = str(rec.get("client_id") or "").upper()
     now = _utc_now_iso()
     rec = dict(rec)
     rec["previous_login_ip"] = str(rec.get("last_login_ip") or "")
