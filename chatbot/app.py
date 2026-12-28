@@ -5755,6 +5755,24 @@ MICROSOFT_OAUTH_CLIENT_SECRET = os.environ.get("MICROSOFT_OAUTH_CLIENT_SECRET", 
 MICROSOFT_OAUTH_TENANT_ID = os.environ.get("MICROSOFT_OAUTH_TENANT_ID", "common").strip() or "common"
 
 
+def _social_auth_origin(request: Request) -> str:
+    configured = (
+        os.environ.get("GOOGLE_OAUTH_BASE_URL", "").strip()
+        or os.environ.get("PUBLIC_API_BASE", "").strip()
+    ).rstrip("/")
+    if configured:
+        parsed = urllib.parse.urlparse(configured)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+            raise HTTPException(status_code=503, detail="Social sign-in base URL must be a valid HTTPS origin.")
+        return parsed.scheme + "://" + parsed.netloc
+    host = (request.url.hostname or "").lower().strip(".")
+    if host == "localhost" or host == "127.0.0.1":
+        return ("http" if request.url.scheme == "http" else "https") + "://" + host + ((":" + str(request.url.port)) if request.url.port else "")
+    if host == "zenixai.online" or host.endswith(".zenixai.online") or host.endswith(".onrender.com"):
+        return "https://" + host
+    raise HTTPException(status_code=400, detail="This domain is not approved for social sign-in. Configure GOOGLE_OAUTH_BASE_URL.")
+
+
 def _social_oauth_state(provider: str, request: Request) -> str:
     now = int(time.time())
     payload = {
@@ -5762,7 +5780,7 @@ def _social_oauth_state(provider: str, request: Request) -> str:
         "nonce": secrets.token_urlsafe(24),
         "issued_at": now,
         "expires_at": now + 600,
-        "origin": _google_public_base_url(request),
+        "origin": _social_auth_origin(request),
     }
     encoded = base64.urlsafe_b64encode(
         json.dumps(payload, separators=(",", ":")).encode("utf-8")
@@ -6156,11 +6174,13 @@ def social_oauth_start(provider: str, request: Request):
     provider = str(provider or "").strip().lower()
     if provider not in ("google", "microsoft"):
         raise HTTPException(status_code=404, detail="Unknown sign-in provider.")
+    if provider == "google" and (not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET):
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server.")
+    if provider == "microsoft" and (not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET):
+        raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured on this server.")
     state = _social_oauth_state(provider, request)
-    base = _google_public_base_url(request)
+    base = _social_auth_origin(request)
     if provider == "google":
-        if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
-            raise HTTPException(status_code=503, detail="Google sign-in is not configured on this server.")
         redirect_uri = os.environ.get("GOOGLE_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/google/callback")
         params = {
             "client_id": GOOGLE_OAUTH_CLIENT_ID,
@@ -6173,8 +6193,6 @@ def social_oauth_start(provider: str, request: Request):
         }
         auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(params)
     else:
-        if not MICROSOFT_OAUTH_CLIENT_ID or not MICROSOFT_OAUTH_CLIENT_SECRET:
-            raise HTTPException(status_code=503, detail="Microsoft sign-in is not configured on this server.")
         redirect_uri = os.environ.get("MICROSOFT_AUTH_REDIRECT_URI", "").strip() or (base + "/api/auth/oauth/microsoft/callback")
         tenant = urllib.parse.quote(MICROSOFT_OAUTH_TENANT_ID, safe="")
         params = {
@@ -6201,7 +6219,7 @@ def _social_oauth_callback(provider: str, request: Request):
         code = request.query_params.get("code")
         if error or not code:
             return _social_auth_error_page("Sign-in was cancelled or denied.", origin)
-        base = _google_public_base_url(request)
+        base = str(state_payload.get("origin") or _social_auth_origin(request)).rstrip("/")
         if provider == "google":
             if not GOOGLE_OAUTH_CLIENT_ID or not GOOGLE_OAUTH_CLIENT_SECRET:
                 raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
