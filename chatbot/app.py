@@ -8393,6 +8393,7 @@ def my_dashboard(
         "onboarding_completed": bool(rec.get("onboarding_completed", not rec.get("onboarding_required", False))),
         "onboarding_step": max(1, min(int(rec.get("onboarding_step") or 1), 3)),
         "onboarding_status": str(rec.get("onboarding_status") or ""),
+        "onboarding_store_name": str(rec.get("store_name") or ""),
         "verification_status": str(rec.get("verification_status") or "verified"),
         "business_type": str(rec.get("business_type") or ""),
         "business_description": str(rec.get("business_description") or ""),
