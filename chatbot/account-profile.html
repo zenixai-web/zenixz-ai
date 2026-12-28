@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zenix AI — Account Details</title>
+<style>
+:root{color-scheme:dark;--bg:#101318;--panel:#191f29;--panel2:#202938;--text:#f4f7fb;--muted:#9aa8ba;--line:#303b4b;--accent:#3478f6;--ok:#34d399;--danger:#fb7185}
+html[data-theme="light"]{color-scheme:light;--bg:#f4f6fa;--panel:#fff;--panel2:#f2f5f9;--text:#182230;--muted:#64748b;--line:#dce3ec;--accent:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:68px;padding:0 clamp(16px,4vw,42px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+.brand{font-weight:800;letter-spacing:.02em}.brand span{color:var(--accent)}.actions{display:flex;gap:10px}
+button,a.btn{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{width:min(920px,calc(100% - 28px));margin:34px auto 70px}
+h1{font-size:clamp(25px,4vw,34px);margin:0 0 6px}.intro{color:var(--muted);margin:0 0 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);margin:16px 0}
+.card h2{font-size:17px;margin:0 0 4px}.hint{color:var(--muted);font-size:12px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.field{display:grid;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:750;color:var(--muted)}
+input,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);padding:10px 12px;font:inherit;outline:none}
+textarea{min-height:84px;resize:vertical}input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+input[readonly]{opacity:.75;cursor:not-allowed;border-style:dashed}
+.identity-note{font-size:11px;color:var(--muted);margin-top:3px}
+.bank{padding:14px;border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--panel2)}
+.bank h3{font-size:13px;margin:0 0 12px}.status{min-height:20px;color:var(--ok);font-size:12px}.status.error{color:var(--danger)}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}header{height:60px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span>⚡</span> ZENIX AI <span style="color:var(--muted);font-weight:500">/ Account</span></div><div class="actions"><a class="btn" href="/dashboard">Back to Dashboard</a></div></header>
+<main>
+<h1>Account Details</h1><p class="intro">Manage your business contact information and payment details securely.</p>
+<section class="card">
+<h2>Account identity</h2><p class="hint">These details are locked to protect your account identity.</p>
+<div class="grid">
+<div class="field"><label for="email">REGISTERED ACCOUNT EMAIL</label><input id="email" readonly><div class="identity-note">This email address cannot be changed.</div></div>
+<div class="field"><label for="clientId">CLIENT ID</label><input id="clientId" readonly></div>
+<div class="field"><label for="storeName">BUSINESS / STORE NAME</label><input id="storeName" readonly></div>
+<div class="field"><label for="br">BUSINESS REGISTRATION NUMBER</label><input id="br" readonly><div class="identity-note">This registration number cannot be changed.</div></div>
+</div>
+</section>
+<form id="profileForm">
+<section class="card">
+<h2>Personal & business details</h2><p class="hint">Keep these details up to date so your business can receive customer and order communications.</p>
+<div class="grid">
+<div class="field"><label for="owner">OWNER / CONTACT PERSON</label><input id="owner" maxlength="120" autocomplete="name"></div>
+<div class="field"><label for="category">BUSINESS CATEGORY</label><input id="category" maxlength="80" placeholder="e.g. Clothing, Grocery, Electronics"></div>
+<div class="field"><label for="whatsapp">WHATSAPP NUMBER</label><input id="whatsapp" type="tel" maxlength="40" placeholder="+94 77 123 4567" required></div>
+<div class="field"><label for="notifyEmail">ORDER NOTIFICATION EMAIL</label><input id="notifyEmail" type="email" maxlength="254" placeholder="orders@example.com"></div>
+<div class="field full"><label for="area">BUSINESS AREA / LOCATION</label><input id="area" maxlength="180" placeholder="Town / District"></div>
+</div>
+</section>
+<section class="card">
+<h2>Bank account details</h2><p class="hint">These details are used for customer bank-transfer payments. You can save up to three accounts.</p>
+<div id="banks"></div>
+</section>
+<div class="footer"><div id="status" class="status" role="status"></div><button class="primary" id="save" type="submit">Save Account Details</button></div>
+</form>
+</main>
+<script>
+(function(){
+const sessionKey="zenix_auth_pass";
+let session=null;
+try{session=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch(_){}
+if(!session||!session.token||!session.client_id||Date.now()>Number(session.expires_at||0)){location.replace("/chatbot/login");return}
+const host=location.hostname.toLowerCase();
+const api=(host==="test-api.zenixai.online"||host==="test-complaints.onrender.com"||host==="zenixz-ai-1.onrender.com"||host==="localhost"||host==="127.0.0.1")?location.origin:"https://zenixz-ai-1.onrender.com";
+const $=id=>document.getElementById(id), cid=String(session.client_id).toUpperCase();
+const auth={"Authorization":"Bearer "+session.token};
+function makeBanks(accounts){
+ const list=Array.isArray(accounts)?accounts:[];
+ while(list.length<3)list.push({});
+ $("banks").innerHTML="";
+ for(let i=0;i<3;i++){
+  const a=list[i]||{}, box=document.createElement("div");box.className="bank";
+  box.innerHTML='<h3>Bank Account '+(i+1)+'</h3><div class="grid"><div class="field"><label>BANK NAME</label><input data-bank="bank_name" maxlength="100"></div><div class="field"><label>BRANCH</label><input data-bank="branch" maxlength="100"></div><div class="field"><label>ACCOUNT HOLDER NAME</label><input data-bank="account_name" maxlength="120"></div><div class="field"><label>ACCOUNT NUMBER</label><input data-bank="account_number" maxlength="60"></div></div>';
+  box.querySelectorAll("[data-bank]").forEach(el=>el.value=String(a[el.dataset.bank]||""));
+  $("banks").appendChild(box);
+ }
+}
+async function load(){
+ const res=await fetch(api+"/api/my/dashboard?client_id="+encodeURIComponent(cid),{headers:auth,cache:"no-store"});
+ if(!res.ok)throw new Error("Could not load account details. Please sign in again.");
+ const p=await res.json();
+ $("email").value=p.email||session.email||"";
+ $("clientId").value=p.client_id||cid;
+ $("storeName").value=p.store_name||"";
+ $("br").value=p.business_reg_no||p.br_number||"";
+ $("owner").value=p.owner_name||"";
+ $("category").value=p.business_type||"";
+ $("whatsapp").value=p.whatsapp_number||p.contact_phone||"";
+ $("notifyEmail").value=p.order_notification_email||"";
+ $("area").value=p.business_area||p.delivery_info||"";
+ let accounts=Array.isArray(p.bank_accounts)?p.bank_accounts:[];
+ if(!accounts.length&&p.bank_details) {
+   const parts=String(p.bank_details).split("|");
+   accounts=[{bank_name:parts[0]||"",branch:parts[1]||"",account_name:parts[2]||"",account_number:parts[3]||""}];
+ }
+ makeBanks(accounts);
+}
+$("profileForm").addEventListener("submit",async e=>{
+ e.preventDefault();const button=$("save"),status=$("status");button.disabled=true;status.className="status";status.textContent="Saving…";
+ try{
+  const bank_accounts=Array.from(document.querySelectorAll(".bank")).map(box=>Object.fromEntries(Array.from(box.querySelectorAll("[data-bank]")).map(el=>[el.dataset.bank,el.value.trim()])));
+  const payload={client_id:cid,owner_name:$("owner").value.trim(),business_type:$("category").value.trim(),whatsapp_number:$("whatsapp").value.trim(),order_notification_email:$("notifyEmail").value.trim(),business_area:$("area").value.trim(),bank_accounts};
+  const res=await fetch(api+"/api/client/settings",{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok||!data.ok)throw new Error(data.detail||"Could not save account details.");
+  status.textContent="Account details saved successfully.";
+ }catch(err){status.className="status error";status.textContent=err.message||"Save failed."}
+ finally{button.disabled=false}
+});
+load().catch(err=>{$("status").className="status error";$("status").textContent=err.message});
+})();
+</script>
+</body></html>
