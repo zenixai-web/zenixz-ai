@@ -2186,7 +2186,7 @@ def _sync_order_status_to_google_drive(cid: str, order: Dict[str, Any]) -> bool:
         if not row_number:
             # A previous Drive export may have failed; retry the idempotent archive append.
             return _append_order_to_google_drive(entry or {}, cid, order)
-        status_range = "'" + worksheet + "'!M" + str(row_number)
+        status_range = "'" + worksheet + "'!N" + str(row_number)
         write_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(spreadsheet_id, safe="") + "/values/" + urllib.parse.quote(status_range, safe="!:") + "?valueInputOption=RAW"
         _google_sheets_api_call(access_token, write_url, "PUT", {"range": status_range, "majorDimension": "ROWS", "values": [[str(order.get("status") or "Pending")]]})
         return True
@@ -3389,7 +3389,7 @@ def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[s
             "POST",
             {"requests": [{"updateSheetProperties": {"properties": {"sheetId": first_sheet_id, "title": "Orders"}, "fields": "title"}}]},
         )
-    header_range = "Orders!A1:M1"
+    header_range = "Orders!A1:N1"
     header_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(sheet_id, safe="") + "/values/" + urllib.parse.quote(header_range, safe="!:") + "?valueInputOption=RAW"
     _google_sheets_api_call(access_token, header_url, "PUT", {
         "range": header_range,
@@ -3397,7 +3397,7 @@ def _ensure_google_orders_spreadsheet(entry: Dict[str, Any], cid: str) -> Dict[s
         "values": [[
             "Order ID", "Created At", "Customer Name", "Phone", "Email",
             "Address", "City", "Product", "Quantity", "Unit Price",
-            "Total Amount", "Payment Method", "Status",
+            "Total Amount", "Payment Method", "Postal Code", "Status",
         ]],
     })
     config = {
@@ -3431,9 +3431,9 @@ def _append_order_to_google_drive(entry: Dict[str, Any], cid: str, order: Dict[s
             str(order.get("customer_city") or ""), str(order.get("item") or ""),
             max(1, int(order.get("quantity") or 1)), float(order.get("unit_price") or 0),
             float(order.get("total_amount") or 0), str(order.get("payment_method") or ""),
-            str(order.get("status") or "Pending"),
+            str(order.get("postal_code") or ""), str(order.get("status") or "Pending"),
         ]]
-        range_name = str(config.get("worksheet") or "Orders") + "!A:M"
+        range_name = str(config.get("worksheet") or "Orders") + "!A:N"
         url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(range_name, safe="!:") + ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS"
         _google_sheets_api_call(access_token, url, "POST", {"majorDimension": "ROWS", "values": row})
         export_ref.set({"client_id": cid.upper(), "order_id": order_id, "status": "exported", "spreadsheet_id": config["spreadsheet_id"], "exported_at": _utc_now_iso()}, merge=True)
@@ -9118,7 +9118,7 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
     try:
         access_token = _google_drive_access_for_client(cid)
         worksheet = str(config.get("worksheet") or "Orders").replace(chr(39), chr(39) * 2)
-        cell_range = chr(39) + worksheet + chr(39) + "!A:M"
+        cell_range = chr(39) + worksheet + chr(39) + "!A:N"
         read_url = "https://sheets.googleapis.com/v4/spreadsheets/" + urllib.parse.quote(str(config["spreadsheet_id"]), safe="") + "/values/" + urllib.parse.quote(cell_range, safe="!:" + chr(39)) + "?valueRenderOption=FORMATTED_VALUE"
         sheet_data = _google_sheets_api_call(access_token, read_url)
     except Exception as exc:
@@ -9129,7 +9129,7 @@ def my_google_orders_sheet_preview(payload: Dict[str, Any], authorization: Optio
     for row in values[1:501]:
         item = {str(headers[i]): (row[i] if i < len(row) else "") for i in range(len(headers))}
         oid = str(item.get("Order ID") or item.get("OID") or "").strip()
-        item.update({"order_id": oid, "oid": oid, "created_at": item.get("Created At", ""), "customer_name": item.get("Customer Name", ""), "phone": item.get("Phone", ""), "email": item.get("Email", ""), "address": item.get("Address", ""), "product": item.get("Product", ""), "item": item.get("Product", ""), "quantity": item.get("Quantity", ""), "unit_price": item.get("Unit Price", ""), "total": item.get("Total Amount", ""), "total_amount": item.get("Total Amount", ""), "payment_method": item.get("Payment Method", ""), "status": item.get("Status", "Pending")})
+        item.update({"order_id": oid, "oid": oid, "created_at": item.get("Created At", ""), "customer_name": item.get("Customer Name", ""), "phone": item.get("Phone", ""), "email": item.get("Email", ""), "address": item.get("Address", ""), "postal_code": item.get("Postal Code", ""), "product": item.get("Product", ""), "item": item.get("Product", ""), "quantity": item.get("Quantity", ""), "unit_price": item.get("Unit Price", ""), "total": item.get("Total Amount", ""), "total_amount": item.get("Total Amount", ""), "payment_method": item.get("Payment Method", ""), "status": item.get("Status", "Pending")})
         sheet_orders.append(item)
     latest_by_oid = {str(row.get("order_id") or row.get("oid") or "").strip(): row for row in _load_client_orders_from_store(cid)}
     for item in sheet_orders:
