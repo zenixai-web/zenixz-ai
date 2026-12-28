@@ -6207,6 +6207,9 @@ def _social_auth_login(provider: str, profile: Dict[str, str], request: Request)
             cid = str(rec.get("client_id") or "").upper()
     now = _utc_now_iso()
     rec = dict(rec)
+    if provider == "google" and str(profile.get("picture") or "").startswith("https://"):
+        rec["social_auth_picture"] = str(profile.get("picture") or "")[:1000]
+        rec["social_auth_name"] = str(profile.get("name") or rec.get("social_auth_name") or "")[:120]
     rec["previous_login_ip"] = str(rec.get("last_login_ip") or "")
     rec["last_login_ip"] = _extract_client_ip(request)
     rec["last_login_at"] = now
