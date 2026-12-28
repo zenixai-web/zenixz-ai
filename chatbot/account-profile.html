@@ -110,14 +110,9 @@ body{background:var(--bg)}
 /* Account Center — dashboard-aligned responsive refinement */
 :root{
  --font-sans:"Google Sans","Inter","Noto Sans Sinhala",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- --bg:#0b1020;--panel:#131b33;--panel2:#192444;--panel3:#202e50;
- --text:#eef2ff;--muted:#9aa7cc;--line:rgba(255,255,255,.10);
- --accent:#4f7cff;--accent2:#8b7cf6;
-}
-html[data-theme="light"]{
- --bg:#f4f7fb;--panel:#fff;--panel2:#eef2f8;--panel3:#e5edf9;
- --text:#0f172a;--muted:#52627b;--line:rgba(15,23,42,.12);
- --accent:#2563eb;--accent2:#647cf4;
+ --bg:#050505;--panel:#0c0c0c;--panel2:#121212;--panel3:#191919;
+ --text:#f6f6f6;--muted:#a3a3a3;--line:rgba(255,255,255,.12);
+ --accent:#d4d4d4;--accent2:#a3a3a3;
 }
 *,*::before,*::after{font-family:var(--font-sans)}
 body{font-family:var(--font-sans);font-size:14px;line-height:1.5;min-height:100vh}
@@ -152,7 +147,10 @@ input,textarea,select{min-height:46px;border-radius:10px}
 
 @media(max-width:800px){.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;overflow:visible;padding:9px 0}.nav button{min-width:0;white-space:normal;justify-content:flex-start;text-align:left;min-height:44px;padding:8px 9px;font-size:11px;line-height:1.25}.nav button span{flex:0 0 18px}.layout{gap:14px}}@media(max-width:420px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.nav button{font-size:10.5px}}
 </style>
-</head>
+<style id="profile-mobile-dark-nav-fix">
+@media(max-width:800px){.nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;overflow:visible!important;padding:9px 0!important}.nav button{flex:initial!important;min-width:0!important;white-space:normal!important;justify-content:flex-start!important;text-align:left!important;min-height:44px!important;padding:8px 9px!important;font-size:11px!important;line-height:1.25!important}.nav button span{flex:0 0 18px!important}.layout{gap:14px!important}}
+@media(max-width:420px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}.nav button{font-size:10.5px!important}}
+</style></head>
 <body>
 <header><div class="brand"><span class="brand-mark">✦</span>ZENIX AI <span style="color:var(--muted);font-weight:500">/ Account Center</span></div><div class="actions"><a class="btn" href="/dashboard">← Dashboard</a></div></header>
 <main>
