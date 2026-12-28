@@ -4430,6 +4430,9 @@ class OtpSendIn(BaseModel):
     business_reg_no: Optional[str] = ""
     password: Optional[str] = ""
     new_password: Optional[str] = ""
+    profile_avatar_key: Optional[str] = "default"
+    legal_accepted: bool = False
+    legal_version: Optional[str] = ""
     is_new_account: bool = False
 
 
@@ -6483,6 +6486,8 @@ def save_client_appearance(
 @app.post("/api/otp/send")
 @app.post("/api/password/reset/send-otp")
 def send_otp(payload: OtpSendIn, request: Request):
+    if payload.is_new_account and payload.legal_accepted is not True:
+        raise HTTPException(status_code=400, detail="You must accept the Privacy Policy and Terms & Conditions before creating an account.")
     if payload.is_new_account:
         signup_email = str(payload.email or "").strip().lower()
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[A-Za-z]{2,}", signup_email):
@@ -6605,6 +6610,10 @@ def send_otp(payload: OtpSendIn, request: Request):
         "username": usr_in,
         "store_name": (payload.store_name or "").strip(),
         "business_reg_no": (payload.business_reg_no or "").strip().upper(),
+        "profile_avatar_key": (payload.profile_avatar_key or "default").strip().lower() if payload.is_new_account else "default",
+        "legal_accepted": bool(payload.legal_accepted) if payload.is_new_account else False,
+        "legal_version": str(payload.legal_version or "") if payload.is_new_account else "",
+        "legal_accepted_at": _utc_now_iso() if payload.is_new_account else "",
         "password_hash": _hash_password(str(payload.password or "")) if payload.is_new_account else "",
         "is_new_account": bool(payload.is_new_account),
         "expires_at": now + OTP_TTL_SECONDS,
@@ -6673,6 +6682,8 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
     stored_store = str(rec.get("store_name") or "")
     stored_br = str(rec.get("business_reg_no") or "")
     stored_new_acc = bool(rec.get("is_new_account"))
+    if stored_new_acc and rec.get("legal_accepted") is not True:
+        raise HTTPException(status_code=403, detail="Privacy Policy and Terms & Conditions acceptance is required. Please restart account registration.")
     if stored_new_acc:
         _assert_signup_ip_not_blocked(db, _extract_client_ip(request))
     if payload.is_new_account or stored_new_acc:
@@ -6742,6 +6753,14 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         # New signups must complete the first-login business onboarding before dashboard APIs are enabled.
         # Admin verification remains a separate approval step after onboarding is submitted.
         entry["verification_status"] = "unverified"
+        entry["profile_avatar_key"] = str(rec.get("profile_avatar_key") or "default").strip().lower()
+        if entry["profile_avatar_key"] not in {"default","spark","orbit","nova","leaf","wave","ember","luna"}:
+            entry["profile_avatar_key"] = "default"
+        entry["profile_avatar_source"] = "default"
+        entry["privacy_policy_accepted"] = True
+        entry["terms_accepted"] = True
+        entry["legal_accepted_at"] = str(rec.get("legal_accepted_at") or _utc_now_iso())
+        entry["legal_version"] = str(rec.get("legal_version") or "")
         entry["onboarding_required"] = True
         entry["onboarding_completed"] = False
         entry["onboarding_step"] = 1
