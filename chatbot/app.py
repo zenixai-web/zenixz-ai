@@ -4420,6 +4420,7 @@ class ClientOnboardingProgress(BaseModel):
     business_reg_no: Optional[str] = Field(default=None, max_length=40)
     business_type: Optional[str] = Field(default=None, max_length=80)
     business_description: Optional[str] = Field(default=None, max_length=1200)
+    whatsapp_number: Optional[str] = Field(default=None, max_length=40)
     next_step: int = Field(default=1, ge=1, le=3)
     complete: bool = False
 
@@ -8305,10 +8306,15 @@ def save_client_onboarding_progress(
     br_number = str(payload.business_reg_no if payload.business_reg_no is not None else current.get("business_reg_no") or current.get("br_number") or "").strip().upper()
     business_type = str(payload.business_type if payload.business_type is not None else current.get("business_type") or "").strip()
     business_description = str(payload.business_description if payload.business_description is not None else current.get("business_description") or "").strip()
+    whatsapp_number = str(payload.whatsapp_number if payload.whatsapp_number is not None else current.get("whatsapp_number") or current.get("contact_phone") or "").strip()
 
     if payload.next_step >= 2 or payload.complete:
         if len(store_name) < 2 or len(store_name) > 120:
             raise HTTPException(status_code=400, detail="Enter a valid Store / Business Name (2–120 characters).")
+    if payload.next_step >= 2 or payload.complete:
+        digits = re.sub(r"\D", "", whatsapp_number)
+        if len(digits) < 9 or len(digits) > 15:
+            raise HTTPException(status_code=400, detail="Enter a valid WhatsApp number with country code.")
     if payload.next_step >= 3 or payload.complete:
         if not re.fullmatch(r"(?:BR|PV|NR)[-\s]?\d{4,10}", br_number, flags=re.I):
             raise HTTPException(status_code=400, detail="Enter a valid Business Registration Number (BR / PV / NR + 4–10 digits).")
@@ -8324,6 +8330,8 @@ def save_client_onboarding_progress(
         "br_number": br_number,
         "business_type": business_type[:80],
         "business_description": business_description[:1200],
+        "whatsapp_number": whatsapp_number,
+        "contact_phone": whatsapp_number,
         "onboarding_required": True,
         "onboarding_completed": bool(payload.complete),
         "onboarding_step": 3 if payload.complete else payload.next_step,
