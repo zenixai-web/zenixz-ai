@@ -3539,8 +3539,8 @@ function stock_() {
 function reservations_() {
   const ss = book_();
   let sheet = ss.getSheetByName(CFG.reservation_sheet_name);
-  if (!sheet) {
-    sheet = ss.insertSheet(CFG.reservation_sheet_name);
+  if (!sheet) sheet = ss.insertSheet(CFG.reservation_sheet_name);
+  if (sheet.getLastRow() < 1) {
     sheet.getRange(1, 1, 1, 8).setValues([["Reservation ID","Product","Quantity","Status","Order ID","Created At","Expires At","Updated At"]]);
     sheet.setFrozenRows(1);
   }
@@ -3740,6 +3740,8 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     script_config = current.get("google_stock_reservation") if isinstance(current.get("google_stock_reservation"), dict) else {}
     if str(script_config.get("spreadsheet_id") or "") != spreadsheet_id:
         script_config = {}
+    if script_config.get("web_app_url") and script_config.get("status") == "active":
+        return script_config
     secret_key = ""
     if script_config.get("secret_encrypted"):
         try:
