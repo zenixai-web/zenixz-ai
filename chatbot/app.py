@@ -6229,9 +6229,9 @@ def save_knowledge(
     if rec.get("suspended") is True:
         raise HTTPException(status_code=403, detail="Account is suspended")
 
+    # Account owners may prepare and test private configuration before plan activation.
+    # Public chatbot traffic remains separately gated in chat_endpoint.
     active, reason, _ = _is_client_active(rec)
-    if not active:
-        raise HTTPException(status_code=403, detail=f"Plan is {reason}")
 
     stock_obj = payload.stock_json
     if stock_obj is not None and isinstance(stock_obj, str):
@@ -7022,6 +7022,15 @@ def chat_endpoint(payload: ChatIn, request: Request):
             "suspended": True,
             "reason": "suspended",
             "reply": "Account suspended. Please contact support.",
+        }
+
+    verification_status = str(rec.get("verification_status") or "verified").strip().lower()
+    if verification_status != "verified":
+        return {
+            "ok": False,
+            "blocked": True,
+            "reason": "awaiting_admin_verification",
+            "reply": "This business account is awaiting administrator verification.",
         }
 
     active, reason, changed = _is_client_active(rec)
