@@ -2538,7 +2538,16 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       <button class="btn" id="sharePreviewBtn" type="button" title="Open and copy your shareable chatbot-only preview link" style="display:inline-flex;align-items:center;gap:6px;">Share Preview</button>
       <button class="btn" id="publishKbBtn" type="button" disabled title="Publish saved dashboard and chatbot settings" style="background:var(--accent-2);opacity:.48;cursor:not-allowed;">Publish</button>
       <span id="publishSavedAt" style="font-size:10.5px;color:var(--muted);white-space:nowrap;">No changes to publish</span>
-      <button class="btn-ghost" id="dashboardOrderNotification" type="button" aria-label="New order notifications" title="New order notifications" style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:8px 10px"><span aria-hidden="true">🔔</span><span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:white;font-size:11px;line-height:18px;text-align:center;padding:0 4px">0</span></button>
+      <div class="dashboard-notification-wrap">
+        <button class="btn-ghost" id="dashboardOrderNotification" type="button" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="dashboardNotificationPopover" style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:8px 10px"><span aria-hidden="true">🔔</span><span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:white;font-size:11px;line-height:18px;text-align:center;padding:0 4px">0</span></button>
+        <section id="dashboardNotificationPopover" class="dashboard-notification-popover" aria-hidden="true">
+          <div class="dashboard-notification-head">
+            <div><strong id="dashboardNotificationTitle">Notifications</strong><small id="dashboardNotificationSubtitle">Recent activity · Last 24 hours</small></div>
+            <button id="dashboardNotificationClose" type="button" aria-label="Close notifications">×</button>
+          </div>
+          <div id="dashboardNotificationList" class="dashboard-notification-list"><div class="dashboard-notification-empty">Loading notifications…</div></div>
+        </section>
+      </div>
       <button class="btn-ghost" id="themeBtn" type="button" title="Toggle Dark / Light Theme" style="display:inline-flex; align-items:center; gap:6px;"></button>
       <button class="btn-ghost" id="refreshBtn" type="button">↻ Sync Now</button>
       <button class="btn-ghost" id="logoutBtn" type="button">Logout</button>
@@ -8040,6 +8049,25 @@ function dashboardAvatarSvg(key){
       }
     }
 
+
+    .dashboard-notification-wrap{position:relative;display:inline-flex;align-items:center}
+    .dashboard-notification-popover{display:none;position:absolute;top:calc(100% + 10px);right:0;width:min(370px,calc(100vw - 28px));max-height:min(470px,calc(100vh - 110px));overflow:hidden;background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:0 18px 48px rgba(0,0,0,.42);z-index:120;color:var(--text)}
+    .dashboard-notification-popover.open{display:block}
+    .dashboard-notification-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border-bottom:1px solid var(--border)}
+    .dashboard-notification-head strong{display:block;font-size:14px}
+    .dashboard-notification-head small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+    #dashboardNotificationClose{width:30px;height:30px;flex:0 0 30px;border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:8px;font-size:21px;line-height:1;cursor:pointer}
+    .dashboard-notification-list{padding:5px 12px 10px;overflow-y:auto;max-height:390px}
+    .dashboard-notification-item{display:flex;gap:10px;padding:11px 2px;border-bottom:1px solid var(--border)}
+    .dashboard-notification-item:last-child{border-bottom:0}
+    .dashboard-notification-dot{width:8px;height:8px;flex:0 0 8px;margin-top:5px;border-radius:50%;background:var(--accent)}
+    .dashboard-notification-copy{min-width:0;flex:1}
+    .dashboard-notification-copy strong{display:block;font-size:12.5px;line-height:1.45}
+    .dashboard-notification-copy span{display:block;color:var(--muted);font-size:11.5px;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}
+    .dashboard-notification-copy time{display:block;color:var(--muted);font-size:10.5px;margin-top:5px}
+    .dashboard-notification-empty{padding:24px 10px;text-align:center;color:var(--muted);font-size:12px;line-height:1.5}
+    @media(max-width:560px){.dashboard-notification-popover{position:fixed;top:66px;right:10px;width:min(370px,calc(100vw - 20px));max-height:calc(100vh - 86px)}.dashboard-notification-list{max-height:calc(100vh - 155px)}}
+
 </style></head><body style="margin:0;width:100%;height:100%;overflow:hidden;background:transparent;">
 <scr${"ipt"}>
 (function () {
@@ -8324,33 +8352,157 @@ function dashboardAvatarSvg(key){
 
     const dashboardNoticeButton = document.getElementById('dashboardOrderNotification');
     const dashboardNoticeCount = document.getElementById('dashboardOrderNotificationCount');
-    let dashboardKnownOrderIds = null;
-    let dashboardUnreadOrders = 0;
+    const dashboardNoticePopover = document.getElementById('dashboardNotificationPopover');
+    const dashboardNoticeList = document.getElementById('dashboardNotificationList');
+    const dashboardNoticeClose = document.getElementById('dashboardNotificationClose');
+    const dashboardNoticeSeenKey = 'zenix_dashboard_notifications_seen_v1_' + String(ACTIVE_CLIENT_ID || '');
+    let dashboardNotificationEvents = [];
+    let dashboardSeenNotificationKeys = new Set();
+    try {
+      const savedSeen = JSON.parse(localStorage.getItem(dashboardNoticeSeenKey) || '[]');
+      if (Array.isArray(savedSeen)) dashboardSeenNotificationKeys = new Set(savedSeen.map(String));
+    } catch (_) {}
+
+    function dashboardNotificationDate(value) {
+      if (!value) return null;
+      if (typeof value === 'object') {
+        const seconds = Number(value.seconds ?? value._seconds);
+        if (Number.isFinite(seconds)) return new Date(seconds * 1000);
+      }
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function dashboardNotificationTime(date) {
+      return date.toLocaleString(currentLang === 'si' ? 'si-LK' : 'en-US', {
+        month:'short', day:'numeric', hour:'numeric', minute:'2-digit'
+      });
+    }
+
+    function renderDashboardNotifications() {
+      if (!dashboardNoticeList) return;
+      dashboardNoticeList.innerHTML = '';
+      if (!dashboardNotificationEvents.length) {
+        const empty = document.createElement('div');
+        empty.className = 'dashboard-notification-empty';
+        empty.textContent = currentLang === 'si' ? 'පසුගිය පැය 24 තුළ අලුත් දැනුම්දීම් නැහැ.' : 'No new notifications in the last 24 hours.';
+        dashboardNoticeList.appendChild(empty);
+        return;
+      }
+      dashboardNotificationEvents.forEach(event => {
+        const item = document.createElement('article');
+        item.className = 'dashboard-notification-item';
+        const dot = document.createElement('span');
+        dot.className = 'dashboard-notification-dot';
+        const copy = document.createElement('div');
+        copy.className = 'dashboard-notification-copy';
+        const title = document.createElement('strong');
+        title.textContent = event.title;
+        const detail = document.createElement('span');
+        detail.textContent = event.detail;
+        const time = document.createElement('time');
+        time.textContent = dashboardNotificationTime(event.date);
+        copy.append(title, detail, time);
+        item.append(dot, copy);
+        dashboardNoticeList.appendChild(item);
+      });
+    }
+
+    function updateDashboardNotificationBadge() {
+      const unread = dashboardNotificationEvents.filter(event => !dashboardSeenNotificationKeys.has(event.key)).length;
+      if (dashboardNoticeCount) {
+        dashboardNoticeCount.textContent = String(Math.min(99, unread));
+        dashboardNoticeCount.style.display = unread ? 'inline-block' : 'none';
+      }
+      if (dashboardNoticeButton) dashboardNoticeButton.title = unread
+        ? (currentLang === 'si' ? 'අලුත් දැනුම්දීම් ' + unread : unread + ' unread notifications')
+        : 'Notifications';
+    }
+
+    function openDashboardNotifications() {
+      if (!dashboardNoticePopover || !dashboardNoticeButton) return;
+      renderDashboardNotifications();
+      dashboardNoticePopover.classList.add('open');
+      dashboardNoticePopover.setAttribute('aria-hidden','false');
+      dashboardNoticeButton.setAttribute('aria-expanded','true');
+      dashboardNotificationEvents.forEach(event => dashboardSeenNotificationKeys.add(event.key));
+      try { localStorage.setItem(dashboardNoticeSeenKey, JSON.stringify([...dashboardSeenNotificationKeys].slice(-200))); } catch (_) {}
+      updateDashboardNotificationBadge();
+    }
+
+    function closeDashboardNotifications() {
+      if (!dashboardNoticePopover || !dashboardNoticeButton) return;
+      dashboardNoticePopover.classList.remove('open');
+      dashboardNoticePopover.setAttribute('aria-hidden','true');
+      dashboardNoticeButton.setAttribute('aria-expanded','false');
+    }
+
     async function pollDashboardOrderNotifications() {
       if (!dashboardNoticeButton || !API_BASE || !staffAuthToken) return;
       try {
-        const r = await fetch(API_BASE + '/api/my/orders?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID), {headers:{Authorization:'Bearer ' + String(authPass.token || '')}, cache:'no-store'});
+        const r = await fetch(API_BASE + '/api/my/orders?client_id=' + encodeURIComponent(ACTIVE_CLIENT_ID) + '&days=30', {
+          headers:{Authorization:'Bearer ' + String(authPass.token || '')}, cache:'no-store'
+        });
         if (!r.ok) return;
         const d = await r.json();
         const orders = Array.isArray(d.orders) ? d.orders : [];
-        const ids = new Set(orders.map(o => String(o.order_id || '')).filter(Boolean));
-        if (dashboardKnownOrderIds) {
-          const fresh = [...ids].filter(id => !dashboardKnownOrderIds.has(id));
-          if (fresh.length) dashboardUnreadOrders += fresh.length;
-        }
-        dashboardKnownOrderIds = ids;
-        if (dashboardNoticeCount) {
-          dashboardNoticeCount.textContent = String(Math.min(99, dashboardUnreadOrders));
-          dashboardNoticeCount.style.display = dashboardUnreadOrders ? 'inline-block' : 'none';
-        }
-        dashboardNoticeButton.title = dashboardUnreadOrders ? dashboardUnreadOrders + ' new order(s)' : 'No new orders';
+        const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+        const events = [];
+        orders.forEach(order => {
+          const orderId = String(order.order_id || order.oid || '').trim();
+          if (!orderId) return;
+          const customer = String(order.customer_name || '').trim();
+          const product = String(order.item || order.product_name || '').trim();
+          const createdAt = dashboardNotificationDate(order.created_at);
+          const updatedAt = dashboardNotificationDate(order.updated_at);
+          const paymentAt = dashboardNotificationDate(order.payment_verified_at || order.payment_updated_at);
+          if (createdAt && createdAt.getTime() >= cutoff) {
+            events.push({
+              key:'new:' + orderId + ':' + createdAt.toISOString(),
+              date:createdAt,
+              title:currentLang === 'si' ? 'අලුත් Order එකක් ලැබුණා' : 'New order received',
+              detail:[orderId, customer, product].filter(Boolean).join(' · ')
+            });
+          }
+          if (updatedAt && updatedAt.getTime() >= cutoff && (!createdAt || updatedAt.getTime() > createdAt.getTime() + 1000)) {
+            const status = String(order.status || 'Pending');
+            events.push({
+              key:'status:' + orderId + ':' + updatedAt.toISOString(),
+              date:updatedAt,
+              title:currentLang === 'si' ? 'Order Status එක යාවත්කාලීන වුණා' : 'Order status updated',
+              detail:orderId + ' · ' + status + (customer ? ' · ' + customer : '')
+            });
+          }
+          if (paymentAt && paymentAt.getTime() >= cutoff) {
+            const paymentStatus = String(order.payment_verification_status || 'Reviewed');
+            events.push({
+              key:'payment:' + orderId + ':' + paymentAt.toISOString(),
+              date:paymentAt,
+              title:currentLang === 'si' ? 'Payment එක පරීක්ෂා කළා' : 'Payment reviewed',
+              detail:orderId + ' · ' + paymentStatus + (customer ? ' · ' + customer : '')
+            });
+          }
+        });
+        events.sort((a,b) => b.date.getTime() - a.date.getTime());
+        dashboardNotificationEvents = events.slice(0,30);
+        renderDashboardNotifications();
+        updateDashboardNotificationBadge();
       } catch (_) {}
     }
+
     if (dashboardNoticeButton) dashboardNoticeButton.addEventListener('click', () => {
-      dashboardUnreadOrders = 0;
-      if (dashboardNoticeCount) dashboardNoticeCount.style.display = 'none';
-      const tracking = document.getElementById('orderTrackingBtn');
-      if (tracking) tracking.click();
+      if (dashboardNoticePopover && dashboardNoticePopover.classList.contains('open')) closeDashboardNotifications();
+      else openDashboardNotifications();
+    });
+    if (dashboardNoticeClose) dashboardNoticeClose.addEventListener('click', closeDashboardNotifications);
+    document.addEventListener('pointerdown', event => {
+      if (dashboardNoticePopover && dashboardNoticeButton &&
+          !dashboardNoticePopover.contains(event.target) && !dashboardNoticeButton.contains(event.target)) {
+        closeDashboardNotifications();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') closeDashboardNotifications();
     });
     setTimeout(pollDashboardOrderNotifications, 2500);
     setInterval(pollDashboardOrderNotifications, 30000);
