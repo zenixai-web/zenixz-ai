@@ -11,4 +11,5 @@ async function load(){try{if(!code)throw new Error('Staff secret link is missing
 setInterval(()=>{if(!$('content').hidden)load()},30000);
 $('pinGate').addEventListener('submit',async e=>{e.preventDefault();pin=$('staffPin').value.trim();if(!/^[0-9]{8}$/.test(pin)){$('pinError').textContent='Enter the 8-digit access code.';return;}sessionStorage.setItem(pinKey,pin);$('pinError').textContent='Verifying…';await load();});
 if(pin){$('status').textContent='Restoring this tab’s staff access…';load();}else{$('status').textContent='Enter the separate access code provided by the business owner.';}
-</script></body></html>
+</script><script>(function(){var k="zenix_ui_theme";function apply(v){var t=v==="light"?"light":"dark";document.documentElement.setAttribute("data-theme",t)}try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}window.addEventListener("storage",function(e){if(e.key===k)apply(e.newValue||"dark")});window.addEventListener("pageshow",function(){try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}})})();</script>
+</body></html>
