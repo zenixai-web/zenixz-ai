@@ -31,16 +31,7 @@ let session;try{session=JSON.parse(sessionStorage.getItem("zenix_auth_pass")||"n
 // Resolve the API exactly like dashboard.html. Do not trust an old api_base query
 // parameter or stale session field: either can point at a backend that did not
 // issue this client's bearer token and cause a misleading "Client login required".
-const host=location.hostname.toLowerCase();
-const API=String(
-  host==='zenixai.online'||host.endsWith('.zenixai.online')
-    ? 'https://zenixz-ai-bcab.onrender.com'
-    : (host==='test-complaints.onrender.com'||host==='zenixz-ai-1.onrender.com')
-      ? location.origin
-      : (host==='localhost'||host==='127.0.0.1')
-        ? (location.port==='8000'?location.origin:'http://127.0.0.1:8000')
-        : 'https://zenixz-ai-bcab.onrender.com'
-).replace(/\/+$/,'');
+const API="https://zenixz-ai-bcab.onrender.com";
 if(!session||!session.token||!session.client_id||Date.now()>Number(session.expires_at||0)){location.replace("/chatbot/login");return}
 const applyTableTheme=theme=>{document.documentElement.dataset.theme=theme==="light"?"light":"dark"};let initialTableTheme="dark";try{initialTableTheme=localStorage.getItem("zenix_ui_theme")||"dark"}catch(_){}applyTableTheme(initialTableTheme);window.addEventListener("storage",e=>{if(e.key==="zenix_ui_theme"&&e.newValue)applyTableTheme(e.newValue)});
 const auth={"Authorization":"Bearer "+session.token,"Content-Type":"application/json"};
