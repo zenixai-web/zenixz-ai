@@ -1353,9 +1353,9 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
                             changed = True
                         # Preserve the existing marker as a compatibility record for older code.
                         sent[old_alert_key] = f"{int(storage_limit_n * 1000000)}:{threshold}"
-                if cycles != (entry.get("file_storage_alert_cycles") or {}):
-                    entry["file_storage_alert_cycles"] = cycles
-                    changed = True
+            if cycles != (entry.get("file_storage_alert_cycles") or {}):
+                entry["file_storage_alert_cycles"] = cycles
+                changed = True
 
     if changed:
         entry["quota_alerts_sent"] = sent
