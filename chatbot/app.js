@@ -2840,19 +2840,26 @@
     const info = getOrderStockInfo(productName) || {};
     const details = document.createElement("p");
     const available = Number(info.quantity ?? info.stock ?? 0);
+    const reservationAvailable = info.reservation_available !== false;
     const unitPrice = parseOrderMoney(info.price_amount ?? info.price);
     const unitPriceLabel = String(info.price ?? "").trim() || (unitPrice > 0 ? unitPrice.toLocaleString() : "");
     details.textContent = lang === "si"
-      ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
-      : "Available stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | Unit price: " + unitPriceLabel : "");
+      ? (reservationAvailable ? "දැනට Available Stock: " : "Google Sheet එකේ Physical Stock: ") + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
+      : (reservationAvailable ? "Available stock: " : "Physical stock in Google Sheet: ") + available.toLocaleString() + " units" + (unitPriceLabel ? " | Unit price: " + unitPriceLabel : "");
     const note = document.createElement("p");
-    note.textContent = lang === "si"
-      ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
-      : "Confirm if this is correct, or choose Change Product.";
+    note.textContent = reservationAvailable
+      ? (lang === "si"
+          ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
+          : "Confirm if this is correct, or choose Change Product.")
+      : (lang === "si"
+          ? "දැනට Stock Reservation සේවාව සම්බන්ධ විය නොහැකියි. Stock අගය Sheet එකෙන් පෙන්වයි, නමුත් Order එකක් තහවුරු කළ නොහැකියි."
+          : "Stock reservation is temporarily unavailable. The Sheet quantity is shown, but an order cannot be confirmed right now.");
     const confirm = document.createElement("button");
     confirm.type = "button";
     confirm.className = "zx-payment-choice zx-product-confirm-primary";
     confirm.textContent = lang === "si" ? "ඔව්, මේ Product එකයි" : "Yes, confirm this product";
+    confirm.disabled = !reservationAvailable;
+    confirm.title = reservationAvailable ? "" : (lang === "si" ? "Stock Reservation සේවාව දැනට ලබාගත නොහැකියි" : "Stock reservation service is unavailable");
     confirm.addEventListener("click", async () => {
       if (!orderConversation || confirm.disabled) return;
       confirm.disabled = true;
