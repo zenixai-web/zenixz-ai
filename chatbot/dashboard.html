@@ -8881,7 +8881,9 @@ async function refreshPickers(){
   setOptions(tab,tabs.tabs,"Choose a worksheet");tab.disabled=!tabs.tabs.length;
   const match=tabs.tabs.find(item=>item.name===cfg.worksheet);
   if(match){tab.value=match.id;await loadSheetData();}
-  note(match?"Stock spreadsheet connected. The chatbot uses this worksheet.":"Spreadsheet loaded. Select a worksheet to finish stock setup.");
+  const setupError=String(data.reservation_setup&&data.reservation_setup.error||"").trim();
+  if(setupError)note("Stock spreadsheet connected, but automatic reservations need attention: "+setupError,true);
+  else note(match?"Stock spreadsheet connected. The chatbot uses this worksheet.":"Spreadsheet loaded. Select a worksheet to finish stock setup.");
  }catch(error){note(error.message||"Could not load the saved stock spreadsheet.",true);}
 }
 pick.addEventListener("click",async()=>{
