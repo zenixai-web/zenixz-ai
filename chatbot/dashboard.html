@@ -3990,8 +3990,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
       try { localStorage.setItem("zenix_ui_theme", next); } catch (_) {}
-      try { localStorage.setItem("zenix_ui_theme", next); } catch (_) {}
-      // Theme preference is stored per client in Firestore, not shared browser storage.
+      // Firestore remains the source of truth; local storage shares the saved choice with portal pages.
       if (next === "light") {
         themeBtn.innerHTML = ICON_MOON_SVG + "<span>" + escapeHtml(tr("themeDark")) + "</span>";
       } else {
