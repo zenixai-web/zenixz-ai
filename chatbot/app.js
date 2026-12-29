@@ -1820,7 +1820,7 @@
   function syncOrderWrapVisibility() {
     if (!ui || !ui.orderWrap) return;
     const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id && !repeatOrderExpired);
-    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || Boolean(orderConversation) || orderAlreadyCompleted;
     if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation) || orderAlreadyCompleted;
   }
 
@@ -2429,6 +2429,82 @@
     `;
 
     
+    style.textContent += `
+      /* Minimal, monochrome Order Collection action shared by the website widget and Bot Studio live preview. */
+      #zenix-chat-panel .zx-order-wrap {
+        overflow:hidden;
+        max-height:100px;
+      }
+      #zenix-chat-panel .zx-order-open {
+        display:flex;
+        align-items:center;
+        justify-content:flex-start;
+        gap:11px;
+        width:100%;
+        min-height:54px;
+        padding:12px 15px;
+        border:1px solid rgba(148,163,184,.25);
+        border-radius:13px;
+        background:rgba(148,163,184,.065);
+        color:inherit;
+        text-align:left;
+        font-size:13px;
+        font-weight:650;
+        letter-spacing:0;
+        box-shadow:0 2px 8px rgba(0,0,0,.07);
+        transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+      }
+      #zenix-chat-panel.dark .zx-order-open {
+        background:#182232;
+        border-color:#344256;
+        color:#e7edf5;
+        box-shadow:0 2px 9px rgba(0,0,0,.14);
+      }
+      #zenix-chat-panel.light .zx-order-open {
+        background:#fff;
+        border-color:#dce3ec;
+        color:#273449;
+        box-shadow:0 2px 8px rgba(30,41,59,.055);
+      }
+      #zenix-chat-panel .zx-order-open>svg {
+        stroke:currentColor;
+        opacity:.76;
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy span {
+        font-size:13px;
+        font-weight:650;
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy small {
+        font-size:10.5px;
+        font-weight:450;
+        opacity:.62;
+      }
+      #zenix-chat-panel .zx-order-open:hover:not(:disabled) {
+        transform:translateY(-1px);
+        border-color:rgba(148,163,184,.48);
+        background:rgba(148,163,184,.11);
+        box-shadow:0 4px 12px rgba(0,0,0,.08);
+      }
+      #zenix-chat-panel .zx-order-open:disabled {
+        opacity:.52;
+        cursor:not-allowed;
+        box-shadow:none;
+      }
+      #zenix-chat-panel .zx-order-wrap-dismissing {
+        pointer-events:none;
+        animation:zxOrderCardSlideAway .28s cubic-bezier(.22,.68,.25,1) forwards;
+      }
+      @keyframes zxOrderCardSlideAway {
+        0% { opacity:1; transform:translateY(0); max-height:100px; padding-bottom:12px; }
+        65% { opacity:.32; transform:translateY(17px); max-height:64px; }
+        100% { opacity:0; transform:translateY(26px); max-height:0; padding-bottom:0; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        #zenix-chat-panel .zx-order-wrap-dismissing { animation-duration:.01ms; }
+        #zenix-chat-panel .zx-order-open { transition:none; }
+      }
+    `;
+
     document.head.appendChild(style);
     }
     const wrap = document.createElement("div");
@@ -3323,10 +3399,19 @@
     if (ui.orderOpen) {
       ui.orderOpen.addEventListener("click", () => {
         const label = lang === "si" ? "ඇණවුමක් ලබාදෙන්න" : "Place an order";
-        if (orderConversation) return;
-        if (ui.orderOpen) ui.orderOpen.hidden = true;
-        pushOrderTurn("user", label);
-        startOrderConversation(false);
+        if (orderConversation || ui.orderOpen.disabled) return;
+        const orderWrap = ui.orderWrap;
+        if (orderWrap) {
+          orderWrap.classList.remove("zx-order-wrap-dismissing");
+          void orderWrap.offsetWidth;
+          orderWrap.classList.add("zx-order-wrap-dismissing");
+        }
+        ui.orderOpen.disabled = true;
+        window.setTimeout(() => {
+          if (orderWrap) orderWrap.classList.remove("zx-order-wrap-dismissing");
+          pushOrderTurn("user", label);
+          startOrderConversation(false);
+        }, 280);
       });
       if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; if (ui.orderForm) ui.orderForm.hidden = true; syncOrderWrapVisibility(); saveLocalCache(); });
       const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
