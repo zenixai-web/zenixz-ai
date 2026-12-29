@@ -1651,6 +1651,9 @@ def _save_client_record(
         "google_inventory": (
             entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
         ),
+        "google_stock_reservation": (
+            entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
+        ),
         "google_orders_sheet": (
             entry.get("google_orders_sheet") if isinstance(entry.get("google_orders_sheet"), dict) else {}
         ),
