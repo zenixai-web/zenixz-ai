@@ -2094,8 +2094,11 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     .topbar{z-index:1000!important;overflow:visible!important}
     .dashboard-notification-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;z-index:1001!important}
     #dashboardNotificationPopover{z-index:2147483647!important;top:auto!important;left:auto!important;right:auto!important;position:fixed!important;pointer-events:auto!important}
-    #dashboardOrderNotification{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;position:relative;border:1px solid var(--border);border-radius:11px;background:var(--panel-2);color:var(--text);transition:background .18s ease,border-color .18s ease,transform .18s ease}
-    #dashboardOrderNotification:hover{background:var(--accent-soft,var(--panel));border-color:var(--accent);transform:translateY(-1px)}
+    #dashboardOrderNotification,
+    #dashboardOrderNotification.dashboard-notification-trigger{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;position:relative!important;flex:0 0 40px!important;gap:0!important;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--panel-2)!important;color:var(--text)!important;box-shadow:0 2px 8px rgba(0,0,0,.16)!important;cursor:pointer!important;transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease!important}
+    #dashboardOrderNotification:hover{background:var(--accent-soft,var(--panel))!important;border-color:var(--accent)!important;transform:translateY(-1px)!important;box-shadow:0 5px 14px rgba(0,0,0,.22)!important}
+    #dashboardOrderNotification .dashboard-notification-bell{display:block!important;width:20px!important;height:20px!important;flex:0 0 20px!important;pointer-events:none!important}
+    #dashboardOrderNotificationCount{position:absolute!important;top:-6px!important;right:-6px!important;min-width:18px!important;height:18px!important;border:2px solid var(--panel)!important;border-radius:99px!important;background:#ef4444!important;color:#fff!important;font-size:10px!important;font-weight:700!important;line-height:14px!important;text-align:center!important;padding:0 4px!important;box-sizing:content-box!important}
     #dashboardOrderNotification:focus-visible,#dashboardNotificationClose:focus-visible,#dashboardNotificationViewMore:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
     #dashboardOrderNotificationCount{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border:2px solid var(--panel);border-radius:99px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;line-height:14px;text-align:center;padding:0 4px}
     .dashboard-notification-popover{display:none!important;position:absolute!important;top:calc(100% + 10px)!important;right:0!important;left:auto!important;width:min(360px,calc(100vw - 28px))!important;max-height:min(470px,calc(100vh - 105px))!important;overflow:hidden!important;flex-direction:column!important;background:var(--panel)!important;border:1px solid var(--border)!important;border-radius:14px!important;box-shadow:0 18px 48px rgba(0,0,0,.42)!important;z-index:9999!important;color:var(--text)!important;text-align:left!important;white-space:normal!important}
@@ -2601,7 +2604,13 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       <button class="btn" id="publishKbBtn" type="button" disabled title="Publish saved dashboard and chatbot settings" style="background:var(--accent-2);opacity:.48;cursor:not-allowed;">Publish</button>
       <span id="publishSavedAt" style="font-size:10.5px;color:var(--muted);white-space:nowrap;">No changes to publish</span>
       <div class="dashboard-notification-wrap">
-        <button class="btn-ghost" id="dashboardOrderNotification" type="button" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="dashboardNotificationPopover" style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:8px 10px"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:white;font-size:11px;line-height:18px;text-align:center;padding:0 4px">0</span></button>
+        <button id="dashboardOrderNotification" class="dashboard-notification-trigger" type="button" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="dashboardNotificationPopover">
+          <svg class="dashboard-notification-bell" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+            <path d="M10 21h4"/>
+          </svg>
+          <span id="dashboardOrderNotificationCount" style="display:none;min-width:18px;height:18px;border-radius:99px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;line-height:18px;text-align:center;padding:0 4px">0</span>
+        </button>
         <section id="dashboardNotificationPopover" class="dashboard-notification-popover" aria-hidden="true">
           <div class="dashboard-notification-head">
             <div><strong id="dashboardNotificationTitle">Notifications</strong><small id="dashboardNotificationSubtitle">Recent activity · Last 24 hours</small></div>
@@ -8472,7 +8481,7 @@ function dashboardAvatarSvg(key){
       const width = Math.min(360, window.innerWidth - 24);
       const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
       dashboardNoticePopover.style.setProperty('position','fixed','important');
-      dashboardNoticePopover.style.setProperty('top', Math.round(rect.bottom + 16) + 'px','important');
+      dashboardNoticePopover.style.setProperty('top', Math.round(rect.bottom + 12) + 'px','important');
       dashboardNoticePopover.style.setProperty('left', Math.round(left) + 'px','important');
       dashboardNoticePopover.style.setProperty('right','auto','important');
       dashboardNoticePopover.style.setProperty('z-index','2147483647','important');
