@@ -3999,15 +3999,13 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       }
     }
 
-    // Restore the authenticated client session theme immediately; never force Dark while
-    // the Firestore dashboard preference is still loading.
-    let initialDashboardTheme = String(authPass.dashboard_theme || "").trim().toLowerCase();
-    if (initialDashboardTheme !== "light" && initialDashboardTheme !== "dark") {
-      try {
-        const cachedTheme = String(localStorage.getItem("zenix_ui_theme") || "").trim().toLowerCase();
-        initialDashboardTheme = cachedTheme === "light" || cachedTheme === "dark" ? cachedTheme : "dark";
-      } catch (_) { initialDashboardTheme = "dark"; }
-    }
+    // Apply the locally cached theme before session initialization. The authenticated
+    // session theme is applied immediately after authPass is created below.
+    let initialDashboardTheme = "dark";
+    try {
+      const cachedTheme = String(localStorage.getItem("zenix_ui_theme") || "").trim().toLowerCase();
+      if (cachedTheme === "light" || cachedTheme === "dark") initialDashboardTheme = cachedTheme;
+    } catch (_) {}
     applyTheme(initialDashboardTheme);
     themeBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
@@ -4065,6 +4063,12 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
     const authPass = sessionInfo.session;
     const isLocalPreview = sessionInfo.isPreview;
+    // The authenticated session is the per-client source of truth. Restore it only
+    // after authPass has been initialized (the theme button is declared above).
+    const sessionDashboardTheme = String(authPass.dashboard_theme || "").trim().toLowerCase();
+    if (sessionDashboardTheme === "light" || sessionDashboardTheme === "dark") {
+      applyTheme(sessionDashboardTheme);
+    }
     const ACTIVE_CLIENT_ID = String(authPass.client_id || "").trim().toUpperCase();
     const accountRailLink = document.getElementById("railAccountProfileBtn");
     if (accountRailLink) accountRailLink.title = String(authPass.store_name || authPass.email || authPass.user_email || "Account");
