@@ -5534,10 +5534,13 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         )
 
     token = _issue_client_token(final_cid, target_email)
+    token_payload = _verify_client_token(token) or {}
+    session_expires_at = int(token_payload.get("exp") or 0) * 1000
     final_br = (saved_entry.get("business_reg_no") or saved_entry.get("br_number") or "").strip().upper()
     return {
         "ok": True,
         "verified": True,
+        "expires_at": session_expires_at,
         "client_id": final_cid,
         "username": saved_entry.get("username") or default_user,
         "generated_username": saved_entry.get("generated_username")
