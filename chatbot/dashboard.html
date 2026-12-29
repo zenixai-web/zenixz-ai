@@ -8694,6 +8694,15 @@ async function backend(path,method="GET",body){
  if(!response.ok)throw new Error(data.detail||"Could not save Google Sheets settings.");
  return data;
 }
+function setReservationSetupState(setup,hasSheet=true){
+ if(!reservationSetupButton)return false;
+ const active=hasSheet&&setup?.ok===true&&setup?.status==="active";
+ reservationSetupButton.dataset.active=active?"1":"0";
+ reservationSetupButton.disabled=active||!hasSheet;
+ reservationSetupButton.textContent=active?"Automatic Stock Reservations active":(hasSheet?"Enable automatic Stock Reservations":"Select a stock sheet first");
+ return active;
+}
+setReservationSetupState({},false);
 async function googleApi(url,options={}){
  let token=serviceToken();if(!token)throw new Error("Connect Google Sheets first.");
  const request=()=>fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token,"Content-Type":"application/json"}});
@@ -8760,21 +8769,28 @@ async function saveSheetConfig(){
  const saved=await backend("/api/my/google/sheets/config");
  const previous=saved.config||{};
  const result=await backend("/api/my/google/sheets/config","POST",{spreadsheet_id:id,spreadsheet_name:selectedSpreadsheetName||file.options[file.selectedIndex]?.text||"",worksheet,header_row:previous.header_row||1,columns:previous.columns||{}});
- if(result.reservation_setup&&result.reservation_setup.ok){
-  note("Stock sheet saved. Stock Reservations tab and automatic Apps Script are ready.");
+ setReservationSetupState(result.reservation_setup||{},true);
+ if(result.reservation_setup&&result.reservation_setup.ok&&result.reservation_setup.status==="active"){
+  note("Stock sheet saved. Automatic Stock Reservations are active.");
  }else if(result.reservation_setup){
-  note("Stock sheet saved, but automatic reservation setup needs attention: "+(result.reservation_setup.error||"Unknown setup error")+". Reauthorize Sheets permissions and retry setup.",true);
+  note("Stock sheet saved, but automatic reservation setup needs attention: "+(result.reservation_setup.error||"Setup is not active yet")+". Retry after resolving the Google Apps Script API issue.",true);
  }
 }
 async function retryReservationSetup(){
- if(!reservationSetupButton)return;
+ if(!reservationSetupButton||reservationSetupButton.dataset.active==="1"||reservationSetupButton.disabled)return;
  reservationSetupButton.disabled=true;
- note("Creating Stock Reservations tab and deploying the automatic Apps Script…");
+ note("Checking automatic Stock Reservations setup…");
  try{
   const result=await backend("/api/my/google/sheets/reservations/setup","POST",{});
-  note("Automatic Stock Reservations is active. The connected spreadsheet is protected by a reservation lock.");
- }catch(error){note(error.message||"Could not set up Stock Reservations.",true);}
- finally{reservationSetupButton.disabled=false;}
+  if(result.ok!==true||result.status!=="active"||!result.web_app_url)throw new Error("Google did not confirm an active reservation deployment. Please retry after resolving the Google Apps Script API issue.");
+  setReservationSetupState({ok:true,status:result.status},true);
+  note("Automatic Stock Reservations are active. This setup is now locked and cannot be enabled again.");
+ }catch(error){
+  setReservationSetupState({ok:false},!!file.value&&!!tab.value);
+  note(error.message||"Could not set up Stock Reservations.",true);
+ }finally{
+  if(reservationSetupButton.dataset.active!=="1")reservationSetupButton.disabled=!(file.value&&tab.value);
+ }
 }
 if(reservationSetupButton)reservationSetupButton.addEventListener("click",retryReservationSetup);
 function renderStockSheetPreview(headers,rows){
@@ -8830,6 +8846,7 @@ async function refreshPickers(){
  try{
   const data=await backend("/api/my/google/sheets/config");
   const cfg=data.config||{};
+  setReservationSetupState(data.reservation_setup||{},!!cfg.spreadsheet_id&&!!cfg.worksheet);
   if(!cfg.spreadsheet_id){setOptions(file,[],"No stock spreadsheet selected");setOptions(tab,[],"Choose spreadsheet first");tab.disabled=true;note("Choose a spreadsheet to connect it to chatbot stock management.");return;}
   selectedSpreadsheetName=cfg.spreadsheet_name||"";
   setOptions(file,[{id:cfg.spreadsheet_id,name:selectedSpreadsheetName||"Selected stock spreadsheet"}],"Choose a spreadsheet");
@@ -8855,6 +8872,7 @@ pick.addEventListener("click",async()=>{
  finally{pick.disabled=false;}
 });
 file.addEventListener("change",async()=>{
+ setReservationSetupState({},false);
  tab.disabled=true;setOptions(tab,[],"Loading worksheets…");editor.hidden=true;save.disabled=true;
  if(!file.value){setOptions(tab,[],"Choose spreadsheet first");return;}
  try{
