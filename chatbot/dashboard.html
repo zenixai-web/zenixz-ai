@@ -2391,30 +2391,6 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 }
 </style>
 
-<style id="support-contact-two-column-layout-fix">
-/* Keep Personal Message and Direct Contact as separate, equal-width cards. */
-#supportContactGrid{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  align-items:stretch!important;
-  gap:16px!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-#supportContactGrid > .card{
-  width:100%!important;
-  max-width:none!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-#supportContactGrid #supportFormReturnPlaceholder{display:none!important}
-@media(max-width:760px){
-  #supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
-}
-</style>
-
 </head>
 <body>
 
@@ -3438,7 +3414,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
     </section>
 
-    <section class="grid-2" id="supportContactGrid" style="margin-top: 18px;">
+    <section class="grid-2" style="margin-top: 18px;">
       <div id="supportFormReturnPlaceholder" hidden></div>
       <div class="card" style="margin-bottom: 0;">
         <h3 style="margin-bottom: 12px; font-size: 16px;" id="msgSectionTitle">Personal Message to Support</h3>
