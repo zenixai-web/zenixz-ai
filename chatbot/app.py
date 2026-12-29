@@ -1197,29 +1197,70 @@ def _build_ai_credit_exhausted_reply(entry: Dict[str, Any], store_name: str, res
 
 
 def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
-    """Send owner email alerts once per configured quota at 80%, 90%, and 100%."""
+    """Send quota alerts; File Storage uses a persisted day-1/day-5/day-10 reminder cycle."""
     if not BREVO_API_KEY or not SENDER_EMAIL:
         return
     email = str(entry.get("email") or entry.get("owner_email") or "").strip().lower()
     if not email or "@" not in email:
         return
+
     q = _get_client_quota(entry)
+    storage_usage_valid = True
     try:
         usage_db = _get_db()
-        upload_bytes = _customer_upload_storage_bytes(usage_db, cid) if usage_db else q["file_storage_limit_mb"] * 1024 * 1024
+        if not usage_db:
+            raise RuntimeError("Firestore is unavailable")
+        upload_bytes = _customer_upload_storage_bytes(usage_db, cid)
         file_storage_used_mb = q["file_storage_mb"] + (upload_bytes / (1024 * 1024))
     except Exception as exc:
         print(f"Quota alert storage check failed for {cid}: {type(exc).__name__}: {exc}")
-        file_storage_used_mb = q["file_storage_limit_mb"]
+        storage_usage_valid = False
+        file_storage_used_mb = 0
+
     checks = [
         ("AI credits", q["ai_credits_used_usd"], q["ai_credits_used_usd"] + q["ai_credits_usd"], "USD"),
         ("Conversations", q["conversations_used"], q["conversations_limit"], ""),
-        ("File storage", file_storage_used_mb, q["file_storage_limit_mb"], " MB"),
         ("Vector DB", q["vector_db_mb"], q["vector_db_limit_mb"], " MB"),
         ("Table rows", q["table_rows_used"], q["table_rows_limit"], ""),
     ]
+    if storage_usage_valid:
+        checks.insert(2, ("File storage", file_storage_used_mb, q["file_storage_limit_mb"], " MB"))
+
     sent = dict(entry.get("quota_alerts_sent") or {})
     changed = False
+
+    def send_alert(label: str, used_n: float, limit_n: float, unit: str, threshold: int, reminder_day: int = 1) -> bool:
+        subject_suffix = "" if reminder_day == 1 else f" — Day {reminder_day} reminder"
+        if reminder_day == 10:
+            subject_suffix = " — Final reminder"
+        payload = {
+            "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
+            "to": [{"email": email}],
+            "subject": f"Zenix AI — {label} usage reached {threshold}%{subject_suffix}",
+            "htmlContent": (
+                "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
+                f"<h3>Zenix AI Usage {'Critical Alert' if threshold >= 90 else 'Warning'}</h3>"
+                f"<p>Client: <b>{cid}</b></p>"
+                f"<p>{label} usage has reached <b>{(used_n / limit_n) * 100.0:.1f}%</b> (alert threshold: {threshold}%).</p>"
+                f"<p>Used: {used_n:g}{unit} / {limit_n:g}{unit}</p>"
+                + (f"<p>This is the day {reminder_day} reminder for this usage threshold.</p>" if reminder_day > 1 else "")
+                + ("<p>This is the final reminder for this notification cycle.</p>" if reminder_day == 10 else "")
+                + "<p>Please review your usage. Free / Starter accounts can upgrade their plan; Pro accounts can request additional AI credits.</p></div>"
+            ),
+        }
+        try:
+            req = urllib.request.Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return resp.status in (200, 201, 202)
+        except Exception:
+            return False
+
+    # All non-storage quota alerts retain their existing one-email-per-threshold behavior.
     for label, used, limit, unit in checks:
         try:
             used_n, limit_n = float(used or 0), float(limit or 0)
@@ -1230,7 +1271,6 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
         pct = min(100.0, (used_n / limit_n) * 100.0)
         key = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
         marker_base = str(int(limit_n * 1000000))
-        # Migrate the previous single 80% marker without sending duplicate warnings.
         legacy_80_marker = f"{marker_base}:1"
         if pct < 80 and key in sent:
             sent.pop(key, None)
@@ -1249,36 +1289,80 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
                 continue
             if sent.get(alert_key) == marker:
                 continue
-            payload = {
-                "sender": {"name": SENDER_NAME, "email": SENDER_EMAIL},
-                "to": [{"email": email}],
-                "subject": f"Zenix AI — {label} usage reached {threshold}%",
-                "htmlContent": (
-                    "<div style='font-family:Arial,sans-serif;line-height:1.6'>"
-                    f"<h3>Zenix AI Usage {'Critical Alert' if threshold >= 90 else 'Warning'}</h3>"
-                    f"<p>Client: <b>{cid}</b></p><p>{label} usage has reached <b>{pct:.1f}%</b> (alert threshold: {threshold}%).</p>"
-                    f"<p>Used: {used_n:g}{unit} / {limit_n:g}{unit}</p>"
-                    "<p>Please review your usage. Free / Starter accounts can upgrade their plan; Pro accounts can request additional AI credits.</p></div>"
-                ),
-            }
-            try:
-                req = urllib.request.Request(
-                    "https://api.brevo.com/v3/smtp/email",
-                    data=json.dumps(payload).encode("utf-8"),
-                    headers={"accept": "application/json", "api-key": BREVO_API_KEY, "content-type": "application/json"},
-                    method="POST",
-                )
-                with urllib.request.urlopen(req, timeout=10) as resp:
-                    if resp.status not in (200, 201, 202):
-                        continue
+            if send_alert(label, used_n, limit_n, unit, threshold):
                 sent[alert_key] = marker
                 changed = True
-            except Exception:
-                continue
+
+    # File Storage alone has a reminder cycle. A confirmed drop to <=50% resets it.
+    if storage_usage_valid:
+        try:
+            storage_used_n = float(file_storage_used_mb or 0)
+            storage_limit_n = float(q["file_storage_limit_mb"] or 0)
+        except (TypeError, ValueError):
+            storage_used_n, storage_limit_n = 0.0, 0.0
+        if storage_limit_n > 0:
+            storage_pct = min(100.0, (storage_used_n / storage_limit_n) * 100.0)
+            cycles = dict(entry.get("file_storage_alert_cycles") or {})
+            if storage_pct <= 50:
+                if cycles:
+                    cycles = {}
+                    changed = True
+                for threshold in (80, 90, 100):
+                    old_key = f"file_storage_{threshold}"
+                    if old_key in sent:
+                        sent.pop(old_key, None)
+                        changed = True
+                if "file_storage" in sent:
+                    sent.pop("file_storage", None)
+                    changed = True
+            else:
+                now = datetime.now(timezone.utc)
+                for threshold in (80, 90, 100):
+                    cycle_key = str(threshold)
+                    if storage_pct < threshold:
+                        continue
+                    cycle = dict(cycles.get(cycle_key) or {})
+                    # Migrate an old one-time alert marker without sending a duplicate day-1 email.
+                    legacy_marker = f"{int(storage_limit_n * 1000000)}:{threshold}"
+                    old_alert_key = f"file_storage_{threshold}"
+                    if not cycle and sent.get(old_alert_key) == legacy_marker:
+                        cycle = {"started_at": now.isoformat(), "sent_days": [1]}
+                    if not cycle:
+                        if send_alert("File storage", storage_used_n, storage_limit_n, " MB", threshold, 1):
+                            cycle = {"started_at": now.isoformat(), "sent_days": [1]}
+                            changed = True
+                    else:
+                        try:
+                            started_at = datetime.fromisoformat(str(cycle.get("started_at") or "").replace("Z", "+00:00"))
+                            if started_at.tzinfo is None:
+                                started_at = started_at.replace(tzinfo=timezone.utc)
+                            elapsed_days = (now - started_at).total_seconds() / 86400.0
+                        except (TypeError, ValueError):
+                            started_at = now
+                            elapsed_days = 0.0
+                            cycle["started_at"] = now.isoformat()
+                            cycle["sent_days"] = [1]
+                            changed = True
+                        sent_days = {int(day) for day in (cycle.get("sent_days") or []) if str(day).isdigit()}
+                        for reminder_day in (5, 10):
+                            if elapsed_days >= reminder_day and reminder_day not in sent_days:
+                                if send_alert("File storage", storage_used_n, storage_limit_n, " MB", threshold, reminder_day):
+                                    sent_days.add(reminder_day)
+                                    cycle["sent_days"] = sorted(sent_days)
+                                    changed = True
+                    if cycle:
+                        if cycles.get(cycle_key) != cycle:
+                            cycles[cycle_key] = cycle
+                            changed = True
+                        # Preserve the existing marker as a compatibility record for older code.
+                        sent[old_alert_key] = f"{int(storage_limit_n * 1000000)}:{threshold}"
+                if cycles != (entry.get("file_storage_alert_cycles") or {}):
+                    entry["file_storage_alert_cycles"] = cycles
+                    changed = True
+
     if changed:
         entry["quota_alerts_sent"] = sent
         _save_client_record(cid, entry)
-
 
 def _google_inventory_plan_limits(entry: Dict[str, Any]) -> tuple[int, int]:
     """Starter accounts are limited to a 100 x 100 inventory; higher plans use configured quotas."""
