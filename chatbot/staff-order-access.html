@@ -15,6 +15,19 @@ html[data-theme] .muted,html[data-theme] small{color:var(--zt-muted)!important}
 html[data-theme="dark"] a{color:#ddd}
 html[data-theme="light"] a{color:#2457a6}
 </style>
+<style id="zenix-staff-theme-details">
+html[data-theme="dark"] .topbar,html[data-theme="dark"] header{background:#080808!important;border-color:#292929!important;color:#f5f5f5!important}
+html[data-theme="light"] .topbar,html[data-theme="light"] header{background:#fff!important;border-color:#d9dee5!important;color:#17191c!important}
+html[data-theme="dark"] .permissions,html[data-theme="dark"] .field input,html[data-theme="dark"] #pinGate input{background:#151515!important;color:#f5f5f5!important;border-color:#383838!important}
+html[data-theme="light"] .permissions,html[data-theme="light"] .field input,html[data-theme="light"] #pinGate input{background:#f7f8fa!important;color:#17191c!important;border-color:#d9dee5!important}
+html[data-theme="light"] .field label,html[data-theme="light"] .permissions label,html[data-theme="light"] .badge,html[data-theme="light"] .brand span{color:#303943!important}
+html[data-theme="light"] .badge,html[data-theme="light"] .status{background:#eef1f4!important;border-color:#d9dee5!important}
+html[data-theme="light"] th{background:#eef1f4!important;color:#4b5563!important}
+html[data-theme="light"] td{color:#20252b!important}
+html[data-theme="light"] button{background:#e9edf2!important;color:#17191c!important;border-color:#d1d8e0!important}
+html[data-theme="light"] button.good{background:#e1f3e8!important;color:#17633a!important}
+html[data-theme="light"] button.danger{background:#fae7e8!important;color:#8f2730!important}
+</style>
 </head><body><div class="wrap"><header class="row" style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h1>Zenix AI — Staff Order Desk</h1><a href="./dashboard.html" style="display:inline-block;padding:9px 12px;border-radius:9px;background:#243550;border:1px solid #365078;color:#edf4ff;text-decoration:none;font-weight:600">Back to Dashboard</a></header><div class="card" id="loading">Enter the separate access code provided by the business owner.</div><form class="card" id="pinGate"><h2>Staff access verification</h2><p class="muted">This link needs its separate 8-digit access code. Ask the business owner if you do not have it.</p><input id="staffPin" inputmode="numeric" autocomplete="one-time-code" maxlength="8" pattern="[0-9]{8}" placeholder="8-digit access code" required><button type="submit">Verify and open Staff Order Desk</button><div id="pinError" class="muted" style="margin-top:8px"></div></form><div class="card" id="content" hidden><p class="muted">This link is limited to orders from the business that issued it. Order confirmation and cancellation are available only if the business owner granted order-action permission to this staff member. Access is logged.</p><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Payment</th><th>Order status / allowed action</th></tr></thead><tbody id="orders"></tbody></table></div><div id="empty" class="muted"></div></div><div id="err"></div></div><div class="proof-modal-backdrop" id="proofModal" role="dialog" aria-modal="true" aria-label="Payment proof"><div class="proof-modal"><div class="proof-modal-head"><strong id="proofModalTitle">Payment Proof</strong><div class="proof-modal-actions"><button type="button" class="proof-download" id="proofDownload" hidden>Download</button><button type="button" class="proof-modal-close" id="proofModalClose">✕</button></div></div><div class="proof-modal-body" id="proofModalBody"><span class="muted">Loading proof…</span></div></div></div><script>
 const staffUrlParams=new URLSearchParams(location.search),staffApiParam=staffUrlParams.get('api');
 const staffLocalHost=['127.0.0.1','localhost'].includes(location.hostname);
