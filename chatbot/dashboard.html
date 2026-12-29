@@ -2479,20 +2479,14 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
         <span class="rail-ico">＋</span><span class="rail-text" id="creditTopupNavLabel">Buy Credits</span>
       </button>
       <button type="button" class="rail-btn" id="staffOrderDeskNavBtn" title="Staff Order Desk"><span class="rail-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"/></svg></span><span class="rail-text">Staff Order Desk</span></button>
-      <a class="rail-btn" href="/chatbot/direct-contact-details.html" title="Direct Contact Details" aria-label="Direct Contact Details">
-        <span class="rail-ico">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        </span>
-        <span class="rail-text">Direct Contact Details</span>
-      </a>
       <a class="rail-btn" href="/user-guide" title="User Guide" aria-label="User Guide">
         <span class="rail-ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 5.5v17M8 7h8M8 11h8M8 15h5"/></svg></span>
         <span class="rail-text">User Guide</span>
       </a>
-      <button type="button" class="rail-btn" id="railSupportJumpBtn" title="Customer Support" aria-label="Customer Support">
+      <a class="rail-btn" id="railSupportJumpBtn" href="/customer-support" title="Customer Support" aria-label="Customer Support">
         <span class="rail-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2Zm16 0a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2Z"/><path d="M18 15v1a4 4 0 0 1-4 4h-2"/></svg></span>
         <span class="rail-text">Customer Support</span>
-      </button>
+      </a>
     </div>
 
     <div class="rail-bottom-group">
@@ -3431,25 +3425,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 
     </section>
 
-    <section class="grid-2" id="supportContactSection" style="margin-top: 18px; scroll-margin-top: 86px;">
-      <div id="supportFormReturnPlaceholder" hidden></div>
-      <div class="card" style="margin-bottom: 0;">
-        <h3 style="margin-bottom: 12px; font-size: 16px;" id="msgSectionTitle">Personal Message to Support</h3>
-        <form id="msgForm">
-          <div class="field">
-            <label for="msgSub" id="msgSubLabel">Subject</label>
-            <input id="msgSub" type="text" placeholder="e.g. Plan Activation / Usage / Credits Inquiry" required />
-          </div>
-          <div class="field">
-            <label for="msgText" id="msgTextLabel">Message</label>
-            <textarea id="msgText" placeholder="Write your message..." required style="min-height: 165px; overflow-y: visible; resize: vertical;"></textarea>
-          </div>
-          <button class="btn" type="submit" id="sendMsgBtn">Send Message</button>
-          <div class="ok-msg" id="msgStatus"></div>
-        </form>
-      </div>
 
-    </section>
   </main>
     </div>
 
@@ -4807,12 +4783,6 @@ if (optimizeKbBtn && kbInput) {
       document.getElementById("thStatus").textContent = tr("thStatus");
       document.getElementById("closeDetailBtn").textContent = tr("closeDetailBtn");
 
-      document.getElementById("msgSectionTitle").textContent = tr("msgSectionTitle");
-      document.getElementById("msgSubLabel").textContent = tr("msgSubLabel");
-      document.getElementById("msgSub").placeholder = tr("msgSubPlaceholder");
-      document.getElementById("msgTextLabel").textContent = tr("msgTextLabel");
-      document.getElementById("msgText").placeholder = tr("msgTextPlaceholder");
-      document.getElementById("sendMsgBtn").textContent = tr("sendMsgBtn");
       const dashboardCopy = {
         pricingIntroDesc: ["Website එකේ plan prices සහ setup fees. Full details සඳහා official website එක බලන්න.", "Plan prices and setup fees are shown here. Visit the official website for full details."],
         creditTopupHelp: ['Package එක තෝරලා payment slip එක attach කරන්න. Request එක <strong>support@zenixai.online</strong> වෙත “Add to Credits” subject එකෙන් යනවා. Payment verify කළාට පස්සේ Admin විසින් credits add කරනවා.', 'Choose a package and attach your payment slip. The request is sent to <strong>support@zenixai.online</strong> with the subject “Add to Credits”. Credits are added by an Admin after payment verification.'],
@@ -4833,12 +4803,6 @@ if (optimizeKbBtn && kbInput) {
       const welcomeInput = document.getElementById("appWelcomeInput"); if (welcomeInput) welcomeInput.placeholder = currentLang === "en" ? "e.g. Hello! I'm your Zenix AI assistant. How can I help?" : "උදා: ආයුබෝවන්! මම Zenix AI සහායක. ඔබට දැනගන්න අවශ්‍ය දේ සරලව අහන්න.";
       const quickInput = document.getElementById("appQuickCardInput"); if (quickInput) quickInput.placeholder = currentLang === "en" ? "e.g. Learn about our services" : "උදා: සේවා ගැන විස්තර දැනගන්න";
 
-      document.getElementById("contactSectionTitle").textContent = tr("contactSectionTitle");
-      document.getElementById("lblProvider").textContent = tr("lblProvider");
-      document.getElementById("lblPhoneSupport").textContent = tr("lblPhoneSupport");
-      document.getElementById("lblEmailSupport").textContent = tr("lblEmailSupport");
-      document.getElementById("lblHoursSupport").textContent = tr("lblHoursSupport");
-      document.getElementById("valHoursSupport").textContent = tr("valHoursSupport");
 
       document.getElementById("ipModalTitle").textContent = tr("ipModalTitle");
       document.getElementById("ipModalDesc").textContent = tr("ipModalDesc");
@@ -6075,16 +6039,18 @@ function dashboardAvatarSvg(key){
     });
 
     requestCustomSetupBtn.addEventListener("click", () => {
-      document.getElementById("msgSub").value = "Basic Mode Custom Setup Request (" + ACTIVE_CLIENT_ID + ")";
-      document.getElementById("msgText").value =
+      const supportSubject = "Basic Mode Custom Setup Request (" + ACTIVE_CLIENT_ID + ")";
+      const supportMessage =
         "Store: " + (basicStoreNameInput.value.trim() || ACTIVE_CLIENT_ID) +
         "\nBR: " + (basicBrInput.value.trim() || "-") +
         "\nPhone: " + (basicPhoneInput.value.trim() || "-") +
         "\nBank: " + (basicBankInput.value.trim() || "-") +
         "\nDetails: " + (basicCatalogInput.value.trim() || "-");
-      document.getElementById("msgStatus").textContent = tr("customSetupPrepared");
-      openSupportChatModal();
-      setTimeout(()=>document.getElementById("msgText")?.focus(),180);
+      sessionStorage.setItem("zenix_support_prefill", JSON.stringify({ subject: supportSubject, message: supportMessage }));
+      const supportUrl = new URL("/customer-support", window.location.origin);
+      supportUrl.searchParams.set("client_id", ACTIVE_CLIENT_ID);
+      supportUrl.searchParams.set("theme", document.documentElement.getAttribute("data-theme") || "dark");
+      window.location.href = supportUrl.toString();
     });
 
     saveBotNameBtn.addEventListener("click", async () => {
@@ -6347,55 +6313,7 @@ function dashboardAvatarSvg(key){
       window.location.replace(resolveLoginPageUrl());
     });
 
-    const supportForm=document.getElementById("msgForm");
-    const supportFormCard=supportForm?.closest(".card")||null;
-    const supportReturnPlaceholder=document.getElementById("supportFormReturnPlaceholder");
-    const supportModal=document.getElementById("supportChatModal");
-    const supportFormMount=document.getElementById("supportChatFormMount");
-    const supportCloseBtn=document.getElementById("supportChatCloseBtn");
-    let supportPreviousFocus=null;
-    function openSupportChatModal(){
-      if(!supportModal||!supportFormCard||!supportFormMount)return;
-      supportPreviousFocus=document.activeElement;
-      supportFormMount.appendChild(supportFormCard);
-      supportModal.classList.add("open");
-      supportModal.setAttribute("aria-hidden","false");
-      document.body.style.overflow="hidden";
-      window.setTimeout(()=>document.getElementById("msgSub")?.focus(),170);
-    }
-    function closeSupportChatModal(){
-      if(!supportModal)return;
-      supportModal.classList.remove("open");
-      supportModal.setAttribute("aria-hidden","true");
-      document.body.style.overflow="";
-      if(supportFormCard&&supportReturnPlaceholder?.parentNode){
-        supportReturnPlaceholder.parentNode.insertBefore(supportFormCard,supportReturnPlaceholder.nextSibling);
-      }
-      if(supportPreviousFocus&&typeof supportPreviousFocus.focus==="function")supportPreviousFocus.focus();
-    }
-    if(supportCloseBtn)supportCloseBtn.addEventListener("click",closeSupportChatModal);
-    if(supportModal)supportModal.querySelectorAll("[data-support-close]").forEach(el=>el.addEventListener("click",closeSupportChatModal));
-    document.addEventListener("keydown",event=>{
-      if(event.key==="Escape"&&supportModal?.classList.contains("open"))closeSupportChatModal();
-    });
 
-    document.getElementById("msgForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const sub = document.getElementById("msgSub").value.trim();
-      const txt = document.getElementById("msgText").value.trim();
-      if (!sub || !txt) return;
-      const mailtoHref =
-        "mailto:support@zenixai.online?subject=" +
-        encodeURIComponent("[" + ACTIVE_CLIENT_ID + "] " + sub) +
-        "&body=" +
-        encodeURIComponent("Client ID: " + ACTIVE_CLIENT_ID + "\n\n" + txt);
-      try {
-        window.location.href = mailtoHref;
-      } catch (_) {}
-      document.getElementById("msgStatus").textContent =
-        tr("msgPreparedPrefix") + ACTIVE_CLIENT_ID + ': "' + sub + '" (support@zenixai.online)';
-      e.target.reset();
-    });
 
     const flowNodesList = document.getElementById("flowNodesList");
     const newNodeTypeSelect = document.getElementById("newNodeTypeSelect");
@@ -8288,7 +8206,13 @@ function dashboardAvatarSvg(key){
       });
 
       const railSupportBtn = document.getElementById("railSupportJumpBtn");
-      if (railSupportBtn) railSupportBtn.addEventListener("click", openSupportChatModal);
+      if (railSupportBtn) railSupportBtn.addEventListener("click", event => {
+        event.preventDefault();
+        const supportUrl = new URL("/customer-support", window.location.origin);
+        supportUrl.searchParams.set("client_id", ACTIVE_CLIENT_ID);
+        supportUrl.searchParams.set("theme", document.documentElement.getAttribute("data-theme") || "dark");
+        window.location.href = supportUrl.toString();
+      });
 
       const toggleRightBtn = document.getElementById("toggleRightEmulatorBtn");
       const toggleRightLabel = document.getElementById("toggleRightEmulatorLabel");
