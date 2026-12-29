@@ -4810,7 +4810,39 @@ if (optimizeKbBtn && kbInput) {
       }
     }
 
+    function showDashboardConnectionError(error) {
+      const existing = document.getElementById("dashboardConnectionError");
+      if (existing) existing.remove();
+
+      const overlay = document.createElement("div");
+      overlay.id = "dashboardConnectionError";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,20,.88);backdrop-filter:blur(8px)";
+      const panel = document.createElement("section");
+      panel.style.cssText = "width:min(480px,100%);padding:26px;border:1px solid rgba(148,163,184,.28);border-radius:18px;background:#111827;color:#f8fafc;box-shadow:0 24px 70px rgba(0,0,0,.4)";
+      const heading = document.createElement("h2");
+      heading.textContent = currentLang === "si" ? "Server සම්බන්ධතාවය තාවකාලිකව අඩාලයි" : "Temporary server connection issue";
+      heading.style.cssText = "margin:0 0 10px;font-size:20px";
+      const message = document.createElement("p");
+      message.textContent = currentLang === "si"
+        ? "ඔබගේ Login Session එක තවමත් සුරක්ෂිතයි. නැවත Login වීමට අවශ්‍ය නැහැ. Server එක සමඟ සම්බන්ධතාවය නැවත උත්සාහ කරන්න."
+        : "Your sign-in session is still saved. You do not need to sign in again. Retry the server connection.";
+      message.style.cssText = "margin:0 0 18px;color:#cbd5e1;line-height:1.6";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = currentLang === "si" ? "නැවත උත්සාහ කරන්න" : "Retry connection";
+      retry.style.cssText = "border:0;border-radius:10px;padding:11px 18px;background:#477bff;color:white;font-weight:700;cursor:pointer";
+      retry.addEventListener("click", () => {
+        overlay.remove();
+        loadFirestoreClientData();
+      });
+      panel.append(heading, message, retry);
+      overlay.appendChild(panel);
+      document.body.appendChild(overlay);
+      console.warn("Dashboard data is temporarily unavailable; authenticated session was preserved.", error);
+    }
+
     async function loadFirestoreClientData() {
+      let dashboardDataLoaded = false;
       const token = String(authPass.token || "").trim();
       const clientRecord = {
         client_id: ACTIVE_CLIENT_ID,
@@ -4863,9 +4895,12 @@ if (optimizeKbBtn && kbInput) {
             { headers, cache: "no-store" }
           );
           if (!dashRes.ok) {
-            sessionStorage.removeItem("zenix_auth_pass");
-            window.location.replace(resolveLoginPageUrl());
-            return;
+            if (dashRes.status === 401 || dashRes.status === 403) {
+              sessionStorage.removeItem("zenix_auth_pass");
+              window.location.replace(resolveLoginPageUrl());
+              return;
+            }
+            throw new Error("Dashboard service temporarily unavailable (HTTP " + dashRes.status + ").");
           }
           {
             const dashJson = await dashRes.json();
@@ -4958,6 +4993,7 @@ if (optimizeKbBtn && kbInput) {
               premium_apps_script: dashJson.premium_apps_script || "",
               output_webhook_url: dashJson.output_webhook_url || ""
             });
+            dashboardDataLoaded = true;
             const savedDashboardMode = String(dashJson.dashboard_mode || dashJson.mode || "").trim().toLowerCase();
             if (savedDashboardMode === "basic" || savedDashboardMode === "advanced") {
               setMode(savedDashboardMode);
@@ -5088,14 +5124,15 @@ if (optimizeKbBtn && kbInput) {
               }
             }
           }
-        } catch {
-          sessionStorage.removeItem("zenix_auth_pass");
-          window.location.replace(resolveLoginPageUrl());
-          return;
+        } catch (error) {
+          if (!dashboardDataLoaded) {
+            showDashboardConnectionError(error);
+            return;
+          }
+          console.warn("Optional dashboard data could not be refreshed; keeping the authenticated session and loaded account data.", error);
         }
       } else {
-        sessionStorage.removeItem("zenix_auth_pass");
-        window.location.replace(resolveLoginPageUrl());
+        showDashboardConnectionError(new Error("The authenticated dashboard API or session token is unavailable."));
         return;
       }
 
