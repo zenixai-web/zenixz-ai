@@ -3986,6 +3986,7 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
     const ICON_SUN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
     const ICON_MOON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
+    let dashboardThemeInteractionVersion = 0;
     function applyTheme(theme) {
       const next = theme === "light" ? "light" : "dark";
       document.documentElement.setAttribute("data-theme", next);
@@ -3998,11 +3999,25 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
       }
     }
 
-    applyTheme("dark");
+    // Restore the authenticated client session theme immediately; never force Dark while
+    // the Firestore dashboard preference is still loading.
+    let initialDashboardTheme = String(authPass.dashboard_theme || "").trim().toLowerCase();
+    if (initialDashboardTheme !== "light" && initialDashboardTheme !== "dark") {
+      try {
+        const cachedTheme = String(localStorage.getItem("zenix_ui_theme") || "").trim().toLowerCase();
+        initialDashboardTheme = cachedTheme === "light" || cachedTheme === "dark" ? cachedTheme : "dark";
+      } catch (_) { initialDashboardTheme = "dark"; }
+    }
+    applyTheme(initialDashboardTheme);
     themeBtn.addEventListener("click", () => {
       const current = document.documentElement.getAttribute("data-theme");
       const next = current === "dark" ? "light" : "dark";
+      // Mark this as a deliberate user choice so an older in-flight dashboard response
+      // cannot overwrite it when that request finishes later.
+      dashboardThemeInteractionVersion += 1;
+      authPass.dashboard_theme = next;
       applyTheme(next);
+      try { sessionStorage.setItem("zenix_auth_pass", JSON.stringify(authPass)); } catch (_) {}
       persistDashboardPreferences({ dashboard_theme: next });
     });
 
@@ -5607,6 +5622,7 @@ function dashboardAvatarSvg(key){
     }
 
     async function loadFirestoreClientData() {
+      const themeRevisionAtLoad = dashboardThemeInteractionVersion;
       const token = String(authPass.token || "").trim();
       const clientRecord = {
         client_id: ACTIVE_CLIENT_ID,
@@ -5671,11 +5687,15 @@ function dashboardAvatarSvg(key){
             authPass.verification_status = String(dashJson.verification_status || authPass.verification_status || "verified");
             authPass.dashboard_lang = dashJson.dashboard_lang === "si" ? "si" : "en";
             authPass.dashboard_mode = dashJson.dashboard_mode === "advanced" ? "advanced" : "basic";
-            authPass.dashboard_theme = dashJson.dashboard_theme === "light" ? "light" : "dark";
+            if (themeRevisionAtLoad === dashboardThemeInteractionVersion) {
+              authPass.dashboard_theme = dashJson.dashboard_theme === "light" ? "light" : "dark";
+            }
             currentLang = authPass.dashboard_lang;
             applyStaticTranslations();
             setMode(authPass.dashboard_mode, { persist: false });
-            applyTheme(authPass.dashboard_theme);
+            if (themeRevisionAtLoad === dashboardThemeInteractionVersion) {
+              applyTheme(authPass.dashboard_theme);
+            }
             try { sessionStorage.setItem("zenix_auth_pass", JSON.stringify(authPass)); } catch (_) {}
             // Persist the server-verified identity into the in-memory session object.
             // Static translation refreshes read from authPass, so this prevents them
@@ -5766,7 +5786,11 @@ function dashboardAvatarSvg(key){
             const savedDashboardMode = String(dashJson.dashboard_mode || "").trim().toLowerCase();
             setMode(savedDashboardMode === "advanced" ? "advanced" : "basic", { persist: false });
             const savedDashboardTheme = String(dashJson.dashboard_theme || "").trim().toLowerCase();
-            applyTheme(savedDashboardTheme === "light" ? "light" : "dark");
+            if (themeRevisionAtLoad === dashboardThemeInteractionVersion) {
+              authPass.dashboard_theme = savedDashboardTheme === "light" ? "light" : "dark";
+              applyTheme(authPass.dashboard_theme);
+              try { sessionStorage.setItem("zenix_auth_pass", JSON.stringify(authPass)); } catch (_) {}
+            }
             const savedDashboardLang = String(dashJson.dashboard_lang || "").trim().toLowerCase();
             currentLang = savedDashboardLang === "en" ? "en" : "si";
             applyStaticTranslations();
