@@ -2087,7 +2087,10 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
 .orders-table-wrap th:nth-child(7),.orders-table-wrap td:nth-child(7){width:15%}
 .orders-table-wrap td .order-link-btn{max-width:100%;white-space:nowrap}
  .rail-account-avatar{width:28px!important;height:28px!important;min-width:28px;border-radius:9px;overflow:hidden;background:transparent;display:inline-flex;align-items:center;justify-content:center;border:0!important;outline:0!important;box-shadow:none!important;padding:0!important}.rail-account-avatar img{width:100%;height:100%;object-fit:cover;border-radius:9px;border:0!important;outline:0!important;box-shadow:none!important}.rail-account-avatar svg{width:100%;height:100%;display:block}.rail-account-avatar .rail-avatar-fallback{font-size:15px;line-height:1;color:#fff;font-weight:800}     /* Dashboard notification popover — scoped to the topbar only. */
-    .dashboard-notification-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;z-index:130}
+    /* Keep the topbar and its notification popover above the Flow Emulator stacking layer. */
+    .topbar{z-index:1000!important;overflow:visible!important}
+    .dashboard-notification-wrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;z-index:1001!important}
+    #dashboardNotificationPopover{z-index:1002!important;top:calc(100% + 40px)!important}
     #dashboardOrderNotification{width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;position:relative;border:1px solid var(--border);border-radius:11px;background:var(--panel-2);color:var(--text);transition:background .18s ease,border-color .18s ease,transform .18s ease}
     #dashboardOrderNotification:hover{background:var(--accent-soft,var(--panel));border-color:var(--accent);transform:translateY(-1px)}
     #dashboardOrderNotification:focus-visible,#dashboardNotificationClose:focus-visible,#dashboardNotificationViewMore:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -2110,7 +2113,7 @@ html[data-theme="dark"] .main-sidebar { background:#191a1c !important; }
     .dashboard-notification-footer{display:flex!important;justify-content:flex-end!important;padding:10px 12px!important;border-top:1px solid var(--border)!important;background:var(--panel)!important}
     #dashboardNotificationViewMore{border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:9px;padding:7px 11px;font-size:11px;font-weight:650;cursor:pointer}
     #dashboardNotificationViewMore:hover{border-color:var(--accent);color:var(--accent)}
-    @media(max-width:560px){.dashboard-notification-popover{position:fixed!important;top:66px!important;right:10px!important;left:auto!important;width:min(360px,calc(100vw - 20px))!important;max-height:calc(100vh - 86px)!important}.dashboard-notification-list{max-height:calc(100vh - 165px)!important}}
+    @media(max-width:560px){.dashboard-notification-popover{position:fixed!important;top:96px!important;right:10px!important;left:auto!important;width:min(360px,calc(100vw - 20px))!important;max-height:calc(100vh - 116px)!important}.dashboard-notification-list{max-height:calc(100vh - 195px)!important}}
 </style>
 <style>
 .google-readonly-hub .google-service-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch}
