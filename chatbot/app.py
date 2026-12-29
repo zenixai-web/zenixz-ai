@@ -6500,7 +6500,7 @@ def _social_auth_origin(request: Request) -> str:
         host = (parsed.hostname or "").lower()
         allowed_hosts = {
             "zenixai.online", "www.zenixai.online", "test-api.zenixai.online",
-            "test-complaints.onrender.com", "zenixz-ai-1.onrender.com",
+            "test-complaints.onrender.com", "zenixz-ai-1.onrender.com", "zenixz-ai-bcab.onrender.com",
             "localhost", "127.0.0.1",
         }
         if parsed.scheme not in ("https", "http") or host not in allowed_hosts or parsed.username or parsed.password:
@@ -6510,7 +6510,7 @@ def _social_auth_origin(request: Request) -> str:
         return parsed.scheme + "://" + parsed.netloc
     # Direct navigation fallback: the page and API are on the same approved host.
     host = (request.url.hostname or "").lower()
-    if host in ("zenixai.online", "www.zenixai.online", "test-api.zenixai.online", "test-complaints.onrender.com", "zenixz-ai-1.onrender.com"):
+    if host in ("zenixai.online", "www.zenixai.online", "test-api.zenixai.online", "test-complaints.onrender.com", "zenixz-ai-1.onrender.com", "zenixz-ai-bcab.onrender.com"):
         return "https://" + host
     if host in ("localhost", "127.0.0.1"):
         return ("http" if request.url.scheme == "http" else "https") + "://" + host + ((":" + str(request.url.port)) if request.url.port else "")
