@@ -42,7 +42,7 @@ function getSession(){try{const raw=sessionStorage.getItem(SESSION_KEY);const s=
 const session=getSession();if(!session)return;
 const cid=String(session.client_id).trim().toUpperCase();
 const host=location.hostname.toLowerCase();
-const apiBase=(host==="zenixai.online"||host.endsWith(".zenixai.online"))?"https://zenixz-ai-1.onrender.com":location.origin;
+const apiBase="https://zenixz-ai-bcab.onrender.com";
 const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat("en-LK",{style:"currency",currency:"LKR",maximumFractionDigits:0}).format(Number(n)||0);
 const number=n=>new Intl.NumberFormat("en-LK").format(Number(n)||0);
