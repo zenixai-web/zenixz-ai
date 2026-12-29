@@ -4620,6 +4620,27 @@ if (optimizeKbBtn && kbInput) {
       if (!hasOrderAutomationAccess) { syncOrderAutomationControls(); applyCustomWorkflowLock(); return; }
       const previous = !enabled;
       if (enabled) {
+        try {
+          const sheetResponse = await fetch(API_BASE + "/api/my/google/sheets/config", {
+            headers: { "Authorization": "Bearer " + String(authPass.token || "") },
+            cache: "no-store"
+          });
+          const sheetData = await sheetResponse.json().catch(() => ({}));
+          const stockConfig = sheetData.config || {};
+          if (!sheetResponse.ok || !stockConfig.spreadsheet_id || !stockConfig.worksheet) {
+            [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.checked = false; });
+            applyCustomWorkflowLock();
+            window.alert(currentLang === "en"
+              ? "Connect a Google Sheets stock spreadsheet and select its worksheet before enabling Order Collection."
+              : "Order Collection සක්‍රිය කිරීමට පෙර Google Sheets Stock Spreadsheet එකක් Connect කර Worksheet එකක් තෝරන්න.");
+            return;
+          }
+        } catch (sheetError) {
+          [toggleOrderAutomation, basicToggleOrderAutomation].forEach(el => { if (el) el.checked = false; });
+          applyCustomWorkflowLock();
+          window.alert(sheetError.message || "Google Sheets stock configuration could not be checked.");
+          return;
+        }
         const structuredBankReady = Boolean(
           String(bankNameField?.value || "").trim() &&
           String(bankAccountNameField?.value || "").trim() &&
@@ -8575,12 +8596,15 @@ const services=["drive","sheets","docs","gmail"];
 const tokens=Object.create(null);
 const authHeaders={"Authorization":"Bearer "+String(authPass.token||"")};
 const callbackMessage="ZENIX_GOOGLE_OAUTH_COMPLETE";
+document.querySelectorAll('[data-google-status]').forEach(x=>{x.textContent="Checking…";x.style.color="var(--muted)";});
+document.querySelectorAll("[data-google-connect]").forEach(b=>{b.disabled=true;b.textContent="Checking…";});
 let statusLoadPromise=null;
 let statusRequestId=0;
 function message(t,error){document.querySelectorAll("[data-google-hub-message]").forEach(x=>{x.textContent=t;x.style.color=error?"#dc2626":"var(--muted)";});}
-function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";if(service==="sheets"){b.textContent=connected?"Update permissions":"Connect";b.disabled=false;}else{b.textContent=connected?"Disconnect":"Connect";b.disabled=false;}});}
+function setStatus(service,connected){document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent=connected?"Connected":"Not connected";x.style.color=connected?"#16a34a":"var(--muted)";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.googleConnected=connected?"1":"0";b.dataset.statusUnavailable="0";if(service==="sheets"){b.textContent=connected?"Connected":"Connect";b.disabled=!!connected;}else{b.textContent=connected?"Disconnect":"Connect";b.disabled=false;}});}
 function setStatusUnavailable(){services.forEach(service=>{document.querySelectorAll('[data-google-status="'+service+'"]').forEach(x=>{x.textContent="Status unavailable";x.style.color="#d97706";});document.querySelectorAll('[data-google-connect="'+service+'"]').forEach(b=>{b.dataset.statusUnavailable="1";b.textContent="Retry";b.disabled=false;});});}
 async function connect(service,button){
+ if(button.dataset.googleConnected==="1"){loadStatus(true);return;}
  const popup=window.open("about:blank","zenixGoogleOAuth","popup=yes,width=520,height=700,left=200,top=100");
  if(!popup){message("Please allow pop-ups for this site, then try connecting again.",true);return;}
  button.disabled=true;button.textContent="Connecting…";
@@ -8592,15 +8616,12 @@ async function connect(service,button){
   // Do not poll popup.closed: Cross-Origin-Opener-Policy blocks that check on Google OAuth popups.
   const onReturn=()=>{
    window.removeEventListener("focus",onReturn);
-   window.setTimeout(()=>{
-    if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
-    loadStatus(true);
-   },700);
+   window.setTimeout(()=>{loadStatus(true);},700);
   };
   window.addEventListener("focus",onReturn,{once:true});
   window.setTimeout(()=>{
    window.removeEventListener("focus",onReturn);
-   if(button.dataset.googleConnected!=="1"){button.disabled=false;button.textContent="Connect";}
+   loadStatus(true);
   },180000);
  }catch(e){
   try{popup.close();}catch(_){}
@@ -8655,7 +8676,7 @@ window.addEventListener("message",event=>{
  const service=String(event.data.service||"");
  if(services.includes(service)){
   const button=document.querySelector('[data-google-connect="'+service+'"]');
-  if(button){button.disabled=false;button.textContent=service==="sheets"?(button.dataset.googleConnected==="1"?"Update permissions":"Connect"):(button.dataset.googleConnected==="1"?"Disconnect":"Connect");}
+  if(button){button.disabled=true;button.textContent="Checking…";}
   if(event.data.ok){message("Google "+service+" connected. Refreshing connection status…");}
   else message("Google "+service+" connection was cancelled.",true);
  }
@@ -8664,7 +8685,10 @@ window.addEventListener("message",event=>{
 document.querySelectorAll("[data-google-connect]").forEach(button=>button.addEventListener("click",()=>{
  const service=button.dataset.googleConnect;
  if(button.dataset.statusUnavailable==="1"){loadStatus();return;}
- if(service==="sheets"){connect(service,button);return;}
+ if(service==="sheets"){
+  if(button.dataset.googleConnected==="1"){loadStatus(true);return;}
+  connect(service,button);return;
+ }
  if(button.dataset.googleConnected==="1")disconnect(service,button);else connect(service,button);
 }));
 window.__zenixGoogleReadOnlyTokens=tokens;
