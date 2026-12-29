@@ -31,7 +31,7 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}.shell{wi
  <a class="brand" href="/dashboard" aria-label="Zenix AI Dashboard"><img src="/favicon.svg?v=5" alt="Zenix AI logo"><span><span class="brand-name">Zenix AI</span><span class="brand-sub" data-en=" / User Guide" data-si=" / පරිශීලක මාර්ගෝපදේශය"> / User Guide</span></span></a>
  <div class="actions">
   <button class="control" id="langToggle" type="button" aria-label="Change language" aria-pressed="false">සිංහල</button>
-  <button class="control" id="themeToggle" type="button" aria-label="Toggle light and dark theme" aria-pressed="false">☼ <span data-en="Light mode" data-si="Light Mode">Light mode</span></button>
+
   <a class="back" href="/dashboard" data-en="← Dashboard" data-si="← Dashboard වෙත">← Dashboard</a>
  </div>
 </header>
@@ -108,15 +108,8 @@ a{color:inherit;text-decoration:none}button{font:inherit;color:inherit}.shell{wi
   langButton.setAttribute("aria-pressed",next==="si"?"true":"false");
   document.title=next==="si"?"Zenix AI — පරිශීලක මාර්ගෝපදේශය":"Zenix AI — User Guide";
  }
- function applyTheme(next){
-  const dark=next!=="light";root.dataset.theme=dark?"dark":"light";
-  themeButton.innerHTML=(dark?"☼ ":"◐ ")+(dark?(language==="si"?"Light Mode":"Light mode"):(language==="si"?"Dark Mode":"Dark mode"));
-  themeButton.setAttribute("aria-pressed",dark?"false":"true");
-  document.querySelector('meta[name="theme-color"]').content=dark?"#0b0d10":"#f4f5f5";
- }
- langButton.addEventListener("click",()=>applyLanguage(language==="en"?"si":"en"));
- themeButton.addEventListener("click",()=>applyTheme(root.dataset.theme==="dark"?"light":"dark"));
- applyLanguage("en");applyTheme("dark");
+
+ applyLanguage("en");
 })();
 </script>
 </body>
