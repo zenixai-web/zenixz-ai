@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b0f14">
+  <title>Zenix AI — Customer Support</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#0b0f14;--panel:#151a21;--panel2:#1c232c;--text:#f1f5f9;--muted:#a5afbd;--accent:#d6dde7;--border:rgba(255,255,255,.11);--field:#10151c;font-family:"Google Sans","Inter",system-ui,sans-serif}
+    html[data-theme="light"]{color-scheme:light;--bg:#f5f6f8;--panel:#fff;--panel2:#eef1f4;--text:#17202b;--muted:#5e6875;--accent:#263442;--border:rgba(20,32,44,.13);--field:#fff}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:inherit;line-height:1.55;transition:background .2s,color .2s}
+    a{color:inherit}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px max(20px,calc((100% - 1040px)/2));background:var(--panel);border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:16px}.brand img{width:29px;height:29px;object-fit:contain}
+    .back,.action{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:10px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-size:13px;font-weight:650;transition:transform .15s,border-color .15s}
+    .back:hover,.action:hover{border-color:var(--accent);transform:translateY(-1px)}
+    main{width:min(900px,calc(100% - 32px));margin:38px auto 56px}
+    .eyebrow{margin:0 0 7px;color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+    h1{margin:0 0 8px;font-size:30px;line-height:1.2;letter-spacing:-.025em}
+    .intro{margin:0 0 25px;color:var(--muted);font-size:14px;max-width:650px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+    .card{padding:21px;background:var(--panel);border:1px solid var(--border);border-radius:16px;min-width:0}
+    .card h2{margin:0 0 15px;font-size:16px}
+    .contact-row{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--border)}
+    .contact-row:first-of-type{padding-top:0}.contact-row:last-child{padding-bottom:0;border-bottom:0}
+    .icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);color:var(--accent)}
+    .icon svg{width:19px;height:19px}
+    .label{display:block;margin:0 0 3px;color:var(--muted);font-size:11px;font-weight:650;letter-spacing:.04em;text-transform:uppercase}
+    .value{display:block;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+    .subvalue{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+    .contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+    .action{padding:8px 11px;font-size:12px}
+    .hours{display:grid;gap:13px}
+    .hour-row{display:flex;justify-content:space-between;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--border);font-size:13px}
+    .hour-row:last-child{padding-bottom:0;border:0}
+    .hour-row span{color:var(--muted)}
+    .hour-row strong{text-align:right}
+    .timezone{margin:13px 0 0;color:var(--muted);font-size:11px}
+    .field{margin-top:13px}.field:first-of-type{margin-top:0}
+    label{display:block;margin-bottom:6px;color:var(--muted);font-size:12px;font-weight:650}
+    input,textarea{display:block;width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:10px;background:var(--field);color:var(--text);font:inherit;font-size:13px;outline:none}
+    input:focus,textarea:focus{border-color:var(--accent)}
+    textarea{min-height:132px;resize:vertical}
+    .send{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:13px;padding:11px 16px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:var(--bg);font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+    .send:hover{opacity:.88}.status{min-height:20px;margin:10px 0 0;color:var(--muted);font-size:12px}
+    .note{margin-top:14px;padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--muted);font-size:12px;line-height:1.55}
+    .footer{margin:22px 0 0;color:var(--muted);font-size:11px;text-align:center}
+    @media(max-width:680px){.topbar{padding:13px 16px}.brand{font-size:14px}.back{padding:8px 10px;font-size:12px}main{margin:27px auto 40px}h1{font-size:25px}.grid{grid-template-columns:1fr}.card{padding:18px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/favicon.svg" alt="Zenix AI"><span>Zenix AI</span></div>
+    <a class="back" href="/dashboard"><span aria-hidden="true">←</span> Back to Dashboard</a>
+  </header>
+  <main>
+    <p class="eyebrow">ZENIX AI · HELP CENTER</p>
+    <h1>Customer Support</h1>
+    <p class="intro">Contact our team by phone, WhatsApp or email. You can also send a support request directly from this page.</p>
+    <div class="grid">
+      <section class="card" aria-labelledby="contactHeading">
+        <h2 id="contactHeading">Contact Us</h2>
+        <div class="contact-row">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.3 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.6 2.1L7.7 9.9a16 16 0 0 0 6.4 6.4l1.3-1.3a2 2 0 0 1 2.1-.6l2.8.5a2 2 0 0 1 1.7 2z"/></svg></span>
+          <div><span class="label">Phone Support</span><span class="value">+94 71 795 3018</span><span class="subvalue">Call our customer support team</span></div>
+        </div>
+        <div class="contact-row">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.4 8.4 0 0 1 12.5 3h.5a8.4 8.4 0 0 1 8 8z"/></svg></span>
+          <div><span class="label">WhatsApp</span><span class="value">+94 71 795 3018</span><span class="subvalue">Message us on WhatsApp</span></div>
+        </div>
+        <div class="contact-row">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+          <div><span class="label">Email Support</span><span class="value">support@zenixai.online</span><span class="subvalue">For questions, issues and bug reports</span></div>
+        </div>
+        <div class="contact-row">
+          <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>
+          <div><span class="label">Official Website</span><a class="value" href="https://zenixai.online/" target="_blank" rel="noopener noreferrer">zenixai.online</a><span class="subvalue">Visit the Zenix AI website</span></div>
+        </div>
+        <div class="contact-actions">
+          <a class="action" href="tel:+94717953018">☎ Call Now</a>
+          <a class="action" href="https://wa.me/94717953018" target="_blank" rel="noopener noreferrer">◉ WhatsApp</a>
+          <a class="action" href="mailto:support@zenixai.online">✉ Email Us</a>
+          <a class="action" href="https://zenixai.online/" target="_blank" rel="noopener noreferrer">↗ Website</a>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="hoursHeading">
+        <h2 id="hoursHeading">Support Hours</h2>
+        <div class="hours">
+          <div class="hour-row"><span>Phone & WhatsApp Calls</span><strong>9:00 AM – 5:00 PM</strong></div>
+          <div class="hour-row"><span>Emails & Bug Reports</span><strong>9:00 AM – 8:00 PM</strong></div>
+          <div class="hour-row"><span>Working Days</span><strong>Monday – Saturday</strong></div>
+        </div>
+        <p class="timezone">All times are Sri Lanka Standard Time (UTC+05:30).</p>
+        <div class="note">Phone and WhatsApp call support is available until 5:00 PM. Email enquiries and bug-fix support may be handled until 8:00 PM.</div>
+      </section>
+      <section class="card" style="grid-column:1/-1" aria-labelledby="messageHeading">
+        <h2 id="messageHeading">Send a Message to Support</h2>
+        <form id="supportMessageForm">
+          <div class="field"><label for="supportSubject">Subject</label><input id="supportSubject" name="subject" type="text" maxlength="180" placeholder="e.g. Login issue / Plan activation / Bug report" required></div>
+          <div class="field"><label for="supportMessage">Message</label><textarea id="supportMessage" name="message" maxlength="10000" placeholder="Describe how we can help you..." required></textarea></div>
+          <button class="send" type="submit">✉ Send Message</button>
+          <p class="status" id="supportMessageStatus" role="status" aria-live="polite"></p>
+        </form>
+        <div class="note">Selecting Send Message prepares an email in your device's default email application. Please review and send it there. Your Client ID is included automatically when you open this page from the Dashboard.</div>
+      </section>
+    </div>
+    <p class="footer">Zenix AI Customer Support · zenixai.online</p>
+  </main>
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const theme = params.get("theme") === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", theme);
+      const rawClientId = params.get("client_id") || "";
+      const clientId = /^[A-Za-z0-9_-]{1,40}$/.test(rawClientId) ? rawClientId : "";
+      const form = document.getElementById("supportMessageForm");
+      const subject = document.getElementById("supportSubject");
+      const message = document.getElementById("supportMessage");
+      const status = document.getElementById("supportMessageStatus");
+      try {
+        const prefill = JSON.parse(sessionStorage.getItem("zenix_support_prefill") || "null");
+        if (prefill && typeof prefill === "object") {
+          if (typeof prefill.subject === "string") subject.value = prefill.subject.slice(0, 180);
+          if (typeof prefill.message === "string") message.value = prefill.message.slice(0, 10000);
+          sessionStorage.removeItem("zenix_support_prefill");
+        }
+      } catch (_) {}
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const sub = subject.value.trim();
+        const body = message.value.trim();
+        if (!sub || !body) return;
+        const clientPrefix = clientId ? "[" + clientId + "] " : "";
+        const emailBody = (clientId ? "Client ID: " + clientId + "\n\n" : "") + body;
+        const mailto = "mailto:support@zenixai.online?subject=" + encodeURIComponent(clientPrefix + sub) + "&body=" + encodeURIComponent(emailBody);
+        window.location.href = mailto;
+        status.textContent = "Your email draft is ready. Please send it from your email application.";
+      });
+    })();
+  </script>
+</body>
+</html>
