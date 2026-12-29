@@ -33,7 +33,7 @@ let session;try{session=JSON.parse(sessionStorage.getItem("zenix_auth_pass")||"n
 // issue this client's bearer token and cause a misleading "Client login required".
 const API="https://zenixz-ai-bcab.onrender.com";
 if(!session||!session.token||!session.client_id||Date.now()>Number(session.expires_at||0)){location.replace("/chatbot/login");return}
-const applyTableTheme=theme=>{document.documentElement.dataset.theme=theme==="light"?"light":"dark"};let initialTableTheme="dark";try{initialTableTheme=localStorage.getItem("zenix_ui_theme")||"dark"}catch(_){}applyTableTheme(initialTableTheme);window.addEventListener("storage",e=>{if(e.key==="zenix_ui_theme"&&e.newValue)applyTableTheme(e.newValue)});
+const applyTableTheme=theme=>{document.documentElement.dataset.theme=theme==="light"?"light":"dark"};let initialTableTheme="dark";try{initialTableTheme=localStorage.getItem("zenix_ui_theme")||"dark"}catch(_){}applyTableTheme(initialTableTheme);window.addEventListener("storage",e=>{if(e.key==="zenix_ui_theme"&&e.newValue)applyTableTheme(e.newValue)});window.addEventListener("pageshow",()=>{try{applyTableTheme(localStorage.getItem("zenix_ui_theme")||"dark")}catch(_){applyTableTheme("dark")}});
 const auth={"Authorization":"Bearer "+session.token,"Content-Type":"application/json"};
 let googleToken="",currentConfig=null,headers=[],rows=[],rowLimit=100,columnLimit=100,editMode=false;
 const setMsg=(id,msg,error=false)=>{$(id).textContent=msg;$(id).className="status"+(error?" error":"")};
