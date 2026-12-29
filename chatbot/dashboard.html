@@ -2413,6 +2413,37 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
  #supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 </style>
+<style id="support-contact-two-column-layout-fix">
+/* Keep both support cards equal-width inside the center workspace, without touching the Flow Emulator. */
+#supportContactGrid{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:stretch!important;
+  gap:16px!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+}
+#supportContactGrid>[hidden],
+#supportContactGrid>#supportFormReturnPlaceholder{display:none!important}
+#supportContactGrid>.card{
+  display:block!important;
+  grid-column:auto!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  height:auto!important;
+  box-sizing:border-box!important;
+}
+#supportContactGrid #msgForm,
+#supportContactGrid #msgForm .field,
+#supportContactGrid #msgSub,
+#supportContactGrid #msgText{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:760px){
+  #supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+}
+</style>
 </head>
 <body>
 
