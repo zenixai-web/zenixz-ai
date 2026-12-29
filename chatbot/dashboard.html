@@ -866,12 +866,14 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      z-index: 60;
+      z-index: 1101 !important;
       overflow: hidden;
+      isolation: isolate;
       transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
     }
 
     .studio-left-rail:hover {
+      z-index: 1102 !important;
       width: var(--rail-expanded-w);
       box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
     }
