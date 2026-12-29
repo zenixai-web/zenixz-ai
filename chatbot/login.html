@@ -1696,7 +1696,8 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
             previous_login_ip: verifyData.previous_login_ip || "",
             last_login_at: verifyData.last_login_at || verifyData.logged_in_at || rec.last_login_at,
             logged_in_at: verifyData.last_login_at || verifyData.logged_in_at || rec.last_login_at,
-            expires_at: Date.now() + 60 * 60 * 1000
+            // Match the signed server token lifetime; the backend expiry remains authoritative.
+            expires_at: Number(verifyData.expires_at) || (Date.now() + 7 * 24 * 60 * 60 * 1000)
           })
         );
 
