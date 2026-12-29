@@ -4,25 +4,7 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
     const LAST_EMAIL_KEY = "zenix_last_email_hint";
 
     const OTP_CONFIG = {
-      API_BASE_URL: (() => {
-        const host = window.location.hostname.toLowerCase();
-        if (host === "test-api.zenixai.online") {
-          return window.location.origin;
-        }
-        if (host === "zenixai.online" || host.endsWith(".zenixai.online")) {
-          return "https://zenixz-ai-1.onrender.com";
-        }
-        if (host === "test-complaints.onrender.com") {
-          return window.location.origin;
-        }
-        if (host === "zenixz-ai-1.onrender.com") {
-          return window.location.origin;
-        }
-        if (host === "localhost" || host === "127.0.0.1") {
-          return window.location.port === "8000" ? window.location.origin : "http://127.0.0.1:8000";
-        }
-        return "https://zenixz-ai-1.onrender.com";
-      })()
+      API_BASE_URL: "https://zenixz-ai-bcab.onrender.com"
     };
 
     async function getLoginDeviceHeaders() {
