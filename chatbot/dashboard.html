@@ -2349,15 +2349,6 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 </style>
 
 <style id="dashboard-contact-and-mobile-dock-fix">
-/* Keep the support/contact cards aligned with the dashboard content width. */
-#supportContactGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:16px;width:100%;box-sizing:border-box}
-#supportContactGrid>.card{min-width:0;height:100%;box-sizing:border-box;overflow-wrap:anywhere}
-#supportContactGrid #contactCardAnchor{scroll-margin-top:100px}
-#supportContactGrid .contact-item{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0;padding:11px 0;border-bottom:1px solid var(--border);line-height:1.5}
-#supportContactGrid .contact-item:last-child{border-bottom:0}
-#supportContactGrid .contact-item>span:first-child{flex:0 0 118px;color:var(--muted);font-size:12px}
-#supportContactGrid .contact-item>*:last-child{min-width:0;text-align:right;overflow-wrap:anywhere}
-@media(max-width:760px){#supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:12px}#supportContactGrid .contact-item>span:first-child{flex-basis:108px}}
 /* Mobile dock: account photo and usage meter sit beside the other navigation icons. */
 @media(max-width:760px){
   .studio-left-rail .rail-bottom-group{
@@ -2392,59 +2383,11 @@ html,body,.studio-center-scroll{scrollbar-width:thin;scrollbar-color:rgba(125,14
 </style>
 <style id="dashboard-google-status-and-layout-fix">
 /* Keep a successful OAuth connection visible even if the stock-sheet preview has a separate API error. */
-#supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:10px!important;width:100%;max-width:100%;margin-top:14px!important}
-#supportContactGrid>.card{height:auto!important;min-height:0!important;padding:11px 12px!important;min-width:0}
-#supportContactGrid #msgText{min-height:76px!important;max-height:120px;padding:8px 10px!important}
-#supportContactGrid #msgSub{padding:8px 10px!important}
-#supportContactGrid .field{margin-bottom:7px}
-#supportContactGrid .contact-item{padding:6px 0!important;font-size:12px!important}
-#supportContactGrid .contact-item>span:first-child{flex-basis:96px!important;font-size:10.5px!important}
-#supportContactGrid h3{font-size:13px!important;margin-bottom:7px!important}
-#supportContactGrid .btn{padding:7px 11px;font-size:12px}
-@media(max-width:760px){
- #supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
- #supportContactGrid #msgText{min-height:90px!important}
- .studio-left-rail::after{display:none!important}
-}
 /* Give the center workspace enough room and keep the Flow Emulator fully scrollable. */
 @media(min-width:1061px){
  .studio-right-emulator{width:clamp(300px,25vw,340px)!important;flex:0 0 clamp(300px,25vw,340px)!important;min-width:0!important;overflow:hidden!important}
  #sideBotPreviewPanel{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}
  #sideBotPreviewPanel #previewChatBox{flex:1 1 auto;min-height:180px;overflow-y:auto}
-}
-@media(min-width:761px) and (max-width:1060px){
- #supportContactGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-}
-</style>
-<style id="support-contact-two-column-layout-fix">
-/* Keep both support cards equal-width inside the center workspace, without touching the Flow Emulator. */
-#supportContactGrid{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-  align-items:stretch!important;
-  gap:16px!important;
-  width:100%!important;
-  max-width:100%!important;
-  min-width:0!important;
-  box-sizing:border-box!important;
-}
-#supportContactGrid>[hidden],
-#supportContactGrid>#supportFormReturnPlaceholder{display:none!important}
-#supportContactGrid>.card{
-  display:block!important;
-  grid-column:auto!important;
-  width:100%!important;
-  max-width:none!important;
-  min-width:0!important;
-  height:auto!important;
-  box-sizing:border-box!important;
-}
-#supportContactGrid #msgForm,
-#supportContactGrid #msgForm .field,
-#supportContactGrid #msgSub,
-#supportContactGrid #msgText{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-@media(max-width:760px){
-  #supportContactGrid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
 }
 </style>
 </head>
