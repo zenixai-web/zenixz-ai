@@ -2505,6 +2505,58 @@
       }
     `;
 
+
+    style.textContent += `
+      /* Refined monochrome Order Collection button; keeps the existing click/dismiss flow unchanged. */
+      #zenix-chat-panel .zx-order-open {
+        min-height:54px;
+        padding:13px 16px;
+        border-radius:14px;
+        font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-size:14px;
+        font-weight:650;
+        letter-spacing:.12px;
+        line-height:1.45;
+        -webkit-font-smoothing:antialiased;
+        box-shadow:0 2px 9px rgba(0,0,0,.08);
+      }
+      #zenix-chat-panel.dark .zx-order-open {
+        background:linear-gradient(145deg,#1b2636,#151f2d);
+        border:1px solid #465366;
+        color:#f8fafc;
+        box-shadow:0 3px 12px rgba(0,0,0,.2);
+      }
+      #zenix-chat-panel.light .zx-order-open {
+        background:linear-gradient(145deg,#ffffff,#f7f8fa);
+        border:1px solid #d5dbe3;
+        color:#202938;
+        box-shadow:0 3px 10px rgba(15,23,42,.055);
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy span {
+        font-size:14px;
+        font-weight:700;
+        letter-spacing:.12px;
+        line-height:1.4;
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy small {
+        font-size:10.5px;
+        font-weight:450;
+        letter-spacing:.08px;
+        opacity:.68;
+      }
+      #zenix-chat-panel.dark .zx-order-open>svg { color:#e2e8f0;stroke:#e2e8f0;opacity:.88; }
+      #zenix-chat-panel.light .zx-order-open>svg { color:#475569;stroke:#475569;opacity:.82; }
+      #zenix-chat-panel.dark .zx-order-open:hover:not(:disabled) {
+        background:linear-gradient(145deg,#222f42,#192638);
+        border-color:#64748b;
+        box-shadow:0 5px 14px rgba(0,0,0,.24);
+      }
+      #zenix-chat-panel.light .zx-order-open:hover:not(:disabled) {
+        background:linear-gradient(145deg,#fff,#f1f4f7);
+        border-color:#b8c2ce;
+        box-shadow:0 5px 13px rgba(15,23,42,.09);
+      }
+    `;
     document.head.appendChild(style);
     }
     const wrap = document.createElement("div");
