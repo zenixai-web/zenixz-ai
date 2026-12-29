@@ -7549,10 +7549,13 @@ def verify_otp(payload: OtpVerifyIn, request: Request):
         )
 
     token = _issue_client_token(final_cid, target_email)
+    token_payload = _verify_client_token(token) or {}
+    session_expires_at = int(token_payload.get("exp") or 0) * 1000
     final_br = (saved_entry.get("business_reg_no") or saved_entry.get("br_number") or "").strip().upper()
     return {
         "ok": True,
         "verified": True,
+        "expires_at": session_expires_at,
         "verification_status": str(saved_entry.get("verification_status") or "unverified").strip().lower(),
         "onboarding_required": bool(saved_entry.get("onboarding_required", False)),
         "onboarding_completed": bool(saved_entry.get("onboarding_completed", False)),
