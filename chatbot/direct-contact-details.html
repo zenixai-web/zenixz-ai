@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zenix AI — Direct Contact Details</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#131b33;--panel2:#192444;--text:#eef2ff;--muted:#9aa7cc;--accent:#4f7cff;--border:rgba(255,255,255,.1);font-family:"Google Sans","Inter",system-ui,sans-serif}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:inherit;line-height:1.5}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;background:var(--panel);border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+    .brand img{width:28px;height:28px;object-fit:contain}
+    .back{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);text-decoration:none;font-size:13px;font-weight:600}
+    main{width:min(760px,calc(100% - 32px));margin:42px auto}
+    .eyebrow{margin:0 0 7px;color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+    h1{margin:0 0 8px;font-size:26px;line-height:1.2}
+    .intro{margin:0 0 22px;color:var(--muted);font-size:14px}
+    .card{padding:22px;background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 35px rgba(0,0,0,.16)}
+    .contact-row{display:flex;align-items:flex-start;gap:14px;padding:17px 0;border-bottom:1px solid var(--border)}
+    .contact-row:first-child{padding-top:2px}
+    .contact-row:last-child{padding-bottom:2px;border-bottom:0}
+    .icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:rgba(79,124,255,.14);color:#8eacff;font-size:18px}
+    .label{display:block;margin:0 0 3px;color:var(--muted);font-size:12px}
+    .value{color:var(--text);font-size:15px;font-weight:600;overflow-wrap:anywhere}
+    a.value{text-decoration:none}
+    a.value:hover{color:#8eacff}
+    .footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}
+    @media(max-width:560px){.topbar{padding:13px 16px}.brand{font-size:14px}.back{padding:8px 10px;font-size:12px}main{margin:28px auto}h1{font-size:23px}.card{padding:17px}.contact-row{gap:11px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="/favicon.svg" alt="Zenix AI"><span>Zenix AI</span></div>
+    <a class="back" href="/dashboard">← Back to Dashboard</a>
+  </header>
+  <main>
+    <p class="eyebrow">ZENIX AI · SUPPORT</p>
+    <h1>Direct Contact Details</h1>
+    <p class="intro">Contact our support team directly using the details below.</p>
+    <section class="card" aria-label="Direct Contact Details">
+      <div class="contact-row">
+        <span class="icon" aria-hidden="true">✦</span>
+        <div><span class="label">Provider</span><div class="value">Zenix AI (zenixai.online)</div></div>
+      </div>
+      <div class="contact-row">
+        <span class="icon" aria-hidden="true">☎</span>
+        <div><span class="label">Phone / WhatsApp</span><a class="value" href="https://wa.me/94717953018">+94 71 795 3018</a></div>
+      </div>
+      <div class="contact-row">
+        <span class="icon" aria-hidden="true">✉</span>
+        <div><span class="label">Email</span><a class="value" href="mailto:support@zenixai.online">support@zenixai.online</a></div>
+      </div>
+      <div class="contact-row">
+        <span class="icon" aria-hidden="true">◷</span>
+        <div><span class="label">Support Hours</span><div class="value">Mon – Sat, 9:00 AM – 8:00 PM (+05:30)</div></div>
+      </div>
+    </section>
+    <p class="footer">Zenix AI Support</p>
+  </main>
+</body>
+</html>
