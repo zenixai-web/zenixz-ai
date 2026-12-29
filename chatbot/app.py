@@ -1223,9 +1223,6 @@ def _maybe_send_quota_alerts(cid: str, entry: Dict[str, Any]) -> None:
         ("Vector DB", q["vector_db_mb"], q["vector_db_limit_mb"], " MB"),
         ("Table rows", q["table_rows_used"], q["table_rows_limit"], ""),
     ]
-    if storage_usage_valid:
-        checks.insert(2, ("File storage", file_storage_used_mb, q["file_storage_limit_mb"], " MB"))
-
     sent = dict(entry.get("quota_alerts_sent") or {})
     changed = False
 
