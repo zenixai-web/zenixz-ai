@@ -824,6 +824,21 @@ html[data-theme=light] .studio-monitor-chat-message{background:#fff!important;co
 @media(max-width:380px){.avatar-upload-panel{max-width:220px!important;padding:7px 8px!important}.avatar-upload-panel .upload-btn{min-height:34px!important}}
 </style>
 <script src="/session-guard.js"></script>
+<style id="zenix-neutral-dark-theme">
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"] body{background:#050505!important;color:#f5f5f5!important}
+html[data-theme="dark"] .top,html[data-theme="dark"] .side,html[data-theme="dark"] .card{background:#0c0c0c!important;color:#f5f5f5!important;border-color:#292929!important}
+html[data-theme="dark"] .top{background:#080808!important}
+html[data-theme="dark"] .btn,html[data-theme="dark"] .preset,html[data-theme="dark"] .quickrow button{background:#191919!important;color:#eee!important;border-color:#383838!important}
+html[data-theme="dark"] .ct{border-color:#292929!important}
+html[data-theme="dark"] .ct p,html[data-theme="dark"] .help,html[data-theme="dark"] .sub,html[data-theme="dark"] .crumb{color:#a3a3a3!important}
+html[data-theme="dark"] label{color:#e5e5e5!important}
+html[data-theme="dark"] input[type=text],html[data-theme="dark"] input[type=url],html[data-theme="dark"] textarea,html[data-theme="dark"] select{background:#111!important;color:#f5f5f5!important;border-color:#383838!important}
+html[data-theme="dark"] .preview{background:#080808!important;border-color:#292929!important}
+html[data-theme="dark"] .ptop b{color:#f5f5f5!important}
+html[data-theme="dark"] .side .nav{color:#d4d4d4!important}
+html[data-theme="dark"] .nav.active{background:#242424!important;color:#fff!important;border-radius:8px}
+</style>
 </head>
 <body>
 <div class="app">
@@ -1907,5 +1922,6 @@ $("studioGoogleStatus")?.addEventListener("click",event=>{const button=event.tar
 $("studioMonitorRefresh")?.addEventListener("click",refreshStudioCustomerChats);
 renderQuick();update();loadWorkspace();
 </script>
+<script>(function(){var k="zenix_ui_theme";function apply(v){var t=v==="light"?"light":"dark";document.documentElement.setAttribute("data-theme",t)}try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}window.addEventListener("storage",function(e){if(e.key===k)apply(e.newValue||"dark")});window.addEventListener("pageshow",function(){try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}})})();</script>
 </body>
 </html>
