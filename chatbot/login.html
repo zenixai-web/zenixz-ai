@@ -1302,7 +1302,8 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         last_login_ip:result.last_login_ip || "",
         previous_login_ip:result.previous_login_ip || "",
         last_login_at:result.last_login_at || "",
-        expires_at:Date.now() + 60 * 60 * 1000
+        // Match the signed server token lifetime; backend expiry remains authoritative.
+        expires_at:Number(result.expires_at) || (Date.now() + 7 * 24 * 60 * 60 * 1000)
       };
       sessionStorage.setItem("zenix_auth_pass",JSON.stringify(session));
       sessionStorage.setItem("zenix_last_username_hint",String(username));
