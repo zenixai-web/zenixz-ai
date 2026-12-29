@@ -4977,6 +4977,7 @@ class StaffLinkCreateIn(BaseModel):
     can_access_full_tracking: bool = False
     can_confirm_orders: bool = False
     can_verify_payments: bool = False
+    can_download_payment_proof: bool = False
 
 
 class StaffLinkRevokeIn(BaseModel):
@@ -10127,7 +10128,7 @@ def list_staff_links(client_id: Optional[str] = Query(default=None), authorizati
     rows = []
     for doc in db.collection("staff_access_links").where("client_id", "==", target).stream():
         row = doc.to_dict() or {}
-        rows.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_verify_payments": bool(row.get("can_verify_payments")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_device": row.get("last_access_device"), "last_access_model": row.get("last_access_model"), "last_access_count": int(row.get("unique_device_count") or len(row.get("access_devices") if isinstance(row.get("access_devices"), list) else [])), "access_devices": row.get("access_devices") if isinstance(row.get("access_devices"), list) else []})
+        rows.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_verify_payments": bool(row.get("can_verify_payments")), "can_download_payment_proof": bool(row.get("can_download_payment_proof")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_device": row.get("last_access_device"), "last_access_model": row.get("last_access_model"), "last_access_count": int(row.get("unique_device_count") or len(row.get("access_devices") if isinstance(row.get("access_devices"), list) else [])), "access_devices": row.get("access_devices") if isinstance(row.get("access_devices"), list) else []})
     rows.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
     return {"ok": True, "enabled": enabled, "links": rows, "limit": max(1, min(int(client_record.get("staff_link_limit", 5) or 5), 100))}
 
@@ -10188,6 +10189,7 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
     can_access_full_tracking = can_view_orders and bool(payload.can_access_full_tracking)
     can_confirm_orders = can_view_orders and bool(payload.can_confirm_orders)
     can_verify_payments = can_view_orders and bool(payload.can_verify_payments)
+    can_download_payment_proof = can_verify_payments and bool(payload.can_download_payment_proof)
     row = {
         "link_id": link_id,
         "client_id": target,
@@ -10201,6 +10203,7 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
         "can_view_orders": can_view_orders,
         "can_access_full_tracking": can_access_full_tracking,
         "can_verify_payments": can_verify_payments,
+        "can_download_payment_proof": can_download_payment_proof,
         "can_confirm_orders": can_confirm_orders,
         "created_at": now.isoformat(),
         "expires_at": (now + timedelta(hours=24)).isoformat(),
@@ -10277,10 +10280,11 @@ def create_staff_link(payload: StaffLinkCreateIn, request: Request, client_id: s
         "can_access_full_tracking": row["can_access_full_tracking"],
         "can_confirm_orders": row["can_confirm_orders"],
         "can_verify_payments": row["can_verify_payments"],
+        "can_download_payment_proof": row["can_download_payment_proof"],
     })
     public_base = (os.environ.get("PUBLIC_API_BASE", "").strip().rstrip("/") or str(request.base_url).rstrip("/"))
     url = f"{public_base}/chatbot/staff-order-access.html?code={urllib.parse.quote(code)}"
-    return {"ok": True, "link_id": link_id, "code": code, "url": url, "pin": pin, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_confirm_orders": row["can_confirm_orders"], "warning": "This secret link and its separate access code can be viewed again from Staff Order Desk while the link remains active."}
+    return {"ok": True, "link_id": link_id, "code": code, "url": url, "pin": pin, "expires_at": row["expires_at"], "can_verify_payments": row["can_verify_payments"], "can_download_payment_proof": row["can_download_payment_proof"], "can_confirm_orders": row["can_confirm_orders"], "warning": "This secret link and its separate access code can be viewed again from Staff Order Desk while the link remains active."}
 
 
 @app.get("/api/my/staff-links/credentials")
@@ -10623,7 +10627,7 @@ def staff_get_orders(
             "accessed_at": _utc_now_iso(), "action": "new_device_access",
             "device": device["label"], "user_agent": user_agent,
         })
-    return {"ok": True, "client_id": cid, "orders": safe, "can_verify_payments": can_pay, "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "label": row.get("label"), "expires_at": row.get("expires_at")}
+    return {"ok": True, "client_id": cid, "orders": safe, "can_verify_payments": can_pay, "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_download_payment_proof": bool(row.get("can_download_payment_proof")), "label": row.get("label"), "expires_at": row.get("expires_at")}
 
 
 @app.get("/api/staff/orders/{order_id}/payment-proof")
@@ -10631,6 +10635,7 @@ def staff_view_payment_proof(
     order_id: str,
     code: str = Query(...),
     x_staff_pin: str = Header(default="", alias="X-Staff-Pin"),
+    download: bool = Query(default=False),
 ):
     db = _get_db()
     if not db:
@@ -10641,6 +10646,8 @@ def staff_view_payment_proof(
     cid = str(staff_row.get("client_id") or "").strip().upper()
     if staff_row.get("can_verify_payments") is not True:
         raise HTTPException(status_code=403, detail="Payment proof viewing permission is not enabled for this staff link")
+    if download and staff_row.get("can_download_payment_proof") is not True:
+        raise HTTPException(status_code=403, detail="Payment proof download permission is not enabled for this staff link")
     _, client_record = _resolve_client(db, client_id=cid)
     if not client_record or client_record.get("staff_order_access_enabled") is not True:
         raise HTTPException(status_code=403, detail="Staff Order Access has been disabled by the business administrator")
@@ -10690,7 +10697,7 @@ def staff_view_payment_proof(
                     content = b""
                 if content and len(content) <= UPLOAD_MAX_BYTES:
                     return Response(content=content, media_type=media_type, headers={
-                        "Content-Disposition": 'inline; filename="payment-proof"',
+                        "Content-Disposition": ('attachment' if download else 'inline') + '; filename="payment-proof"',
                         "Cache-Control": "private, no-store",
                         "X-Content-Type-Options": "nosniff",
                     })
@@ -10720,14 +10727,14 @@ def staff_view_payment_proof(
     media_type = str(upload.get("content_type") or "application/octet-stream")
     db.collection("staff_access_logs").add({
         "link_id": staff_row.get("link_id"), "client_id": cid,
-        "accessed_at": _utc_now_iso(), "action": "view_payment_proof",
+        "accessed_at": _utc_now_iso(), "action": "download_payment_proof" if download else "view_payment_proof",
         "order_id": order_id,
     })
     return Response(
         content=content,
         media_type=media_type,
         headers={
-            "Content-Disposition": f'inline; filename="{file_name}"',
+            "Content-Disposition": f'{"attachment" if download else "inline"}; filename="{file_name}"',
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",
         },
