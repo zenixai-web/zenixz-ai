@@ -5326,6 +5326,14 @@ def serve_user_guide_page():
     return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
 
 
+@app.get("/customer-support", include_in_schema=False)
+def serve_customer_support_page():
+    path = _resolve_chatbot_asset("customer-support.html")
+    if not path:
+        raise HTTPException(status_code=404, detail="Customer Support page not found")
+    return FileResponse(path, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"})
+
+
 @app.get("/dashboard")
 @app.get("/dashboard.html")
 def serve_dashboard_page():
