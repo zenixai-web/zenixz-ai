@@ -1493,12 +1493,15 @@ async function saveStudioKnowledge(){
 }
 function syncStudioDashboardTheme(){
  const params=new URLSearchParams(window.location.search);
- const theme=params.get("studio_theme")==="light"?"light":"dark";
+ let savedTheme="";
+ try{savedTheme=localStorage.getItem("zenix_ui_theme")||"";}catch(_){}
+ const theme=savedTheme==="light"||savedTheme==="dark"?savedTheme:(params.get("studio_theme")==="light"?"light":"dark");
  document.documentElement.setAttribute("data-theme",theme);
  const label=$("studioThemeLabel");if(label)label.textContent=theme==="light"?"☀ Light dashboard":"☾ Dark dashboard";
 }
 syncStudioDashboardTheme();
 window.addEventListener("pageshow",syncStudioDashboardTheme);
+window.addEventListener("storage",function(event){if(event.key==="zenix_ui_theme")syncStudioDashboardTheme();});
 let studioGoogleLoading=false;
 async function refreshStudioGoogleStatus(){
  const message=$("studioGoogleMessage");if(studioGoogleLoading)return;studioGoogleLoading=true;
@@ -1922,6 +1925,6 @@ $("studioGoogleStatus")?.addEventListener("click",event=>{const button=event.tar
 $("studioMonitorRefresh")?.addEventListener("click",refreshStudioCustomerChats);
 renderQuick();update();loadWorkspace();
 </script>
-<script>(function(){var k="zenix_ui_theme";function apply(v){var t=v==="light"?"light":"dark";document.documentElement.setAttribute("data-theme",t)}try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}window.addEventListener("storage",function(e){if(e.key===k)apply(e.newValue||"dark")});window.addEventListener("pageshow",function(){try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}})})();</script>
+
 </body>
 </html>
