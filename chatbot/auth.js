@@ -974,6 +974,12 @@ const ACCOUNTS_KEY = "zenix_client_records_v5";
           })
         );
 
+        // Start a fresh idle window for this newly verified login. Without this,
+        // a stale timestamp from a previous session can immediately log out the user.
+        try {
+          localStorage.setItem("zenix_client_last_activity_" + String(resolvedCid).trim().toUpperCase(), String(Date.now()));
+        } catch (_) {}
+
         // A verified new client is signed in immediately and sent to their own
         // server-authorized dashboard, just like an existing client.
         loginPassword.value = "";
