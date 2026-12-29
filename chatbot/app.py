@@ -4007,7 +4007,16 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     if str(script_config.get("spreadsheet_id") or "") != spreadsheet_id:
         script_config = {}
     if script_config.get("web_app_url") and script_config.get("status") == "active":
-        return script_config
+        try:
+            probe = _call_stock_reservation_script(current, resolved_cid, {"action":"available"})
+            if probe.get("ok") is True:
+                return script_config
+            raise RuntimeError(str(probe.get("error") or "Stock reservation deployment health check failed."))
+        except Exception as probe_exc:
+            script_config["status"] = "error"
+            script_config["last_error"] = str(probe_exc)[:500]
+            current["google_stock_reservation"] = script_config
+            _save_client_record(resolved_cid, current)
     secret_key = ""
     if script_config.get("secret_encrypted"):
         try:
@@ -4045,7 +4054,22 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     web_app_url = str((web_app or {}).get("url") or "")
     if not web_app_url:
         raise RuntimeError("Google created the Apps Script deployment but did not return its Web App URL.")
-    script_config.update({"script_id":script_id,"deployment_id":str(deployment.get("deploymentId") or ""),"web_app_url":web_app_url,"spreadsheet_id":spreadsheet_id,"worksheet":stock_tab,"status":"active","updated_at":_utc_now_iso()})
+    script_config.update({"script_id":script_id,"deployment_id":str(deployment.get("deploymentId") or ""),"web_app_url":web_app_url,"spreadsheet_id":spreadsheet_id,"worksheet":stock_tab,"status":"verifying","updated_at":_utc_now_iso()})
+    current["google_stock_reservation"] = script_config
+    _save_client_record(resolved_cid,current)
+    try:
+        probe = _call_stock_reservation_script(current, resolved_cid, {"action":"available"})
+        if probe.get("ok") is not True:
+            raise RuntimeError(str(probe.get("error") or "Stock reservation Web App health check failed."))
+    except Exception as probe_exc:
+        script_config["status"] = "error"
+        script_config["last_error"] = str(probe_exc)[:500]
+        current["google_stock_reservation"] = script_config
+        _save_client_record(resolved_cid,current)
+        raise RuntimeError("Google created the reservation deployment, but its Web App did not pass the access test: " + str(probe_exc)[:350])
+    script_config["status"] = "active"
+    script_config.pop("last_error", None)
+    script_config["verified_at"] = _utc_now_iso()
     current["google_stock_reservation"] = script_config
     _save_client_record(resolved_cid,current)
     return script_config
@@ -4068,7 +4092,14 @@ def _call_stock_reservation_script(entry: Dict[str, Any], cid: str, payload: Dic
             raise RuntimeError("Invalid response from the stock reservation script.")
         return result
     except urllib.error.HTTPError as exc:
-        raise RuntimeError("Stock reservation script returned HTTP "+str(exc.code))
+        response_body = ""
+        try:
+            response_body = exc.read(65536).decode("utf-8", errors="replace")
+            response_body = re.sub(r"\\s+", " ", response_body).strip()[:500]
+        except Exception:
+            response_body = ""
+        detail = (" — " + response_body) if response_body else ""
+        raise RuntimeError("Stock reservation script returned HTTP "+str(exc.code)+detail)
     except Exception as exc:
         raise RuntimeError("Stock reservation request failed: "+str(exc))
 
@@ -4175,19 +4206,24 @@ def _google_inventory_as_stock_map(entry: Dict[str, Any], cid: str) -> Dict[str,
                 "description": str(cell("description", "")),
             }
         reservation_config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
-        if reservation_config.get("web_app_url"):
+        for product in out.values():
+            product["reservation_available"] = False
+        if reservation_config.get("web_app_url") and reservation_config.get("status") == "active":
             try:
                 live = _call_stock_reservation_script(entry, cid, {"action":"available"})
+                if live.get("ok") is not True:
+                    raise RuntimeError(str(live.get("error") or "Stock reservation availability check failed"))
                 available = {str(row.get("name") or "").strip().casefold(): max(0, int(row.get("available") or 0)) for row in (live.get("products") or []) if isinstance(row, dict)}
                 for product_name, product in out.items():
                     key = str(product_name).strip().casefold()
-                    if key in available:
-                        product["quantity"] = available[key]
+                    product["quantity"] = available.get(key, 0)
+                    product["reservation_available"] = key in available
             except Exception as exc:
                 print(f"Reserved stock availability lookup failed for {cid}: {type(exc).__name__}: {exc}")
-                # Fail closed: do not advertise physical stock if reservation state cannot be checked.
+                # Keep the real physical Sheet quantity visible, but never let the widget reserve
+                # until the reservation endpoint has passed its health check.
                 for product in out.values():
-                    product["quantity"] = 0
+                    product["reservation_available"] = False
         return out
     except Exception:
         return {}
@@ -7704,6 +7740,18 @@ def save_knowledge(
         if payload.order_workflow_enabled and not order_automation_request_allowed:
             order_automation_warning = "Order automation has not been enabled for this account by Admin. Your other settings were saved successfully."
     if payload.order_workflow_enabled is True and order_automation_request_allowed:
+        inventory_config = entry.get("google_inventory") if isinstance(entry.get("google_inventory"), dict) else {}
+        reservation_config = entry.get("google_stock_reservation") if isinstance(entry.get("google_stock_reservation"), dict) else {}
+        if not inventory_config.get("spreadsheet_id") or not inventory_config.get("worksheet"):
+            raise HTTPException(status_code=400, detail="Connect a Google Sheets stock spreadsheet and select its worksheet before enabling Order Collection.")
+        if not reservation_config.get("web_app_url") or reservation_config.get("status") != "active":
+            raise HTTPException(status_code=400, detail="Automatic Stock Reservations must be active before enabling Order Collection.")
+        try:
+            reservation_probe = _call_stock_reservation_script(entry, resolved_cid, {"action":"available"})
+            if reservation_probe.get("ok") is not True:
+                raise RuntimeError(str(reservation_probe.get("error") or "Stock reservation check failed"))
+        except Exception as reservation_exc:
+            raise HTTPException(status_code=400, detail="Google Sheets stock reservation is not responding. Order Collection remains OFF. " + str(reservation_exc)[:300])
         candidate_accounts = payload.bank_accounts if payload.bank_accounts is not None else entry.get("bank_accounts", [])
         candidate_bank_details = payload.bank_details if payload.bank_details is not None else entry.get("bank_details", "")
         structured_bank_ready = any(
@@ -9552,8 +9600,19 @@ def my_google_sheets_config_get(
         raise HTTPException(status_code=401, detail="Client login required")
     _, entry = _resolve_client(_get_db(), client_id=cid)
     cfg = _google_inventory_config(entry or {})
-    reservation = (entry or {}).get("google_stock_reservation") if isinstance((entry or {}).get("google_stock_reservation"), dict) else {}
-    return {"ok": True, "config": cfg, "reservation_setup": {"ok": bool(reservation.get("web_app_url")), "status": reservation.get("status") or "not_configured"}}
+    reservation = dict((entry or {}).get("google_stock_reservation")) if isinstance((entry or {}).get("google_stock_reservation"), dict) else {}
+    if reservation.get("web_app_url") and reservation.get("status") == "active":
+        try:
+            probe = _call_stock_reservation_script(entry or {}, cid, {"action":"available"})
+            if probe.get("ok") is not True:
+                raise RuntimeError(str(probe.get("error") or "Stock reservation health check failed"))
+        except Exception as health_exc:
+            reservation["status"] = "error"
+            reservation["last_error"] = str(health_exc)[:500]
+            updated_entry = dict(entry or {})
+            updated_entry["google_stock_reservation"] = reservation
+            _save_client_record(cid, updated_entry)
+    return {"ok": True, "config": cfg, "reservation_setup": {"ok": reservation.get("status") == "active" and bool(reservation.get("web_app_url")), "status": reservation.get("status") or "not_configured", "error": reservation.get("last_error") or ""}}
 
 
 @app.post("/api/my/google/sheets/config")
