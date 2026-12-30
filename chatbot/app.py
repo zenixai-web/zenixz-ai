@@ -9645,18 +9645,18 @@ def my_google_sheets_config_get(
     _, entry = _resolve_client(_get_db(), client_id=cid)
     cfg = _google_inventory_config(entry or {})
     reservation = dict((entry or {}).get("google_stock_reservation")) if isinstance((entry or {}).get("google_stock_reservation"), dict) else {}
-    if reservation.get("web_app_url") and reservation.get("status") == "active":
-        try:
-            probe = _call_stock_reservation_script(entry or {}, cid, {"action":"available"})
-            if probe.get("ok") is not True:
-                raise RuntimeError(str(probe.get("error") or "Stock reservation health check failed"))
-        except Exception as health_exc:
-            reservation["status"] = "error"
-            reservation["last_error"] = str(health_exc)[:500]
-            updated_entry = dict(entry or {})
-            updated_entry["google_stock_reservation"] = reservation
-            _save_client_record(cid, updated_entry)
-    return {"ok": True, "config": cfg, "reservation_setup": {"ok": reservation.get("status") == "active" and bool(reservation.get("web_app_url")), "status": reservation.get("status") or "not_configured", "error": reservation.get("last_error") or ""}}
+    # This endpoint is used to display saved setup state in the dashboard.
+    # Do not send a separate Apps Script health-check here: transient Google
+    # Web App 403 responses can incorrectly downgrade a working reservation
+    # deployment even when real reserve/commit requests are succeeding.
+    reservation_configured = bool(
+        reservation.get("web_app_url")
+        and reservation.get("secret_encrypted")
+        and reservation.get("script_id")
+        and reservation.get("deployment_id")
+    )
+    reservation_status = "active" if reservation_configured else (reservation.get("status") or "not_configured")
+    return {"ok": True, "config": cfg, "reservation_setup": {"ok": reservation_configured, "status": reservation_status, "error": "" if reservation_configured else (reservation.get("last_error") or "")}}
 
 
 @app.post("/api/my/google/sheets/config")
