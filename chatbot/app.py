@@ -111,6 +111,9 @@ ORDER_RETENTION_DAYS = 36500
 CHAT_RETENTION_DAYS = int(os.environ.get("CHAT_RETENTION_DAYS", "30"))
 
 _FIRESTORE_LAST_ERROR = ""
+_MAINTENANCE_CACHE_TTL_SECONDS = 20
+_MAINTENANCE_CACHE: Dict[str, Any] = {"expires_at": 0.0, "state": None}
+_MAINTENANCE_CACHE_LOCK = threading.Lock()
 
 COMMON_SINHALA_SERVICES_REPLY = (
     "Zenix AI වෙතින් ඔබේ business එක digital විදිහට දියුණු කරගන්න අවශ්‍ය AI සහ web solutions එකම තැනකින් ලබාගන්න පුළුවන්. අපි ලබාදෙන ප්‍රධාන services මෙන්න:\\n\\n"
@@ -972,23 +975,36 @@ def _normalize_maintenance_state(raw: Any = None) -> Dict[str, Any]:
 
 
 def _get_maintenance_state() -> Dict[str, Any]:
+    now = time.monotonic()
+    with _MAINTENANCE_CACHE_LOCK:
+        cached_state = _MAINTENANCE_CACHE.get("state")
+        if cached_state is not None and now < float(_MAINTENANCE_CACHE.get("expires_at") or 0):
+            return dict(cached_state, maintenance_exempt_client_ids=list(cached_state.get("maintenance_exempt_client_ids") or []))
+
     db = _get_db()
+    state = None
     if db:
         try:
             snap = db.collection("system").document(_maintenance_doc_id()).get()
-            if snap.exists:
-                state = _normalize_maintenance_state(snap.to_dict() or {})
-                _save_json(SYSTEM_STATE_FILE, state)
-                return state
-            return _normalize_maintenance_state()
+            state = _normalize_maintenance_state(snap.to_dict() or {}) if snap.exists else _normalize_maintenance_state()
+            _save_json(SYSTEM_STATE_FILE, state)
         except Exception as exc:
             print(f"Maintenance state Firestore read failed: {type(exc).__name__}: {exc}")
-    return _normalize_maintenance_state(_load_json(SYSTEM_STATE_FILE, {}))
+    if state is None:
+        state = _normalize_maintenance_state(_load_json(SYSTEM_STATE_FILE, {}))
+
+    with _MAINTENANCE_CACHE_LOCK:
+        _MAINTENANCE_CACHE["state"] = dict(state, maintenance_exempt_client_ids=list(state.get("maintenance_exempt_client_ids") or []))
+        _MAINTENANCE_CACHE["expires_at"] = time.monotonic() + _MAINTENANCE_CACHE_TTL_SECONDS
+    return state
 
 
 def _save_maintenance_state(st: Dict[str, Any]) -> None:
     clean = _normalize_maintenance_state(st)
     clean["updated_at"] = _utc_now_iso()
+    with _MAINTENANCE_CACHE_LOCK:
+        _MAINTENANCE_CACHE["state"] = None
+        _MAINTENANCE_CACHE["expires_at"] = 0.0
     _save_json(SYSTEM_STATE_FILE, clean)
     db = _get_db()
     if db:
@@ -1021,17 +1037,8 @@ def _fs_get_client(db, cid: str) -> Optional[Dict[str, Any]]:
             globals()["_FIRESTORE_LAST_ERROR"] = ""
             return data
 
-        # Admin listing also recognizes a client by its Firestore document ID,
-        # even when the document has no client_id field or uses a different case.
-        # Keep this full scan as a fallback only; the indexed lookups above stay first.
-        for d in db.collection("clients").stream():
-            data = d.to_dict() or {}
-            doc_cid = str(d.id or "").strip().upper()
-            field_cid = str(data.get("client_id") or "").strip().upper()
-            if clean_cid in (doc_cid, field_cid):
-                data["client_id"] = field_cid or doc_cid or clean_cid
-                globals()["_FIRESTORE_LAST_ERROR"] = ""
-                return data
+        # Do not scan the clients collection on a failed lookup. Only the direct
+        # document read and indexed client_id query are used on request paths.
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
     return None
@@ -1093,11 +1100,7 @@ def _fs_find_by_email(db, email_lower: str) -> Optional[str]:
             for d in docs:
                 data = d.to_dict() or {}
                 return str(data.get("client_id") or d.id).upper()
-        for d in db.collection("clients").stream():
-            data = d.to_dict() or {}
-            for field_name in ("email", "owner_email", "client_email"):
-                if str(data.get(field_name) or "").strip().lower() == em_clean:
-                    return str(data.get("client_id") or d.id).upper()
+        # Do not fall back to a full clients collection scan for email lookup.
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
     return None
@@ -1134,11 +1137,7 @@ def _find_duplicate_client(
                 found_id = _fs_find_by_email(db, em)
                 if found_id:
                     return {"client_id": found_id.upper(), "matched": "email"}
-            for doc in db.collection("clients").stream():
-                data = doc.to_dict() or {}
-                hit = matches(data, doc.id)
-                if hit:
-                    return hit
+            # Duplicate checks use indexed email lookups only; no full collection scan.
         except Exception as exc:
             globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
 
@@ -1167,14 +1166,7 @@ def _fs_find_by_username(db, username_val: str) -> Optional[Dict[str, Any]]:
                     data = d.to_dict() or {}
                     data["client_id"] = str(data.get("client_id") or d.id).upper()
                     return data
-        for d in db.collection("clients").stream():
-            data = d.to_dict() or {}
-            u_match = str(data.get("username") or "").strip().lower()
-            g_match = str(data.get("generated_username") or "").strip().lower()
-            c_match = str(data.get("client_id") or d.id or "").strip().lower()
-            if u_lower in (u_match, g_match, c_match):
-                data["client_id"] = str(data.get("client_id") or d.id).upper()
-                return data
+        # Username resolution is restricted to indexed equality queries.
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
     return None
@@ -10333,14 +10325,14 @@ def list_staff_links(client_id: Optional[str] = Query(default=None), authorizati
 
 def _staff_client_document_ref(db, client_id: str):
     cid = str(client_id or "").strip().upper()
+    if not db or not cid:
+        return None
     direct_ref = db.collection("clients").document(cid)
     direct_snap = direct_ref.get()
     if direct_snap.exists:
         return direct_ref
-    for item in db.collection("clients").stream():
-        row = item.to_dict() or {}
-        if str(row.get("client_id") or item.id).strip().upper() == cid:
-            return item.reference
+    for item in db.collection("clients").where("client_id", "==", cid).limit(1).stream():
+        return item.reference
     return None
 
 
