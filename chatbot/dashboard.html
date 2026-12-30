@@ -5646,21 +5646,37 @@ function dashboardAvatarSvg(key){
       }
     }
 
+    let dashboardConnectionRetryCount = 0;
+
     function showDashboardConnectionError(error) {
       let overlay = document.getElementById("dashboardConnectionError");
       if (!overlay) {
         overlay = document.createElement("div");
         overlay.id = "dashboardConnectionError";
         overlay.style.cssText = "position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(2,6,23,.82);";
-        overlay.innerHTML = '<section style="width:min(440px,100%);padding:24px;border-radius:16px;border:1px solid var(--border,#334155);background:var(--panel,#111827);color:var(--text,#f8fafc);box-shadow:0 24px 70px rgba(0,0,0,.4)"><strong style="font-size:18px">Dashboard connection issue</strong><p data-connection-message style="margin:10px 0 18px;color:var(--muted,#94a3b8);line-height:1.55">The server is temporarily unavailable. Your login session is still saved; you do not need to sign in again.</p><button type="button" data-connection-retry class="btn">Retry</button></section>';
+        overlay.innerHTML = '<section style="width:min(440px,100%);padding:24px;border-radius:16px;border:1px solid var(--border,#334155);background:var(--panel,#111827);color:var(--text,#f8fafc);box-shadow:0 24px 70px rgba(0,0,0,.4)"><strong style="font-size:18px">Dashboard connection issue</strong><p data-connection-message style="margin:10px 0 18px;color:var(--muted,#94a3b8);line-height:1.55">The server is temporarily unavailable. You can retry or return to the login page.</p><div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-connection-retry class="btn">Retry</button><button type="button" data-connection-login class="btn-ghost">Back to Login</button></div></section>';
         document.body.appendChild(overlay);
         overlay.querySelector("[data-connection-retry]").addEventListener("click", () => {
+          dashboardConnectionRetryCount += 1;
           overlay.remove();
           loadFirestoreClientData();
         });
+        overlay.querySelector("[data-connection-login]").addEventListener("click", () => {
+          try {
+            sessionStorage.removeItem("zenix_auth_pass");
+            localStorage.removeItem("zenix_client_last_activity_" + ACTIVE_CLIENT_ID);
+          } catch (_) {}
+          window.location.replace(resolveLoginPageUrl());
+        });
       }
       const message = overlay.querySelector("[data-connection-message]");
-      if (message) message.textContent = "The server is temporarily unavailable. Your login session is still saved; you do not need to sign in again. " + (error && error.message ? error.message : "");
+      const retryButton = overlay.querySelector("[data-connection-retry]");
+      if (dashboardConnectionRetryCount > 0) {
+        if (message) message.textContent = "The dashboard could not reconnect after retry. Please return to the login page and sign in again. " + (error && error.message ? error.message : "");
+        if (retryButton) retryButton.hidden = true;
+      } else if (message) {
+        message.textContent = "The server is temporarily unavailable. Your login session is still saved; you can retry or return to the login page. " + (error && error.message ? error.message : "");
+      }
     }
 
     async function loadFirestoreClientData() {
