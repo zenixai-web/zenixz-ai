@@ -1,8 +1,8 @@
-/* Shared client idle-session guard: one 10-minute timer across all authenticated client pages. */
+/* Shared client idle-session guard: one 4-hour inactivity limit across authenticated client pages. */
 (function () {
   "use strict";
   const SESSION_KEY = "zenix_auth_pass";
-  const IDLE_LIMIT_MS = 10 * 60 * 1000;
+  const IDLE_LIMIT_MS = 4 * 60 * 60 * 1000;
   const LOGIN_URL = "/chatbot/login?reason=inactive";
   let session = null;
   try { session = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch (_) {}
