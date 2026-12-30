@@ -3982,7 +3982,7 @@ function doPost(e) {
 
 
 def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> Dict[str, Any]:
-    """Create the bound Apps Script and Stock Reservations tab for the selected inventory sheet."""
+    """Create a standalone Apps Script Web App for the selected inventory sheet."""
     db = _get_db()
     if not db:
         raise RuntimeError("Google connection storage is unavailable")
@@ -4006,6 +4006,18 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     script_config = current.get("google_stock_reservation") if isinstance(current.get("google_stock_reservation"), dict) else {}
     if str(script_config.get("spreadsheet_id") or "") != spreadsheet_id:
         script_config = {}
+    # Migrate older spreadsheet-bound projects to standalone projects. Keep the
+    # encrypted shared secret so existing reservation records remain compatible.
+    if script_config.get("script_id") and script_config.get("project_type") != "standalone":
+        script_config.update({
+            "script_id": "",
+            "deployment_id": "",
+            "web_app_url": "",
+            "status": "migrating",
+            "previous_script_id": str(script_config.get("script_id") or ""),
+        })
+        current["google_stock_reservation"] = script_config
+        _save_client_record(resolved_cid, current)
     if script_config.get("web_app_url") and script_config.get("status") == "active":
         try:
             probe = _call_stock_reservation_script(current, resolved_cid, {"action":"available"})
@@ -4028,11 +4040,11 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
         script_config["secret_encrypted"] = _google_token_cipher().encrypt(secret_key.encode("utf-8")).decode("ascii")
     script_id = str(script_config.get("script_id") or "")
     if not script_id:
-        project = _google_apps_script_api_call(access_token, "https://script.googleapis.com/v1/projects", "POST", {"title":"Zenix AI Stock Reservations - " + resolved_cid, "parentId":spreadsheet_id})
+        project = _google_apps_script_api_call(access_token, "https://script.googleapis.com/v1/projects", "POST", {"title":"Zenix AI Stock Reservations - " + resolved_cid})
         script_id = str(project.get("scriptId") or "")
         if not script_id:
             raise RuntimeError("Google did not return an Apps Script project ID.")
-        script_config.update({"script_id":script_id,"spreadsheet_id":spreadsheet_id,"created_at":_utc_now_iso(),"status":"creating"})
+        script_config.update({"script_id":script_id,"spreadsheet_id":spreadsheet_id,"created_at":_utc_now_iso(),"status":"creating","project_type":"standalone"})
         current["google_stock_reservation"] = script_config
         _save_client_record(resolved_cid,current)
     source = _build_stock_reservation_apps_script(resolved_cid,secret_key,spreadsheet_id,stock_tab,int(inventory.get("header_row") or 1),inventory.get("columns") if isinstance(inventory.get("columns"),dict) else {})
@@ -4054,7 +4066,7 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     web_app_url = str((web_app or {}).get("url") or "")
     if not web_app_url:
         raise RuntimeError("Google created the Apps Script deployment but did not return its Web App URL.")
-    script_config.update({"script_id":script_id,"deployment_id":str(deployment.get("deploymentId") or ""),"web_app_url":web_app_url,"spreadsheet_id":spreadsheet_id,"worksheet":stock_tab,"status":"verifying","updated_at":_utc_now_iso()})
+    script_config.update({"script_id":script_id,"deployment_id":str(deployment.get("deploymentId") or ""),"web_app_url":web_app_url,"spreadsheet_id":spreadsheet_id,"worksheet":stock_tab,"project_type":"standalone","status":"verifying","updated_at":_utc_now_iso()})
     current["google_stock_reservation"] = script_config
     _save_client_record(resolved_cid,current)
     try:
