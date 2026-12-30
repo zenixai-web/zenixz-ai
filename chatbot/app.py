@@ -4066,7 +4066,7 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
         script_config["last_error"] = str(probe_exc)[:500]
         current["google_stock_reservation"] = script_config
         _save_client_record(resolved_cid,current)
-        raise RuntimeError("Google created the reservation deployment, but its Web App did not pass the access test: " + str(probe_exc)[:350])
+        raise RuntimeError("Google created the reservation deployment, but its Web App did not pass the access test: " + str(probe_exc)[:1200])
     script_config["status"] = "active"
     script_config.pop("last_error", None)
     script_config["verified_at"] = _utc_now_iso()
