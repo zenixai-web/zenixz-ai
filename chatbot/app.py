@@ -4060,12 +4060,17 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     version_number = int(version.get("versionNumber") or 0)
     if not version_number:
         raise RuntimeError("Google did not create a version for the stock reservation script.")
-    deployment = _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/deployments","POST",{"versionNumber":version_number,"manifestFileName":"appsscript","description":"Zenix AI atomic stock reservations","entryPoints":[{"entryPointType":"WEB_APP","webApp":{"entryPointConfig":{"access":"ANYONE_ANONYMOUS","executeAs":"USER_DEPLOYING"}}}]})
+    deployment = _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/deployments","POST",{"versionNumber":version_number,"manifestFileName":"appsscript","description":"Zenix AI atomic stock reservations"})
     entry_points = deployment.get("entryPoints") if isinstance(deployment.get("entryPoints"),list) else []
     web_app = next((item.get("webApp") for item in entry_points if isinstance(item,dict) and item.get("entryPointType")=="WEB_APP" and isinstance(item.get("webApp"),dict)),{})
     web_app_url = str((web_app or {}).get("url") or "")
+    web_app_config = (web_app or {}).get("entryPointConfig") if isinstance((web_app or {}).get("entryPointConfig"), dict) else {}
+    deployed_access = str(web_app_config.get("access") or "unknown")
+    deployed_execute_as = str(web_app_config.get("executeAs") or "unknown")
     if not web_app_url:
         raise RuntimeError("Google created the Apps Script deployment but did not return its Web App URL.")
+    if deployed_access != "ANYONE_ANONYMOUS" or deployed_execute_as != "USER_DEPLOYING":
+        raise RuntimeError("Google returned an unexpected Stock Reservations deployment permission: access=" + deployed_access + ", executeAs=" + deployed_execute_as + ". Expected ANYONE_ANONYMOUS and USER_DEPLOYING.")
     script_config.update({"script_id":script_id,"deployment_id":str(deployment.get("deploymentId") or ""),"web_app_url":web_app_url,"spreadsheet_id":spreadsheet_id,"worksheet":stock_tab,"project_type":"standalone","status":"verifying","updated_at":_utc_now_iso()})
     current["google_stock_reservation"] = script_config
     _save_client_record(resolved_cid,current)
