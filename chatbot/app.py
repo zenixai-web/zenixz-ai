@@ -4098,7 +4098,34 @@ def _call_stock_reservation_script(entry: Dict[str, Any], cid: str, payload: Dic
             response_body = re.sub(r"\\s+", " ", response_body).strip()[:500]
         except Exception:
             response_body = ""
-        detail = (" — " + response_body) if response_body else ""
+        # Apps Script Web Apps can redirect from script.google.com to
+        # script.googleusercontent.com. Include the final response location
+        # and a small set of non-sensitive headers to distinguish a script
+        # response from Google's sign-in / access-control HTML page.
+        response_url = str(getattr(exc, "url", "") or "")
+        try:
+            parsed_response_url = urllib.parse.urlsplit(response_url)
+            response_location = (parsed_response_url.netloc + parsed_response_url.path)[:300]
+        except Exception:
+            response_location = response_url[:300]
+        response_headers = getattr(exc, "headers", None)
+        header_details = []
+        if response_headers:
+            for header_name in ("Content-Type", "Location", "Server"):
+                header_value = response_headers.get(header_name)
+                if header_value:
+                    header_details.append(header_name.lower()+"="+str(header_value)[:200])
+        diagnostics = []
+        if response_location:
+            diagnostics.append("response_url="+response_location)
+        if header_details:
+            diagnostics.append("headers: "+", ".join(header_details))
+        detail_parts = []
+        if response_body:
+            detail_parts.append(response_body)
+        if diagnostics:
+            detail_parts.append("; ".join(diagnostics))
+        detail = (" — " + " | ".join(detail_parts)) if detail_parts else ""
         raise RuntimeError("Stock reservation script returned HTTP "+str(exc.code)+detail)
     except Exception as exc:
         raise RuntimeError("Stock reservation request failed: "+str(exc))
