@@ -1137,7 +1137,17 @@ def _find_duplicate_client(
                 found_id = _fs_find_by_email(db, em)
                 if found_id:
                     return {"client_id": found_id.upper(), "matched": "email"}
-            # Duplicate checks use indexed email lookups only; no full collection scan.
+            # Check business registration numbers through bounded indexed lookups too.
+            if br:
+                br_candidates = {br, (business_reg_no or "").strip().upper()}
+                for field_name in ("business_reg_no", "br_number"):
+                    for candidate in br_candidates:
+                        for doc in db.collection("clients").where(field_name, "==", candidate).limit(1).stream():
+                            data = doc.to_dict() or {}
+                            hit = matches(data, doc.id)
+                            if hit:
+                                return hit
+            # No full clients collection scan is performed during registration.
         except Exception as exc:
             globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
 
@@ -1157,15 +1167,17 @@ def _fs_find_by_username(db, username_val: str) -> Optional[Dict[str, Any]]:
     u_clean = username_val.strip()
     u_lower = u_clean.lower()
     try:
-        for field_name in ("username", "generated_username", "client_id"):
-            for candidate in (u_clean, u_lower, u_clean.upper()):
-                docs = (
-                    db.collection("clients").where(field_name, "==", candidate).limit(1).stream()
-                )
-                for d in docs:
-                    data = d.to_dict() or {}
-                    data["client_id"] = str(data.get("client_id") or d.id).upper()
-                    return data
+        indexed_lookups = (
+            ("username", u_lower),
+            ("generated_username", u_lower),
+            ("client_id", u_clean.upper()),
+        )
+        for field_name, candidate in indexed_lookups:
+            docs = db.collection("clients").where(field_name, "==", candidate).limit(1).stream()
+            for d in docs:
+                data = d.to_dict() or {}
+                data["client_id"] = str(data.get("client_id") or d.id).upper()
+                return data
         # Username resolution is restricted to indexed equality queries.
     except Exception as exc:
         globals()["_FIRESTORE_LAST_ERROR"] = str(exc)
