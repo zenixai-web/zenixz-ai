@@ -4060,7 +4060,7 @@ def _ensure_google_stock_reservation_script(entry: Dict[str, Any], cid: str) -> 
     version_number = int(version.get("versionNumber") or 0)
     if not version_number:
         raise RuntimeError("Google did not create a version for the stock reservation script.")
-    deployment = _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/deployments","POST",{"versionNumber":version_number,"manifestFileName":"appsscript","description":"Zenix AI atomic stock reservations"})
+    deployment = _google_apps_script_api_call(access_token,"https://script.googleapis.com/v1/projects/"+urllib.parse.quote(script_id,safe="")+"/deployments","POST",{"versionNumber":version_number,"manifestFileName":"appsscript","description":"Zenix AI atomic stock reservations","entryPoints":[{"entryPointType":"WEB_APP","webApp":{"entryPointConfig":{"access":"ANYONE_ANONYMOUS","executeAs":"USER_DEPLOYING"}}}]})
     entry_points = deployment.get("entryPoints") if isinstance(deployment.get("entryPoints"),list) else []
     web_app = next((item.get("webApp") for item in entry_points if isinstance(item,dict) and item.get("entryPointType")=="WEB_APP" and isinstance(item.get("webApp"),dict)),{})
     web_app_url = str((web_app or {}).get("url") or "")
