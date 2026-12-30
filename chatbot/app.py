@@ -9700,7 +9700,7 @@ def my_google_sheets_reservations_setup(authorization: Optional[str] = Header(de
         config = _ensure_google_stock_reservation_script(entry, cid)
         return {"ok":True,"status":config.get("status"),"web_app_url":config.get("web_app_url")}
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)[:400])
+        raise HTTPException(status_code=502, detail=str(exc)[:1200])
 
 
 @app.get("/api/my/google/sheets/rows")
