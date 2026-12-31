@@ -1,6 +1,7 @@
-"""Zenix AI private Admin API. Deploy as a separate Render Web Service.
-This service only manages the existing Firestore `clients` documents and
-admin OTP/session collections. It does not run or modify chatbot endpoints.
+"""Zenix AI standalone Admin API and Admin Portal server.
+Deploy this application independently from the customer-facing Production API.
+It manages authorized Admin Portal operations and the shared Firestore client
+records, plus Admin OTP/session and audit collections.
 """
 from __future__ import annotations
 
