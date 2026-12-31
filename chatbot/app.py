@@ -5245,8 +5245,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Admin API can be disabled on the VPS while remaining enabled on Render.
-if os.getenv("ENABLE_ADMIN_API_MOUNT", "true").strip().lower() not in {"false", "0", "no", "off"}:
+# Admin API runs as a separate service (admin_backend:app).
+# Keep it disabled in the Production application by default.
+if os.getenv("ENABLE_ADMIN_API_MOUNT", "false").strip().lower() not in {"false", "0", "no", "off"}:
     from admin_backend import app as admin_backend_app
     app.mount("/admin-api", admin_backend_app)
 
