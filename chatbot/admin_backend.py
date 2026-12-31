@@ -8,6 +8,7 @@ import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
 import secrets
 import time
 import urllib.request
@@ -16,7 +17,7 @@ from typing import Any
 
 import firebase_admin
 from firebase_admin import credentials, firestore
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, FileResponse, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -308,8 +309,17 @@ def save_system_maintenance(
 
 
 @app.get("/")
+@app.get("/admin-portal.html")
 def root():
-    return {"ok": True, "service": APP_NAME}
+    # Serve the Admin Portal from the isolated Admin service itself.
+    portal_path = Path(__file__).resolve().parent / "admin-portal.html"
+    if not portal_path.is_file():
+        raise HTTPException(status_code=404, detail="Admin Portal frontend not found")
+    return FileResponse(
+        portal_path,
+        media_type="text/html",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/health")
