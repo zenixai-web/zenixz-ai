@@ -1,6 +1,7 @@
-"""Zenix AI private Admin API. Deploy as a separate Render Web Service.
-This service only manages the existing Firestore `clients` documents and
-admin OTP/session collections. It does not run or modify chatbot endpoints.
+"""Zenix AI standalone Admin API and Admin Portal server.
+Deploy this application independently from the customer-facing Production API.
+It manages authorized Admin Portal operations and the shared Firestore client
+records, plus Admin OTP/session and audit collections.
 """
 from __future__ import annotations
 
@@ -8,16 +9,18 @@ import hashlib
 import hmac
 import json
 import os
+from pathlib import Path
 import secrets
 import time
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 import firebase_admin
 from firebase_admin import credentials, firestore
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 APP_NAME = "Zenix AI Admin API"
@@ -178,14 +181,17 @@ def get_system_maintenance(
     now = datetime.now(timezone.utc)
     scheduled_active = False
     scheduled_pending = False
+    scheduled_end_at = ""
     if scheduled_at:
         try:
             scheduled_dt = datetime.fromisoformat(scheduled_at.replace("Z", "+00:00"))
             if scheduled_dt.tzinfo is None:
                 scheduled_dt = scheduled_dt.replace(tzinfo=timezone.utc)
-            start = scheduled_dt.astimezone(timezone.utc)
-            scheduled_active = start <= now < start + timedelta(hours=duration_hours)
-            scheduled_pending = now < start
+            scheduled_start = scheduled_dt.astimezone(timezone.utc)
+            scheduled_end = scheduled_start + timedelta(hours=duration_hours)
+            scheduled_active = scheduled_start <= now < scheduled_end
+            scheduled_pending = now < scheduled_start
+            scheduled_end_at = scheduled_end.isoformat()
         except (TypeError, ValueError):
             scheduled_active = False
             scheduled_pending = False
@@ -202,20 +208,67 @@ def get_system_maintenance(
             manual_active = now < manual_end
         except (TypeError, ValueError):
             pass
+    active = bool(manual_active or scheduled_active)
     return {
         "ok": True,
-        "maintenance_mode": bool(manual_active or scheduled_active),
-        "maintenance_active": manual_active or scheduled_active,
+        "maintenance_mode": active,
+        "maintenance_active": active,
         "maintenance_scheduled_active": scheduled_active,
         "maintenance_scheduled": scheduled_pending,
         "maintenance_message": str(raw.get("maintenance_message") or "Zenix AI is temporarily unavailable for scheduled maintenance.")[:500],
         "maintenance_exempt_client_ids": sorted({str(x).strip().upper() for x in ids if str(x).strip()}),
         "maintenance_scheduled_at": scheduled_at[:64],
         "maintenance_duration_hours": duration_hours,
-        "maintenance_end_at": (start + timedelta(hours=duration_hours)).isoformat() if scheduled_at and "start" in locals() else manual_end_at,
-        "maintenance_started_at": str(raw.get("maintenance_started_at") or "")[:64],
+        "maintenance_end_at": scheduled_end_at or manual_end_at,
+        "maintenance_started_at": started_at[:64],
         "maintenance_notice": str(raw.get("maintenance_notice") or "")[:500],
         "updated_at": raw.get("updated_at") or "",
+    }
+
+class MaintenanceBypassUpdate(BaseModel):
+    maintenance_exempt_client_ids: list[str] = Field(default_factory=list, max_length=200)
+
+
+@app.post("/api/admin/portal/maintenance/bypass")
+def save_maintenance_bypass(
+    payload: MaintenanceBypassUpdate,
+    x_admin_secret: str | None = Header(default=None),
+    x_admin_portal_token: str | None = Header(default=None),
+):
+    """Update only the bypass Client ID list; preserve every other maintenance setting."""
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    exempt_ids = sorted({
+        str(value or "").strip().upper()[:100]
+        for value in payload.maintenance_exempt_client_ids
+        if str(value or "").strip()
+    })[:200]
+    ref = db.collection("system").document(_maintenance_doc_id())
+    updated_at = _utc_iso()
+    try:
+        ref.set({
+            "maintenance_exempt_client_ids": exempt_ids,
+            "updated_at": updated_at,
+        }, merge=True)
+        saved = ref.get()
+        raw = saved.to_dict() if saved.exists else {}
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Could not save maintenance bypass Client IDs to Firestore") from exc
+    saved_ids = sorted({
+        str(value).strip().upper()
+        for value in (raw.get("maintenance_exempt_client_ids") or [])
+        if str(value).strip()
+    }) if isinstance(raw.get("maintenance_exempt_client_ids"), list) else []
+    db.collection("admin_portal_audit").add({
+        "action": "maintenance_bypass_client_ids_updated",
+        "exempt_client_count": len(saved_ids),
+        "at": updated_at,
+        "by": ADMIN_EMAIL,
+    })
+    return {
+        "ok": True,
+        "maintenance_exempt_client_ids": saved_ids,
+        "maintenance_scheduled_at": str(raw.get("maintenance_scheduled_at") or ""),
+        "maintenance_mode": bool(raw.get("maintenance_mode", False)),
     }
 
 
@@ -235,6 +288,7 @@ def save_system_maintenance(
     state = {
         "maintenance_mode": bool(payload.maintenance_mode),
         "maintenance_started_at": _utc_iso() if payload.maintenance_mode else "",
+        "maintenance_duration_hours": payload.maintenance_duration_hours,
         "maintenance_message": message[:500],
         "maintenance_exempt_client_ids": exempt_ids[:200],
         "maintenance_scheduled_at": payload.maintenance_scheduled_at.strip()[:64] if payload.maintenance_mode or payload.maintenance_scheduled_at.strip() else "",
@@ -257,8 +311,17 @@ def save_system_maintenance(
 
 
 @app.get("/")
+@app.get("/admin-portal.html")
 def root():
-    return {"ok": True, "service": APP_NAME}
+    # Serve the Admin Portal from the isolated Admin service itself.
+    portal_path = Path(__file__).resolve().parent / "admin-portal.html"
+    if not portal_path.is_file():
+        raise HTTPException(status_code=404, detail="Admin Portal frontend not found")
+    return FileResponse(
+        portal_path,
+        media_type="text/html",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 @app.get("/health")
@@ -392,18 +455,29 @@ SAFE_CLIENT_FIELDS = (
     "business_reg_no", "br_number", "plan", "plan_active", "is_premium",
     "expires_at", "conversations_limit", "conversations_used", "ai_credits_usd", "stock_deduction_enabled",
     "file_storage_mb", "file_storage_limit_mb", "vector_db_mb", "vector_db_limit_mb",
-    "table_rows_used", "table_rows_limit", "registration_ip", "last_login_ip", "stock_webapp_url",
+    "table_rows_used", "table_rows_limit", "registration_ip", "last_login_ip", "last_login_at",
+    "last_login_device", "last_login_model", "last_login_platform", "last_login_browser", "last_login_user_agent", "stock_webapp_url",
     "stock_csv_url", "widget_options", "suspended", "order_automation_access",
     "order_workflow_enabled", "contact_phone", "business_area", "delivery_info",
     "bank_details", "bank_accounts", "basic_info", "knowledge_base", "ai_fallback_message", "ai_fallback_contact", "dashboard_lang", "otp_limit_mode", "staff_link_limit", "staff_order_access_enabled",
     "feature_permissions", "show_microphone_button", "hide_branding", "strict_off_topic",
     "appearance", "public_preview_enabled", "maintenance_enabled", "maintenance_message",
+    "verification_status", "verified_at", "verified_by",
+    "onboarding_required", "onboarding_completed", "onboarding_step",
+    "onboarding_status", "onboarding_submitted_at", "business_type",
+    "business_description", "trial_offer_eligible", "trial_offer_dismissed", "trial_3_days_used", "trial_10_days_used", "trial_started_at",
 )
 
 
 def _safe_client(cid: str, raw: dict[str, Any]) -> dict[str, Any]:
     result = {key: raw.get(key) for key in SAFE_CLIENT_FIELDS if key in raw}
     result["client_id"] = str(raw.get("client_id") or cid).upper()
+    # Legacy accounts without this field are treated as verified; do not mutate them.
+    status = str(raw.get("verification_status") or "verified").strip().lower()
+    onboarding_pending = bool(raw.get("onboarding_required")) and not bool(raw.get("onboarding_completed"))
+    result["verification_status"] = "unverified" if status == "unverified" or onboarding_pending else "verified"
+    result["verified_at"] = raw.get("verified_at") or ""
+    result["verified_by"] = raw.get("verified_by") or ""
     result["email"] = str(raw.get("email") or raw.get("owner_email") or "")
     result["username"] = str(raw.get("username") or raw.get("generated_username") or "")
     result["store_name"] = str(raw.get("store_name") or "")
@@ -449,7 +523,6 @@ def list_clients(x_admin_secret: str | None = Header(default=None), x_admin_port
                     if service in connections and connection_data.get("refresh_token_encrypted"):
                         connections[service] = True
             except Exception:
-                # Keep the client list available even if a connection subcollection cannot be read.
                 pass
             safe["google_connections"] = connections
             clients.append(safe)
@@ -491,12 +564,12 @@ def list_staff_links(client_id: str, x_admin_secret: str | None = Header(default
     links = []
     for doc in db.collection("staff_access_links").where("client_id", "==", cid).stream():
         row = doc.to_dict() or {}
-        links.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_verify_payments": bool(row.get("can_verify_payments")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_count": int(row.get("last_access_count") or 0)})
+        links.append({"link_id": row.get("link_id"), "label": row.get("label"), "created_at": row.get("created_at"), "expires_at": row.get("expires_at"), "revoked": bool(row.get("revoked")), "can_view_orders": bool(row.get("can_view_orders", True)), "can_access_full_tracking": bool(row.get("can_access_full_tracking")), "can_confirm_orders": bool(row.get("can_confirm_orders")), "can_verify_payments": bool(row.get("can_verify_payments")), "last_access_at": row.get("last_access_at"), "last_access_ip": row.get("last_access_ip"), "last_access_user_agent": row.get("last_access_user_agent"), "last_access_device": row.get("last_access_device"), "last_access_model": row.get("last_access_model"), "last_access_count": int(row.get("unique_device_count") or len(row.get("access_devices") if isinstance(row.get("access_devices"), list) else [])), "access_devices": row.get("access_devices") if isinstance(row.get("access_devices"), list) else []})
     links.sort(key=lambda x: str(x.get("created_at") or ""), reverse=True)
     logs = []
     for doc in db.collection("staff_access_logs").where("client_id", "==", cid).stream():
         row = doc.to_dict() or {}
-        logs.append({k: row.get(k) for k in ("link_id", "ip", "accessed_at", "action", "order_id", "status", "can_confirm_orders", "can_verify_payments", "revoked")})
+        logs.append({k: row.get(k) for k in ("link_id", "ip", "accessed_at", "action", "order_id", "status", "device", "user_agent", "can_confirm_orders", "can_verify_payments", "revoked")})
     logs.sort(key=lambda x: str(x.get("accessed_at") or ""), reverse=True)
     return {"ok": True, "client_id": cid, "links": links, "logs": logs[:200]}
 
@@ -512,21 +585,119 @@ class StaffLinkAdminUpdate(BaseModel):
     revoked: bool = False
 
 
+def _staff_link_control_seed(db, client_id: str) -> list[str]:
+    now = time.time()
+    ids = []
+    for item in db.collection("staff_access_links").where("client_id", "==", client_id).stream():
+        row = item.to_dict() or {}
+        if row.get("revoked") is not True and float(row.get("expires_at_ts") or 0) > now:
+            ids.append(item.id)
+    return ids
+
+
 @app.post("/api/admin/portal/staff-link/update")
 def update_staff_link(payload: StaffLinkAdminUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
     cid = payload.client_id.strip().upper()
-    for doc in db.collection("staff_access_links").where("client_id", "==", cid).stream():
-        row = doc.to_dict() or {}
-        if str(row.get("link_id") or "") != payload.link_id:
-            continue
-        patch = {"label": payload.label.strip(), "can_view_orders": bool(payload.can_view_orders), "can_access_full_tracking": bool(payload.can_view_orders and payload.can_access_full_tracking), "can_confirm_orders": bool(payload.can_view_orders and payload.can_confirm_orders), "can_verify_payments": bool(payload.can_view_orders and payload.can_verify_payments), "revoked": bool(payload.revoked)}
-        if payload.revoked and not row.get("revoked"):
+    target_ref = None
+    for item in db.collection("staff_access_links").where("client_id", "==", cid).stream():
+        row = item.to_dict() or {}
+        if str(row.get("link_id") or "") == payload.link_id:
+            target_ref = item.reference
+            break
+    if target_ref is None:
+        raise HTTPException(status_code=404, detail="Staff link not found")
+
+    links_collection = db.collection("staff_access_links")
+    control_ref = db.collection("staff_access_controls").document(cid)
+    seed_ids = _staff_link_control_seed(db, cid)
+    transaction = db.transaction()
+
+    @firestore.transactional
+    def _apply_admin_link_update(txn):
+        control_snap = control_ref.get(transaction=txn)
+        control = control_snap.to_dict() or {} if control_snap.exists else {}
+        stored_ids = control.get("active_link_ids") if isinstance(control.get("active_link_ids"), list) else []
+        candidate_ids = list(dict.fromkeys([*(str(value) for value in stored_ids if value), *seed_ids]))
+        if target_ref.id not in candidate_ids:
+            candidate_ids.append(target_ref.id)
+
+        snapshots = {}
+        for digest in candidate_ids:
+            ref = links_collection.document(digest)
+            snapshots[digest] = txn.get(ref)
+        target_snap = snapshots.get(target_ref.id)
+        if target_snap is None or not target_snap.exists:
+            raise HTTPException(status_code=404, detail="Staff link not found")
+
+        now = time.time()
+        active_ids = []
+        active_confirmers = []
+        for digest, snap in snapshots.items():
+            row = snap.to_dict() or {} if snap.exists else {}
+            if row.get("revoked") is not True and float(row.get("expires_at_ts") or 0) > now:
+                active_ids.append(digest)
+                if row.get("can_confirm_orders") is True:
+                    active_confirmers.append(digest)
+
+        target_row = target_snap.to_dict() or {}
+        if target_row.get("revoked") is True and not payload.revoked:
+            raise HTTPException(status_code=409, detail="Revoked staff links cannot be reactivated. Create a new staff link instead.")
+        can_confirm = bool(payload.can_view_orders and payload.can_confirm_orders and not payload.revoked)
+        target_is_active = target_ref.id in active_ids
+        if can_confirm and target_is_active:
+            other_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+            if other_confirmers:
+                raise HTTPException(status_code=409, detail="Only one active staff link can have order-confirmation permission. Revoke or remove that permission from the current confirmer first.")
+            active_confirmers = [target_ref.id]
+        else:
+            # Clean up duplicate confirmer permissions left by older non-atomic versions.
+            active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+            for duplicate_digest in active_confirmers[1:]:
+                txn.set(links_collection.document(duplicate_digest), {"can_confirm_orders": False}, merge=True)
+            active_confirmers = active_confirmers[:1]
+
+        patch = {
+            "label": payload.label.strip(),
+            "can_view_orders": bool(payload.can_view_orders),
+            "can_access_full_tracking": bool(payload.can_view_orders and payload.can_access_full_tracking),
+            "can_confirm_orders": can_confirm,
+            "can_verify_payments": bool(payload.can_view_orders and payload.can_verify_payments),
+            "revoked": bool(payload.revoked),
+        }
+        if payload.revoked and not target_row.get("revoked"):
             patch["revoked_at"] = _utc_iso()
-        doc.reference.set(patch, merge=True)
-        db.collection("staff_access_logs").add({"link_id": payload.link_id, "client_id": cid, "accessed_at": _utc_iso(), "action": "admin_update", "revoked": bool(payload.revoked), "can_confirm_orders": patch["can_confirm_orders"], "can_verify_payments": patch["can_verify_payments"]})
-        return {"ok": True, "updated": True, "link_id": payload.link_id}
-    raise HTTPException(status_code=404, detail="Staff link not found")
+
+        if payload.revoked:
+            active_ids = [digest for digest in active_ids if digest != target_ref.id]
+        if target_ref.id in active_ids:
+            if can_confirm:
+                active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+                active_confirmers.append(target_ref.id)
+            else:
+                active_confirmers = [digest for digest in active_confirmers if digest != target_ref.id]
+
+        confirmer_id = active_confirmers[0] if active_confirmers else ""
+        txn.set(target_ref, patch, merge=True)
+        txn.set(control_ref, {
+            "client_id": cid,
+            "active_link_ids": active_ids,
+            "confirmer_link_id": confirmer_id,
+            "updated_at": _utc_iso(),
+        }, merge=True)
+        return patch
+
+    patch = _apply_admin_link_update(transaction)
+    db.collection("staff_access_logs").add({
+        "link_id": payload.link_id,
+        "client_id": cid,
+        "accessed_at": _utc_iso(),
+        "action": "admin_update",
+        "revoked": bool(payload.revoked),
+        "can_confirm_orders": patch["can_confirm_orders"],
+        "can_verify_payments": patch["can_verify_payments"],
+    })
+    return {"ok": True, "updated": True, "link_id": payload.link_id}
 
 
 
@@ -624,6 +795,85 @@ def validate_workflow_draft(payload: WorkflowDraft, x_admin_secret: str | None =
     return {"ok": True, "valid": not errors, "errors": errors}
 
 
+class ClientVerificationUpdate(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+
+
+@app.post("/api/admin/portal/client/verify")
+def verify_client_account(payload: ClientVerificationUpdate, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = payload.client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="Valid client_id is required")
+    doc_ref = db.collection("clients").document(cid)
+    snap = doc_ref.get()
+    if not snap.exists:
+        found = None
+        for doc in db.collection("clients").stream():
+            row = doc.to_dict() or {}
+            if str(row.get("client_id") or doc.id).strip().upper() == cid:
+                found = doc.reference
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Client not found")
+        doc_ref = found
+        snap = doc_ref.get()
+    current = snap.to_dict() or {}
+    if bool(current.get("onboarding_required")) and not bool(current.get("onboarding_completed")):
+        raise HTTPException(status_code=409, detail="The client must complete business onboarding before admin verification.")
+    existing_status = str(current.get("verification_status") or "verified").strip().lower()
+    if existing_status != "unverified":
+        return {"ok": True, "client_id": cid, "verification_status": "verified", "already_verified": True}
+    now = _utc_iso()
+    doc_ref.set({"verification_status": "verified", "verified_at": now, "verified_by": ADMIN_EMAIL or "admin"}, merge=True)
+    db.collection("admin_portal_audit").add({"action": "client_verified", "client_id": cid, "at": now, "admin_email": ADMIN_EMAIL or "admin"})
+    updated = doc_ref.get().to_dict() or {}
+    if str(updated.get("verification_status") or "").lower() != "verified":
+        raise HTTPException(status_code=503, detail="Firebase did not confirm the verification update")
+    return {"ok": True, "client_id": cid, "verification_status": "verified", "verified_at": updated.get("verified_at", now)}
+
+
+
+
+class GoogleSheetsAdminDisconnect(BaseModel):
+    client_id: str = Field(min_length=1, max_length=100)
+
+
+@app.post("/api/admin/portal/google/sheets/disconnect")
+def admin_disconnect_google_sheets(payload: GoogleSheetsAdminDisconnect, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
+    db = _require_admin(x_admin_secret, x_admin_portal_token)
+    cid = payload.client_id.strip().upper()
+    if not cid:
+        raise HTTPException(status_code=400, detail="Valid client_id is required")
+    client_ref = db.collection("clients").document(cid)
+    snap = client_ref.get()
+    if not snap.exists:
+        found = None
+        for item in db.collection("clients").stream():
+            row = item.to_dict() or {}
+            if str(row.get("client_id") or item.id).strip().upper() == cid:
+                found = item.reference
+                break
+        if found is None:
+            raise HTTPException(status_code=404, detail="Client not found")
+        client_ref = found
+    connection_ref = client_ref.collection("google_connections").document("sheets")
+    connection_snap = connection_ref.get()
+    if not connection_snap.exists:
+        return {"ok": True, "client_id": cid, "connected": False, "already_disconnected": True}
+    connection_ref.delete()
+    # Clear the old sheet/script binding so a later reconnect must explicitly
+    # choose its stock spreadsheet and deploy a fresh reservation connector.
+    client_ref.set({"google_inventory": {}, "google_stock_reservation": {}}, merge=True)
+    now = _utc_iso()
+    db.collection("admin_portal_audit").add({
+        "action": "google_sheets_disconnected_by_admin",
+        "client_id": cid,
+        "at": now,
+        "by": ADMIN_EMAIL or "admin",
+    })
+    return {"ok": True, "client_id": cid, "connected": False, "disconnected_at": now}
+
 @app.post("/api/admin/portal/client/update")
 def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | None = Header(default=None), x_admin_portal_token: str | None = Header(default=None)):
     db = _require_admin(x_admin_secret, x_admin_portal_token)
@@ -667,7 +917,7 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
                 if len(value) > max_len:
                     raise HTTPException(status_code=400, detail=f"{key} must be {max_len} characters or fewer")
             if key in {"chat_icon_scheme", "user_guide", "usage_rules"}:
-                if key == "chat_icon_scheme" and value not in {"gradient", "bubble", "outline", "minimal"}:
+                if key == "chat_icon_scheme" and value not in {"gradient", "bubble", "outline", "minimal", "black", "primary"}:
                     raise HTTPException(status_code=400, detail="Invalid chat icon design scheme")
                 if key in {"user_guide", "usage_rules"} and len(value) > 4000:
                     raise HTTPException(status_code=400, detail=f"{key} must be 4000 characters or fewer")
@@ -682,6 +932,24 @@ def update_client(payload: ClientUpdate | None = None, x_admin_secret: str | Non
                 patch["generated_username"] = value
             if key == "business_reg_no":
                 patch["br_number"] = value.upper()
+    selected_plan = str(patch.get("plan") or "").strip().lower()
+    if selected_plan in {"trial_3_days", "trial_10_days"}:
+        trial_flag = "trial_3_days_used" if selected_plan == "trial_3_days" else "trial_10_days_used"
+        already_used = bool(current.get("trial_3_days_used") or current.get("trial_10_days_used"))
+        same_trial_plan = str(current.get("plan") or "").strip().lower() == selected_plan
+        expiry_changed = "expires_at" in data and str(data.get("expires_at") or "").strip() != str(current.get("expires_at") or "").strip()
+        if already_used and (not same_trial_plan or expiry_changed):
+            raise HTTPException(status_code=409, detail="This free trial has already been used for this account.")
+        if not already_used:
+            patch[trial_flag] = True
+            patch["trial_started_at"] = _utc_iso()
+        patch["plan_active"] = True
+        patch["is_premium"] = False
+    if selected_plan == "starter":
+        patch["is_premium"] = False
+    elif selected_plan == "premium":
+        patch["is_premium"] = True
+
     if "bank_accounts" in data:
         accounts = data.get("bank_accounts")
         if not isinstance(accounts, list) or len(accounts) > 10:

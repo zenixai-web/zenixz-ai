@@ -1,0 +1,50 @@
+name: Validate split Admin and Production services
+
+on:
+  push:
+    branches:
+      - integration/test-complaints-final
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r chatbot/requirements.txt
+      - name: Compile backend modules
+        run: python -m compileall -q chatbot
+      - name: Verify Admin and Production route separation
+        working-directory: chatbot
+        run: |
+          python - <<'PY'
+          import admin_backend
+          import production_server
+
+          admin_paths = {
+              getattr(route, "path", "")
+              for route in admin_backend.app.router.routes
+          }
+          production_paths = {
+              getattr(route, "path", "")
+              for route in production_server.app.router.routes
+          }
+
+          assert "/" in admin_paths, "Admin Portal root route is missing"
+          assert "/api/admin/portal/clients" in admin_paths, "Admin client management API is missing"
+          assert "/api/admin/portal/client/update" in admin_paths, "Admin client update API is missing"
+          assert not any(path.startswith("/api/admin") for path in production_paths), "Admin API leaked into Production service"
+          assert "/admin-portal.html" not in production_paths, "Admin Portal frontend leaked into Production service"
+          assert not any(path.startswith("/admin-api") for path in production_paths), "Mounted Admin service leaked into Production service"
+          print("Split service route checks passed.")
+          PY

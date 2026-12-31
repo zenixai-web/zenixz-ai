@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#080d1a" />
-  <link rel="icon" type="image/png" href="Logo 3.png">
-  <title>Zenix AI Dashboard — Sign In & Account</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5">
+  <link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=5">
+  <title>Zenix AI — Sign In</title>
   <style>
     :root {
       --bg: #080d1a;
@@ -123,24 +124,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 32px clamp(18px, 7vw, 90px);
+      padding: clamp(14px, 4vw, 32px);
       line-height: 1.5;
       position: relative;
       overflow-x: hidden;
     }
-    @media (max-width: 700px) {
-      body { justify-content: center; padding: 24px 14px 20px; }
-    }
-    .platform-maintenance-banner {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 100000;
-      padding: 14px clamp(14px, 4vw, 34px); text-align: center;
-      background: linear-gradient(110deg,#172b48,#203b60); color: #f8fbff;
-      border-bottom: 1px solid rgba(148,190,255,.35);
-      box-shadow: 0 8px 24px rgba(0,0,0,.28); font: 600 13px/1.55 system-ui,sans-serif;
-    }
-    .platform-maintenance-banner.is-active { background: linear-gradient(110deg,#49251f,#673327); border-bottom-color:rgba(255,180,140,.4); }
-    /* Keep the login and account forms visible during maintenance.
-       Server-side checks block non-exempt clients; configured bypass IDs can continue. */
+
     .bg-art {
       position: fixed;
       inset: 0;
@@ -548,8 +537,409 @@
     .footer-nav a:hover, .footer-nav button:hover {
       text-decoration: underline;
     }
+  
+    .mode-tabs { display: none !important; }
+    .auth-route-switch { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; margin:22px 0 4px; color:var(--muted); font-size:13px; text-align:center; }
+    .auth-route-switch a { color:#79a2ff; font-weight:800; text-decoration:none; }
+    .auth-route-switch a:hover { color:#a8c0ff; text-decoration:underline; }
+    .auth-route-switch.hidden { display:none !important; }
+
+  
+    /* ZENIX AUTH EXPERIENCE — visual layer only */
+    body {
+      min-height:100vh;
+      min-height:100dvh;
+      display:grid;
+      grid-template-columns:minmax(0,1fr) minmax(390px,520px);
+      align-items:center;
+      justify-items:stretch;
+      gap:clamp(32px,6vw,100px);
+      width:min(100%,1500px);
+      margin:0 auto;
+      padding:clamp(24px,5vw,76px);
+      background:
+        radial-gradient(ellipse at 15% 18%,rgba(36,117,255,.24),transparent 42%),
+        radial-gradient(ellipse at 82% 85%,rgba(0,205,255,.12),transparent 34%),
+        linear-gradient(135deg,#050b18 0%,#09152b 48%,#07101f 100%);
+      color:#f4f8ff;
+    }
+    body::before {
+      content:"";
+      position:fixed;inset:0;pointer-events:none;opacity:.22;
+      background-image:linear-gradient(rgba(160,190,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(160,190,255,.06) 1px,transparent 1px);
+      background-size:54px 54px;
+      mask-image:linear-gradient(90deg,#000,transparent 85%);
+    }
+    .bg-art{opacity:.48}
+    .auth-brand-panel{
+      position:relative;z-index:1;display:flex;flex-direction:column;justify-content:center;
+      width:100%;max-width:650px;min-height:540px;padding:clamp(12px,3vw,44px);
+    }
+    .auth-brand-logo{display:block;width:min(230px,52vw);height:auto;object-fit:contain;object-position:left center;margin:0 0 38px;filter:drop-shadow(0 12px 30px rgba(40,130,255,.22))}
+    .auth-brand-eyebrow{display:inline-flex;align-items:center;gap:9px;color:#9fcaff;font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;margin-bottom:18px}
+    .auth-brand-eyebrow::before{content:"";width:24px;height:1px;background:#55aaff;box-shadow:0 0 12px #55aaff}
+    .auth-brand-panel h2{max-width:620px;font-size:clamp(38px,5vw,68px);line-height:1.04;letter-spacing:-.055em;font-weight:800;color:#f7faff;margin:0 0 20px}
+    .auth-brand-panel h2 span{background:linear-gradient(100deg,#69b9ff,#8d8bff 60%,#4de0ed);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .auth-brand-copy{max-width:510px;color:#a9bad5;font-size:clamp(14px,1.2vw,17px);line-height:1.8;margin:0 0 30px}
+    .auth-feature-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:530px}
+    .auth-feature{display:flex;align-items:center;gap:11px;padding:13px 14px;border:1px solid rgba(140,180,240,.14);border-radius:14px;background:rgba(14,31,58,.48);color:#dceaff;font-size:12px;font-weight:650;backdrop-filter:blur(12px)}
+    .auth-feature i{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;border-radius:9px;background:rgba(57,139,255,.16);color:#78bdff;font-style:normal;font-size:15px}
+    .auth-brand-foot{margin-top:42px;color:#7085a6;font-size:10px;font-weight:750;letter-spacing:.18em}
+    .login-shell{
+      width:100%;max-width:520px;justify-self:center;align-self:center;
+      padding:clamp(24px,3.2vw,42px);border:1px solid rgba(160,190,245,.18);
+      border-radius:26px;background:linear-gradient(145deg,rgba(17,31,58,.96),rgba(9,20,40,.97));
+      box-shadow:0 32px 100px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.06);
+      backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+    }
+    .brand-pill{display:inline-flex;margin:0 0 22px;padding:7px 12px;border-radius:999px;background:rgba(56,139,255,.12);border:1px solid rgba(95,168,255,.25);color:#a9d1ff;font-size:10px;letter-spacing:.13em}
+    .mode-tabs{display:none!important}
+    #signInHeading,.login-shell h1{font-size:clamp(25px,3vw,32px);letter-spacing:-.035em;line-height:1.2;margin:0 0 10px;color:#f6f9ff}
+    #signInSection::before{content:"SECURE WORKSPACE ACCESS";display:block;margin:0 0 9px;color:#77baff;font-size:10px;font-weight:800;letter-spacing:.16em}
+    #registerSection::before{content:"CREATE YOUR ZENIX ACCOUNT";display:block;margin:0 0 9px;color:#77baff;font-size:10px;font-weight:800;letter-spacing:.16em}
+    .field{margin-bottom:17px}
+    label{color:#b9c9e2;font-size:12px;font-weight:650;margin-bottom:8px}
+    input{min-height:49px;padding:13px 15px;border-radius:12px;background:rgba(4,13,29,.7);border:1px solid rgba(155,185,230,.18);color:#f5f8ff;font-size:14px}
+    input::placeholder{color:#7184a4}
+    input:focus{border-color:#4c9cff;box-shadow:0 0 0 3px rgba(56,139,255,.13)}
+    .password-input-wrap input,.input-wrap input{padding-right:68px}
+    .toggle-pw{right:12px;color:#8ec4ff}
+    .pw-top-instruction,.otp-notice,.mail-preview{background:rgba(43,117,211,.1);border:1px solid rgba(90,163,255,.22);border-radius:13px;color:#c8dcf8}
+    .btn{min-height:50px;border-radius:13px;background:linear-gradient(100deg,#2478ed,#3b9bff);box-shadow:0 10px 25px rgba(29,111,230,.22);font-size:14px;font-weight:750}
+    .btn:hover:not(:disabled){background:linear-gradient(100deg,#398bff,#55b0ff);box-shadow:0 14px 30px rgba(29,111,230,.3)}
+    .btn-secondary{min-height:44px;border-radius:12px;border-color:rgba(150,185,235,.2);color:#b9c9e2}
+    .text-link-btn,.footer-nav a,.footer-nav button{color:#8ec4ff}
+    .auth-route-switch{margin:23px 0 2px;padding-top:19px;border-top:1px solid rgba(150,185,235,.13);font-size:13px;color:#9eb0cc}
+    .auth-route-switch a{color:#79baff}
+    .footer-nav{margin-top:24px;padding-top:17px;border-top:1px solid rgba(150,185,235,.1);font-size:12px}
+    .error-popup-box{border-radius:14px}
+    .field-error-popup{border-radius:12px}
+    .pw-rules-list{color:#94a9c9}
+    .pw-rules-list li.valid{color:#70e5b0}
+    @media(max-width:980px){
+      body{grid-template-columns:minmax(0,1fr) minmax(350px,460px);gap:20px;padding:24px}
+      .auth-brand-panel{padding:10px;min-height:460px}
+      .auth-brand-panel h2{font-size:clamp(34px,5vw,52px)}
+      .auth-feature-list{grid-template-columns:1fr}
+    }
+    @media(max-width:760px){
+      body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:12px;padding:20px 16px 30px}
+      .auth-brand-panel{min-height:0;max-width:520px;margin:0 auto;padding:10px 4px 14px}
+      .auth-brand-logo{width:150px;margin-bottom:17px}
+      .auth-brand-eyebrow{font-size:9px;margin-bottom:9px}
+      .auth-brand-panel h2{font-size:clamp(30px,8vw,43px);margin-bottom:9px}
+      .auth-brand-copy{font-size:12px;line-height:1.55;margin-bottom:13px}
+      .auth-feature-list{display:none}
+      .auth-brand-foot{display:none}
+      .login-shell{max-width:520px;margin:0 auto;padding:23px 20px;border-radius:21px}
+      .brand-pill{margin-bottom:17px}
+      .footer-nav{margin-top:19px}
+    }
+    @media(max-width:380px){body{padding:14px 10px 22px}.login-shell{padding:20px 15px}.auth-brand-panel h2{font-size:29px}}
+
+  
+    /* ZENIX AUTH — LIGHT WEBSITE THEME */
+    :root {
+      --bg:#f4f8ff;--card:#ffffff;--input:#f7faff;--text:#17243a;--muted:#71819a;
+      --accent:#246fe5;--accent-hover:#1558c4;--border:rgba(27,69,125,.13);
+      --shadow:0 24px 70px rgba(34,74,130,.12);
+      --err-text:#b42318;--ok:#087443;
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 12% 15%,rgba(87,157,255,.16),transparent 36%),
+        radial-gradient(ellipse at 85% 90%,rgba(87,204,255,.12),transparent 34%),
+        linear-gradient(135deg,#f7faff 0%,#edf4ff 52%,#f9fbff 100%);
+      color:#17243a;
+    }
+    body::before{
+      content:"";position:fixed;inset:0;pointer-events:none;opacity:.34;
+      background-image:linear-gradient(rgba(70,116,180,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(70,116,180,.055) 1px,transparent 1px);
+      background-size:48px 48px;mask-image:linear-gradient(90deg,#000,transparent 88%);
+    }
+    .bg-art{opacity:.12;filter:saturate(.7)}
+    .auth-brand-panel{
+      position:relative;z-index:1;isolation:isolate;
+      border:1px solid rgba(255,255,255,.8);border-radius:30px;
+      background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(238,246,255,.74));
+      box-shadow:0 28px 80px rgba(42,91,160,.09);
+      backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      overflow:hidden;
+    }
+    .auth-brand-panel::after{
+      content:"";position:absolute;z-index:-1;width:390px;height:390px;right:-135px;bottom:-170px;border-radius:50%;
+      background:radial-gradient(circle at 35% 30%,rgba(87,165,255,.28),rgba(74,130,236,.08) 48%,transparent 70%);
+      border:1px solid rgba(75,143,235,.13);box-shadow:0 0 0 28px rgba(89,151,232,.035),0 0 0 58px rgba(89,151,232,.025);
+    }
+    .auth-brand-logo{
+      display:block;width:min(245px,58vw);max-height:150px;height:auto;object-fit:contain;object-position:left center;
+      margin:0 0 34px;filter:drop-shadow(0 12px 22px rgba(38,100,190,.12));
+    }
+    .auth-brand-eyebrow{color:#3676c8}
+    .auth-brand-eyebrow::before{background:#3987e8;box-shadow:0 0 12px rgba(57,135,232,.35)}
+    .auth-brand-panel h2{color:#142642}
+    .auth-brand-panel h2 span{
+      background:linear-gradient(100deg,#2477e5,#438eea 55%,#24a7bc);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    .auth-brand-copy{color:#62748e}
+    .auth-feature{background:rgba(255,255,255,.78);border-color:rgba(63,112,177,.13);color:#314761;box-shadow:0 8px 22px rgba(41,82,140,.045)}
+    .auth-feature i{background:#e9f2ff;color:#2877df}
+    .auth-brand-foot{color:#8192aa}
+    .login-shell{
+      background:rgba(255,255,255,.96);border:1px solid rgba(255,255,255,.92);
+      box-shadow:0 28px 90px rgba(35,76,135,.14),0 2px 8px rgba(35,76,135,.035);
+      color:#17243a;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+    }
+    .brand-pill{background:#edf5ff;border-color:#d7e8ff;color:#3676c8}
+    #signInHeading,.login-shell h1{color:#172b48}
+    #signInSection::before,#registerSection::before{color:#397bd0}
+    label{color:#435671}
+    input{background:#f7faff;border-color:#dce6f3;color:#172b48}
+    input::placeholder{color:#98a6b9}
+    input:focus{border-color:#5b9af0;box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+    .toggle-pw{color:#477fc7}
+    .pw-top-instruction,.otp-notice,.mail-preview{background:#f0f6ff;border-color:#d9e8fc;color:#45617f}
+    .btn{background:linear-gradient(100deg,#246fe5,#3d91f1);box-shadow:0 10px 24px rgba(36,111,229,.18)}
+    .btn:hover:not(:disabled){background:linear-gradient(100deg,#1d65d7,#3485e8)}
+    .btn-secondary{border-color:#d9e4f1;color:#45617f}
+    .text-link-btn,.footer-nav a,.footer-nav button,.auth-route-switch a{color:#246fe5}
+    .auth-route-switch{border-color:#e7edf5;color:#73839a}
+    .footer-nav{border-color:#e9eef5}
+    .pw-rules-list{color:#73839a}
+    .pw-rules-list li.valid{color:#138451}
+    .error-popup-box{background:#fff}
+    @media(max-width:760px){
+      .auth-brand-panel{background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(239,246,255,.86));border-radius:22px}
+      .auth-brand-logo{width:165px;max-height:100px;margin-bottom:17px}
+    }
+
+
+    /* ZENIX AUTH — REFINED LIGHT BRAND EXPERIENCE */
+    body{
+      background:
+        radial-gradient(ellipse at 8% 12%,rgba(63,137,245,.13),transparent 34%),
+        radial-gradient(ellipse at 88% 82%,rgba(26,191,213,.10),transparent 32%),
+        linear-gradient(135deg,#f8fbff 0%,#eef5ff 55%,#fbfdff 100%);
+      color:#152744;
+    }
+    body::before{opacity:.22;background-size:56px 56px;mask-image:linear-gradient(90deg,#000 0%,transparent 75%)}
+    .auth-brand-panel{
+      min-height:570px;max-width:690px;padding:clamp(28px,4vw,58px);
+      border:1px solid rgba(255,255,255,.92);border-radius:34px;
+      background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(239,246,255,.86));
+      box-shadow:0 30px 90px rgba(37,83,145,.10),inset 0 1px 0 #fff;
+    }
+    .auth-brand-logo{width:min(300px,62vw);max-height:170px;margin:0 0 42px;filter:drop-shadow(0 10px 20px rgba(38,100,190,.10))}
+    .auth-brand-eyebrow{font-size:10px;letter-spacing:.19em;color:#4777b4;margin-bottom:20px}
+    .auth-brand-eyebrow::before{width:30px;background:#2b83eb;box-shadow:0 0 10px rgba(43,131,235,.35)}
+    .auth-brand-panel h2{max-width:600px;font-size:clamp(42px,5.1vw,67px);line-height:1.04;letter-spacing:-.065em;font-weight:820;color:#142844;margin-bottom:20px}
+    .auth-brand-panel h2 span{background:linear-gradient(100deg,#1766dc 0%,#288ee9 55%,#13aabd 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .auth-brand-copy{max-width:490px;font-size:15px;line-height:1.75;color:#657891;margin-bottom:28px}
+    .auth-feature-list{gap:10px;max-width:540px}
+    .auth-feature{padding:12px 13px;border-radius:15px;background:rgba(255,255,255,.88);border:1px solid #e1ebf8;color:#304762;box-shadow:0 8px 20px rgba(43,83,137,.045);font-size:11.5px}
+    .auth-feature i{width:32px;height:32px;flex-basis:32px;border-radius:11px;background:linear-gradient(145deg,#e8f2ff,#f0fbff);color:#2879db}
+    .auth-brand-foot{margin-top:35px;color:#8495ac;letter-spacing:.16em}
+    .login-shell{
+      max-width:510px;padding:clamp(28px,3.3vw,44px);
+      border:1px solid rgba(255,255,255,.98);border-radius:28px;
+      background:#fff;box-shadow:0 30px 85px rgba(36,76,132,.13),0 3px 12px rgba(36,76,132,.035);
+    }
+    .brand-pill{padding:7px 12px;margin-bottom:24px;background:#eff6ff;border:1px solid #dceaff;color:#3975bf;font-size:10px;letter-spacing:.12em}
+    #signInHeading,.login-shell h1{font-size:clamp(26px,2.7vw,32px);letter-spacing:-.045em;color:#162b49;margin-bottom:22px}
+    #signInSection::before,#registerSection::before{color:#3679c9;font-size:9px;letter-spacing:.17em;margin-bottom:10px}
+    label{font-size:12px;color:#52657f;font-weight:700;margin-bottom:8px}
+    input{min-height:51px;border-radius:13px;background:#f8faff;border:1px solid #dfe8f3;color:#172b48;padding:13px 15px}
+    input:focus{border-color:#4c91e9;box-shadow:0 0 0 4px rgba(59,130,246,.10)}
+    .btn{min-height:52px;border-radius:13px;background:linear-gradient(105deg,#1769df,#328ef0);box-shadow:0 12px 24px rgba(36,111,229,.17)}
+    .btn:hover:not(:disabled){background:linear-gradient(105deg,#155fcf,#287fdf)}
+    .auth-route-switch{color:#74849a}
+    .auth-route-switch a,.text-link-btn,.footer-nav a,.footer-nav button{color:#1769df}
+    .footer-nav{border-color:#edf1f7}
+    .pw-top-instruction,.otp-notice,.mail-preview{background:#f2f7ff;border-color:#dceaff;color:#425d7d}
+    .pw-rules-list{color:#72839b}
+    .error-popup-box{color:#9f2525}
+    @media(max-width:980px){
+      body{grid-template-columns:minmax(0,1fr) minmax(350px,460px);gap:22px;padding:24px}
+      .auth-brand-panel{min-height:500px;padding:28px}
+      .auth-brand-panel h2{font-size:clamp(37px,5vw,52px)}
+    }
+    @media(max-width:760px){
+      body{gap:16px;padding:18px 15px 28px}
+      .auth-brand-panel{min-height:0;padding:23px 20px 20px;border-radius:24px}
+      .auth-brand-logo{width:190px;max-height:105px;margin-bottom:22px}
+      .auth-brand-eyebrow{margin-bottom:12px}
+      .auth-brand-panel h2{font-size:clamp(34px,8.8vw,46px);line-height:1.06;margin-bottom:12px}
+      .auth-brand-copy{font-size:12.5px;line-height:1.6;margin-bottom:0}
+      .auth-feature-list{display:none}
+      .auth-brand-foot{display:none}
+      .login-shell{padding:25px 21px;border-radius:23px}
+      .brand-pill{margin-bottom:18px}
+    }
+    @media(max-width:380px){.auth-brand-panel{padding:19px 16px}.auth-brand-logo{width:165px}.login-shell{padding:21px 16px}}
+
+
+    /* BOTPresS-INSPIRED ZENIX SSO — compact, focused sign-in experience */
+    body{
+      display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+      width:100%;max-width:none;margin:0;padding:34px 18px;gap:0;min-height:100vh;min-height:100dvh;
+      background:
+        radial-gradient(ellipse at 50% 0%,rgba(55,133,232,.10),transparent 42%),
+        linear-gradient(180deg,#f8fbff 0%,#f2f6fc 100%);
+    }
+    body::before{opacity:.13;mask-image:linear-gradient(180deg,#000,transparent 75%)}
+    .bg-art{opacity:.12}
+    .auth-brand-panel{display:none!important}
+    .login-shell{
+      width:min(100%,450px);max-width:450px;justify-self:auto;align-self:auto;
+      padding:36px 38px 30px;border:1px solid #e6edf6;border-radius:18px;
+      background:#fff;box-shadow:0 18px 55px rgba(28,58,100,.09),0 2px 8px rgba(28,58,100,.025);
+    }
+    .login-shell::before{
+      content:"";display:block;width:168px;height:70px;margin:0 auto 22px;
+      background:url("/chatbot/Zenix%20AI%20Glossy%20Orbit%20Logo.png") center/contain no-repeat;
+    }
+    .brand-pill{display:block;width:max-content;margin:0 auto 24px;padding:6px 11px;font-size:9px;letter-spacing:.11em}
+    #signInSection::before,#registerSection::before{text-align:center;margin-bottom:8px}
+    #signInHeading,.login-shell h1{text-align:center;font-size:27px;letter-spacing:-.04em;margin-bottom:9px}
+    #signInSection form,#registerSection form{margin-top:22px}
+    .field{margin-bottom:16px}
+    label{font-size:12px}
+    input{min-height:48px;border-radius:10px;background:#fbfcfe;border-color:#e1e8f1;font-size:14px}
+    input:focus{border-color:#4389e8;box-shadow:0 0 0 3px rgba(48,126,225,.10)}
+    .btn{min-height:49px;border-radius:10px;background:#286fce;box-shadow:none;font-weight:700}
+    .btn:hover:not(:disabled){background:#1e5fb8;box-shadow:0 5px 14px rgba(36,105,200,.16);transform:translateY(-1px)}
+    .btn-secondary{border-radius:10px}
+    .auth-route-switch{margin-top:22px;padding-top:18px;border-top:1px solid #edf1f6}
+    .footer-nav{margin-top:20px;padding-top:15px;border-top:1px solid #edf1f6}
+    .error-popup-box{box-shadow:0 12px 30px rgba(20,40,70,.12)}
+    @media(max-width:520px){
+      body{padding:20px 14px;justify-content:center}
+      .login-shell{padding:28px 22px 24px;border-radius:15px}
+      .login-shell::before{width:145px;height:62px;margin-bottom:17px}
+      #signInHeading,.login-shell h1{font-size:24px}
+    }
+    @media(max-width:360px){.login-shell{padding:24px 17px}.login-shell::before{width:132px;height:56px}}
+
+  /* SHARED TWO-COLUMN AUTH EXPERIENCE — login and signup */
+    body{
+      display:grid!important;grid-template-columns:minmax(390px,520px) minmax(440px,570px);
+      align-items:center;justify-content:center;gap:clamp(34px,6vw,96px);
+      width:100%;max-width:1280px;margin:0 auto;padding:44px clamp(22px,4vw,64px);
+      min-height:100vh;min-height:100dvh;
+      background:radial-gradient(ellipse at 82% 24%,rgba(60,143,235,.12),transparent 38%),linear-gradient(135deg,#f8fbff,#f1f6fd 62%,#fbfdff);
+    }
+    body::before{opacity:.12;mask-image:linear-gradient(90deg,transparent,#000 55%,transparent)}
+    .bg-art{opacity:.1}
+    .auth-brand-panel{display:none!important}
+     .login-shell{
+      grid-column:1;grid-row:1;width:100%;max-width:520px;justify-self:stretch;align-self:center;
+      padding:32px 36px 26px;border:1px solid #e7edf5;border-radius:19px;background:#fff;
+      box-shadow:0 22px 65px rgba(31,66,112,.09),0 2px 8px rgba(31,66,112,.025);
+    }
+    .login-shell::before{width:150px;height:60px;margin:0 0 18px;background-position:left center}
+    .brand-pill{margin:0 0 18px}
+    #signInSection::before{text-align:left;margin-bottom:7px}
+    #signInHeading{text-align:left;font-size:29px;margin-bottom:5px}
+    #signInSection form{margin-top:19px}
+    .field{margin-bottom:13px}
+    label{margin-bottom:6px}
+    input{min-height:45px;padding:11px 13px;border-radius:10px}
+    .pw-top-instruction{font-size:11px;padding:8px 10px;margin-bottom:6px}
+    .pw-rules-list{font-size:11px;line-height:1.42;margin-top:6px}
+    .otp-notice{font-size:11px;padding:9px 11px}
+    .btn{min-height:47px}
+    .auth-route-switch{margin-top:17px;padding-top:14px}
+    .footer-nav{margin-top:15px;padding-top:12px}
+     .signup-showcase{
+      grid-column:2;grid-row:1;position:relative;display:flex;flex-direction:column;justify-content:center;
+      width:100%;max-width:570px;min-height:610px;padding:26px 4px;color:#182c49;
+    }
+    .showcase-topline{display:flex;align-items:center;gap:9px;color:#53749c;font-size:10px;font-weight:800;letter-spacing:.16em;margin-bottom:22px}
+    .showcase-live-dot{width:8px;height:8px;border-radius:50%;background:#23b985;box-shadow:0 0 0 5px rgba(35,185,133,.12)}
+    .showcase-heading{font-size:clamp(34px,4vw,53px);font-weight:800;line-height:1.08;letter-spacing:-.055em;color:#142844;margin-bottom:13px}
+    .showcase-heading span{background:linear-gradient(100deg,#246fe5,#20a9bb);-webkit-background-clip:text;background-clip:text;color:transparent}
+    .showcase-copy{max-width:470px;color:#6b7d95;font-size:14px;line-height:1.75;margin-bottom:26px}
+    .showcase-window{position:relative;overflow:hidden;border:1px solid #e0eaf6;border-radius:19px;background:rgba(255,255,255,.94);box-shadow:0 22px 55px rgba(37,79,133,.10),0 2px 8px rgba(37,79,133,.035);transform:rotate(-1deg);animation:showcaseFloat 6s ease-in-out infinite}
+    .showcase-window-head{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid #edf2f8;background:#fbfdff}
+    .showcase-window-brand{display:flex;align-items:center;gap:9px;color:#203653;font-size:12px;font-weight:800}
+    .showcase-orbit{display:grid;place-items:center;width:27px;height:27px;border-radius:9px;background:linear-gradient(135deg,#216fe0,#41b6d0);color:#fff}
+    .showcase-online{display:flex;align-items:center;gap:6px;color:#6c829d;font-size:10px;font-weight:700}
+    .showcase-online i{width:6px;height:6px;border-radius:50%;background:#20b77d}
+    .showcase-chat{padding:20px 20px 16px;min-height:238px;background:radial-gradient(ellipse at 80% 0%,#f0f7ff,transparent 60%),#fff}
+    .showcase-date{text-align:center;color:#9aa9bb;font-size:8px;font-weight:800;letter-spacing:.14em;margin-bottom:17px}
+    .showcase-bubble{display:flex;align-items:flex-start;gap:9px;max-width:88%;margin-bottom:12px}
+    .bubble-avatar{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:9px;background:#eaf3ff;color:#2674d9;font-size:11px;font-weight:900}
+    .showcase-bubble small{display:block;color:#7b8da5;font-size:9px;font-weight:800;margin:0 0 4px 2px}
+    .showcase-bubble p{margin:0;padding:10px 12px;border:1px solid #e8eef6;border-radius:4px 12px 12px 12px;background:#f8faff;color:#3a506d;font-size:11px;line-height:1.5}
+    .customer-bubble{justify-content:flex-end;margin-left:auto}
+    .customer-bubble p{background:#2877df;border-color:#2877df;color:#fff;border-radius:12px 4px 12px 12px}
+    .reply-bubble{margin-bottom:0}
+    .typing-indicator{display:flex;align-items:center;gap:4px;margin:7px 0 0 3px}
+    .typing-indicator i{width:4px;height:4px;border-radius:50%;background:#3489e8;animation:typingBounce 1.05s infinite ease-in-out}
+    .typing-indicator i:nth-child(2){animation-delay:.15s}.typing-indicator i:nth-child(3){animation-delay:.3s}
+    .typing-indicator span{margin-left:5px;color:#9aa9bb;font-size:8px}
+    .showcase-input{display:flex;align-items:center;justify-content:space-between;margin:0 17px 16px;padding:10px 11px 10px 13px;border:1px solid #e7edf5;border-radius:10px;color:#a1afbf;font-size:10px}
+    .showcase-input b{display:grid;place-items:center;width:25px;height:25px;border-radius:7px;background:#2877df;color:white;font-size:14px}
+    .showcase-capabilities{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:19px}
+    .showcase-capabilities div{display:grid;grid-template-columns:27px 1fr;column-gap:7px;align-items:center;padding:11px 9px;border:1px solid #e4edf7;border-radius:12px;background:rgba(255,255,255,.75)}
+    .showcase-capabilities div>span{grid-row:1/3;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#edf5ff;color:#2877df;font-weight:800}
+    .showcase-capabilities strong{font-size:9px;color:#304863;white-space:nowrap}
+    .showcase-capabilities small{font-size:8px;color:#8a9bb0;white-space:nowrap}
+    .showcase-footnote{margin-top:22px;color:#8b9bb0;font-size:10px;letter-spacing:.02em}
+    .showcase-footnote span{color:#2e8bdf;font-size:15px;margin-right:6px}
+    @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.55}30%{transform:translateY(-4px);opacity:1}}
+    @keyframes showcaseFloat{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(-.3deg) translateY(-5px)}}
+    @media(max-width:980px){
+      body{grid-template-columns:minmax(300px,1fr) minmax(340px,470px);gap:24px;padding:28px 20px}
+      .login-shell{padding:27px 25px}
+      .signup-showcase{min-height:0}
+      .showcase-heading{font-size:clamp(31px,4.3vw,43px)}
+      .showcase-capabilities{grid-template-columns:1fr}
+    }
+    @media(max-width:720px){
+      body{display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:24px;padding:20px 14px 30px}
+       .login-shell{order:1;max-width:520px;margin:0 auto;padding:25px 21px}
+      .signup-showcase{order:2;max-width:520px;min-height:0;margin:0 auto;padding:10px 3px 18px}
+      .showcase-topline{margin-bottom:12px}.showcase-heading{font-size:35px}
+      .showcase-copy{font-size:12px;margin-bottom:17px}
+      .showcase-window{transform:none;animation:none}
+      .showcase-chat{min-height:215px;padding:16px}
+      .showcase-capabilities{grid-template-columns:repeat(3,1fr);gap:6px}
+      .showcase-capabilities div{grid-template-columns:1fr;text-align:center;justify-items:center;gap:4px;padding:9px 4px}
+      .showcase-capabilities div>span{grid-row:auto}
+      .showcase-capabilities strong{font-size:8px}.showcase-capabilities small{display:none}
+      .showcase-footnote{margin-top:14px}
+    }
+    @media(max-width:390px){
+      .login-shell{padding:22px 17px}
+      .showcase-heading{font-size:31px}
+      .showcase-capabilities{grid-template-columns:1fr}
+      .showcase-capabilities div{grid-template-columns:27px 1fr;text-align:left;justify-items:start}
+      .showcase-capabilities div>span{grid-row:1/3}
+    }
+    @media(prefers-reduced-motion:reduce){.showcase-window,.typing-indicator i{animation:none!important}}
+
+  
+
+    /* Social sign-in UI — presentation only; authentication is not connected yet. */
+    .social-auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 14px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.08em}
+    .social-auth-divider::before,.social-auth-divider::after{content:"";height:1px;flex:1;background:var(--border)}
+    .social-auth-buttons{display:grid;grid-template-columns:1fr;gap:10px}
+    .social-auth-button{min-height:47px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--input);color:var(--text);font:650 13px/1.2 "Segoe UI",system-ui,sans-serif;opacity:1;cursor:pointer}
+    .social-auth-button:disabled{opacity:.72}
+    .social-auth-button .google-mark{width:19px;height:19px;display:inline-grid;place-items:center;flex:0 0 19px}.social-auth-button .google-mark svg{width:19px;height:19px;display:block}
+    .signup-avatar-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.signup-avatar-option{min-height:66px;display:grid;place-items:center;gap:3px;border:1px solid var(--border);border-radius:12px;background:var(--input);color:var(--text);font:600 11px/1.3 system-ui,sans-serif;cursor:pointer}.signup-avatar-option .animal{font-size:25px;line-height:1.1}.signup-avatar-option[aria-pressed=true]{border-color:#6b8cff;box-shadow:0 0 0 2px #6b8cff35}.signup-avatar-hint{font-size:10px;color:var(--muted);margin-top:6px}
+    .signup-legal-row{display:flex;gap:9px;align-items:flex-start;margin:12px 0 15px;font-size:12px;line-height:1.5;color:var(--muted)}.signup-legal-row input{margin-top:3px;accent-color:#6b8cff}.signup-legal-row button{border:0;background:none;color:#8eabff;padding:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+    #signupLegalModal[hidden]{display:none!important}#signupLegalModal{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:16px;background:rgba(3,7,18,.78);backdrop-filter:blur(9px)}.signup-legal-dialog{width:min(900px,100%);height:min(780px,calc(100dvh - 32px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:18px;background:#101827;box-shadow:0 24px 90px #0009}.signup-legal-head,.signup-legal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid var(--border)}.signup-legal-head strong{font-size:15px}.signup-legal-tabs,.signup-legal-langs{display:flex;gap:7px;flex-wrap:wrap}.signup-legal-tabs button,.signup-legal-langs button{padding:8px 11px;font-size:11px}.signup-legal-tabs button.active,.signup-legal-langs button.active{border-color:#7895ff;background:#7895ff22}.signup-legal-frame{flex:1;width:100%;min-height:0;border:0;background:#fff}.signup-legal-links{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px 16px;font-size:11px}.signup-legal-links a{color:#9bb4ff}.signup-legal-foot{border-top:1px solid var(--border);border-bottom:0}.signup-legal-foot small{color:var(--muted);font-size:10px}.signup-legal-foot button{min-width:105px}
+    @media(max-width:520px){.signup-legal-dialog{height:calc(100dvh - 18px);border-radius:14px}.signup-legal-head{align-items:flex-start;flex-direction:column}.signup-legal-foot{align-items:stretch;flex-direction:column}.signup-legal-foot button{width:100%}.signup-avatar-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .social-auth-note{margin-top:9px;text-align:center;color:var(--muted);font-size:10.5px;line-height:1.45}
+    @media(max-width:360px){.social-auth-buttons{grid-template-columns:1fr}}
+
   </style>
-</head>
+
+<style id="signup-legal-mobile-polish">@media(max-width:640px){#signupLegalModal{padding:0;place-items:stretch}.signup-legal-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border-left:0;border-right:0}.signup-legal-head{align-items:flex-start;flex-direction:column;gap:10px;padding:12px}.signup-legal-tabs,.signup-legal-langs{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.signup-legal-tabs button,.signup-legal-langs button{min-height:40px}.signup-legal-links{display:flex;flex-wrap:wrap;gap:9px;padding:9px 12px}.signup-legal-frame{min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch}.signup-legal-foot{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:11px 12px}.signup-legal-foot>div{width:100%}.signup-legal-foot button{flex:1;min-height:44px}}.social-auth-button .google-mark{width:21px;height:21px;flex-basis:21px}.social-auth-button .google-mark svg{width:21px;height:21px}</style>
+<style id="signup-avatar-art-polish">.signup-avatar-option .animal{display:grid;place-items:center;width:40px;height:40px;font-size:0}.signup-avatar-option .animal svg{width:38px;height:38px;display:block}.signup-avatar-option{min-height:76px;transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}.signup-avatar-option:hover{transform:translateY(-1px)}.signup-avatar-option:focus-visible{outline:2px solid #d4d4d4;outline-offset:2px}</style></head>
 <body>
   <div id="errorPopupWrap" class="error-popup-wrap hidden" role="alert" aria-live="assertive">
     <div class="error-popup-box" id="errorPopupBox">
@@ -575,10 +965,42 @@
     <circle cx="210" cy="640" r="190" fill="none" stroke="rgba(79,124,255,0.08)" stroke-width="1.5" />
   </svg>
 
+  <aside class="auth-brand-panel" aria-label="About Zenix AI">
+    <img class="auth-brand-logo" src="/chatbot/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI">
+    <span class="auth-brand-eyebrow">YOUR BUSINESS, CONNECTED</span>
+    <h2>Your business.<br><span>One intelligent workspace.</span></h2>
+    <p class="auth-brand-copy">Sign in to manage customer conversations, business knowledge, orders and connected tools — all from one place.</p>
+    <div class="auth-feature-list">
+      <div class="auth-feature"><i>✦</i><span>AI customer conversations</span></div>
+      <div class="auth-feature"><i>▣</i><span>Guided order collection</span></div>
+      <div class="auth-feature"><i>▦</i><span>Connected stock information</span></div>
+      <div class="auth-feature"><i>⌘</i><span>Business workflows</span></div>
+    </div>
+    <div class="auth-brand-foot">INTELLIGENCE FOR MODERN BUSINESSES</div>
+  </aside>
+
+<aside class="signup-showcase" aria-label="Zenix AI product preview">
+    <div class="showcase-topline"><span class="showcase-live-dot"></span> YOUR AI WORKSPACE, READY TO GROW</div>
+    <div class="showcase-heading">More than a chatbot.<br><span>Your business, in sync.</span></div>
+    <p class="showcase-copy">One intelligent space to support customers, manage orders and connect the tools your business already uses.</p>
+    <div class="showcase-window">
+      <div class="showcase-window-head"><div class="showcase-window-brand"><span class="showcase-orbit">✦</span><span>Zenix Assistant</span></div><span class="showcase-online"><i></i> Online</span></div>
+      <div class="showcase-chat">
+        <div class="showcase-date">A CONVERSATION THAT WORKS FOR YOU</div>
+        <div class="showcase-bubble bot-bubble"><span class="bubble-avatar">Z</span><div><small>Zenix AI</small><p>Hi there! 👋 Welcome to your store. How can I help you today?</p></div></div>
+        <div class="showcase-bubble customer-bubble"><p>I'd like to check my order.</p></div>
+        <div class="showcase-bubble bot-bubble reply-bubble"><span class="bubble-avatar">Z</span><div><small>Zenix AI</small><p>Absolutely! I can help you track that.</p><div class="typing-indicator"><i></i><i></i><i></i><span>Preparing a helpful reply</span></div></div></div>
+      </div>
+      <div class="showcase-input"><span>Ask your AI assistant anything...</span><b>↑</b></div>
+    </div>
+    <div class="showcase-capabilities"><div><span>✦</span><strong>AI conversations</strong><small>Always ready to help</small></div><div><span>↗</span><strong>Smart order flow</strong><small>From chat to checkout</small></div><div><span>⌘</span><strong>Connected tools</strong><small>Everything in sync</small></div></div>
+    <div class="showcase-footnote"><span>✧</span> A smarter way to run your business.</div>
+  </aside>
+
   <main class="login-shell">
     <span class="brand-pill">Zenix AI Dashboard</span>
 
-    <div class="mode-tabs" role="tablist">
+    <div class="mode-tabs hidden" role="tablist" aria-hidden="true">
       <button type="button" class="tab-btn active" id="tabSignIn">Sign In</button>
       <button type="button" class="tab-btn" id="tabRegister">Create Account</button>
     </div>
@@ -606,6 +1028,14 @@
         </div>
 
         <button type="submit" class="btn" id="continueBtn">Continue</button>
+
+      <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
+      <div class="social-auth-buttons" aria-label="Other sign-in options">
+        <button type="button" class="social-auth-button" id="googleAuthBtn" data-social-provider="google" title="Continue with Google">
+          <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.12 7.14-10.2 7.14-17.56Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.27-8.28 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></span><span>Google</span>
+        </button>
+      </div>
+      <p class="social-auth-note">Secure sign-in with your Google account.</p>
       </form>
 
       <!-- Send Client ID to Email Step -->
@@ -676,6 +1106,9 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
         <button type="button" class="btn-secondary" id="backFromResetBtn">Back</button>
         <div class="msg-ok" id="resetOk"></div>
       </form>
+      <div id="loginRouteSwitch" class="auth-route-switch hidden">
+        <span>Don't have an account?</span><a href="/chatbot/signup">Sign Up</a>
+      </div>
     </div>
 
     <!-- ================= CREATE CLIENT ACCOUNT ================= -->
@@ -721,9 +1154,37 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
           <input id="regBrInput" type="text" placeholder="e.g. BR-12345" required />
         </div>
 
+        <div class="field" id="signupAvatarField">
+          <label>CHOOSE A PROFILE AVATAR · OPTIONAL</label>
+          <div class="signup-avatar-options" role="group" aria-label="Choose a profile avatar">
+            <button type="button" class="signup-avatar-option" data-signup-avatar="default" aria-pressed="true"><span class="animal">🐻</span><span>Bear · Default</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="spark" aria-pressed="false"><span class="animal">🐰</span><span>Rabbit</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="orbit" aria-pressed="false"><span class="animal">🦝</span><span>Opossum</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="nova" aria-pressed="false"><span class="animal">🐍</span><span>Snake</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="leaf" aria-pressed="false"><span class="animal">🦊</span><span>Fox</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="wave" aria-pressed="false"><span class="animal">🐱</span><span>Cat</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="ember" aria-pressed="false"><span class="animal">🐼</span><span>Panda</span></button>
+            <button type="button" class="signup-avatar-option" data-signup-avatar="luna" aria-pressed="false"><span class="animal">🦉</span><span>Owl</span></button>
+          </div>
+          <div class="signup-avatar-hint">Choose one, or skip this step to keep the default Bear avatar.</div>
+          <input type="hidden" id="regAvatarKey" value="default">
+          <button type="button" id="skipSignupAvatar" class="text-link-btn" style="margin-top:5px">Skip · Use default avatar</button>
+        </div>
+        <div class="signup-legal-row"><input type="checkbox" id="signupLegalAccepted"><label for="signupLegalAccepted">I have read and agree to the <button type="button" id="openSignupLegal">Privacy Policy and Terms &amp; Conditions</button>. Acceptance is required to create an account.</label></div>
         <div class="otp-notice" style="margin: 8px 0 12px;">සෑම Login එකකටම සහ අලුත් Account එකක් සෑදීමට පෙර Email OTP Verification අනිවාර්යයි. Password එක නිවැරදි වුවත් OTP එක verify කරන තුරු Dashboard එකට ඇතුළු විය නොහැක.</div>
         <button type="submit" class="btn" id="registerContinueBtn">Continue</button>
+
+      <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
+      <div class="social-auth-buttons" aria-label="Other sign-in options">
+        <button type="button" class="social-auth-button" data-social-provider="google" title="Continue with Google">
+          <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.12 7.14-10.2 7.14-17.56Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.27-8.28 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></span><span>Google</span>
+        </button>
+      </div>
+      <p class="social-auth-note">Continue with Google to sign in or create your Zenix AI account.</p>
       </form>
+      <div id="signupRouteSwitch" class="auth-route-switch hidden">
+        <span>Already have an account?</span><a href="/chatbot/login">Log In</a>
+      </div>
     </div>
 
     <div class="footer-nav">
@@ -732,1223 +1193,180 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
     </div>
   </main>
 
-  <script>
-    const ACCOUNTS_KEY = "zenix_client_records_v5";
-    const SESSION_PASS_KEY = "zenix_auth_pass";
-    const LAST_ID_KEY = "zenix_last_username_hint";
-    const LAST_EMAIL_KEY = "zenix_last_email_hint";
+  <div id="signupLegalModal" hidden>
+    <section class="signup-legal-dialog" role="dialog" aria-modal="true" aria-labelledby="signupLegalTitle">
+      <div class="signup-legal-head"><strong id="signupLegalTitle">Zenix AI · Legal Documents</strong><div class="signup-legal-tabs"><button type="button" class="active" id="showPrivacyDoc">Privacy Policy</button><button type="button" id="showTermsDoc">Terms &amp; Conditions</button></div></div>
+      <div class="signup-legal-links"><a id="openLegalFullPage" href="/privacy/" target="_blank" rel="noopener">Open full Privacy Policy in a new tab ↗</a><div class="signup-legal-langs"><button type="button" class="active" id="legalEnglish">English</button><button type="button" id="legalSinhala">සිංහල</button></div></div>
+      <iframe class="signup-legal-frame" id="signupLegalFrame" title="Zenix AI Privacy Policy" src="/privacy/"></iframe>
+      <div class="signup-legal-foot"><small>Review both documents before accepting. You must accept to continue registration.</small><div style="display:flex;gap:8px"><button type="button" class="btn-secondary" id="cancelSignupLegal">Cancel</button><button type="button" class="btn" id="acceptSignupLegal">Accept &amp; Continue</button></div></div>
+    </section>
+  </div>
+  <script src="./auth.js"></script>
 
-    const OTP_CONFIG = {
-      API_BASE_URL: (() => {
-        const host = window.location.hostname.toLowerCase();
-        if (host === "zenixai.online" || host.endsWith(".zenixai.online")) {
-          return "https://zenixz-ai-1.onrender.com";
-        }
-        if (host === "test-complaints.onrender.com" || host === "zenixz-ai-1.onrender.com") {
-          return window.location.origin;
-        }
-        if (host === "localhost" || host === "127.0.0.1") {
-          return window.location.port === "8000" ? window.location.origin : "http://127.0.0.1:8000";
-        }
-        return "https://zenixz-ai-1.onrender.com";
-      })()
-    };
+<script>
+(function connectZenixSocialAuthentication(){
+  const apiBase = String(OTP_CONFIG.API_BASE_URL || "").replace(/\/+$/, "");
+  const providerButtons = Array.from(document.querySelectorAll("[data-social-provider]"));
+  let socialBusy = false;
 
-    const ALLOWED_BR_PREFIXES = ["BR", "PV", "NR"];
-    const BR_REGEX = new RegExp(`^(${ALLOWED_BR_PREFIXES.join("|")})[-\\s]?\\d{4,10}$`, "i");
-    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-
-    (function adaptToDevice() {
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      const saveData = Boolean(conn && conn.saveData);
-      const lowCores = typeof navigator.hardwareConcurrency === "number" && navigator.hardwareConcurrency <= 2;
-      const lowMem = typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 2;
-      const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      if (saveData || lowCores || lowMem || reduced) {
-        document.body.classList.add("lite-mode");
-      }
-    })();
-
-    function setButtonBusy(btn, busy, busyLabel, idleLabel) {
-      if (!btn) return;
-      btn.disabled = Boolean(busy);
-      btn.classList.toggle("is-sending", Boolean(busy));
-      if (busy) {
-        btn.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span><span>${busyLabel}</span>`;
-      } else {
-        btn.textContent = idleLabel;
-      }
+  async function begin(provider){
+    if(socialBusy) return;
+    if(!apiBase){
+      alert("Sign-in server URL is missing. Please refresh the page and try again.");
+      return;
     }
+    // Open synchronously inside the click gesture so browsers do not block the OAuth popup.
+    const popup = window.open("about:blank","zenix-social-auth","popup=yes,width=520,height=680,resizable=yes,scrollbars=yes");
+    if(!popup){ alert("Please allow pop-ups to continue with "+provider+"."); return; }
+    socialBusy = true;
+    providerButtons.forEach(button=>{button.disabled=true;});
 
-    let errorHideTimer = null;
-    const errorPopupWrap = document.getElementById("errorPopupWrap");
-    const errorPopupBox = document.getElementById("errorPopupBox");
-    const errorPopupText = document.getElementById("errorPopupText");
-
-    function showPopupBanner(message, isInfo = false) {
-      errorPopupText.textContent = message;
-      errorPopupBox.classList.toggle("is-info", Boolean(isInfo));
-      errorPopupWrap.classList.remove("hidden");
-      errorPopupBox.style.animation = "none";
-      void errorPopupBox.offsetWidth;
-      errorPopupBox.style.animation = "";
-
-      if (errorHideTimer) clearTimeout(errorHideTimer);
-      errorHideTimer = setTimeout(() => {
-        hideErrorPopup();
-      }, 5000);
-    }
-
-    function showErrorPopup(message) {
-      showPopupBanner(message, false);
-    }
-
-    function showInfoPopup(message) {
-      showPopupBanner(message, true);
-    }
-
-    function hideErrorPopup() {
-      errorPopupWrap.classList.add("hidden");
-      errorPopupText.textContent = "";
-      errorPopupBox.classList.remove("is-info");
-    }
-
-    document.getElementById("closeErrorPopup").addEventListener("click", hideErrorPopup);
-
-    let otpCooldownInterval = null;
-    const resendOtpBtn = document.getElementById("resendOtpBtn");
-    const otpCountdownText = document.getElementById("otpCountdownText");
-
-    function startOtpResendCooldown(seconds = 30) {
-      if (otpCooldownInterval) {
-        clearInterval(otpCooldownInterval);
-        otpCooldownInterval = null;
-      }
-      let left = Math.max(1, Number(seconds) || 30);
-      resendOtpBtn.disabled = true;
-      resendOtpBtn.textContent = `Resend Code (${left}s)`;
-      if (otpCountdownText) {
-        otpCountdownText.textContent = `Resend available in ${left}s`;
-      }
-
-      otpCooldownInterval = setInterval(() => {
-        left -= 1;
-        if (left <= 0) {
-          clearInterval(otpCooldownInterval);
-          otpCooldownInterval = null;
-          resendOtpBtn.disabled = false;
-          resendOtpBtn.textContent = "Resend Code";
-          if (otpCountdownText) {
-            otpCountdownText.textContent = "You can now click Resend Code.";
-          }
-        } else {
-          resendOtpBtn.disabled = true;
-          resendOtpBtn.textContent = `Resend Code (${left}s)`;
-          if (otpCountdownText) {
-            otpCountdownText.textContent = `Resend available in ${left}s`;
-          }
-        }
-      }, 1000);
-    }
-
-    function clearOtpResendCooldown() {
-      if (otpCooldownInterval) {
-        clearInterval(otpCooldownInterval);
-        otpCooldownInterval = null;
-      }
-      resendOtpBtn.disabled = false;
-      resendOtpBtn.textContent = "Resend Code";
-      if (otpCountdownText) {
-        otpCountdownText.textContent = "";
-      }
-    }
-
-    function validateStrongPassword(pw) {
-      const val = String(pw || "").trim();
-      const orderedChecks = [
-        { ok: val.length >= 8, label: "At least 8 characters" },
-        { ok: /[A-Z]/.test(val), label: "Capital letter (A–Z)" },
-        { ok: /[a-z]/.test(val), label: "Simple letter (a–z)" },
-        { ok: /[0-9]/.test(val), label: "Number (0–9)" },
-        { ok: /[^A-Za-z0-9]/.test(val), label: "Symbol (e.g. @, #, !, $)" }
-      ];
-      const missing = orderedChecks.filter((c) => !c.ok).map((c) => c.label);
-
-      return {
-        valid: missing.length === 0,
-        formatted: val,
-        missing
-      };
-    }
-
-    function showFieldPasswordError(inputEl, popEl, missingItems) {
-      inputEl.classList.add("input-invalid");
-      const itemsHtml = missingItems.map((item) => `<li>${item}</li>`).join("");
-      popEl.innerHTML = `
-        <div class="field-error-title">Password incorrect.</div>
-        <div class="field-error-sub">Read the instruction above and add these required items in order:</div>
-        <ul class="field-error-list">${itemsHtml}</ul>
-      `;
-      popEl.classList.remove("hidden");
-    }
-
-    function clearFieldPasswordError(inputEl, popEl) {
-      inputEl.classList.remove("input-invalid");
-      popEl.innerHTML = "";
-      popEl.classList.add("hidden");
-    }
-
-    function generateSixDigitOtp() {
-      return String(Math.floor(100000 + Math.random() * 900000));
-    }
-
-    function generateMatchingCredentials(records) {
-      const existingNums = new Set(
-        Object.values(records).map((r) => {
-          const m = String(r.client_id || r.generated_username || "").match(/(\d+)/);
-          return m ? Number(m[1]) : 0;
-        })
-      );
-      for (let i = 0; i < 40; i++) {
-        const codeNum = Math.floor(1000 + Math.random() * 9000);
-        if (!existingNums.has(codeNum)) {
-          return {
-            client_id: `CLT-${codeNum}`,
-            generated_username: `USR-${codeNum}`
-          };
+    // If the user closes the provider popup without signing in, restore both buttons.
+    let popupWatch = window.setInterval(()=>{
+      if(popup.closed){
+        window.clearInterval(popupWatch);
+        if(socialBusy){
+          socialBusy = false;
+          providerButtons.forEach(button=>{button.disabled=false;});
         }
       }
-      const fallbackNum = 1000 + (Date.now() % 9000);
-      return {
-        client_id: `CLT-${fallbackNum}`,
-        generated_username: `USR-${fallbackNum}`
-      };
+    },400);
+
+    try{
+      const response = await fetch(apiBase+"/api/auth/oauth/"+provider+"/start",{method:"GET",cache:"no-store"});
+      const data = await response.json().catch(()=>({}));
+      if(!response.ok || !data.auth_url) throw new Error(data.detail || provider+" sign-in is not available yet.");
+      popup.location.replace(data.auth_url);
+    }catch(error){
+      window.clearInterval(popupWatch);
+      try{popup.close();}catch(_){}
+      alert(error.message || "Could not start social sign-in.");
+      socialBusy = false;
+      providerButtons.forEach(button=>{button.disabled=false;});
     }
+  }
 
-    function normalizeEmail(email) {
-      return String(email || "").trim().toLowerCase();
+  // Bind both the visible Login and Sign Up provider buttons.
+  providerButtons.forEach(button=>{
+    button.addEventListener("click",()=>begin(button.dataset.socialProvider));
+  });
+
+  window.addEventListener("message",async event=>{
+    if(event.origin !== new URL(apiBase).origin) return;
+    const message = event.data || {};
+    if(message.type !== "ZENIX_SOCIAL_AUTH_COMPLETE") return;
+    socialBusy = false;
+    Object.values(providerButtons).forEach(button=>{if(button)button.disabled=false;});
+    if(!message.ok || !message.result){
+      alert(message.message || "Social sign-in could not be completed.");
+      return;
     }
-
-    function normalizeBr(br) {
-      return String(br || "").trim().toUpperCase().replace(/[\s-]+/g, "");
+    const result = message.result;
+    const cid = String(result.client_id || "").trim().toUpperCase();
+    const token = String(result.token || "");
+    if(!cid || !token || result.firebase_record_loaded !== true){
+      alert("The secure account session could not be confirmed. Please try again.");
+      return;
     }
-
-    function isValidBusinessReg(br) {
-      return BR_REGEX.test(String(br || "").trim());
-    }
-
-    function isValidEmailAddress(email) {
-      return EMAIL_REGEX.test(String(email || "").trim());
-    }
-
-    function findDuplicateAccount(records, emailVal, brVal) {
-      const targetEmail = normalizeEmail(emailVal);
-      const targetBr = normalizeBr(brVal);
-
-      for (const rec of Object.values(records)) {
-        const ownerEmail = normalizeEmail(rec.owner_email || rec.email);
-        if (targetEmail && ownerEmail === targetEmail) {
-          return "මෙම Email Address එකෙන් දැනටමත් Account එකක් සාදා ඇත.";
-        }
-        if (targetBr && normalizeBr(rec.business_reg_no) === targetBr) {
-          return "මෙම Business Registration Number එකෙන් දැනටමත් Account එකක් සාදා ඇත.";
-        }
-      }
-      return "";
-    }
-
-    function getRecords() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
-        if (!parsed["CLT-101"]) {
-          parsed["CLT-101"] = {
-            client_id: "CLT-101",
-            store_name: "Demo Store",
-            email: "demo@gmail.com",
-            owner_email: "demo@gmail.com",
-            business_reg_no: "BR-10001",
-            password: "Demo@1234",
-            username: "USR-101",
-            generated_username: "USR-101",
-            plan_active: false,
-            last_login_at: "-"
-          };
-        }
-        return parsed;
-      } catch {
-        return {};
-      }
-    }
-
-    function saveRecords(records) {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(records));
-    }
-
-    const tabSignIn = document.getElementById("tabSignIn");
-    const tabRegister = document.getElementById("tabRegister");
-    const signInSection = document.getElementById("signInSection");
-    const registerSection = document.getElementById("registerSection");
-    const loginForm = document.getElementById("loginForm");
-    const sendIdForm = document.getElementById("sendIdForm");
-    const otpForm = document.getElementById("otpForm");
-    const resetForm = document.getElementById("resetForm");
-    const registerForm = document.getElementById("registerForm");
-    const emailSentSection = document.getElementById("emailSentSection");
-    const loginEmailOrUser = document.getElementById("loginEmailOrUser");
-    const loginPassword = document.getElementById("loginPassword");
-    const otpVerifyInput = document.getElementById("otpVerifyInput");
-
-    let records = getRecords();
-    let expectedOtp = "";
-    let backendOtpActive = false;
-    let pendingUserKey = "";
-    let pendingFlowType = "login";
-    let pendingNewPassword = "";
-    let pendingDraftRecord = null;
-    let lastBackendClientId = "";
-
-    function showOnlySubView(target) {
-      hideErrorPopup();
-      loginForm.classList.add("hidden");
-      sendIdForm.classList.add("hidden");
-      otpForm.classList.add("hidden");
-      resetForm.classList.add("hidden");
-      emailSentSection.classList.add("hidden");
-      target.classList.remove("hidden");
-      if (target === otpForm) {
-        otpForm.style.animation = "none";
-        void otpForm.offsetWidth;
-        otpForm.style.animation = "otpPanelReveal 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards";
-      }
-    }
-
-    function resetLoginStateOnEntry(isBackNavigation = false) {
-      sessionStorage.removeItem(SESSION_PASS_KEY);
-      clearOtpResendCooldown();
-      expectedOtp = "";
-      backendOtpActive = false;
-      pendingUserKey = "";
-      pendingFlowType = "login";
-      pendingNewPassword = "";
-      pendingDraftRecord = null;
-      lastBackendClientId = "";
-
-      loginPassword.value = "";
-      otpVerifyInput.value = "";
-      hideErrorPopup();
-
-      const savedId = sessionStorage.getItem(LAST_ID_KEY) || "";
-      const savedEmail = sessionStorage.getItem(LAST_EMAIL_KEY) || "";
-      if (!loginEmailOrUser.value) {
-        loginEmailOrUser.value = savedEmail || "";
-      }
-
-      tabSignIn.classList.add("active");
-      tabRegister.classList.remove("active");
-      registerSection.classList.add("hidden");
-      signInSection.classList.remove("hidden");
-      showOnlySubView(loginForm);
-
-      if (isBackNavigation) {
-        showErrorPopup("Session cleared due to back navigation. Sign in again with Email Address, Password & Email OTP.");
-      }
-    }
-
-    window.addEventListener("pageshow", (event) => {
-      if (event.persisted || sessionStorage.getItem(SESSION_PASS_KEY)) {
-        resetLoginStateOnEntry(true);
-      }
-    });
-
-    resetLoginStateOnEntry(false);
-
-    document.getElementById("homeNavBtn").addEventListener("click", async () => {
-      const hint = document.getElementById("homeNavHint");
-      try {
-        const res = await fetch("./index.html", { method: "HEAD" });
-        if (res.ok) {
-          window.location.href = "./index.html";
-          return;
-        }
-      } catch {
-        // Fallback below
-      }
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        hint.textContent = "index.html not found";
-      }
-    });
-
-    tabSignIn.addEventListener("click", () => {
-      tabSignIn.classList.add("active");
-      tabRegister.classList.remove("active");
-      signInSection.classList.remove("hidden");
-      registerSection.classList.add("hidden");
-      showOnlySubView(loginForm);
-    });
-
-    tabRegister.addEventListener("click", () => {
-      tabRegister.classList.add("active");
-      tabSignIn.classList.remove("active");
-      registerSection.classList.remove("hidden");
-      signInSection.classList.add("hidden");
-      hideErrorPopup();
-    });
-
-    document.getElementById("toggleLoginPw").addEventListener("click", (e) => {
-      const hidden = loginPassword.type === "password";
-      loginPassword.type = hidden ? "text" : "password";
-      e.target.textContent = hidden ? "Hide" : "Show";
-    });
-
-    const regPassInput = document.getElementById("regPassInput");
-    const regPassConfirmInput = document.getElementById("regPassConfirmInput");
-    const regPwErrorPop = document.getElementById("regPwErrorPop");
-    document.getElementById("toggleRegPw").addEventListener("click", (e) => {
-      const hidden = regPassInput.type === "password";
-      regPassInput.type = hidden ? "text" : "password";
-      e.target.textContent = hidden ? "Hide" : "Show";
-    });
-
-    regPassInput.addEventListener("input", () => {
-      clearFieldPasswordError(regPassInput, regPwErrorPop);
-      const value = String(regPassInput.value || "");
-      const checks = {
-        length: value.length >= 8,
-        upper: /[A-Z]/.test(value),
-        lower: /[a-z]/.test(value),
-        number: /[0-9]/.test(value),
-        symbol: /[^A-Za-z0-9]/.test(value)
-      };
-      document.querySelectorAll("#regPwRules [data-rule]").forEach((li) => {
-        li.classList.toggle("valid", Boolean(checks[li.dataset.rule]));
+    try{
+      const response = await fetch(apiBase+"/api/my/dashboard?client_id="+encodeURIComponent(cid),{
+        method:"GET",
+        headers:{Authorization:"Bearer "+token},
+        cache:"no-store"
       });
-    });
-    regPassConfirmInput.addEventListener("input", () => {
-      const matchError = document.getElementById("regPwMatchError");
-      if (!regPassConfirmInput.value || regPassConfirmInput.value === regPassInput.value) {
-        matchError.classList.add("hidden");
-        matchError.textContent = "";
+      const dashboard = await response.json().catch(()=>({}));
+      if(!response.ok || dashboard.ok !== true || String(dashboard.client_id || "").toUpperCase() !== cid){
+        throw new Error(dashboard.detail || "Your Firebase account could not be loaded.");
       }
-    });
-
-    const newPassInput = document.getElementById("newPassInput");
-    const resetPwErrorPop = document.getElementById("resetPwErrorPop");
-    newPassInput.addEventListener("input", () => {
-      clearFieldPasswordError(newPassInput, resetPwErrorPop);
-    });
-
-    document.getElementById("openSendIdBtn").addEventListener("click", () => {
-      document.getElementById("sendIdOk").textContent = "";
-      const idOrEmail = loginEmailOrUser.value.trim();
-      if (isValidEmailAddress(idOrEmail)) {
-        document.getElementById("sendIdEmailInput").value = normalizeEmail(idOrEmail);
-      }
-      showOnlySubView(sendIdForm);
-    });
-
-    document.getElementById("backFromSendIdBtn").addEventListener("click", () => {
-      showOnlySubView(loginForm);
-    });
-
-    sendIdForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const emailVal = normalizeEmail(document.getElementById("sendIdEmailInput").value);
-      const okEl = document.getElementById("sendIdOk");
-      okEl.textContent = "";
-
-      if (!isValidEmailAddress(emailVal)) {
-        showErrorPopup("වලංගු Email Address එකක් ඇතුළත් කරන්න.");
-        return;
-      }
-
-      const btn = document.getElementById("sendClientIdSubmitBtn");
-      setButtonBusy(btn, true, "Sending Client ID...", "Send Client ID");
-
-      try {
-        let sentViaBackend = false;
-        let resolvedCid = "";
-
-        if (OTP_CONFIG.API_BASE_URL) {
-          for (const endpoint of ["/api/client/forgot-id", "/api/client/resend-id"]) {
-            try {
-              const res = await fetch(`${OTP_CONFIG.API_BASE_URL}${endpoint}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: emailVal })
-              });
-              const data = await res.json().catch(() => ({}));
-              if (res.ok) {
-                sentViaBackend = true;
-                resolvedCid = String(data.client_id || "").trim().toUpperCase();
-                break;
-              }
-              if (res.status === 404 || res.status === 400 || res.status === 403 || res.status === 401) {
-                showErrorPopup(data.error || data.detail || "මෙම Email එකට අදාළ Client ID එක හමු නොවීය.");
-                return;
-              }
-            } catch {
-              // Fallback below
-            }
-          }
-        }
-
-        if (!sentViaBackend) {
-          records = getRecords();
-          const localMatch = Object.values(records).find(
-            (r) => normalizeEmail(r.owner_email || r.email) === emailVal
-          );
-          if (localMatch && localMatch.client_id) {
-            resolvedCid = String(localMatch.client_id).toUpperCase();
-          }
-        }
-
-        if (resolvedCid) {
-          loginEmailOrUser.value = resolvedCid;
-          sessionStorage.setItem(LAST_ID_KEY, resolvedCid);
-          sessionStorage.setItem(LAST_EMAIL_KEY, emailVal);
-          okEl.textContent = `Client ID (${resolvedCid}) ඔබගේ Email එකට (${emailVal}) යවන ලදී.`;
-          showInfoPopup(`Client ID (${resolvedCid}) sent to ${emailVal}.`);
-        } else if (sentViaBackend) {
-          okEl.textContent = `ඔබගේ Client ID විස්තරය ${emailVal} වෙත යවන ලදී.`;
-          showInfoPopup(`Client ID sent to ${emailVal}.`);
-        } else {
-          showErrorPopup("මෙම Email Address එකට අදාළ Account එකක් හමු නොවීය.");
-        }
-      } finally {
-        setButtonBusy(btn, false, "Sending Client ID...", "Send Client ID");
-      }
-    });
-
-    async function lookupBackendAccount(identifierVal) {
-      if (!OTP_CONFIG.API_BASE_URL) return null;
-      const cleanVal = String(identifierVal || "").trim();
-      if (!cleanVal) return null;
-
-      const isEmail = isValidEmailAddress(cleanVal);
-      const isCid = /^(CLT-|USR-)/i.test(cleanVal);
-      const bodyPayload = {
-        identifier: cleanVal,
-        client_id: /^CLT-/i.test(cleanVal) ? cleanVal.toUpperCase() : "",
-        email: isEmail ? normalizeEmail(cleanVal) : "",
-        username: !isEmail ? cleanVal : ""
+      const email = String(result.email || dashboard.email || "").trim().toLowerCase();
+      const username = result.username || result.generated_username || cid;
+      const session = {
+        client_id:cid,
+        store_name:dashboard.store_name || result.store_name || "",
+        email,
+        owner_email:email,
+        business_reg_no:dashboard.business_reg_no || result.business_reg_no || "",
+        br_number:dashboard.br_number || dashboard.business_reg_no || result.br_number || "",
+        client_key:dashboard.client_key || "",
+        username,
+        generated_username:result.generated_username || username,
+        plan_active:dashboard.plan_active === true,
+        verification_status:String(dashboard.verification_status || result.verification_status || "unverified").toLowerCase(),
+        onboarding_required:dashboard.onboarding_required === true || result.onboarding_required === true,
+        onboarding_completed:dashboard.onboarding_completed === true || result.onboarding_completed === true,
+        dashboard_lang:dashboard.dashboard_lang === "si" ? "si" : "en",
+        dashboard_mode:dashboard.dashboard_mode === "advanced" ? "advanced" : "basic",
+        dashboard_theme:dashboard.dashboard_theme === "light" ? "light" : "dark",
+        api_base:apiBase,
+        token,
+        last_login_ip:result.last_login_ip || "",
+        previous_login_ip:result.previous_login_ip || "",
+        last_login_at:result.last_login_at || "",
+        // Match the signed server token lifetime; backend expiry remains authoritative.
+        expires_at:Number(result.expires_at) || (Date.now() + 7 * 24 * 60 * 60 * 1000)
       };
-
-      for (const path of ["/api/clients/lookup", "/api/client/lookup"]) {
-        try {
-          const res = await fetch(`${OTP_CONFIG.API_BASE_URL}${path}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(bodyPayload)
-          });
-          if (res.ok) {
-            return await res.json();
-          }
-          if (res.status !== 404) {
-            return null;
-          }
-        } catch {
-          // Try next endpoint
-        }
-      }
-      return null;
+      sessionStorage.setItem("zenix_auth_pass",JSON.stringify(session));
+      sessionStorage.setItem("zenix_last_username_hint",String(username));
+      sessionStorage.setItem("zenix_last_email_hint",email);
+      window.location.replace("/dashboard");
+    }catch(error){
+      alert(error.message || "Sign-in completed, but the dashboard session could not be created.");
     }
+  });
+})();
+</script>
 
-    async function dispatchOtpToEmail(rec, flowType = "login", newPassword = "") {
-      expectedOtp = "";
-      backendOtpActive = false;
-      if (!OTP_CONFIG.API_BASE_URL) {
-        showErrorPopup("Security verification server එක සකසා නැත. පසුව නැවත උත්සාහ කරන්න.");
-        return false;
-      }
-
-      const targetEmail = normalizeEmail(rec?.owner_email || rec?.email);
-      if (!rec || !isValidEmailAddress(targetEmail)) {
-        showErrorPopup("මෙම Account එකට වලංගු Email Address එකක් ලියාපදිංචි වී නැත.");
-        return false;
-      }
-
-      const isReset = flowType === "reset";
-      const isRegister = flowType === "register";
-      const uname = rec.username || rec.generated_username || "";
-
-      if (OTP_CONFIG.API_BASE_URL) {
-        try {
-          const endpoint = isReset ? "/api/password/reset/send-otp" : "/api/otp/send";
-          const payload = isReset
-            ? {
-                client_id: rec.client_id,
-                username: uname,
-                email: targetEmail,
-                identifier: uname || rec.client_id || targetEmail,
-                new_password: newPassword
-              }
-            : {
-                client_id: isRegister ? "" : rec.client_id,
-                email: targetEmail,
-                username: uname,
-                identifier: uname || rec.client_id || targetEmail,
-                store_name: rec.store_name || "",
-                business_reg_no: rec.business_reg_no || "",
-                password: rec.password || "",
-                is_new_account: isRegister
-              };
-
-          let res = await fetch(`${OTP_CONFIG.API_BASE_URL}${endpoint}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-
-          if (isReset && res.status === 404) {
-            res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/otp/send`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                client_id: rec.client_id,
-                email: targetEmail,
-                username: uname,
-                identifier: uname || rec.client_id || targetEmail,
-                is_new_account: false
-              })
-            });
-          }
-
-          const data = await res.json().catch(() => ({}));
-          if (res.ok) {
-            backendOtpActive = true;
-            if (data.client_id) {
-              lastBackendClientId = String(data.client_id).trim().toUpperCase();
-            }
-          } else {
-            showErrorPopup(data.error || data.detail || "Email OTP යැවීමේදී ගැටලුවක් ඇති විය.");
-            return false;
-          }
-        } catch {
-          showErrorPopup("Server සම්බන්ධතාවයේ ගැටලුවක් හේතුවෙන් OTP යැවීමට නොහැකි විය.");
-          return false;
-        }
-      }
-
-      const sentMsg = `✨ OTP Code sent to your email (${targetEmail}).`;
-      document.getElementById("otpEmailNotice").innerHTML = `
-        ${sentMsg} Email එක පරීක්ෂා කර 6-digit OTP code එක enter කරන්න.
-        <div class="otp-timer-text" id="otpCountdownText">Resend available in 30s</div>
-      `;
-      startOtpResendCooldown(30);
-      showInfoPopup(sentMsg);
-      return true;
-    }
-
-    async function openOtpStep(userKey, flowType = "login", newPassword = "", draftRecord = null) {
-      const rec = draftRecord || records[userKey];
-      const targetEmail = normalizeEmail(rec?.owner_email || rec?.email);
-      if (!rec || !isValidEmailAddress(targetEmail)) {
-        showErrorPopup("මෙම Account එකට වලංගු Email Address එකක් සොයාගත නොහැක.");
-        return;
-      }
-
-      pendingUserKey = userKey;
-      pendingFlowType = flowType;
-      pendingNewPassword = newPassword;
-      pendingDraftRecord = draftRecord ? { ...draftRecord } : null;
-      otpVerifyInput.value = "";
-      showOnlySubView(otpForm);
-      otpVerifyInput.focus();
-
-      const sent = await dispatchOtpToEmail(rec, flowType, newPassword);
-      if (!sent) {
-        clearOtpResendCooldown();
-        pendingDraftRecord = null;
-        if (flowType === "register") {
-          delete records[userKey];
-          saveRecords(records);
-        }
-        showOnlySubView(flowType === "reset" ? resetForm : loginForm);
-      }
-    }
-
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const rawIdentifier = String(loginEmailOrUser.value || "").trim();
-      const identifier = isValidEmailAddress(rawIdentifier) ? normalizeEmail(rawIdentifier) : rawIdentifier;
-      const password = String(loginPassword.value || "");
-      if (!identifier || !password) { showErrorPopup("Email Address, Client ID හෝ Username එකක් සහ Password එකක් ඇතුළත් කරන්න."); return; }
-      if (!OTP_CONFIG.API_BASE_URL) { showErrorPopup("OTP verification server එක සකසා නැත. පසුව නැවත උත්සාහ කරන්න."); return; }
-      const isEmailIdentifier = isValidEmailAddress(identifier);
-      const isClientIdIdentifier = /^CLT-/i.test(identifier);
-      const loginPayload = JSON.stringify({
-        identifier,
-        client_id: isClientIdIdentifier ? identifier.toUpperCase() : "",
-        email: isEmailIdentifier ? normalizeEmail(identifier) : "",
-        username: (!isEmailIdentifier && !isClientIdIdentifier) ? identifier : "",
-        password
-      });
-      const btn = document.getElementById("continueBtn");
-      setButtonBusy(btn, true, "Checking credentials...", "Continue");
-      try {
-        let res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/auth/password-login`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
-        });
-        if (res.status === 404) {
-          res = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/password-login`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: loginPayload
-          });
-        }
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) { showErrorPopup(data.detail || "Login failed. Please check your credentials."); return; }
-        if (data.otp_required !== true) {
-          showErrorPopup("Security check failed: server did not require Email OTP. Please update the server and try again.");
-          return;
-        }
-        const cid = String(data.client_id || "").toUpperCase();
-        const username = data.username || data.generated_username || cid;
-        const email = normalizeEmail(data.email || data.owner_email || "");
-        if (!isValidEmailAddress(email)) { showErrorPopup("මෙම account එකට OTP යැවීමට වලංගු email address එකක් නැත."); return; }
-        sessionStorage.setItem(LAST_ID_KEY, username);
-        sessionStorage.setItem(LAST_EMAIL_KEY, email);
-        const loginDraft = {
-          client_id: cid, store_name: data.store_name || `${cid} Store`,
-          email, owner_email: email, username,
-          generated_username: data.generated_username || username,
-          business_reg_no: data.business_reg_no || "", br_number: data.business_reg_no || "",
-          plan_active: Boolean(data.plan_active), password
-        };
-        loginPassword.value = "";
-        await openOtpStep(username || cid, "login", "", loginDraft);
-      } catch (err) {
-        showErrorPopup("Server connection failed. Please try again.");
-      } finally { setButtonBusy(btn, false, "Checking credentials...", "Continue"); }
-    });
-
-    resendOtpBtn.addEventListener("click", async () => {
-      if (resendOtpBtn.disabled) return;
-      const rec = pendingDraftRecord || (pendingUserKey ? records[pendingUserKey] : null);
-      if (!rec) return;
-      setButtonBusy(resendOtpBtn, true, "Resending...", "Resend Code");
-      try {
-        await dispatchOtpToEmail(rec, pendingFlowType, pendingNewPassword);
-        otpVerifyInput.value = "";
-      } finally {
-        if (!otpCooldownInterval) {
-          setButtonBusy(resendOtpBtn, false, "Resending...", "Resend Code");
-        }
-      }
-    });
-
-    document.getElementById("cancelOtpBtn").addEventListener("click", () => {
-      const prevFlow = pendingFlowType;
-      clearOtpResendCooldown();
-      expectedOtp = "";
-      backendOtpActive = false;
-      pendingNewPassword = "";
-      pendingDraftRecord = null;
-      otpVerifyInput.value = "";
-      showOnlySubView(prevFlow === "reset" ? resetForm : loginForm);
-    });
-
-    function renderEmailSummary(rec) {
-      const boundEmail = rec.owner_email || rec.email || "registered email";
-      const userDisp = rec.username || rec.generated_username || rec.client_id;
-      document.getElementById("emailSentHeader").textContent =
-        `Email sent to ${boundEmail}.`;
-      document.getElementById("emailPreviewBox").innerHTML = `
-        <div><strong>Client ID:</strong> <code>${rec.client_id}</code></div>
-        <div><strong>Username:</strong> <code>${userDisp}</code></div>
-        <div><strong>Owner Email:</strong> <code>${boundEmail}</code></div>
-        <div><strong>Plan Status:</strong> <code>Inactive (false)</code></div>
-      `;
-    }
-
-    otpForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const enteredOtp = otpVerifyInput.value.trim();
-
-      if (!/^\d{6}$/.test(enteredOtp)) {
-        showErrorPopup("OTP rejected: Invalid Email OTP code.");
-        return;
-      }
-
-      const verifyBtn = document.getElementById("verifyOtpBtn");
-      setButtonBusy(verifyBtn, true, "Verifying...", "Verify & Continue");
-
-      try {
-        records = getRecords();
-        let rec = pendingDraftRecord || records[pendingUserKey];
-        if (!rec) {
-          showErrorPopup("Account record එක සොයාගත නොහැක.");
-          return;
-        }
-
-        const boundEmail = normalizeEmail(rec.owner_email || rec.email);
-        let backendToken = "";
-        let resolvedCid = rec.client_id;
-        let resolvedPlanActive = pendingFlowType === "register" ? false : Boolean(rec.plan_active === true);
-        let resolvedUsername = rec.username || rec.generated_username || rec.client_id;
-        let verifyData = {};
-
-        if (backendOtpActive && OTP_CONFIG.API_BASE_URL) {
-          try {
-            if (pendingFlowType === "reset") {
-              let resetConfirmRes = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/password/reset/confirm`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  client_id: rec.client_id,
-                  username: resolvedUsername,
-                  email: boundEmail,
-                  identifier: resolvedUsername || rec.client_id || boundEmail,
-                  otp: enteredOtp,
-                  new_password: pendingNewPassword
-                })
-              });
-              if (resetConfirmRes.status === 404) {
-                resetConfirmRes = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/otp/verify`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    client_id: rec.client_id,
-                    username: resolvedUsername,
-                    email: boundEmail,
-                    identifier: resolvedUsername || rec.client_id || boundEmail,
-                    otp: enteredOtp,
-                    password: pendingNewPassword,
-                    is_new_account: false
-                  })
-                });
-              }
-              const resetConfirmData = await resetConfirmRes.json().catch(() => ({}));
-              if (!resetConfirmRes.ok) {
-                showErrorPopup(resetConfirmData.error || resetConfirmData.detail || "OTP rejected: Invalid Email OTP code.");
-                return;
-              }
-              if (resetConfirmData.client_id) {
-                resolvedCid = String(resetConfirmData.client_id).trim().toUpperCase();
-              }
-              if (resetConfirmData.username || resetConfirmData.generated_username) {
-                resolvedUsername = String(resetConfirmData.username || resetConfirmData.generated_username).trim();
-              }
-            } else {
-              const verifyRes = await fetch(`${OTP_CONFIG.API_BASE_URL}/api/otp/verify`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  client_id: pendingFlowType === "register" ? "" : rec.client_id,
-                  email: boundEmail,
-                  owner_email: boundEmail,
-                  username: resolvedUsername,
-                  identifier: resolvedUsername || rec.client_id || boundEmail,
-                  store_name: rec.store_name || "",
-                  business_reg_no: rec.business_reg_no || "",
-                  otp: enteredOtp,
-                  is_new_account: pendingFlowType === "register"
-                })
-              });
-              verifyData = await verifyRes.json().catch(() => ({}));
-              if (!verifyRes.ok) {
-                showErrorPopup(verifyData.error || verifyData.detail || "OTP rejected: Invalid Email OTP code.");
-                return;
-              }
-              backendToken = String(verifyData.token || "").trim();
-              if (!backendToken || verifyData.firebase_record_loaded !== true || !verifyData.client_id) {
-                showErrorPopup("Firebase account record was not confirmed after OTP. Dashboard login was stopped for safety.");
-                return;
-              }
-              resolvedCid = String(verifyData.client_id).trim().toUpperCase();
-
-              // Re-read the authenticated account from Firestore after OTP verification.
-              // Do not continue using only browser localStorage account data.
-              const accountReadRes = await fetch(
-                `${OTP_CONFIG.API_BASE_URL}/api/my/dashboard?client_id=${encodeURIComponent(resolvedCid)}`,
-                { method: "GET", headers: { "Authorization": `Bearer ${backendToken}` }, cache: "no-store" }
-              );
-              const accountReadData = await accountReadRes.json().catch(() => ({}));
-              if (!accountReadRes.ok || accountReadData.ok !== true || String(accountReadData.client_id || "").toUpperCase() !== resolvedCid) {
-                showErrorPopup(accountReadData.detail || "Firebase account data could not be loaded. Please try again.");
-                return;
-              }
-              verifyData = { ...verifyData, ...accountReadData, firebase_record_loaded: true };
-              if (typeof verifyData.plan_active === "boolean") {
-                resolvedPlanActive = pendingFlowType === "register" ? false : (verifyData.plan_active === true);
-              }
-              if (verifyData.username || verifyData.generated_username) {
-                resolvedUsername = String(verifyData.username || verifyData.generated_username).trim();
-              }
-            }
-          } catch {
-            showErrorPopup("OTP verify කිරීමේදී server සම්බන්ධතාවයේ ගැටලුවක් ඇති විය.");
-            return;
-          }
-        } else if (!expectedOtp || enteredOtp !== expectedOtp) {
-          showErrorPopup("OTP rejected: Invalid Email OTP code.");
-          return;
-        }
-
-        // Existing-account login is not complete until the verified session can
-        // read its own client document from Firebase through the authenticated API.
-        if (pendingFlowType === "login") {
-          if (!backendToken || !resolvedCid) {
-            showErrorPopup("OTP verified, but the secure Firebase session was not created. Please try signing in again.");
-            return;
-          }
-          const readRes = await fetch(
-            `${OTP_CONFIG.API_BASE_URL}/api/my/dashboard?client_id=${encodeURIComponent(resolvedCid)}`,
-            { method: "GET", headers: { "Authorization": "Bearer " + backendToken }, cache: "no-store" }
-          );
-          const firebaseData = await readRes.json().catch(() => ({}));
-          if (!readRes.ok || !firebaseData.ok || String(firebaseData.client_id || "").toUpperCase() !== String(resolvedCid).toUpperCase()) {
-            showErrorPopup(firebaseData.detail || "OTP verified, but Firebase account data could not be loaded. Please retry; dashboard access was not granted.");
-            return;
-          }
-          verifyData.dashboard = firebaseData;
-          resolvedPlanActive = firebaseData.plan_active === true;
-          rec = {
-            ...rec,
-            client_id: resolvedCid,
-            store_name: firebaseData.store_name || rec.store_name,
-            email: firebaseData.email || boundEmail,
-            owner_email: firebaseData.email || boundEmail,
-            username: firebaseData.username || resolvedUsername,
-            generated_username: firebaseData.username || resolvedUsername,
-            business_reg_no: firebaseData.business_reg_no || firebaseData.br_number || rec.business_reg_no || "",
-            br_number: firebaseData.br_number || firebaseData.business_reg_no || rec.br_number || "",
-            plan_active: resolvedPlanActive,
-            last_login_ip: firebaseData.last_login_ip || "",
-            previous_login_ip: firebaseData.previous_login_ip || "",
-            last_login_at: firebaseData.last_login_at || ""
-          };
-        }
-
-        clearOtpResendCooldown();
-        expectedOtp = "";
-        backendOtpActive = false;
-        otpVerifyInput.value = "";
-
-        if (pendingFlowType === "register") {
-          const numMatch = String(resolvedCid || rec.client_id || "").match(/(\d+)/);
-          if (numMatch) {
-            resolvedCid = `CLT-${numMatch[1]}`;
-            if (!resolvedUsername || /^CLT-/i.test(resolvedUsername)) {
-              resolvedUsername = `USR-${numMatch[1]}`;
-            }
-          }
-          resolvedPlanActive = false;
-        }
-
-        rec = {
-          ...rec,
-          client_id: resolvedCid,
-          email: boundEmail,
-          owner_email: boundEmail,
-          username: resolvedUsername,
-          generated_username: rec.generated_username || resolvedUsername,
-          plan_active: resolvedPlanActive
-        };
-
-        if (pendingFlowType === "reset") {
-          delete rec.password;
-          records[resolvedCid] = rec;
-          saveRecords(records);
-          pendingNewPassword = "";
-          pendingDraftRecord = null;
-          pendingFlowType = "login";
-          sessionStorage.removeItem(SESSION_PASS_KEY);
-          sessionStorage.setItem(LAST_ID_KEY, resolvedUsername);
-          sessionStorage.setItem(LAST_EMAIL_KEY, boundEmail);
-
-          loginEmailOrUser.value = boundEmail;
-          loginPassword.value = "";
-          newPassInput.value = "";
-          document.getElementById("resetOk").textContent = "";
-          showOnlySubView(loginForm);
-          showInfoPopup("OTP verified! New password saved. Sign in with your new password.");
-          return;
-        }
-
-        rec.last_login_at = new Date().toLocaleString();
-        // Never persist the just-entered password in browser localStorage.
-        delete rec.password;
-        records[resolvedCid] = rec;
-        saveRecords(records);
-        pendingUserKey = resolvedCid;
-        pendingDraftRecord = null;
-        sessionStorage.setItem(LAST_ID_KEY, resolvedUsername);
-        sessionStorage.setItem(LAST_EMAIL_KEY, boundEmail);
-
-        sessionStorage.setItem(
-          SESSION_PASS_KEY,
-          JSON.stringify({
-            client_id: resolvedCid,
-            store_name: rec.store_name,
-            email: boundEmail,
-            owner_email: boundEmail,
-            business_reg_no: rec.business_reg_no || rec.br_number || "",
-            br_number: rec.br_number || rec.business_reg_no || "",
-            client_key: (verifyData.dashboard && verifyData.dashboard.client_key) || "",
-            username: resolvedUsername,
-            generated_username: rec.generated_username || resolvedUsername,
-            plan_active: resolvedPlanActive,
-            api_base: OTP_CONFIG.API_BASE_URL,
-            token: backendToken,
-            last_login_ip: verifyData.last_login_ip || "",
-            previous_login_ip: verifyData.previous_login_ip || "",
-            last_login_at: verifyData.last_login_at || verifyData.logged_in_at || rec.last_login_at,
-            logged_in_at: verifyData.last_login_at || verifyData.logged_in_at || rec.last_login_at,
-            // Match the signed server token lifetime; the backend expiry remains authoritative.
-            expires_at: Number(verifyData.expires_at) || (Date.now() + 7 * 24 * 60 * 60 * 1000)
-          })
-        );
-
-        // A verified new client is signed in immediately and sent to their own
-        // server-authorized dashboard, just like an existing client.
-        loginPassword.value = "";
-        window.location.replace("./dashboard.html?client_id=" + encodeURIComponent(resolvedCid));
-      } finally {
-        setButtonBusy(verifyBtn, false, "Verifying...", "Verify & Continue");
-      }
-    });
-
-    document.getElementById("goToSignInBtn").addEventListener("click", () => {
-      const rec = records[pendingUserKey];
-      sessionStorage.removeItem(SESSION_PASS_KEY);
-      tabSignIn.classList.add("active");
-      tabRegister.classList.remove("active");
-      registerSection.classList.add("hidden");
-      signInSection.classList.remove("hidden");
-      showOnlySubView(loginForm);
-      if (rec?.owner_email || rec?.email) {
-        loginEmailOrUser.value = normalizeEmail(rec.owner_email || rec.email);
-        sessionStorage.setItem(LAST_EMAIL_KEY, loginEmailOrUser.value);
-      }
-      loginPassword.value = "";
-      loginPassword.focus();
-    });
-
-    document.getElementById("resetFromMailBtn").addEventListener("click", () => {
-      const rec = records[pendingUserKey];
-      showOnlySubView(resetForm);
-      document.getElementById("resetIdInput").value = rec?.username || rec?.generated_username || rec?.client_id || pendingUserKey || "";
-      document.getElementById("resetEmailInput").value = normalizeEmail(rec?.owner_email || rec?.email || "");
-      document.getElementById("resetOk").textContent = "";
-      clearFieldPasswordError(newPassInput, resetPwErrorPop);
-    });
-
-    document.getElementById("openResetBtn").addEventListener("click", () => {
-      showOnlySubView(resetForm);
-      const val = loginEmailOrUser.value.trim();
-      if (isValidEmailAddress(val)) {
-        document.getElementById("resetEmailInput").value = normalizeEmail(val);
-      } else {
-        document.getElementById("resetIdInput").value = val;
-      }
-      document.getElementById("resetOk").textContent = "";
-      clearFieldPasswordError(newPassInput, resetPwErrorPop);
-    });
-
-    document.getElementById("backFromResetBtn").addEventListener("click", () => {
-      showOnlySubView(loginForm);
-    });
-
-    resetForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      records = getRecords();
-      const idVal = document.getElementById("resetIdInput").value.trim();
-      const upperId = idVal.toUpperCase();
-      const emailVal = normalizeEmail(document.getElementById("resetEmailInput").value);
-      const pwCheck = validateStrongPassword(newPassInput.value);
-      const okEl = document.getElementById("resetOk");
-      okEl.textContent = "";
-
-      if (!emailVal) {
-        showErrorPopup("Registered Email Address ඇතුළත් කරන්න.");
-        return;
-      }
-
-      if (!isValidEmailAddress(emailVal)) {
-        showErrorPopup("වලංගු Email Address එකක් ඇතුළත් කරන්න.");
-        return;
-      }
-
-      if (!pwCheck.valid) {
-        showFieldPasswordError(newPassInput, resetPwErrorPop, pwCheck.missing);
-        return;
-      }
-
-      const saveBtn = document.getElementById("saveNewPassBtn");
-      setButtonBusy(saveBtn, true, "Sending OTP...", "Save New Password");
-
-      try {
-        let matchedKey = Object.keys(records).find((k) => {
-          const rec = records[k];
-          const recCid = String(rec.client_id || k).toUpperCase();
-          const recUser = String(rec.username || "").toUpperCase();
-          const recGenUser = String(rec.generated_username || "").toUpperCase();
-          const recEmail = normalizeEmail(rec.owner_email || rec.email);
-          const idOk = !idVal || recCid === upperId || recUser === upperId || recGenUser === upperId;
-          return idOk && recEmail === emailVal;
-        });
-
-        let targetRec = matchedKey ? records[matchedKey] : null;
-        if (!targetRec) {
-          const remoteAcc = await lookupBackendAccount(idVal || emailVal);
-          if (remoteAcc && remoteAcc.client_id) {
-            const resolvedCid = String(remoteAcc.client_id).trim().toUpperCase();
-            const remoteOwnerEmail = normalizeEmail(remoteAcc.owner_email || remoteAcc.email || "");
-            if (remoteOwnerEmail && remoteOwnerEmail !== emailVal) {
-              showErrorPopup("මෙම Account එකට ලියාපදිංචි වී ඇති Email එක මෙය නොවේ.");
-              return;
-            }
-            matchedKey = resolvedCid;
-            targetRec = {
-              client_id: resolvedCid,
-              store_name: remoteAcc.store_name || `${resolvedCid} Store`,
-              email: emailVal,
-              owner_email: emailVal,
-              business_reg_no: remoteAcc.business_reg_no || "",
-              password: pwCheck.formatted,
-              username: remoteAcc.username || remoteAcc.generated_username || idVal || resolvedCid,
-              generated_username: remoteAcc.generated_username || remoteAcc.username || idVal || resolvedCid,
-              plan_active: Boolean(remoteAcc.plan_active === true),
-              last_login_at: "-"
-            };
-          }
-        }
-
-        if (!targetRec) {
-          showErrorPopup("ගැළපෙන Account එකක් හමු නොවීය.");
-          return;
-        }
-
-        clearFieldPasswordError(newPassInput, resetPwErrorPop);
-        okEl.textContent = "Sending OTP to registered email...";
-        await openOtpStep(matchedKey, "reset", pwCheck.formatted, targetRec);
-      } finally {
-        setButtonBusy(saveBtn, false, "Sending OTP...", "Save New Password");
-      }
-    });
-
-    registerForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      records = getRecords();
-
-      const storeName = document.getElementById("regStoreInput").value.trim();
-      const emailVal = normalizeEmail(document.getElementById("regEmailInput").value);
-      const brVal = document.getElementById("regBrInput").value.trim().toUpperCase();
-      const passwordCheck = validateStrongPassword(regPassInput.value);
-      const confirmPassword = String(regPassConfirmInput.value || "");
-
-      if (!storeName || !emailVal || !brVal || !regPassInput.value || !confirmPassword) {
-        showErrorPopup("Store Name, Email Address, Business Registration Number සහ Password fields සියල්ල පුරවන්න.");
-        return;
-      }
-
-      if (!isValidEmailAddress(emailVal)) {
-        showErrorPopup("වලංගු Email Address එකක් ඇතුළත් කරන්න.");
-        return;
-      }
-
-      if (!passwordCheck.valid) {
-        showFieldPasswordError(regPassInput, regPwErrorPop, passwordCheck.missing);
-        return;
-      }
-      if (passwordCheck.formatted !== confirmPassword) {
-        const matchError = document.getElementById("regPwMatchError");
-        matchError.textContent = "Passwords do not match. Please enter the same password in both fields.";
-        matchError.classList.remove("hidden");
-        regPassConfirmInput.focus();
-        return;
-      }
-      document.getElementById("regPwMatchError").classList.add("hidden");
-
-      if (!isValidBusinessReg(brVal)) {
-        showErrorPopup("Business Registration Number (BR / PV / NR + 4-10 digits) නිවැරදිව ඇතුළත් කරන්න.");
-        return;
-      }
-
-      const duplicateMsg = findDuplicateAccount(records, emailVal, brVal);
-      if (duplicateMsg) {
-        showErrorPopup(duplicateMsg);
-        return;
-      }
-
-      const regBtn = document.getElementById("registerContinueBtn");
-      setButtonBusy(regBtn, true, "Sending OTP...", "Continue");
-
-      try {
-        const existingRemote = await lookupBackendAccount(emailVal);
-        if (existingRemote && existingRemote.client_id) {
-          showErrorPopup("මෙම Email Address එකෙන් දැනටමත් Account එකක් සාදා ඇත.");
-          return;
-        }
-
-        const creds = generateMatchingCredentials(records);
-        const key = creds.client_id;
-        const newRec = {
-          client_id: key,
-          store_name: storeName,
-          email: emailVal,
-          owner_email: emailVal,
-          business_reg_no: brVal,
-          username: creds.generated_username,
-          generated_username: creds.generated_username,
-          password: passwordCheck.formatted,
-          plan_active: false,
-          last_login_at: "-"
-        };
-        // Keep the password only in this temporary in-memory OTP draft.
-        // Never write a plaintext password to localStorage.
-        clearFieldPasswordError(regPassInput, regPwErrorPop);
-
-        tabSignIn.classList.add("active");
-        tabRegister.classList.remove("active");
-        registerSection.classList.add("hidden");
-        signInSection.classList.remove("hidden");
-
-        await openOtpStep(key, "register", "", newRec);
-        regPassInput.value = "";
-        regPassConfirmInput.value = "";
-      } finally {
-        setButtonBusy(regBtn, false, "Sending OTP...", "Continue");
-      }
-    });
-  </script>
+<script id="auth-page-navigation">(function(){
+const home=document.getElementById("homeNavBtn");if(home)home.addEventListener("click",()=>window.location.assign("/"));
+const modal=document.getElementById("signupLegalModal"),frame=document.getElementById("signupLegalFrame"),full=document.getElementById("openLegalFullPage"),accepted=document.getElementById("signupLegalAccepted");
+const urls={privacy:"/privacy/",terms:"/terms/"};
+let doc="privacy",lang="en";
+function render(){const url=urls[doc];const absoluteUrl=new URL(url,window.location.origin).href;frame.src=lang==="si"?"https://translate.google.com/translate?sl=en&tl=si&u="+encodeURIComponent(absoluteUrl):url;frame.title=doc==="privacy"?"Zenix AI Privacy Policy":"Zenix AI Terms & Conditions";full.href=url;full.textContent="Open full "+(doc==="privacy"?"Privacy Policy":"Terms & Conditions")+" in a new tab ↗";document.getElementById("showPrivacyDoc").classList.toggle("active",doc==="privacy");document.getElementById("showTermsDoc").classList.toggle("active",doc==="terms");document.getElementById("legalEnglish").classList.toggle("active",lang==="en");document.getElementById("legalSinhala").classList.toggle("active",lang==="si");}
+document.getElementById("openSignupLegal")?.addEventListener("click",()=>{modal.hidden=false;document.body.style.overflow="hidden";render();});
+document.getElementById("showPrivacyDoc")?.addEventListener("click",()=>{doc="privacy";render();});document.getElementById("showTermsDoc")?.addEventListener("click",()=>{doc="terms";render();});document.getElementById("legalEnglish")?.addEventListener("click",()=>{lang="en";render();});document.getElementById("legalSinhala")?.addEventListener("click",()=>{lang="si";render();});
+document.getElementById("cancelSignupLegal")?.addEventListener("click",()=>{accepted.checked=false;modal.hidden=true;document.body.style.overflow="";});document.getElementById("acceptSignupLegal")?.addEventListener("click",()=>{accepted.checked=true;modal.hidden=true;document.body.style.overflow="";});
+const signupAvatarOptions=[["default","Bear"],["spark","Rabbit"],["orbit","Opossum"],["nova","Snake"],["leaf","Fox"],["wave","Cat"],["ember","Panda"],["luna","Owl"]];
+function signupAvatarSvg(key){
+ const k=signupAvatarOptions.some(a=>a[0]===key)?key:"default";
+ const stroke="#55404a";
+ const shapes={
+ default:`<circle cx="18" cy="21" r="10" fill="#b87951" stroke="${stroke}" stroke-width="2.2"/><circle cx="46" cy="21" r="10" fill="#b87951" stroke="${stroke}" stroke-width="2.2"/><path d="M9 37Q9 17 32 17t23 20v7Q55 59 32 59 9 59 9 44Z" fill="#c98d62" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="23" cy="35" rx="3.1" ry="4" fill="#302b35"/><ellipse cx="41" cy="35" rx="3.1" ry="4" fill="#302b35"/><circle cx="24" cy="33.5" r="1" fill="#fff"/><circle cx="42" cy="33.5" r="1" fill="#fff"/><ellipse cx="32" cy="45" rx="17" ry="12" fill="#f2d4b6"/><ellipse cx="32" cy="42" rx="4.5" ry="3.2" fill="#5b3d3e"/><path d="M32 45v4m0 0q-5 5-9 0m9 0q5 5 9 0" fill="none" stroke="#5b3d3e" stroke-width="1.8" stroke-linecap="round"/>`,
+ spark:`<path d="M13 33Q3 2 17 5q9 1 14 27M51 33Q61 2 47 5q-9 1-14 27" fill="#e9b8a2" stroke="${stroke}" stroke-width="2.2"/><path d="M10 37Q10 19 32 19t22 18v7Q54 59 32 59 10 59 10 44Z" fill="#d8a58b" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="23" cy="35" rx="3" ry="4" fill="#302b35"/><ellipse cx="41" cy="35" rx="3" ry="4" fill="#302b35"/><circle cx="24" cy="33.5" r="1" fill="#fff"/><circle cx="42" cy="33.5" r="1" fill="#fff"/><ellipse cx="32" cy="46" rx="14" ry="10" fill="#f6e3d7"/><ellipse cx="32" cy="43" rx="3.8" ry="2.8" fill="#9a5962"/><path d="M32 46v3m0 0q-4 4-7 0m7 0q4 4 7 0" fill="none" stroke="#80545b" stroke-width="1.7"/>`,
+ orbit:`<circle cx="17" cy="24" r="10" fill="#d9a4a0" stroke="${stroke}" stroke-width="2.2"/><circle cx="47" cy="24" r="10" fill="#d9a4a0" stroke="${stroke}" stroke-width="2.2"/><path d="M9 38Q12 18 32 19q20-1 23 19v7Q53 59 32 59 11 59 9 45Z" fill="#8d8994" stroke="${stroke}" stroke-width="2.2"/><path d="M16 40Q22 34 32 39q10-5 16 1-4 15-16 15T16 40Z" fill="#f0d9cf"/><path d="M31 43q-5-5-8 0 3 6 8 3 3 3 8-3-3-5-8 0" fill="#e7a2a2" stroke="#8c6269" stroke-width="1.4"/><circle cx="22" cy="35" r="2.5" fill="#302b35"/><circle cx="42" cy="35" r="2.5" fill="#302b35"/>`,
+ nova:`<path d="M9 44Q5 19 25 15q18-4 29 13 7 18-7 29-14 9-29-1Q8 52 9 44Z" fill="#6c9c72" stroke="${stroke}" stroke-width="2.2"/><path d="M17 39q-2-18 10-18 8 0 8 14 0-14 9-14 12 0 8 18-4 15-18 15T17 39Z" fill="#a8c98d"/><ellipse cx="23" cy="34" rx="5" ry="6" fill="#fff"/><ellipse cx="42" cy="34" rx="5" ry="6" fill="#fff"/><circle cx="24" cy="35" r="2.4" fill="#28313a"/><circle cx="41" cy="35" r="2.4" fill="#28313a"/><path d="M29 44q3-4 6 0l-3 4Z" fill="#e6a18c"/><path d="M32 48q-5 5-9 0m9 0q5 5 9 0" fill="none" stroke="#e8b0a1" stroke-width="1.6"/><path d="M27 17q5-8 10 0" fill="none" stroke="#d5e6b9" stroke-width="3"/>`,
+ leaf:`<path d="M10 37 12 7 29 24 35 24 52 7 54 37" fill="#c87b4e" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 38Q15 19 32 19t17 19v7Q49 58 32 58 15 58 15 45Z" fill="#df955f" stroke="${stroke}" stroke-width="2.2"/><path d="M20 43q12-14 24 0-5 13-12 13t-12-13Z" fill="#fff0d8"/><path d="M22 34q5-5 10 0m2 0q5-5 10 0" fill="none" stroke="#7d493d" stroke-width="2"/><ellipse cx="25" cy="37" rx="2.4" ry="3" fill="#302b35"/><ellipse cx="39" cy="37" rx="2.4" ry="3" fill="#302b35"/><path d="M32 44 28 47h8Z" fill="#75434a"/>`,
+ wave:`<path d="M11 34 13 9 29 24 35 24 51 9 53 34" fill="#d59b9d" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round"/><path d="M10 39Q10 19 32 19t22 20v6Q54 59 32 59 10 59 10 45Z" fill="#b8a2a4" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="32" cy="45" rx="16" ry="10" fill="#f0e4df"/><ellipse cx="23" cy="37" rx="2.6" ry="3.2" fill="#302b35"/><ellipse cx="41" cy="37" rx="2.6" ry="3.2" fill="#302b35"/><path d="M32 43 29 46h6Z" fill="#d27f91"/><path d="M18 45 8 43m10 7L8 52m38-7 10-2m-10 9 10 2" stroke="#f4e9e4" stroke-width="1.3" stroke-linecap="round"/>`,
+ ember:`<circle cx="17" cy="21" r="9" fill="#f1f0e9" stroke="${stroke}" stroke-width="2.2"/><circle cx="47" cy="21" r="9" fill="#f1f0e9" stroke="${stroke}" stroke-width="2.2"/><path d="M9 39Q10 17 32 18t23 21v6Q55 59 32 59 9 59 9 45Z" fill="#f4f0e8" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="22" cy="37" rx="7" ry="10" fill="#34363d"/><ellipse cx="42" cy="37" rx="7" ry="10" fill="#34363d"/><ellipse cx="32" cy="46" rx="14" ry="9" fill="#fff"/><ellipse cx="32" cy="43" rx="3.8" ry="2.8" fill="#34363d"/><path d="M32 46v3m0 0q-4 4-7 0m7 0q4 4 7 0" fill="none" stroke="#55515a" stroke-width="1.7"/>`,
+ luna:`<path d="M13 29q-8-13 3-19 8 8 8 18m19 1q0-10 8-19 11 6 3 19" fill="#a8a0ba" stroke="${stroke}" stroke-width="2.2"/><path d="M10 39Q11 19 32 19t22 20v6Q53 59 32 59 11 59 10 45Z" fill="#9c94ad" stroke="${stroke}" stroke-width="2.2"/><path d="M17 37q5-12 15-4 10-8 15 4-4 16-15 16T17 37Z" fill="#eee8df"/><ellipse cx="23" cy="36" rx="4" ry="5" fill="#fff"/><ellipse cx="41" cy="36" rx="4" ry="5" fill="#fff"/><circle cx="24" cy="37" r="2.2" fill="#30303b"/><circle cx="40" cy="37" r="2.2" fill="#30303b"/><path d="M29 45 32 48 35 45Z" fill="#d99b66"/><path d="M29 50q3 3 6 0" fill="none" stroke="#6b5c70" stroke-width="1.5"/>`
+ };
+ return '<svg viewBox="0 0 64 64" role="img" aria-label="'+signupAvatarOptions.find(a=>a[0]===k)[1]+' animal avatar"><defs><linearGradient id="fur-'+k+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#3c2630" stop-opacity=".12"/></linearGradient></defs><g>'+shapes[k]+'</g><path d="M8 18Q20 4 32 8q14-4 24 10" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="2.2" stroke-linecap="round"/></svg>';
+}
+const hidden=document.getElementById("regAvatarKey");document.querySelectorAll("[data-signup-avatar]").forEach(btn=>{const face=btn.querySelector(".animal");if(face)face.innerHTML=signupAvatarSvg(btn.dataset.signupAvatar);btn.addEventListener("click",()=>{hidden.value=btn.dataset.signupAvatar;document.querySelectorAll("[data-signup-avatar]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));});});document.getElementById("skipSignupAvatar")?.addEventListener("click",()=>{hidden.value="default";document.querySelectorAll("[data-signup-avatar]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.signupAvatar==="default")));});
+})();</script>
 <script>
 (function showPlatformMaintenanceNotice(){
   const url = OTP_CONFIG.API_BASE_URL + "/api/maintenance";
-  let banner = null;
-  const dateText = value => {
-    const d = value ? new Date(value) : null;
-    return d && !Number.isNaN(d.getTime()) ? d.toLocaleString("en-LK",{dateStyle:"medium",timeStyle:"short"}) : "";
-  };
-  async function refreshMaintenance(){
-    try {
-      const response = await fetch(url,{cache:"no-store"});
-      if(!response.ok)return;
-      const data = await response.json();
+  fetch(url, {cache:"no-store"})
+    .then(response => response.ok ? response.json() : null)
+    .then(data => {
+      if (!data) return;
       const active = !!data.effective_maintenance;
-      const startValue = data.maintenance_scheduled_at || data.maintenance_started_at || "";
-      const start = startValue ? new Date(startValue) : null;
-      const duration = Math.max(1,Math.min(24,Number(data.maintenance_duration_hours)||3));
-      const endValue = data.maintenance_end_at || (start && !Number.isNaN(start.getTime()) ? new Date(start.getTime()+duration*3600000).toISOString() : "");
-      if(!active){if(banner)banner.remove();banner=null;document.body.classList.remove("platform-maintenance-active");return;}
-      if(!banner){
-        banner=document.createElement("div");
-        banner.className="platform-maintenance-banner";
-        banner.setAttribute("role","status");
-        banner.setAttribute("aria-live","polite");
-        document.body.prepend(banner);
-      }
-      banner.classList.toggle("is-active",active);
+      const scheduledAt = data.maintenance_scheduled_at ? new Date(data.maintenance_scheduled_at) : null;
+      const upcoming = scheduledAt && scheduledAt.getTime() > Date.now();
+      if (!active && !upcoming) return;
+      const banner = document.createElement("div");
+      banner.setAttribute("role", "status");
+      banner.style.cssText = "position:sticky;top:0;z-index:99999;padding:12px 16px;text-align:center;background:"+(active?"#5b3514":"#183b59")+";color:#fff;border-bottom:1px solid #477b9f;font:600 13px/1.5 system-ui,sans-serif";
       if(active){
-        document.body.classList.add("platform-maintenance-active");
-        banner.textContent=(data.maintenance_message||"Zenix AI is temporarily under scheduled maintenance. Sign in and account registration are paused.")+" "+(startValue?"Maintenance period: "+dateText(startValue)+" – "+dateText(endValue)+".":"");
+        banner.textContent = data.maintenance_message || "Zenix AI is temporarily under scheduled maintenance. Login is paused.";
+        document.querySelectorAll("#continueBtn,#registerContinueBtn,#sendClientIdSubmitBtn,#openResetBtn,#forgotClientIdBtn").forEach(el=>{if(el)el.hidden=true;});
+        document.querySelectorAll("#signInForm button[type=submit],#registerForm button[type=submit]").forEach(el=>{el.disabled=true;el.hidden=true;});
+      }else{
+        banner.textContent = (data.maintenance_notice || "Scheduled maintenance is planned.") + " Starts: " + scheduledAt.toLocaleString();
       }
-    } catch(e) {}
-  }
-  refreshMaintenance();
-  window.setInterval(refreshMaintenance,30000);
+      document.body.prepend(banner);
+    })
+    .catch(() => {});
 })();
 </script>
 </body>
