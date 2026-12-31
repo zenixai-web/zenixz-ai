@@ -18,8 +18,9 @@ from typing import Any
 
 import firebase_admin
 from firebase_admin import credentials, firestore
-from fastapi import FastAPI, FileResponse, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 APP_NAME = "Zenix AI Admin API"
