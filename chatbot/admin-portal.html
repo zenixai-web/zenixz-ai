@@ -20,7 +20,7 @@
 <section id="loginCard" class="card auth"><h1>Admin sign in</h1><p class="muted">Verify your authorized email, then enter the Admin Secret to open the portfolio.</p>
 <div id="stepEmail"><div class="field"><label>Admin email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Your authorized admin email"></div><button id="sendOtpBtn" class="btn">Send verification code</button></div>
 <div id="stepOtp" class="hidden"><div class="field"><label>Email OTP</label><input id="adminOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6-digit code"></div><button id="verifyOtpBtn" class="btn">Verify OTP</button></div>
-<div id="stepSecret" class="hidden"><div class="field"><label>Admin Secret</label><input id="adminSecret" type="password" autocomplete="current-password" placeholder="ZENIX_ADMIN_SECRET"></div><button id="unlockBtn" class="btn green">Unlock Admin Portal</button></div><div id="loginStatus" class="status" aria-live="polite"></div><div class="foot">OTP is sent only to the email configured in Render as ZENIX_ADMIN_EMAIL. Admin Secret is never stored in browser storage.</div></section>
+<div id="stepSecret" class="hidden"><div class="field"><label>Admin Secret</label><input id="adminSecret" type="password" autocomplete="current-password" placeholder="ZENIX_ADMIN_SECRET"></div><button id="unlockBtn" class="btn green">Unlock Admin Portal</button></div><div id="loginStatus" class="status" aria-live="polite"></div><div class="foot">OTP is sent only to the authorized email configured on the Admin Server as ZENIX_ADMIN_EMAIL. Admin Secret is never stored in browser storage.</div></section>
 <main id="portal" class="hidden">
 <section class="card maintenance-card">
  <div class="row maintenance-heading"><div><h2>Platform maintenance</h2><p class="muted">Temporarily pause all client accounts. You can allow selected Client IDs to keep using Zenix AI while global maintenance is active.</p></div><span id="globalMaintenanceBadge" class="stat">Loading status…</span></div>
@@ -54,10 +54,8 @@
 <div id="securityEventsSection" class="section"><div class="row" style="justify-content:space-between"><h2>Admin Security Alerts</h2><button id="refreshSecurityBtn" class="btn secondary" type="button">Refresh alerts</button></div><p class="muted" style="font-size:12px">Tracks successful admin logins, new IP/browser alerts and incorrect OTP attempts. A new IP or device is a warning only; it does not automatically lock the account.</p><div id="securitySummary" class="stat" style="display:inline-block;margin-bottom:10px">Security events: loading…</div><div id="securityEventsList" class="muted">Security events will appear here after login.</div></div>
 </section></div></main></div>
 <script>
-const ADMIN_HOST=window.location.hostname.toLowerCase();
-const ADMIN_API_PARAM=ADMIN_HOST==='zenixz-ai-bcab.onrender.com'?'/admin-api':(ADMIN_HOST==='test-complaints.onrender.com'?'https://test-complaints.onrender.com/admin-api':((ADMIN_HOST==='zenixai.online'||ADMIN_HOST.endsWith('.zenixai.online'))?'https://zenixz-admin-backend.onrender.com':''));
-const ADMIN_LOCAL_HOST=['127.0.0.1','localhost'].includes(window.location.hostname);
-const ADMIN_API_BASE=(ADMIN_API_PARAM&&ADMIN_API_PARAM.trim())?ADMIN_API_PARAM.trim().replace(/\/+$/,''):(ADMIN_LOCAL_HOST?'http://127.0.0.1:8000/admin-api':'https://zenixz-admin-backend.onrender.com'); // Production always uses the dedicated Admin Backend; only local preview uses localhost.
+// The Admin Portal and Admin API are served by the same isolated Admin Server.
+const ADMIN_API_BASE=window.location.origin;
 const $=id=>document.getElementById(id);let apiBase=ADMIN_API_BASE.replace(/\/+$/,''),adminEmail='',otpSession='',adminSecret='',clients=[],selected=null;
 function status(id,msg,error=false){const el=$(id);if(!el)return;let text=typeof msg==='string'?msg:readableApiError(msg);if(!text||text==='[object Object]')text=error?'Something went wrong. Please try again.':'Successfully saved to Firebase.';el.textContent=text;el.style.color=error?'#ff8888':'var(--muted)'}
 function num(id){const el=$(id);const v=el.value.trim();if(v==='')return null;const n=Number(v);return Number.isFinite(n)&&n>=0?n:null}
