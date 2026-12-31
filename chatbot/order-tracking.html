@@ -10,30 +10,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131b33;
-      --panel-2: #192444;
+      color-scheme: dark;
+      --bg: #050505;
+      --panel: #0c0c0c;
+      --panel-2: #151515;
       --text: #eef2ff;
-      --muted: #9aa7cc;
-      --accent: #4f7cff;
+      --muted: #a3a3a3;
+      --accent: #d4d4d4;
       --accent-2: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(255, 255, 255, 0.12);
       --font-sans: "Google Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    html[data-theme="light"] {
-      --bg: #f4f7fb;
-      --panel: #ffffff;
-      --panel-2: #eef2f8;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #2563eb;
-      --accent-2: #16a34a;
-      --warn: #d97706;
-      --danger: #dc2626;
-      --border: rgba(15, 23, 42, 0.12);
     }
 
     *,
@@ -495,7 +483,15 @@
     .search-inputs select{min-height:42px;border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:var(--panel-2);color:var(--text);font:inherit}
     .search-inputs input{min-width:220px}
     @media(max-width:720px){.search-inputs{display:grid;grid-template-columns:1fr 1fr}.search-inputs input{grid-column:1/-1;min-width:0}.search-inputs button{width:100%}}
+
+/* Order Tracking: dark-only monochrome interface and mobile anchored table */
+:root{color-scheme:dark;--bg:#050505;--panel:#0c0c0c;--panel-2:#151515;--text:#f5f5f5;--muted:#a3a3a3;--accent:#d4d4d4;--accent-2:#bdbdbd;--border:rgba(255,255,255,.12)}
+body{background:#050505!important;color:#f5f5f5!important}.topbar,.card,.detail-box,.detail-card{background:#0c0c0c!important;border-color:#292929!important}.info-banner{background:#111!important;border-color:#303030!important;color:#dedede!important}.badge,.order-link-btn{background:#191919!important;color:#eee!important;border-color:#3a3a3a!important}.btn{background:#e5e5e5!important;color:#080808!important}.btn-ghost,.status-select,.search-inputs input,.search-inputs select{background:#171717!important;color:#f5f5f5!important;border-color:#363636!important}.btn-ghost:hover,.order-link-btn:hover{border-color:#aaa!important;background:#242424!important;color:#fff!important}.order-day-group td{background:#171717!important;color:#f5f5f5!important;border-color:#333!important}.proof-view-btn{background:#1b1b1b!important;color:#eee!important;border-color:#444!important}.proof-view-btn:hover{background:#333!important;color:#fff!important}
+.table-wrap{max-height:68vh;overflow:auto;overscroll-behavior:contain;scrollbar-color:#555 #111}table{min-width:900px}thead th{position:sticky;top:0;z-index:3;background:#111!important;color:#aaa!important}
+@media(max-width:720px){.topbar{padding:10px 12px;gap:9px;align-items:flex-start}.brand-group{gap:6px}.page-title{font-size:15px}.badge{font-size:10px;padding:3px 7px}.controls-group{gap:5px}.controls-group .btn-ghost,.controls-group .btn-link{font-size:11px;padding:7px 9px}.container{margin:12px auto;padding:0 10px 28px}.card{padding:11px;border-radius:12px;margin-bottom:12px}.info-banner{font-size:11px;padding:10px 11px;line-height:1.55}.search-bar{display:block}.search-inputs{display:grid;grid-template-columns:1fr 1fr;gap:7px}.search-inputs input{grid-column:1/-1;min-width:0;width:100%;max-width:none}.search-inputs select{width:100%;min-width:0;font-size:11px}.search-inputs button{width:100%;min-height:38px;font-size:11px}.meta-line{font-size:10px;gap:5px}.table-wrap{max-height:58vh;border:1px solid #292929;border-radius:9px}table{min-width:850px;font-size:11px}th,td{padding:9px 8px;white-space:nowrap}thead th:first-child,tbody td:first-child{position:sticky;left:0;z-index:2;background:#101010!important;box-shadow:1px 0 0 #333}thead th:first-child{z-index:4}thead th:nth-child(5),tbody td:nth-child(5){position:sticky;right:0;z-index:2;background:#101010!important;box-shadow:-1px 0 0 #333}thead th:nth-child(5){z-index:4}.detail-card{padding:11px}.detail-grid{grid-template-columns:1fr 1fr;gap:8px}.detail-box{padding:9px}.detail-box strong{font-size:12px}}
+@media(max-width:380px){.controls-group{width:100%;justify-content:flex-end}.topbar{align-items:flex-start}.detail-grid{grid-template-columns:1fr}}
 </style>
+<script src="/session-guard.js"></script>
 </head>
 <body>
   <div id="newOrderToast" role="status" aria-live="polite"><strong>New order received</strong><small id="newOrderToastText"></small></div>
@@ -507,8 +503,7 @@
     </div>
 
     <div class="controls-group">
-      <a class="btn-link btn-ghost" id="backDashboardLink" href="./dashboard.html">← Dashboard</a>
-      <button class="btn-ghost" id="themeBtn" type="button">☀️ Light</button>
+      <a class="btn-link btn-ghost" id="backDashboardLink" href="/dashboard">← Dashboard</a>
       <button class="btn-ghost" id="refreshBtn" type="button">↻ Refresh</button>
       <button class="btn-ghost" id="logoutBtn" type="button">Logout</button>
     </div>
@@ -590,24 +585,9 @@
   </div>
 
   <script>
-    const THEME_KEY = "zenix_dashboard_theme";
-    const themeBtn = document.getElementById("themeBtn");
 
     const BOARD_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;       // 7 days on board
     const ORDER_SEARCH_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days searchable window
-
-    function applyTheme(theme) {
-      const next = theme === "light" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem(THEME_KEY, next);
-      themeBtn.textContent = next === "light" ? "🌙 Dark" : "☀️ Light";
-    }
-
-    applyTheme(localStorage.getItem(THEME_KEY) || "dark");
-    themeBtn.addEventListener("click", () => {
-      const cur = document.documentElement.getAttribute("data-theme");
-      applyTheme(cur === "dark" ? "light" : "dark");
-    });
 
     function resolveLoginUrl() {
       return "./login.html";
@@ -661,10 +641,7 @@
     document.getElementById("clientBadge").textContent = "ID: " + ACTIVE_CLIENT_ID;
     document.getElementById("scopeText").textContent =
       "Client Scope: " + ACTIVE_CLIENT_ID + " (7d Board • 30d Search)";
-    document.getElementById("backDashboardLink").setAttribute(
-      "href",
-      "./dashboard.html?client_id=" + encodeURIComponent(ACTIVE_CLIENT_ID)
-    );
+    document.getElementById("backDashboardLink").setAttribute("href", "/dashboard");
 
     const ordersTbody = document.getElementById("ordersTbody");
     const countBadge = document.getElementById("countBadge");
@@ -974,7 +951,7 @@
       requestAnimationFrame(() => detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" }));
     }
 
-    async function updateStatusBackend(orderId, newStatus) {
+    async function updateStatusBackend(orderId, newStatus, cancellationReason = "") {
       if (!API_BASE || !TOKEN || !orderId) return;
       try {
         const response = await fetch(API_BASE + "/api/my/orders/status", {
@@ -986,7 +963,8 @@
           body: JSON.stringify({
             client_id: ACTIVE_CLIENT_ID,
             order_id: orderId,
-            status: newStatus
+            status: newStatus,
+            cancellation_reason: cancellationReason
           })
         });
         if (!response.ok) {
@@ -1048,9 +1026,18 @@
         const sel = document.createElement("select");
         sel.className = "status-select";
         const currentStatus = String(o.status || "Pending");
-        const normalizedStatus = currentStatus === "Confirmed" ? "Confirm"
-          : currentStatus === "Cancelled" ? "Cancel" : currentStatus;
-        ["Confirm", "Pending", "Cancel", "Completed"].forEach((st) => {
+        const currentKey = currentStatus.toLowerCase();
+        const isPending = currentKey === "pending";
+        const isConfirmed = currentKey === "confirmed" || currentKey === "confirm";
+        const isCancelled = currentKey === "cancelled" || currentKey === "cancel";
+        const isCompleted = currentKey === "completed";
+        const normalizedStatus = isConfirmed ? "Confirm" : isCancelled ? "Cancel" : currentStatus;
+        const allowedOptions = isPending
+          ? ["Pending", "Confirm", "Cancel"]
+          : isConfirmed
+            ? ["Confirm", "Completed"]
+            : [normalizedStatus];
+        allowedOptions.forEach((st) => {
           const opt = document.createElement("option");
           opt.value = st;
           opt.textContent = st;
@@ -1063,24 +1050,39 @@
         saveBtn.type = "button";
         saveBtn.className = "btn-ghost";
         saveBtn.textContent = "Save";
+        saveBtn.disabled = isCompleted || isCancelled || normalizedStatus === sel.value;
+        sel.addEventListener("change", () => { saveBtn.disabled = sel.value === normalizedStatus || isCompleted || isCancelled; });
         saveBtn.addEventListener("click", async () => {
+          let reason = "";
+          if (sel.value === "Cancel") {
+            const answer = prompt("Please enter the reason for cancelling this pending order:");
+            if (answer === null) return;
+            reason = answer.trim();
+            if (!reason) { alert("A cancellation reason is required."); return; }
+          }
           saveBtn.disabled = true;
-          const ok = await updateStatusBackend(String(o.order_id || ""), sel.value);
-          saveBtn.disabled = false;
-          if (ok) o.status = sel.value;
+          const ok = await updateStatusBackend(String(o.order_id || ""), sel.value, reason);
+          if (ok) o.status = sel.value === "Confirm" ? "Confirmed" : sel.value === "Cancel" ? "Cancelled" : sel.value;
+          else saveBtn.disabled = false;
         });
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className = "btn-ghost";
-        cancelBtn.textContent = "Cancel order";
-        cancelBtn.addEventListener("click", async () => {
-          sel.value = "Cancel";
-          cancelBtn.disabled = true;
-          const ok = await updateStatusBackend(String(o.order_id || ""), "Cancel");
-          cancelBtn.disabled = false;
-          if (ok) o.status = "Cancelled";
-        });
-        statusActions.append(saveBtn, cancelBtn);
+        statusActions.append(saveBtn);
+        if (isPending) {
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-ghost";
+          cancelBtn.textContent = "Cancel order";
+          cancelBtn.addEventListener("click", async () => {
+            const answer = prompt("Please enter the reason for cancelling this pending order:");
+            if (answer === null) return;
+            const reason = answer.trim();
+            if (!reason) { alert("A cancellation reason is required."); return; }
+            cancelBtn.disabled = true;
+            const ok = await updateStatusBackend(String(o.order_id || ""), "Cancel", reason);
+            cancelBtn.disabled = false;
+            if (ok) o.status = "Cancelled";
+          });
+          statusActions.appendChild(cancelBtn);
+        }
         tdStatus.append(sel, statusActions);
 
         const dateDisp = o.created_at
@@ -1275,5 +1277,6 @@
       if (!document.hidden && !searchInput.value.trim()) fetchOrders("", true);
     }, 12000);
   </script>
+<script>(function(){var k="zenix_ui_theme";function apply(v){var t=v==="light"?"light":"dark";document.documentElement.setAttribute("data-theme",t)}try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}window.addEventListener("storage",function(e){if(e.key===k)apply(e.newValue||"dark")});window.addEventListener("pageshow",function(){try{apply(localStorage.getItem(k)||"dark")}catch(_){apply("dark")}})})();</script>
 </body>
 </html>

@@ -1,0 +1,1645 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7fbff"><meta name="description" content="Zenix AI brings customer conversations, order collection, stock information and connected business workflows into one workspace."><title>Zenix AI — A Smarter Way to Run Your Business</title><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5"><link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=5"><meta name="theme-color" content="#f7faff"><link rel="stylesheet" href="/marketing.css"><style id="zx-home-preview-overrides">
+/* Stable home-preview page: always center the account actions on one line. */
+@media(min-width:1061px){
+ .zx-nav-layout{align-items:center!important}
+ .zx-nav-layout>.zx-nav-actions{display:flex!important;align-items:center!important;align-self:center!important;justify-content:flex-end!important;gap:12px!important;height:auto!important;min-height:0!important;white-space:nowrap!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-login,.zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{display:inline-flex!important;align-items:center!important;align-self:center!important;justify-content:center!important;position:static!important;top:auto!important;margin:0!important;transform:none!important;vertical-align:middle!important;line-height:1!important;flex:0 0 auto!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{min-height:34px!important;padding:8px 12px!important}
+}
+/* Inline line icons throughout the bottom capability strip and platform cards. */
+.zx-chip-icon svg,.zx-feature-ico svg{width:18px;height:18px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zx-chip-icon{width:30px;height:30px;display:inline-grid;place-items:center;border-radius:10px}
+.zx-feature-ico{display:grid;place-items:center}
+.zx-feature-ico svg{width:21px;height:21px}
+.zx-chat-tool{display:inline-grid;place-items:center;width:25px;height:25px;color:#8292aa}
+.zx-chat-tool svg,.zx-chat-send svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zx-chat-send svg{stroke:#fff;width:17px;height:17px}
+/* Floating assistant opens into a working sample conversation, not an empty placeholder. */
+.zx-ai-preview{width:min(330px,calc(100vw - 28px));padding:12px;border-radius:18px}
+.zx-mini-chat{display:flex;flex-direction:column;gap:8px;max-height:310px;overflow:hidden;padding:12px 2px 8px}
+.zx-mini-chat [hidden]{display:none!important}
+.zx-mini-message{max-width:91%;padding:9px 11px;border:1px solid #e3ebf8;border-radius:13px 13px 13px 5px;background:#f1f6ff;color:#314664;font-size:10px;line-height:1.6;overflow-wrap:anywhere}
+.zx-mini-message.customer{align-self:flex-end;border-color:transparent;border-radius:13px 13px 5px 13px;background:linear-gradient(110deg,#1b63ec,#2686f6);color:#fff}
+.zx-mini-message.is-typing:after{content:"";display:inline-block;width:4px;height:10px;margin-left:3px;vertical-align:-1px;border-radius:2px;background:#3679e8;animation:zxMiniCaret .7s steps(2,end) infinite}
+.zx-mini-message.customer.is-typing:after{background:#fff}
+.zx-mini-typing{display:flex;align-items:center;gap:4px;width:max-content;padding:9px 11px;border:1px solid #e3ebf8;border-radius:12px;background:#f1f6ff}
+.zx-mini-typing[hidden],.zx-mini-product[hidden]{display:none!important}
+.zx-mini-typing i{width:5px;height:5px;border-radius:50%;background:#5d83c8;animation:zxMiniDot .95s ease-in-out infinite}
+.zx-mini-typing i:nth-child(2){animation-delay:.14s}.zx-mini-typing i:nth-child(3){animation-delay:.28s}
+.zx-mini-product{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid #dfeafb;border-radius:12px;background:#fff}
+.zx-mini-product-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:#eaf4ff;color:#2369e8}
+.zx-mini-product-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.zx-mini-product>span:nth-child(2){display:flex;flex-direction:column;gap:2px;min-width:0}
+.zx-mini-product b{font-size:10px;color:#1d3151}.zx-mini-product small{font-size:9px;color:#8190a5}
+.zx-mini-product em{margin-left:auto;padding:4px 6px;border-radius:999px;background:#e9f9f2;color:#168866;font-size:8px;font-style:normal;font-weight:800;white-space:nowrap}
+.zx-mini-composer{display:flex;align-items:center;gap:8px;padding-top:9px;border-top:1px solid #edf1f8}
+.zx-mini-composer>span{flex:1;padding:9px 10px;border:1px solid #e7edf7;border-radius:10px;background:#f8faff;color:#8998ad;font-size:9px}
+.zx-mini-composer i{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#1764ec;color:white}
+.zx-mini-composer svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zx-ai-preview-note{display:block;padding-top:7px}
+@keyframes zxMiniCaret{50%{opacity:0}}
+@keyframes zxMiniDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
+@media(max-width:520px){
+ .zx-ai-preview{width:min(310px,calc(100vw - 24px))}
+ .zx-mini-chat{max-height:260px;padding:9px 1px 7px}
+ .zx-mini-message{font-size:9.5px;padding:8px 10px}
+ .zx-ai-preview-head b{font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-mini-message.is-typing:after,.zx-mini-typing i{animation:none!important}
+}
+
+/* Screenshot refinements: blend the hero colour behind the header and tighten its height. */
+.zx-header{
+ background:linear-gradient(180deg,#edf5ff 0%,#f4f9ff 100%)!important;
+ padding:5px 0 3px!important;
+}
+.zx-nav-layout{min-height:62px!important}
+.zx-brand{height:58px!important}
+.zx-brand-logo{height:58px!important}
+@media(min-width:1061px){
+ .zx-nav-layout>.zx-nav-actions{align-items:center!important;align-self:center!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-login,
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  height:34px!important;min-height:34px!important;padding-top:0!important;padding-bottom:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  line-height:1!important;vertical-align:middle!important;margin:0!important;top:0!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{transform:translateY(-1px)!important}
+}
+</style><style id="zx-preview-polish">
+.zx-mobile-nav-actions{display:none!important}
+@media(min-width:1061px){
+ .zx-nav-layout{grid-template-columns:126px minmax(0,1fr) max-content!important;align-items:center!important;gap:14px!important}
+ .zx-nav-layout>.zx-mobile-nav-actions{display:none!important}
+ .zx-nav-layout>.zx-nav-actions{display:flex!important;align-items:center!important;align-self:center!important;justify-content:flex-end!important;gap:12px!important;height:100%!important;min-height:0!important;white-space:nowrap!important;flex-wrap:nowrap!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-login,.zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{display:inline-flex!important;align-items:center!important;align-self:center!important;justify-content:center!important;position:static!important;margin:0!important;transform:none!important;line-height:1!important;flex:0 0 auto!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{height:36px!important;min-height:36px!important;padding:0 14px!important}
+}
+@media(max-width:1060px){.zx-mobile-nav-actions{display:grid!important}.zx-nav-actions>.zx-login,.zx-nav-actions>.zx-getstarted-nav{display:none!important}}
+body{background:linear-gradient(180deg,#edf5ff 0,#f5f9ff 310px,#fff 760px,#fff 100%)!important}
+.zx-header,.zx-hero{background:transparent!important}
+.zx-header{padding:5px 0 3px!important}.zx-nav-layout{min-height:62px!important}.zx-brand,.zx-brand-logo{height:58px!important}
+.zx-demo-chat{height:340px!important;min-height:340px!important;max-height:340px!important;overflow:hidden!important;display:grid!important;grid-auto-rows:max-content!important;align-content:start!important;gap:10px!important}
+.zx-demo-chat [hidden]{display:none!important}
+.zx-demo-message,.zx-mini-message{opacity:0;transform:translateY(9px) scale(.975);transform-origin:left bottom}
+.zx-demo-message.user,.zx-mini-message.customer{transform-origin:right bottom}
+.zx-demo-message.is-arrived,.zx-mini-message.is-arrived{animation:zxBubblePop .34s cubic-bezier(.2,.8,.25,1) both}
+@keyframes zxBubblePop{0%{opacity:0;transform:translateY(10px) scale(.94)}70%{opacity:1;transform:translateY(-1px) scale(1.012)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.zx-demo-message.is-typing,.zx-mini-message.is-typing{opacity:1;transform:none}
+.zx-dashboard-preview{width:100%!important;max-width:1200px!important;min-height:560px!important;grid-template-columns:190px minmax(0,1fr)!important}
+.zx-preview-sidebar{min-height:560px!important;gap:5px!important}
+.zx-preview-sideitem{gap:9px!important;padding:9px 8px!important;font-size:10.5px!important}
+.zx-sideicon{width:19px;height:19px;flex:0 0 19px;display:inline-grid;place-items:center;border-radius:6px;background:rgba(255,255,255,.1);font-size:11px;font-weight:850;color:#d9e8ff}
+.zx-sideicon.drive,.zx-google-mark.drive{background:#e8f1ff;color:#2874dc}.zx-sideicon.sheets,.zx-google-mark.sheets{background:#e7f7ed;color:#18864b}.zx-sideicon.docs,.zx-google-mark.docs{background:#e9f1ff;color:#3478d4}.zx-sideicon.gmail,.zx-google-mark.gmail{background:#fff0ed;color:#d64b3e}
+.zx-google-mark{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:900}
+.zx-integration-brand{display:flex;align-items:center;gap:10px;margin-bottom:13px}.zx-integration-brand .zx-integration-tag{margin:0}
+.zx-integration{border:1px solid #dce7f6!important;box-shadow:0 9px 24px rgba(34,74,130,.06)!important;transition:transform .2s,border-color .2s,box-shadow .2s}
+.zx-integration:hover{transform:translateY(-3px);border-color:#a9c7f4!important;box-shadow:0 15px 30px rgba(34,74,130,.1)!important}
+.zx-solution-card{border:1px solid #dce7f6!important;box-shadow:0 9px 24px rgba(34,74,130,.06)!important;transition:transform .2s,border-color .2s,box-shadow .2s}
+.zx-solution-card:hover{transform:translateY(-4px);border-color:#a9c7f4!important;box-shadow:0 16px 32px rgba(34,74,130,.1)!important}
+.zx-cta-panel{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+.zx-cta-panel .zx-kicker,.zx-cta-panel h2,.zx-cta-panel p,.zx-cta-panel .zx-btn{margin-left:auto!important;margin-right:auto!important;text-align:center!important}
+@media(max-width:760px){.zx-dashboard-preview{grid-template-columns:1fr!important;min-height:0!important}.zx-preview-sidebar{min-height:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important;padding:12px!important}.zx-preview-sidebrand,.zx-preview-sidebottom{grid-column:1/-1}.zx-preview-sideitem{font-size:10px!important;min-width:0}.zx-preview-main{min-width:0!important;padding:14px!important}.zx-preview-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}.zx-preview-lower{grid-template-columns:1fr!important}.zx-integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.zx-demo-chat{height:330px!important;min-height:330px!important;max-height:330px!important}}
+@media(max-width:520px){.zx-preview-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))!important}.zx-preview-stats{gap:7px!important}.zx-preview-stats>div{padding:10px 8px!important}.zx-preview-stats b{font-size:19px!important}.zx-integration-grid{grid-template-columns:1fr!important}.zx-integration{padding:16px!important}.zx-demo-chat{height:310px!important;min-height:310px!important;max-height:310px!important;padding:13px!important}.zx-demo-message{font-size:10px!important}}
+@media(prefers-reduced-motion:reduce){.zx-demo-message.is-arrived,.zx-mini-message.is-arrived{animation:none!important;opacity:1;transform:none}}
+</style>
+<style id="zx-final-mobile-chat-integrations">
+/* Mobile navigation: the open menu must be an opaque, readable panel. */
+@media(max-width:1060px){
+ .zx-nav-layout{position:relative!important}
+ .zx-glass-nav{
+  z-index:160!important;background:#fff!important;background-color:#fff!important;
+  opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  border:1px solid #e2eaf6!important;box-shadow:0 20px 48px rgba(20,50,95,.18)!important;
+ }
+ .zx-glass-nav.open{display:flex!important;opacity:1!important;background:#fff!important}
+ .zx-glass-nav.open::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:#fff}
+ .zx-mobile-nav-actions{display:grid!important;grid-template-columns:1fr!important;gap:7px!important;background:#fff!important}
+ .zx-mobile-start{order:1!important}
+ .zx-mobile-login{order:2!important}
+ .zx-nav-actions>.zx-login,.zx-nav-actions>.zx-getstarted-nav{display:none!important}
+}
+@media(min-width:1061px){
+ .zx-nav-layout>.zx-nav-actions{display:flex!important;flex-direction:row!important;align-items:center!important;align-self:center!important;gap:12px!important;white-space:nowrap!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-login{order:1!important}
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{order:2!important;margin:0!important;transform:none!important}
+}
+/* Keep the chatbot canvas at a fixed size while each complete bubble arrives. */
+.zx-demo-chat{height:340px!important;min-height:340px!important;max-height:340px!important;overflow:hidden!important;grid-auto-rows:max-content!important;align-content:start!important}
+.zx-demo-chat [hidden]{display:none!important}
+.zx-demo-message,.zx-mini-message{opacity:0;transform:translateY(8px) scale(.975);transform-origin:left bottom}
+.zx-demo-message.user,.zx-mini-message.customer{transform-origin:right bottom}
+.zx-demo-message.is-arrived,.zx-mini-message.is-arrived{animation:zxMessagePop .34s cubic-bezier(.2,.8,.25,1) both}
+@keyframes zxMessagePop{0%{opacity:0;transform:translateY(9px) scale(.94)}72%{opacity:1;transform:translateY(-1px) scale(1.012)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.zx-demo-typing,.zx-mini-typing{min-height:27px}
+.zx-demo-typing i,.zx-mini-typing i{animation:zxTypingBounce .85s ease-in-out infinite}
+@keyframes zxTypingBounce{0%,60%,100%{transform:translateY(0);opacity:.42}30%{transform:translateY(-4px);opacity:1}}
+.zx-demo-product.is-arrived{animation:zxProductReveal .38s cubic-bezier(.2,.8,.25,1) both}
+.zx-chat-body,.zx-demo-chat,.zx-chat-window{box-sizing:border-box}
+.zx-demo-chat .zx-demo-message{font-size:11px;line-height:1.55;font-weight:550;letter-spacing:.002em}
+.zx-mini-chat{min-height:230px}
+.zx-mini-message{font-size:10.5px;line-height:1.55;font-weight:550}
+@media(max-width:780px){.zx-demo-chat{height:330px!important;min-height:330px!important;max-height:330px!important}.zx-demo-chat .zx-demo-message{font-size:10.5px;line-height:1.55}}
+@media(max-width:520px){.zx-demo-chat{height:310px!important;min-height:310px!important;max-height:310px!important;padding:13px!important}.zx-demo-chat .zx-demo-message{font-size:10px!important;line-height:1.5!important}}
+/* Google integrations grouped in one branded panel with recognisable service marks. */
+.zx-google-suite-card{max-width:1050px;margin:0 auto;padding:25px;border:1px solid #dfe9f7;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fbff);box-shadow:0 15px 38px rgba(28,70,132,.07)}
+.zx-google-suite-head{display:flex;align-items:center;gap:14px;padding-bottom:20px;border-bottom:1px solid #e9eff8}
+.zx-google-suite-mark{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:16px;background:#f1f6ff}
+.zx-google-suite-mark svg{width:36px;height:36px}
+.zx-google-suite-eyebrow{display:block;margin-bottom:4px;color:#7b8da8;font-size:9px;font-weight:850;letter-spacing:.13em}
+.zx-google-suite-head h3{margin:0;color:#172c4e;font-size:19px;font-weight:800;letter-spacing:-.025em}
+.zx-google-suite-head p{margin:5px 0 0;color:#708099;font-size:12px;line-height:1.6}
+.zx-google-app-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding-top:18px}
+.zx-google-app{min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:17px 10px;border:1px solid #e6edf7;border-radius:16px;background:#fff;text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}
+.zx-google-app:hover{transform:translateY(-3px);border-color:#b7d0f6;box-shadow:0 10px 22px rgba(36,82,145,.08)}
+.zx-google-app-icon{width:48px;height:48px;display:grid;place-items:center}
+.zx-google-app-icon svg{width:44px;height:44px;display:block}
+.zx-google-app b{color:#253b5c;font-size:12px;font-weight:780}
+.zx-google-app small{color:#8290a5;font-size:10px;line-height:1.5}
+.zx-integration-note{margin-top:17px!important;line-height:1.8!important}
+.zx-sideicon.overview{background:#e8f1ff;color:#2a70df}
+.zx-sideicon.overview svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.zx-preview-analytics{margin:14px 0 16px;padding:13px 16px 10px;border:1px solid #e4ecf7;border-radius:14px;background:linear-gradient(145deg,#fff,#f9fbff)}
+.zx-preview-analytics-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.zx-preview-analytics-head>div{display:flex;flex-direction:column;gap:3px}
+.zx-preview-analytics-head b{font-size:11px;color:#243a5b}
+.zx-preview-analytics-head small{font-size:9px;color:#8291a8}
+.zx-preview-analytics-head>span{padding:5px 8px;border-radius:999px;background:#eef5ff;color:#5279b4;font-size:8px;font-weight:800;white-space:nowrap}
+.zx-preview-chart{display:block;width:100%;height:105px;margin-top:8px;overflow:visible}
+.zx-preview-chart-labels{display:grid;grid-template-columns:repeat(7,1fr);padding:0 2px;text-align:center;color:#91a0b5;font-size:8px}
+.zx-preview-lower{margin-top:4px}
+.zx-dashboard-preview{overflow:hidden}
+.zx-feature-card h3{font-size:15px;letter-spacing:-.015em}
+.zx-feature-card p{font-size:12px;line-height:1.8}
+.zx-feature-ico svg{width:23px;height:23px;stroke-width:1.8}
+@media(max-width:760px){
+ .zx-google-suite-card{padding:17px;border-radius:18px}
+ .zx-google-app-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .zx-google-app{padding:13px 8px}
+ .zx-preview-analytics{padding:11px}
+ .zx-preview-chart{height:85px}
+}
+@media(max-width:430px){
+ .zx-google-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .zx-google-app small{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-demo-message.is-arrived,.zx-mini-message.is-arrived,.zx-demo-product.is-arrived{animation:none!important;opacity:1;transform:none}
+ .zx-demo-typing i,.zx-mini-typing i{animation:none!important;opacity:1}
+ .zx-google-app{transition:none!important}
+}
+</style>
+<style id="zx-final-hero-chat-cta">
+/* Let the large hero orbit continue above the hero instead of being cut at the section edge. */
+html,body{width:100%;max-width:100%;overflow-x:clip!important}
+body{background:linear-gradient(180deg,#eaf3ff 0,#f2f8ff 400px,#f9fbff 760px,#fff 1120px,#fff 100%)!important}
+.zx-header,.zx-hero{background:transparent!important}
+.zx-hero{
+ position:relative!important;isolation:isolate!important;
+ overflow-x:clip!important;overflow-y:visible!important;
+}
+.zx-hero:before{
+ width:680px!important;height:680px!important;right:-240px!important;top:-350px!important;
+ border-color:rgba(42,142,247,.16)!important;
+ box-shadow:0 0 0 38px rgba(48,139,245,.03),0 0 0 88px rgba(48,139,245,.026),0 0 0 142px rgba(48,139,245,.018)!important;
+}
+.zx-hero:after{
+ bottom:-230px!important;left:-250px!important;
+ box-shadow:0 0 0 32px rgba(28,194,220,.035),0 0 0 72px rgba(28,194,220,.025)!important;
+}
+@media(max-width:780px){
+ .zx-hero:before{width:520px!important;height:520px!important;right:-315px!important;top:-250px!important}
+ .zx-hero:after{width:350px!important;height:350px!important;left:-240px!important;bottom:-190px!important}
+}
+/* Stable chatbot viewport: messages pop into the same canvas and the last reply remains visible. */
+.zx-demo-chat{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:6px!important;
+ height:340px!important;min-height:340px!important;max-height:340px!important;
+ padding:10px 12px!important;overflow:hidden!important;box-sizing:border-box!important;
+}
+.zx-demo-chat [hidden]{display:none!important}
+.zx-demo-chat>.zx-demo-message{
+ width:max-content;max-width:91%!important;min-height:0!important;flex:0 0 auto!important;
+ padding:7px 10px!important;font-size:10.5px!important;line-height:1.38!important;
+ letter-spacing:0!important;overflow-wrap:anywhere;
+}
+.zx-demo-chat>.zx-demo-message.user{align-self:flex-end!important}
+.zx-demo-chat>.zx-demo-typing{
+ flex:0 0 23px!important;min-height:23px!important;height:23px!important;
+ padding:5px 10px!important;gap:4px!important;
+}
+.zx-demo-chat>.zx-demo-product{
+ flex:0 0 auto!important;width:max-content;max-width:94%!important;
+ min-height:43px!important;padding:6px 8px!important;gap:8px!important;
+}
+.zx-demo-chat .zx-product-icon{width:33px!important;height:33px!important;flex:0 0 33px!important}
+.zx-demo-chat .zx-product-icon svg{width:25px!important;height:25px!important}
+.zx-demo-chat .zx-product b{font-size:10px!important}
+.zx-demo-chat .zx-product small{font-size:9px!important;line-height:1.3!important}
+.zx-demo-chat .zx-product-stock{font-size:8px!important;padding:4px 6px!important}
+@media(max-width:780px){
+ .zx-demo-chat{height:330px!important;min-height:330px!important;max-height:330px!important;padding:9px 10px!important;gap:6px!important}
+ .zx-demo-chat>.zx-demo-message{max-width:93%!important;font-size:10.25px!important;line-height:1.35!important;padding:7px 9px!important}
+}
+@media(max-width:520px){
+ .zx-demo-chat{height:310px!important;min-height:310px!important;max-height:310px!important;padding:8px 9px!important;gap:5px!important}
+ .zx-demo-chat>.zx-demo-message{max-width:94%!important;font-size:10px!important;line-height:1.32!important;padding:6px 8px!important}
+ .zx-demo-chat>.zx-demo-product{max-width:98%!important;min-height:40px!important;padding:5px 7px!important;gap:6px!important}
+ .zx-demo-chat .zx-product-icon{width:30px!important;height:30px!important;flex-basis:30px!important}
+ .zx-demo-chat .zx-product-icon svg{width:23px!important;height:23px!important}
+}
+/* CTA text and content remain centered; no extra highlight box around the small label. */
+.zx-cta{background:transparent!important}
+.zx-cta-panel{
+ width:100%!important;max-width:1200px!important;margin:0 auto!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;text-align:center!important;
+}
+.zx-cta-panel>.zx-kicker{
+ display:block!important;width:max-content!important;max-width:100%!important;
+ margin:0 auto 10px!important;padding:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ text-align:center!important;
+}
+.zx-cta-panel>h2,.zx-cta-panel>p,.zx-cta-panel>.zx-btn{
+ margin-left:auto!important;margin-right:auto!important;text-align:center!important;
+}
+.zx-cta-panel>h2{max-width:760px!important}
+.zx-cta-panel>p{max-width:650px!important}
+@media(max-width:520px){
+ .zx-cta{padding-bottom:58px!important}
+ .zx-cta-panel{padding:36px 18px!important;border-radius:20px!important}
+ .zx-cta-panel>h2{font-size:clamp(26px,7vw,34px)!important}
+}
+</style>
+
+<style id="zx-final-fixed-chat-icon-cta">
+/* Chat widget has one fixed frame from the first typing indicator to the final reply. */
+.zx-chat-window{
+ display:flex!important;flex-direction:column!important;
+ height:auto!important;min-height:0!important;max-height:none!important;
+ box-sizing:border-box!important;
+}
+.zx-chat-window>.zx-chat-head,.zx-chat-window>.zx-chat-input{flex:0 0 auto!important}
+.zx-chat-window>.zx-demo-chat{
+ display:flex!important;flex:0 0 340px!important;
+ width:100%!important;height:340px!important;min-height:340px!important;max-height:340px!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+}
+@media(max-width:780px){
+ .zx-chat-window{height:auto!important;min-height:0!important;max-height:none!important}
+ .zx-chat-window>.zx-demo-chat{flex-basis:330px!important;height:330px!important;min-height:330px!important;max-height:330px!important}
+}
+@media(max-width:520px){
+ .zx-chat-window{height:auto!important;min-height:0!important;max-height:none!important}
+ .zx-chat-window>.zx-demo-chat{flex-basis:310px!important;height:310px!important;min-height:310px!important;max-height:310px!important}
+}
+/* The Smart Watch symbol is centred in a true circular icon holder. */
+.zx-demo-chat .zx-product-icon,.zx-mini-product-icon{
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ align-self:center!important;flex:0 0 36px!important;
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+ box-sizing:border-box!important;padding:0!important;margin:0!important;
+ border-radius:50%!important;overflow:hidden!important;line-height:0!important;
+}
+.zx-demo-chat .zx-product-icon svg,.zx-mini-product-icon svg{
+ display:block!important;flex:0 0 auto!important;
+ width:23px!important;height:23px!important;margin:0!important;
+ transform:none!important;overflow:visible;
+}
+@media(max-width:520px){
+ .zx-demo-chat .zx-product-icon,.zx-mini-product-icon{
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;flex-basis:32px!important
+ }
+ .zx-demo-chat .zx-product-icon svg,.zx-mini-product-icon svg{width:21px!important;height:21px!important}
+}
+/* Centre every CTA element against the exact centre line of its rounded panel. */
+.zx-cta-panel{
+ display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;
+ text-align:center!important;
+}
+.zx-cta-panel>.zx-kicker,
+.zx-cta-panel>h2,
+.zx-cta-panel>p,
+.zx-cta-panel>.zx-btn{
+ align-self:center!important;
+ position:relative!important;left:auto!important;right:auto!important;
+ text-align:center!important;
+}
+.zx-cta-panel>.zx-kicker{width:max-content!important;max-width:100%!important;margin:0 auto 10px!important}
+.zx-cta-panel>h2{width:100%!important;max-width:760px!important;margin:10px auto 12px!important}
+.zx-cta-panel>p{width:100%!important;max-width:650px!important;margin:0 auto 22px!important}
+.zx-cta-panel>.zx-btn{width:max-content!important;margin:0 auto!important}
+</style>
+<style id="zx-preview-visual-only">
+/* Business overview dashboard is a static image-like mockup, not a live UI. */
+.zx-dashboard-preview{
+ pointer-events:none!important;
+ user-select:none!important;
+ -webkit-user-select:none!important;
+ -webkit-touch-callout:none!important;
+ cursor:default!important;
+}
+.zx-dashboard-preview *{
+ pointer-events:none!important;
+ user-select:none!important;
+ -webkit-user-select:none!important;
+ -webkit-touch-callout:none!important;
+ cursor:default!important;
+}
+/* Floating assistant preview is decorative only and intentionally cannot be opened. */
+.zx-ai-placeholder{
+ pointer-events:none!important;
+ user-select:none!important;
+ -webkit-user-select:none!important;
+ -webkit-touch-callout:none!important;
+}
+.zx-ai-launcher{
+ min-height:40px!important;
+ padding:6px 10px 6px 7px!important;
+ gap:7px!important;
+ font-size:10.5px!important;
+ line-height:1!important;
+ cursor:default!important;
+ pointer-events:none!important;
+ user-select:none!important;
+ -webkit-user-select:none!important;
+ box-shadow:0 9px 25px rgba(13,36,82,.17)!important;
+}
+.zx-ai-launcher:hover{transform:none!important;box-shadow:0 9px 25px rgba(13,36,82,.17)!important}
+.zx-ai-launcher .zx-ai-orb{width:26px!important;height:26px!important;font-size:13px!important;flex:0 0 26px!important}
+.zx-ai-launcher .zx-ai-online{width:6px!important;height:6px!important}
+.zx-ai-preview{display:none!important}
+@media(max-width:780px){
+ .zx-ai-placeholder{right:12px!important;bottom:77px!important}
+ .zx-ai-launcher{min-height:38px!important;padding:5px 9px 5px 6px!important;font-size:10px!important}
+ .zx-ai-launcher .zx-ai-orb{width:25px!important;height:25px!important;flex-basis:25px!important}
+}
+</style>
+<style id="zx-locked-chat-demo">
+/* Lock the chatbot to one frame; content is never allowed to resize the card. */
+.zx-hero-grid{
+ grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr)!important;
+ min-width:0!important;
+}
+.zx-hero-grid>*{min-width:0!important}
+.zx-visual{
+ min-width:0!important;
+ width:100%!important;
+}
+.zx-visual>div:last-child{
+ width:100%!important;
+ max-width:500px!important;
+ min-width:0!important;
+ margin-inline:auto!important;
+}
+.zx-chat-window{
+ display:flex!important;
+ flex-direction:column!important;
+ width:min(100%,500px)!important;
+ max-width:500px!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ overflow:hidden!important;
+ animation:none!important;
+ transform:none!important;
+ will-change:auto!important;
+}
+.zx-chat-head,.zx-chat-input{
+ flex:0 0 auto!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
+.zx-chat-window>.zx-demo-chat{
+ display:flex!important;
+ flex:0 0 340px!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:flex-start!important;
+ gap:5px!important;
+ width:100%!important;
+ min-width:0!important;
+ min-inline-size:0!important;
+ height:340px!important;
+ min-height:340px!important;
+ max-height:340px!important;
+ padding:8px 10px!important;
+ overflow-x:hidden!important;
+ overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+ overflow-anchor:none!important;
+ scrollbar-width:none!important;
+ box-sizing:border-box!important;
+ background:linear-gradient(160deg,#f0f7ff 0%,#fff 54%,#effaff 100%)!important;
+}
+.zx-chat-window>.zx-demo-chat::-webkit-scrollbar{display:none!important}
+.zx-demo-chat [hidden],.zx-demo-step[hidden]{display:none!important}
+.zx-demo-step{
+ flex:0 0 auto!important;
+ min-width:0!important;
+ max-width:100%!important;
+ box-sizing:border-box!important;
+}
+.zx-demo-message{
+ display:block!important;
+ width:fit-content!important;
+ min-width:0!important;
+ max-width:88%!important;
+ min-height:0!important;
+ padding:6px 8px!important;
+ border-radius:12px!important;
+ font-size:10px!important;
+ line-height:1.32!important;
+ letter-spacing:0!important;
+ overflow-wrap:anywhere!important;
+ word-break:normal!important;
+ box-sizing:border-box!important;
+ box-shadow:0 3px 10px rgba(33,83,153,.055)!important;
+}
+.zx-demo-message.user{
+ align-self:flex-end!important;
+ max-width:88%!important;
+ margin-left:auto!important;
+}
+.zx-demo-chat>.zx-demo-typing{
+ display:flex!important;
+ flex:0 0 20px!important;
+ align-self:flex-start!important;
+ align-items:center!important;
+ gap:4px!important;
+ width:42px!important;
+ height:20px!important;
+ min-height:20px!important;
+ padding:4px 8px!important;
+ box-sizing:border-box!important;
+ border-radius:11px!important;
+}
+.zx-demo-chat>.zx-demo-typing[hidden]{display:none!important}
+.zx-demo-chat>.zx-demo-product{
+ display:flex!important;
+ flex:0 0 auto!important;
+ align-items:center!important;
+ align-self:flex-start!important;
+ gap:7px!important;
+ width:min(100%,270px)!important;
+ min-width:0!important;
+ max-width:270px!important;
+ min-height:36px!important;
+ padding:5px 7px!important;
+ border-radius:12px!important;
+ box-sizing:border-box!important;
+ box-shadow:0 5px 13px rgba(35,91,160,.075)!important;
+}
+.zx-demo-chat>.zx-demo-product[hidden]{display:none!important}
+.zx-demo-chat .zx-product-icon{
+ display:flex!important;
+ flex:0 0 28px!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:28px!important;height:28px!important;
+ min-width:28px!important;min-height:28px!important;
+ padding:0!important;margin:0!important;
+ border-radius:50%!important;
+}
+.zx-demo-chat .zx-product-icon svg{display:block!important;width:19px!important;height:19px!important;margin:0!important}
+.zx-demo-chat .zx-demo-product>span:nth-child(2){flex:1 1 auto!important;min-width:0!important}
+.zx-demo-chat .zx-product b{font-size:9.5px!important;line-height:1.2!important}
+.zx-demo-chat .zx-product small{font-size:8px!important;line-height:1.2!important;margin-top:2px!important}
+.zx-demo-chat .zx-product-stock{flex:0 0 auto!important;margin-left:2px!important;padding:4px 6px!important;font-size:7.5px!important}
+.zx-demo-order-card{
+ position:relative!important;
+ display:block!important;
+ flex:0 0 auto!important;
+ align-self:flex-start!important;
+ width:min(100%,270px)!important;
+ min-width:0!important;
+ max-width:270px!important;
+ padding:7px 8px!important;
+ border:1px solid #cfe5f3!important;
+ border-radius:12px!important;
+ background:linear-gradient(135deg,#f1fbff 0%,#f5fff8 48%,#fff 100%)!important;
+ box-shadow:0 5px 14px rgba(26,108,150,.08)!important;
+ box-sizing:border-box!important;
+ overflow:hidden!important;
+ color:#2d4561!important;
+}
+.zx-demo-order-card>*{position:relative!important;z-index:1!important;min-width:0!important}
+.zx-demo-order-head{display:flex!important;align-items:center!important;gap:7px!important;padding-bottom:5px!important;border-bottom:1px solid #e1eef4!important}
+.zx-demo-order-check{display:grid!important;place-items:center!important;width:22px!important;height:22px!important;flex:0 0 22px!important;border-radius:50%!important;background:#dcf7e9!important;color:#13875e!important;font-size:11px!important;font-weight:900!important}
+.zx-demo-order-head>div{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;gap:1px!important;min-width:0!important}
+.zx-demo-order-head b{font-size:9px!important;line-height:1.15!important;color:#167b58!important}
+.zx-demo-order-head small{font-size:7.5px!important;line-height:1.2!important;color:#7c91a4!important;overflow-wrap:anywhere!important}
+.zx-demo-order-status{flex:0 0 auto!important;padding:3px 5px!important;border-radius:999px!important;background:#e1f8eb!important;color:#16855b!important;font-size:7px!important;font-weight:850!important;white-space:nowrap!important}
+.zx-demo-order-product{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:5px 0 2px!important;font-size:8.5px!important;line-height:1.2!important}
+.zx-demo-order-product span{min-width:0!important;color:#72839a!important}
+.zx-demo-order-product b{flex:0 0 auto!important;color:#2d4561!important}
+.zx-demo-order-card>p{margin:1px 0 0!important;color:#70839a!important;font-size:7.5px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+.zx-demo-sample-note{display:block!important;margin-top:3px!important;color:#9aa6b5!important;font-size:6.8px!important;line-height:1.2!important}
+.zx-demo-controls{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ min-height:16px!important;
+ margin-top:6px!important;
+ text-align:center!important;
+}
+.zx-demo-controls .zx-caption{
+ margin:0!important;
+ font-size:8px!important;
+ line-height:1.2!important;
+ color:#8998ad!important;
+ letter-spacing:.02em!important;
+}
+.zx-demo-step.is-arrived{animation:zxLockedBubblePop .25s cubic-bezier(.2,.8,.25,1) both}
+@keyframes zxLockedBubblePop{
+ from{opacity:0;transform:translateY(5px)}
+ to{opacity:1;transform:translateY(0)}
+}
+/* Desktop-only ambient polish: no moving/resizing of the chatbot frame. */
+@media(hover:hover) and (pointer:fine) and (min-width:1061px){
+ .zx-visual-halo{animation:zxDeskHalo 8s ease-in-out infinite;will-change:opacity}
+ .zx-chat-avatar{animation:zxDeskAvatar 4s ease-in-out infinite;will-change:box-shadow}
+ .zx-demo-order-card:before{
+  content:"";position:absolute;z-index:0;top:0;bottom:0;left:-45%;width:34%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.72),transparent);
+  transform:skewX(-18deg);animation:zxOrderShine 5.8s ease-in-out 1.4s infinite;
+  pointer-events:none;
+ }
+}
+@keyframes zxDeskHalo{0%,100%{opacity:.62}50%{opacity:.92}}
+@keyframes zxDeskAvatar{0%,100%{box-shadow:0 0 0 0 rgba(36,125,239,0)}50%{box-shadow:0 0 0 5px rgba(36,125,239,.09)}}
+@keyframes zxOrderShine{0%,64%,100%{left:-45%;opacity:0}72%{opacity:.9}88%{left:120%;opacity:0}}
+@media(max-width:1060px){
+ .zx-hero-grid{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+ .zx-visual{display:block!important;min-height:0!important;height:auto!important;padding:9px 0 5px!important;overflow:visible!important}
+ .zx-visual>div:last-child{width:100%!important;max-width:500px!important;margin:0 auto!important}
+ .zx-chat-window{width:100%!important;max-width:500px!important;min-width:0!important;transform:none!important}
+ .zx-chat-window>.zx-demo-chat{
+  flex-basis:330px!important;height:330px!important;min-height:330px!important;max-height:330px!important;
+  padding:8px 9px!important;gap:5px!important;
+ }
+ .zx-demo-message{font-size:9.6px!important;line-height:1.27!important;padding:5px 7px!important;max-width:88%!important}
+ .zx-demo-chat>.zx-demo-product{width:min(100%,260px)!important;max-width:260px!important;min-height:34px!important;padding:4px 6px!important}
+ .zx-demo-order-card{width:min(100%,260px)!important;max-width:260px!important;padding:6px 7px!important}
+ .zx-demo-controls{margin-top:6px!important}
+ .zx-demo-controls .zx-caption{font-size:7.7px!important}
+}
+@media(max-width:520px){
+ .zx-chat-window>.zx-demo-chat{
+  flex-basis:310px!important;height:310px!important;min-height:310px!important;max-height:310px!important;
+  padding:7px 8px!important;gap:4px!important;
+ }
+ .zx-chat-head{padding:11px 12px!important}
+ .zx-chat-brand{font-size:10.5px!important}
+ .zx-chat-avatar{width:30px!important;height:30px!important}
+ .zx-demo-message{font-size:9.1px!important;line-height:1.23!important;padding:5px 6px!important;max-width:89%!important;border-radius:10px!important}
+ .zx-demo-chat>.zx-demo-product{width:min(100%,245px)!important;max-width:245px!important;min-height:32px!important;padding:4px 5px!important;gap:6px!important}
+ .zx-demo-chat .zx-product-icon{width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;flex-basis:25px!important}
+ .zx-demo-chat .zx-product-icon svg{width:17px!important;height:17px!important}
+ .zx-demo-chat .zx-product b{font-size:8.6px!important}
+ .zx-demo-chat .zx-product small{font-size:7.4px!important}
+ .zx-demo-chat .zx-product-stock{font-size:7px!important;padding:3px 5px!important}
+ .zx-demo-order-card{width:min(100%,245px)!important;max-width:245px!important;padding:6px 7px!important}
+ .zx-demo-order-head b{font-size:8.5px!important}
+ .zx-demo-order-product{font-size:8px!important}
+ .zx-demo-order-card>p{font-size:7px!important}
+ .zx-demo-sample-note{font-size:6.4px!important}
+ .zx-demo-controls{margin-top:5px!important}
+ .zx-demo-controls .zx-caption{font-size:7px!important}
+ .zx-chat-input{padding:8px 10px!important;gap:6px!important}
+}
+/* Low-power/mobile mode: retain compact reveal, disable ambient loops and blurs. */
+@media(max-width:780px), (prefers-reduced-motion:reduce){
+ .zx-visual-halo{animation:none!important;filter:none!important;opacity:.55!important}
+ .zx-cube{animation:none!important;box-shadow:0 7px 15px rgba(38,104,203,.1)!important}
+ .zx-chat-avatar{animation:none!important}
+ .zx-demo-order-card:before{display:none!important}
+ .zx-demo-step.is-arrived{animation:zxLockedBubblePop .18s ease-out both}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-demo-step.is-arrived{animation:none!important;opacity:1!important;transform:none!important}
+ .zx-demo-typing i{animation:none!important;opacity:.85!important}
+}
+</style><style id="zx-home-nav-clean">
+.zx-glass-nav>a[href="/"][aria-current="page"],
+.zx-glass-nav>a[href="/index.html"][aria-current="page"]{
+ background:transparent!important;color:#41516e!important;box-shadow:none!important;
+}
+</style>
+<style id="zx-narrow-chat-and-rich-motion">
+/* A slimmer, portrait-feel chat panel — no phone/device frame. */
+.zx-visual>div:last-child{
+ width:100%!important;
+ max-width:420px!important;
+ min-width:0!important;
+ margin-inline:auto!important;
+}
+.zx-chat-window{
+ width:min(100%,420px)!important;
+ max-width:420px!important;
+ min-width:0!important;
+ aspect-ratio:auto!important;
+ border-radius:23px!important;
+ border:1px solid rgba(255,255,255,.97)!important;
+ background:linear-gradient(155deg,rgba(255,255,255,.96),rgba(245,250,255,.94))!important;
+ box-shadow:0 23px 55px rgba(29,82,155,.14),0 0 0 1px rgba(80,151,232,.07)!important;
+}
+.zx-chat-head,.zx-chat-input{width:100%!important;min-width:0!important}
+.zx-chat-window>.zx-demo-chat{
+ width:100%!important;
+ min-width:0!important;
+ min-inline-size:0!important;
+ box-sizing:border-box!important;
+}
+.zx-demo-message{max-width:85%!important}
+.zx-demo-message.user{max-width:85%!important}
+.zx-demo-chat>.zx-demo-product{
+ width:min(100%,245px)!important;
+ max-width:245px!important;
+}
+.zx-demo-order-card{
+ width:min(100%,245px)!important;
+ max-width:245px!important;
+}
+.zx-demo-order-card>*{max-width:100%!important}
+.zx-demo-order-head>div,.zx-demo-order-product span{min-width:0!important}
+@media(max-width:1060px){
+ .zx-visual>div:last-child{max-width:420px!important}
+ .zx-chat-window{width:min(100%,420px)!important;max-width:420px!important;margin-inline:auto!important}
+}
+@media(max-width:780px){
+ .zx-visual>div:last-child{max-width:460px!important}
+ .zx-chat-window{width:100%!important;max-width:460px!important;margin-inline:auto!important}
+ .zx-demo-message,.zx-demo-message.user{max-width:88%!important}
+ .zx-demo-chat>.zx-demo-product,.zx-demo-order-card{
+  width:min(100%,260px)!important;max-width:260px!important;
+ }
+}
+@media(max-width:520px){
+ .zx-visual>div:last-child{max-width:100%!important}
+ .zx-chat-window{width:100%!important;max-width:100%!important;border-radius:20px!important}
+ .zx-demo-chat>.zx-demo-product,.zx-demo-order-card{
+  width:min(100%,245px)!important;max-width:245px!important;
+ }
+}
+/* Rich desktop motion: the chat dimensions and position stay locked. */
+@media(hover:hover) and (pointer:fine) and (min-width:1061px){
+ .zx-chat-window{
+  box-shadow:0 23px 55px rgba(29,82,155,.14),0 0 0 1px rgba(80,151,232,.07);
+  animation:zxChatAura 5.8s ease-in-out infinite!important;
+ }
+ .zx-chat-window:before{
+  content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+  border-radius:inherit;padding:1px;
+  background:linear-gradient(125deg,rgba(84,163,255,.55),rgba(255,255,255,.1) 38%,rgba(37,202,225,.4) 68%,rgba(84,163,255,.5));
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+  animation:zxChatBorderFlow 7s linear infinite;
+ }
+ .zx-chat-avatar{
+  position:relative!important;
+  animation:zxAvatarGlow 3s ease-in-out infinite!important;
+ }
+ .zx-chat-online{animation:zxOnlineTint 4s ease-in-out infinite}
+ .zx-demo-typing i{animation-duration:.78s!important}
+ .zx-demo-step.is-arrived{animation:zxRichBubblePop .38s cubic-bezier(.16,.84,.25,1) both!important}
+ .zx-demo-product:not([hidden]){animation:zxProductLift .55s cubic-bezier(.16,.84,.25,1) both!important}
+ .zx-demo-order-card:not([hidden]){animation:zxOrderConfirm .55s cubic-bezier(.16,.84,.25,1) both!important}
+ .zx-demo-order-card:before{
+  content:"";position:absolute;z-index:2;top:0;bottom:0;left:-55%;width:38%;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.88),transparent);
+  transform:skewX(-18deg);animation:zxOrderShine 4.2s ease-in-out .8s infinite;
+  pointer-events:none;
+ }
+ .zx-visual-halo{animation:zxDeskHalo 6.8s ease-in-out infinite!important}
+}
+@keyframes zxChatAura{
+ 0%,100%{box-shadow:0 23px 55px rgba(29,82,155,.13),0 0 0 1px rgba(80,151,232,.06)}
+ 50%{box-shadow:0 26px 62px rgba(29,105,188,.19),0 0 0 1px rgba(54,166,229,.19)}
+}
+@keyframes zxChatBorderFlow{0%{filter:hue-rotate(0)}100%{filter:hue-rotate(32deg)}}
+@keyframes zxAvatarGlow{
+ 0%,100%{box-shadow:0 0 0 0 rgba(28,131,240,0),0 4px 12px rgba(30,102,210,.12)}
+ 50%{box-shadow:0 0 0 5px rgba(30,144,238,.11),0 5px 18px rgba(30,102,210,.22)}
+}
+@keyframes zxOnlineTint{0%,100%{opacity:.8}50%{opacity:1;text-shadow:0 0 9px rgba(21,190,147,.3)}}
+@keyframes zxRichBubblePop{
+ 0%{opacity:0;transform:translateY(9px) scale(.965);filter:blur(2px)}
+ 70%{opacity:1;transform:translateY(-1px) scale(1.01);filter:blur(0)}
+ 100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+@keyframes zxProductLift{
+ 0%{opacity:0;transform:translateY(12px) scale(.965)}
+ 70%{opacity:1;transform:translateY(-2px) scale(1.015)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes zxOrderConfirm{
+ 0%{opacity:0;transform:translateY(12px) scale(.96)}
+ 65%{opacity:1;transform:translateY(-2px) scale(1.018)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes zxOrderShine{
+ 0%,62%,100%{left:-55%;opacity:0}
+ 70%{opacity:.9}
+ 88%{left:130%;opacity:0}
+}
+/* Low-end and touch devices keep the narrow layout with inexpensive motion only. */
+@media(max-width:1060px),(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce){
+ .zx-chat-window{animation:none!important;transform:none!important;filter:none!important}
+ .zx-chat-window:before{display:none!important}
+ .zx-chat-avatar,.zx-chat-online,.zx-demo-order-card:before{animation:none!important}
+ .zx-demo-step.is-arrived{animation:zxLockedBubblePop .2s ease-out both!important;filter:none!important}
+ .zx-demo-typing i{animation-duration:1s!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-chat-window,.zx-chat-avatar,.zx-chat-online,.zx-demo-step,.zx-demo-typing i{animation:none!important;transition:none!important}
+}
+</style>
+<style id="zx-premium-home-refresh">
+/* Homepage-only premium refresh: preserve the existing Zenix brand, navigation and page content. */
+.zx-hero{
+  padding:clamp(64px,7.2vw,98px) 0 86px!important;
+  background:
+    radial-gradient(ellipse at 78% 35%,rgba(54,143,255,.20),transparent 35%),
+    radial-gradient(ellipse at 14% 8%,rgba(26,105,237,.10),transparent 34%),
+    linear-gradient(180deg,#eff6ff 0%,#f8fbff 58%,#fff 100%)!important;
+}
+.zx-hero-grid{
+  grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr)!important;
+  gap:clamp(30px,5vw,66px)!important;
+}
+.zx-hero-grid>div:first-child{position:relative;z-index:2;max-width:640px}
+.zx-eyebrow{
+  padding:9px 15px!important;
+  border-color:rgba(190,214,250,.9)!important;
+  background:rgba(255,255,255,.78)!important;
+  box-shadow:0 7px 22px rgba(46,97,164,.055)!important;
+  backdrop-filter:blur(12px)!important;
+}
+.zx-hero h1{
+  font-size:clamp(45px,5.35vw,71px)!important;
+  line-height:1.025!important;
+  letter-spacing:-.072em!important;
+  margin:23px 0 19px!important;
+  max-width:660px!important;
+}
+.zx-lead{max-width:565px!important;font-size:16px!important;line-height:1.82!important;color:#5e6f89!important}
+.zx-hero-actions{gap:13px!important;margin:30px 0 25px!important}
+.zx-hero-actions .zx-btn{min-height:49px!important;padding:14px 20px!important;border-radius:14px!important;font-size:12px!important}
+.zx-hero-actions .zx-btn-primary{box-shadow:0 12px 26px rgba(27,99,230,.24),inset 0 1px rgba(255,255,255,.22)!important}
+.zx-hero-actions .zx-btn-primary:hover{transform:translateY(-2px)!important;box-shadow:0 17px 32px rgba(27,99,230,.29)!important}
+.zx-hero-actions .zx-btn-ghost{background:rgba(255,255,255,.82)!important;border-color:#dce7f7!important;box-shadow:0 5px 16px rgba(33,74,133,.045)!important}
+.zx-proof{gap:12px 17px!important;font-size:10.5px!important}
+.zx-proof span{white-space:nowrap}
+.zx-visual{min-height:500px!important;overflow:visible!important}
+.zx-visual-halo{
+  inset:8% 0!important;
+  background:radial-gradient(ellipse,rgba(65,149,255,.25),rgba(26,190,222,.10) 48%,transparent 72%)!important;
+  filter:blur(30px)!important;
+}
+.zx-chat-window{
+  width:min(100%,520px)!important;
+  border:1px solid rgba(255,255,255,.98)!important;
+  border-radius:27px!important;
+  background:rgba(255,255,255,.92)!important;
+  box-shadow:0 34px 85px rgba(23,69,136,.18),0 0 0 9px rgba(77,151,245,.055),inset 0 1px rgba(255,255,255,.98)!important;
+  transform:perspective(1400px) rotateY(-2deg) rotateX(.7deg)!important;
+}
+.zx-chat-head{padding:17px 19px!important;background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(248,251,255,.93))!important}
+.zx-chat-avatar{box-shadow:0 7px 17px rgba(26,100,224,.22)!important}
+.zx-chat-body{background:linear-gradient(180deg,#f5f9ff 0%,#fff 100%)!important}
+.zx-demo-controls{padding-top:12px!important}
+.zx-caption{display:inline-flex!important;align-items:center;gap:7px;padding:7px 11px!important;border:1px solid #e1eafa!important;border-radius:999px!important;background:rgba(255,255,255,.82)!important;color:#70819b!important}
+.zx-float-note{
+  position:relative;z-index:5;display:flex;align-items:center;gap:9px;
+  width:100%;min-width:0;padding:12px 10px;border:1px solid rgba(255,255,255,.97);
+  border-radius:16px;background:rgba(255,255,255,.9);
+  box-shadow:0 13px 30px rgba(30,75,139,.11),inset 0 1px rgba(255,255,255,.98);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  pointer-events:auto;animation:zxFloatNote 6.5s ease-in-out infinite;
+}
+.zx-float-note-top{top:auto;right:auto}
+.zx-float-note-bottom{bottom:auto;left:auto;animation-delay:-3.1s}
+.zx-float-note-mark{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;border-radius:11px;font-size:15px;font-weight:900}
+.zx-float-check{background:linear-gradient(145deg,#e4f8f1,#e4f3ff);color:#168e78}
+.zx-float-spark{background:linear-gradient(145deg,#e9f1ff,#e5fbff);color:#246ee6}
+.zx-float-note-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.zx-float-note-copy b{color:#203858;font-size:10.5px;font-weight:850;letter-spacing:-.01em}
+.zx-float-note-copy small{color:#8492a8;font-size:9px;line-height:1.35}
+@keyframes zxFloatNote{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+/* Give existing feature cards a more considered, premium finish. */
+.zx-trial-banner{
+  border:1px solid #dce8f8!important;border-radius:23px!important;
+  background:linear-gradient(120deg,rgba(255,255,255,.98),rgba(239,246,255,.96))!important;
+  box-shadow:0 18px 42px rgba(31,76,139,.075),inset 0 1px rgba(255,255,255,.98)!important;
+}
+.zx-feature-card,.zx-solution-card,.zx-integration{
+  border-color:#e0e9f6!important;border-radius:20px!important;
+  box-shadow:0 10px 28px rgba(32,74,132,.055)!important;
+}
+.zx-feature-card{padding:25px!important;background:linear-gradient(150deg,#fff 0%,#fbfdff 100%)!important}
+.zx-feature-card:hover,.zx-solution-card:hover,.zx-integration:hover{
+  transform:translateY(-4px)!important;border-color:#b9d1f5!important;
+  box-shadow:0 18px 38px rgba(32,77,145,.105)!important;
+}
+.zx-feature-ico{border:1px solid rgba(207,225,251,.8)!important;box-shadow:inset 0 1px rgba(255,255,255,.9)!important}
+.zx-section-head h2{letter-spacing:-.055em!important}
+.zx-cta-panel{border:1px solid rgba(203,222,249,.8)!important;box-shadow:0 22px 55px rgba(26,76,145,.09)!important}
+@media(max-width:1000px){
+  .zx-hero-grid{grid-template-columns:1fr!important;gap:16px!important}
+  .zx-hero-grid>div:first-child{max-width:760px}
+  .zx-visual{min-height:470px!important}
+  .zx-chat-window{transform:none!important}
+}
+@media(max-width:780px){
+  .zx-hero{padding:50px 0 55px!important}
+  .zx-hero h1{font-size:clamp(39px,8.6vw,58px)!important}
+  .zx-lead{font-size:14px!important}
+  .zx-hero-actions{margin:23px 0 20px!important}
+  .zx-visual{min-height:350px!important}
+  .zx-float-note{display:flex!important}
+}
+@media(max-width:520px){
+  .zx-hero{padding:43px 0 48px!important}
+  .zx-hero h1{font-size:clamp(37px,10vw,48px)!important;letter-spacing:-.065em!important}
+  .zx-hero-actions .zx-btn{min-height:47px!important}
+  .zx-proof{gap:9px 12px!important}
+  .zx-visual{min-height:315px!important}
+  .zx-chat-window{border-radius:21px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .zx-float-note{animation:none!important}
+  .zx-feature-card,.zx-solution-card,.zx-integration,.zx-hero-actions .zx-btn{transition:none!important}
+}
+</style></style><link rel="stylesheet" href="/navigation.css">
+</head><body><header class="zx-header"><div class="zx-shell zx-nav-layout"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="154" height="56"></a><nav class="zx-glass-nav" id="zxNav" aria-label="Main navigation">
+<a class="zx-mobile-menu-brand" href="/" aria-label="Zenix AI home"><img src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI" width="150" height="52"></a>
+<a href="/">Home</a>
+<div class="zx-nav-dropdown zx-platform-dropdown">
+<button type="button" aria-expanded="false" aria-controls="zxPlatformMega">Platform <span class="zx-chevron">⌄</span></button>
+<div class="zx-dropdown-menu zx-platform-mega" id="zxPlatformMega" role="region" aria-label="AI Chatbot Platform capabilities">
+  <div class="zx-platform-mega-intro">
+    <span class="zx-platform-mega-eyebrow">YOUR BUSINESS, CONNECTED IN ONE PLACE</span>
+    <span class="zx-platform-mega-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.2 14.3 9.7 20.8 12l-6.5 2.3L12 20.8l-2.3-6.5L3.2 12l6.5-2.3L12 3.2Z"/><path d="m19 3 .8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3Z"/></svg></span>
+    <h2><a class="zx-platform-mega-title-link" href="/ai-chatbot/">AI Chatbot Platform</a></h2>
+    <p>Go beyond answering questions. Handle customer enquiries, collect orders, keep track of order progress, check stock and manage connected business tools from one intuitive workspace.</p>
+    <a class="zx-platform-mega-cta" href="/ai-chatbot/">Explore AI Chatbot Platform <span aria-hidden="true">↗</span></a>
+    <span class="zx-platform-mega-foot">From the first customer question to the next order update.</span>
+  </div>
+  <div class="zx-platform-mega-main">
+    <div class="zx-platform-mega-heading"><span>MANAGE THE CUSTOMER JOURNEY</span><small>ONE PLATFORM · CONNECTED TOOLS</small></div>
+    <div class="zx-platform-feature-grid">
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4.2A2.5 2.5 0 0 1 4 13.5v-8Z"/><path d="M8 8h8M8 11.5h5"/></svg></span><span><b>AI Customer Conversations</b><small>Answer questions and support customer enquiries using your business information.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19M9 6h6m-6 3h6"/></svg></span><span><b>Business Knowledge Base</b><small>Bring together website content, uploaded files, instructions and connected Docs.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.1 10.2a2 2 0 0 0 2 1.6h8.3a2 2 0 0 0 1.9-1.4L21 8H6"/><circle cx="10" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg></span><span><b>Guided Order Collection</b><small>Collect product choices, quantities, customer contacts, delivery details and payment preferences.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M3 7.5 12 3l9 4.5-9 4.5-9-4.5Z"/><path d="M3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg></span><span><b>Stock &amp; Availability</b><small>Check product details and availability from your selected Google Sheets stock list.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M10 7h3a2 2 0 0 1 2 2v5M14 17h-3a2 2 0 0 1-2-2v-1"/></svg></span><span><b>Custom Workflows</b><small>Set up guided conversation steps to match the process your business needs.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span><span><b>Google &amp; Email Connections</b><small>Connect Drive, Sheets, Docs and Gmail separately, and use configured email updates.</small></span></div>
+    <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M7 8h10M7 11h6M7 15h4"/><path d="m15 15 2 2 4-4"/></svg></span><span><b>Order Management &amp; Tracking</b><small>Review customer orders, find records and update order statuses from your dashboard.</small></span></div>
+      <div class="zx-platform-feature"><span class="zx-platform-feature-icon"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5z"/><path d="M8 7h8M8 11h5"/><path d="m8 16 2 2 5-5"/></svg></span><span><b>Payment Proof Review</b><small>View submitted bank-transfer receipts alongside the related order details.</small></span></div>
+    </div>
+    <div class="zx-platform-mega-note"><span aria-hidden="true">✦</span> From enquiry to order follow-up — keep the key steps together in one workspace.</div>
+  </div>
+</div>
+</div>
+<div class="zx-nav-dropdown"><button type="button" aria-expanded="false">Business Solutions <span class="zx-chevron">⌄</span></button><div class="zx-dropdown-menu"><a href="/solutions/">Business Solutions Overview</a><a href="/web-development/">Website Development</a><a href="/domain-email/">Domain &amp; Business Email</a><a href="/chat-integration/">Chat Integration</a></div></div>
+<a href="/services/">Services</a><a href="/about/">About</a><a href="/pricing/">Pricing</a>
+<div class="zx-mobile-nav-actions"><a class="zx-mobile-start" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-mobile-login" href="/chatbot/login">Sign In</a></div>
+</nav><div class="zx-nav-actions"><a class="zx-login" href="/chatbot/login">Sign In</a><a class="zx-getstarted-nav" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><button class="zx-menu-toggle" id="zxMenu" aria-label="Open menu" aria-expanded="false">☰</button></div></div></header><main>
+<section class="zx-hero"><div class="zx-shell zx-hero-grid"><div><span class="zx-eyebrow"><i class="zx-pulse"></i> YOUR AI WORKSPACE FOR BUSINESS</span><h1>Make every customer conversation <span class="zx-gradient">move your business forward.</span></h1><p class="zx-lead">Answer customer questions, collect orders, check stock and connect the tools your business already uses — from one AI-powered workspace.</p><div class="zx-hero-actions"><a class="zx-btn zx-btn-primary" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="zx-btn zx-btn-ghost" href="/ai-chatbot/">Explore the platform <span>→</span></a></div><div class="zx-proof"><span><i class="zx-check">✓</i> Customer conversations</span><span><i class="zx-check">✓</i> Guided order collection</span><span><i class="zx-check">✓</i> Connected business tools</span></div></div><div class="zx-visual"><div class="zx-visual-halo"></div><span class="zx-cube one"></span><span class="zx-cube two"></span><span class="zx-cube three"></span><span class="zx-cube four"></span><div class="zx-chat-stage">
+<div class="zx-chat-window"><div class="zx-chat-head"><div class="zx-chat-brand"><span class="zx-chat-avatar">✦</span><span>Zenix AI Assistant <small class="zx-chat-online">● Online · Example conversation</small></span></div><span style="color:#9aa7ba;font-size:15px">↻　⋯</span></div><div class="zx-chat-body zx-demo-chat" id="zxDemoChat" aria-live="polite"><div class="zx-demo-typing" data-demo-typing hidden aria-label="Zenix AI is typing"><i></i><i></i><i></i></div>
+<div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Hello! Welcome to Smart Gadgets." hidden></div>
+<div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Do you have Smart Watch A?" hidden></div>
+<div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Yes — it's in stock for Rs. 8,500." hidden></div>
+<div class="zx-product zx-demo-product zx-demo-step" data-demo-step data-demo-kind="product" hidden><span class="zx-product-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="5" width="10" height="14" rx="3"/><path d="M9 2h6v3H9zm0 17h6v3H9zM10 10h4m-4 3h4"/></svg></span><span><b>Smart Watch A</b><small>Sample product · Rs. 8,500</small></span><span class="zx-product-stock">In stock</span></div>
+<div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Please order 1 for ABC Customer · 077 123 4567." hidden></div>
+<div class="zx-bubble zx-demo-message zx-demo-step" data-demo-step data-demo-speaker="bot" data-demo-text="Delivery: No. 12, Sample Road, Colombo 05. Email: abc.customer@example.com. Payment: Cash on Delivery. Confirm Rs. 8,500?" hidden></div>
+<div class="zx-bubble zx-demo-message zx-demo-step user" data-demo-step data-demo-speaker="user" data-demo-text="Confirm my order." hidden></div>
+<div class="zx-demo-order-card zx-demo-step" data-demo-step data-demo-kind="order" hidden><div class="zx-demo-order-head"><span class="zx-demo-order-check">✓</span><div><b>Order placed</b><small>DEMO-1048 · Confirmed</small></div><span class="zx-demo-order-status">Sample</span></div><div class="zx-demo-order-product"><span>Smart Watch A × 1</span><b>Rs. 8,500</b></div><p>ABC Customer · Colombo 05 · Cash on Delivery</p><small class="zx-demo-sample-note">Demo only — no real order was submitted.</small></div></div><div class="zx-chat-input"><span>Type a message…</span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m21 11-8.5 8.5a5 5 0 0 1-7.1-7.1L14 2.8a3.5 3.5 0 0 1 5 5l-8.1 8.1a2 2 0 0 1-2.8-2.8l7.1-7.1"/></svg></span><span class="zx-chat-tool" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></span><span class="zx-chat-send" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></span></div></div><div class="zx-demo-controls"><p class="zx-caption">Live sample order conversation · example details</p></div>
+<div class="zx-chat-callouts" aria-label="Zenix AI capabilities">
+  <div class="zx-float-note zx-float-note-top">
+    <span class="zx-float-note-mark zx-float-check">✓</span>
+    <span class="zx-float-note-copy"><b>24/7 AI support</b><small>Always-on customer assistance</small></span>
+  </div>
+  <div class="zx-float-note zx-float-note-bottom">
+    <span class="zx-float-note-mark zx-float-spark">✦</span>
+    <span class="zx-float-note-copy"><b>Connected tools</b><small>Knowledge · Sheets · Orders</small></span>
+  </div>
+</div>
+</div></div></div></section><section class="zx-strip"><div class="zx-shell"><p class="zx-strip-title">ONE WORKSPACE FOR CONNECTED BUSINESS OPERATIONS</p><div class="zx-strip-items">
+<span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v5a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3v-3.2A3.5 3.5 0 0 1 4 12.5Z"/><path d="M10 9h4m-4 3h7"/><path d="m19.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></i> AI Support</span>
+<span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="m15 3 2 2 3-3"/></svg></i> Order Collection</span>
+<span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11M6 6.5h.01M12 6.5h.01M18 6.5h.01"/></svg></i> Stock Checking</span>
+<span><i class="zx-chip-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="3" width="6" height="5" rx="1.5"/><path d="M9 5.5h3a3 3 0 0 1 3 3v10"/></svg></i> Workflow Tools</span>
+</div></div></section>
+<section class="zx-section" id="features"><div class="zx-shell"><div class="zx-trial-banner"><div class="zx-trial-icon">✦</div><div><span class="zx-trial-label">UP TO 3-DAY FREE TRIAL</span><h2>Try Zenix AI before choosing your plan.</h2><p>Eligible verified accounts may receive a limited trial of up to 3 days, with capped trial usage and order limits. Trial availability is confirmed during account activation.</p></div><a class="zx-btn zx-btn-primary" href="/chatbot/signup">Start Free <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div><div class="zx-shell"><div class="zx-section-head"><span class="zx-kicker">THE ZENIX AI PLATFORM</span><h2>More than answers.<br><span class="zx-gradient">Useful business actions.</span></h2><p>Connect your assistant to the information and business steps you choose to enable.</p></div><div class="zx-feature-grid">
+<article class="zx-feature-card"><div class="zx-feature-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5v5a3.5 3.5 0 0 1-3.5 3.5H11l-4.5 3v-3.2A3.5 3.5 0 0 1 4 12.5Z"/><path d="M10 9h4m-4 3h7"/><path d="m19.5 3 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></div><h3>AI Customer Conversations</h3><p>Answer customer questions using your business instructions, website pages and connected knowledge sources.</p></article>
+<article class="zx-feature-card"><div class="zx-feature-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.3a2 2 0 0 0 2-1.6L21 8H7"/><circle cx="10" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/><path d="M12 5h6m-3-3v6"/></svg></div><h3>Guided Order Collection</h3><p>When enabled, guide customers through product, quantity, contact, delivery and payment details.</p></article>
+<article class="zx-feature-card"><div class="zx-feature-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11M6 6.5h.01M12 6.5h.01M18 6.5h.01"/></svg></div><h3>Stock-Aware Replies</h3><p>Use a connected Google Sheets stock list to check product details and availability.</p></article>
+<article class="zx-feature-card"><div class="zx-feature-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h4M8 12h8M8 16h8"/></svg></div><h3>Business Knowledge</h3><p>Bring together instructions, website content, uploaded documents and connected read-only Google Docs.</p></article>
+<article class="zx-feature-card"><div class="zx-feature-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="3" width="6" height="5" rx="1.5"/><path d="M9 5.5h3a3 3 0 0 1 3 3v10"/></svg></div><h3>Custom Workflows</h3><p>Shape advanced conversation flows to match the business steps you want your assistant to follow.</p></article>
+<article class="zx-feature-card"><div class="zx-feature-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></div><h3>Order Email Updates</h3><p>Send configured customer order and status emails through the connected Gmail account.</p></article>
+</div></div></section>
+<section class="zx-section zx-preview-section" id="platform-preview"><div class="zx-shell"><div class="zx-section-head"><span class="zx-kicker">INSIDE YOUR WORKSPACE</span><h2>A closer look at the <span class="zx-gradient">Zenix AI dashboard.</span></h2><p>Manage your assistant, review customer conversations, connect knowledge and keep track of orders from one workspace.</p></div><div class="zx-dashboard-preview" role="img" aria-label="Illustrative Zenix AI business overview dashboard preview with sample conversations, orders, activity chart and assistant activity" draggable="false"><aside class="zx-preview-sidebar"><div class="zx-preview-sidebrand"><span class="zx-preview-mark">Z</span><b>Workspace</b></div><div class="zx-preview-sideitem active"><span class="zx-sideicon overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5m0 14h18"/><path d="m6 15 4-4 3 2 5-7 3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="6" r="1.4" fill="currentColor"/></svg></span><span>Overview</span></div><div class="zx-preview-sideitem">✦ <span>Bot Studio</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon">▤</span><span>Knowledge Base</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon drive">D</span><span>Google Drive</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon sheets">▦</span><span>Google Sheets</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon docs">▤</span><span>Google Docs</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon gmail">M</span><span>Gmail</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon">▣</span><span>Orders</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon">⌘</span><span>Workflows</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon">◉</span><span>Bot Appearance</span></div><div class="zx-preview-sideitem"><span class="zx-sideicon">⚙</span><span>Settings</span></div><div class="zx-preview-sidebottom">● <span>Connected workspace</span></div></aside><div class="zx-preview-main"><div class="zx-preview-top"><div><small>WORKSPACE / OVERVIEW</small><b>Business overview</b></div><span class="zx-preview-sample">ILLUSTRATIVE PREVIEW</span></div><div class="zx-preview-welcome"><div><b>Good morning 👋</b><small>Here is a quick look at your business activity.</small></div><span class="zx-preview-date">Today</span></div><div class="zx-preview-stats"><div><small>Conversations</small><b>128</b><em>Customer enquiries</em></div><div><small>Orders received</small><b>24</b><em>Review in Orders</em></div><div><small>AI usage</small><b>68%</b><em>Usage overview</em></div></div>
+<div class="zx-preview-analytics">
+ <div class="zx-preview-analytics-head"><div><b>Activity overview</b><small>Conversation trend · last 7 days</small></div><span>Sample analytics</span></div>
+ <svg class="zx-preview-chart" viewBox="0 0 720 142" role="img" aria-label="Illustrative conversation activity chart for the last seven days">
+  <defs><linearGradient id="zxChartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3278ee" stop-opacity=".23"/><stop offset="1" stop-color="#3278ee" stop-opacity="0"/></linearGradient></defs>
+  <path d="M35 18H700M35 52H700M35 86H700M35 120H700" stroke="#e9eff8" stroke-width="1"/>
+  <path d="M35 120 L35 94 L145 78 L255 88 L365 47 L475 61 L585 28 L695 40 L695 120Z" fill="url(#zxChartFill)"/>
+  <path d="M35 94 L145 78 L255 88 L365 47 L475 61 L585 28 L695 40" fill="none" stroke="#2873eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" stroke="#2873eb" stroke-width="2.5"><circle cx="35" cy="94" r="4"/><circle cx="145" cy="78" r="4"/><circle cx="255" cy="88" r="4"/><circle cx="365" cy="47" r="4"/><circle cx="475" cy="61" r="4"/><circle cx="585" cy="28" r="4"/><circle cx="695" cy="40" r="4"/></g>
+ </svg>
+ <div class="zx-preview-chart-labels"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+</div>
+<div class="zx-preview-lower"><div class="zx-preview-panel"><div class="zx-preview-panel-head"><b>Recent orders</b><small>Sample data</small></div><div class="zx-preview-order"><span>#ZX-1042</span><b>Smart Watch A</b><i>Pending</i></div><div class="zx-preview-order"><span>#ZX-1041</span><b>Smart Watch B</b><i class="done">Confirmed</i></div><div class="zx-preview-order"><span>#ZX-1040</span><b>Accessories</b><i class="done">Completed</i></div></div><div class="zx-preview-panel"><div class="zx-preview-panel-head"><b>Assistant activity</b><small>Sample</small></div><div class="zx-preview-activity"><span class="zx-preview-avatar">S</span><div><b>Product enquiry</b><small>Stock information requested</small></div><time>2m</time></div><div class="zx-preview-activity"><span class="zx-preview-avatar purple">A</span><div><b>Order request</b><small>Customer details collected</small></div><time>8m</time></div></div></div></div></div><p class="zx-preview-caption">Illustrative interface preview with sample figures and fictional order records — not live customer data.</p><div class="zx-preview-copy"><div><span class="zx-kicker">BUILT FOR DAILY OPERATIONS</span><h3>From setup to customer follow-up.</h3><p>Configure the chatbot appearance, add business knowledge, connect Google services and manage orders with the dashboard tools available on your plan.</p></div><a class="zx-btn zx-btn-primary" href="/chatbot/login">Explore Your Dashboard <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div></section><section class="zx-section zx-section-soft"><div class="zx-shell zx-flow-grid"><div class="zx-flow-copy"><span class="zx-kicker">FROM QUESTION TO ACTION</span><h2>Connect the conversation to the next business step.</h2><p>Zenix AI can use your connected business information to support product enquiries and guided order workflows. Your team can review orders and manage status changes from the dashboard.</p><div class="zx-steps"><div class="zx-step"><span class="zx-step-no">01</span><div><b>Understand the customer</b><small>Respond using the business knowledge you have configured.</small></div></div><div class="zx-step"><span class="zx-step-no">02</span><div><b>Check connected stock</b><small>Read product information from your selected stock spreadsheet.</small></div></div><div class="zx-step"><span class="zx-step-no">03</span><div><b>Collect order details</b><small>Follow the order flow when order collection is enabled.</small></div></div><div class="zx-step"><span class="zx-step-no">04</span><div><b>Keep customers informed</b><small>Review order status and send configured email updates.</small></div></div></div></div><div class="zx-flow-board"><div class="zx-flow-title"><span>EXAMPLE BUSINESS FLOW</span><span>CONNECTED STEPS</span></div><div class="zx-flow-node"><span class="zx-flow-ico">◎</span><span><b>Customer starts a conversation</b><small>Product question · service enquiry · order request</small></span></div><div class="zx-flow-arrow">↓</div><div class="zx-flow-node"><span class="zx-flow-ico">✦</span><span><b>Zenix AI uses business knowledge</b><small>Instructions · website · files · connected Docs</small></span></div><div class="zx-flow-arrow">↓</div><div class="zx-flow-node"><span class="zx-flow-ico">▦</span><span><b>Checks connected stock information</b><small>Google Sheets · configured order flow</small></span></div><div class="zx-flow-arrow">↓</div><div class="zx-flow-node"><span class="zx-flow-ico">✓</span><span><b>Creates the next useful step</b><small>Order recorded · team informed · customer updated</small></span></div></div></div></section>
+
+<section class="zx-section" id="integrations"><div class="zx-shell">
+ <div class="zx-section-head"><span class="zx-kicker">GOOGLE INTEGRATION</span><h2>Connect your Google workspace.</h2><p>Bring the Google services you use into one connected business workflow.</p></div>
+ <article class="zx-google-suite-card">
+  <div class="zx-google-suite-head">
+   <span class="zx-google-suite-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M44 24.5c0-1.5-.13-2.95-.38-4.35H24v8.2h11.25a9.65 9.65 0 0 1-4.18 6.35v5.3h6.8C41.85 36.2 44 30.8 44 24.5Z" fill="#4285F4"/><path d="M24 45c5.4 0 9.93-1.8 13.24-4.9l-6.8-5.3c-1.88 1.26-4.3 2-6.44 2-4.95 0-9.15-3.34-10.65-7.84h-7v5.48A20 20 0 0 0 24 45Z" fill="#34A853"/><path d="M13.35 28.96A12.05 12.05 0 0 1 12.7 24c0-1.72.3-3.38.65-4.96v-5.48h-7A20 20 0 0 0 4 24c0 3.23.78 6.28 2.35 8.96l7-4Z" fill="#FBBC05"/><path d="M24 11.2c2.95 0 5.58 1.02 7.66 3.02l5.75-5.75C33.93 5.3 29.4 3 24 3A20 20 0 0 0 6.35 13.56l7 5.48C14.85 14.54 19.05 11.2 24 11.2Z" fill="#EA4335"/></svg></span>
+   <div><span class="zx-google-suite-eyebrow">CONNECTED SERVICES</span><h3>Google Integrations</h3><p>Choose the Google tools that support your workflow.</p></div>
+  </div>
+  <div class="zx-google-app-grid">
+   <div class="zx-google-app"><span class="zx-google-app-icon drive"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16.8 5.5h9.5l15 26h-9.5l-15-26Z" fill="#00875A"/><path d="M16.8 5.5 2 31.5l4.8 8.3 14.9-26-4.9-8.3Z" fill="#0066DA"/><path d="M6.8 39.8h29.9l4.6-8.3H11.5l-4.7 8.3Z" fill="#FFBA00"/></svg></span><b>Google Drive</b><small>Optional order file storage</small></div>
+   <div class="zx-google-app"><span class="zx-google-app-icon sheets"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 4h19l9 9v30H11z" fill="#188038"/><path d="M30 4v9h9" fill="#34A853"/><path d="M16 19h18v17H16z" fill="#fff"/><path d="M22 19v17m6-17v17M16 25h18m-18 6h18" stroke="#34A853" stroke-width="1.8"/></svg></span><b>Google Sheets</b><small>Stock and product details</small></div>
+   <div class="zx-google-app"><span class="zx-google-app-icon docs"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 4h19l9 9v30H11z" fill="#4285F4"/><path d="M30 4v9h9" fill="#A1C2FA"/><path d="M17 21h16M17 27h16M17 33h12" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></span><b>Google Docs</b><small>Read-only business knowledge</small></div>
+   <div class="zx-google-app"><span class="zx-google-app-icon gmail"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 38V12l17 13L41 12v26" fill="none" stroke="#4285F4" stroke-width="5" stroke-linejoin="round"/><path d="M7 12 24 25 41 12" fill="none" stroke="#EA4335" stroke-width="5" stroke-linejoin="round"/><path d="M7 18v20" stroke="#34A853" stroke-width="5" stroke-linecap="round"/><path d="M41 18v20" stroke="#FBBC05" stroke-width="5" stroke-linecap="round"/></svg></span><b>Gmail</b><small>Customer email updates</small></div>
+  </div>
+ </article>
+ <p class="zx-integration-note">Drive can store order files, Sheets can provide stock data, Docs can supply read-only knowledge, and Gmail can send configured customer updates.</p>
+</div></section>
+<section class="zx-section zx-section-soft"><div class="zx-shell"><div class="zx-section-head"><span class="zx-kicker">SOLUTIONS FOR EVERYDAY WORK</span><h2>Built around the way businesses operate.</h2><p>Support common customer and operations tasks with one connected assistant.</p></div><div class="zx-solution-grid">
+<article class="zx-solution-card"><div class="zx-solution-card-top"><span class="zx-solution-icon commerce"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16l-1.2 12H5.2L4 8Z"/><path d="m8 8 1-5h6l1 5M9 12v.5M15 12v.5M8 16h8"/></svg></span><span class="zx-solution-tag">COMMERCE</span></div><h3>Online Stores</h3><p>Answer product questions, check stock and collect orders through guided conversations.</p><span class="zx-solution-meta">PRODUCT DISCOVERY · STOCK CHECKS</span></article>
+<article class="zx-solution-card"><div class="zx-solution-card-top"><span class="zx-solution-icon support"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><path d="M4 13a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2Zm16 0a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2Z"/><path d="M18 15v1a4 4 0 0 1-4 4h-2"/><path d="M9 10h6M9 13h4"/></svg></span><span class="zx-solution-tag">CUSTOMER CARE</span></div><h3>Customer Support</h3><p>Share business information and respond to common enquiries using your knowledge sources.</p><span class="zx-solution-meta">CUSTOMER ENQUIRIES · BUSINESS INFO</span></article>
+<article class="zx-solution-card"><div class="zx-solution-card-top"><span class="zx-solution-icon operations"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M8 10h8M8 14h4"/><path d="m14 16 1.7 1.7L19 14.5"/></svg></span><span class="zx-solution-tag">OPERATIONS</span></div><h3>Order Operations</h3><p>Review order details, update statuses and send configured customer notifications.</p><span class="zx-solution-meta">ORDER REVIEWS · STATUS UPDATES</span></article>
+</div></div></section>
+<section class="zx-cta"><div class="zx-shell"><div class="zx-cta-panel"><span class="zx-kicker" style="color:#91c9ff">START WITH ZENIX AI</span><h2>Make room for the work that matters.</h2><p>Set up your assistant, add your business knowledge and connect the tools that support your workflow.</p><a class="zx-btn" href="/chatbot/signup">Get Started <svg class="zx-send-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div></section></main><footer class="zx-footer"><div class="zx-shell zx-footer-inner"><a class="zx-brand" href="/" aria-label="Zenix AI home"><img class="zx-brand-logo" src="/Zenix%20AI%20Glossy%20Orbit%20Logo.png" alt="Zenix AI official logo" width="150" height="54"></a><div class="zx-footer-links"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy Policy</a><a href="/terms/">Terms &amp; Conditions</a></div><span class="zx-copyright">© 2026 Zenix AI. All rights reserved.</span></div></footer><script>(()=>{const menu=document.getElementById('zxMenu'),nav=document.getElementById('zxNav');if(!nav)return;const closeAll=()=>{nav.classList.remove('open');if(menu){menu.setAttribute('aria-expanded','false');menu.textContent='☰'}nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{d.classList.remove('open');const b=d.querySelector('button');if(b)b.setAttribute('aria-expanded','false')})};if(menu)menu.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'✕':'☰'});nav.querySelectorAll('.zx-nav-dropdown>button').forEach(b=>b.addEventListener('click',()=>{const parent=b.parentElement;const open=parent.classList.toggle('open');b.setAttribute('aria-expanded',String(open));nav.querySelectorAll('.zx-nav-dropdown').forEach(d=>{if(d!==parent){d.classList.remove('open');const other=d.querySelector('button');if(other)other.setAttribute('aria-expanded','false')}})}));nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(window.matchMedia('(max-width: 1060px)').matches)closeAll()}));const path=location.pathname.replace(/\/$/,'')||'/';nav.querySelectorAll('a').forEach(a=>{const target=new URL(a.href,location.origin).pathname.replace(/\/$/,'')||'/';if(target===path)a.setAttribute('aria-current','page')});document.addEventListener('click',e=>{if(!e.target.closest('.zx-nav-layout'))closeAll()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()})})();</script><a class="zx-support-float" href="https://wa.me/94717953018?text=Hello%20Zenix%20AI%20Support" target="_blank" rel="noopener noreferrer" aria-label="Contact Zenix AI customer support on WhatsApp"><span class="zx-support-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11.4a8 8 0 0 1-11.7 7L4 20l1.4-4A8 8 0 1 1 20 11.4Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9.1c.2-.5.5-.7.9-.7h.4c.2 0 .3.1.4.3l.8 1.7c.1.2.1.4-.1.6l-.5.6c-.2.2-.2.4 0 .6.4.7 1.1 1.4 1.8 1.8.2.1.4.1.6-.1l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.2.1.3.3.3.5v.4c0 .4-.2.7-.6.9-.5.3-1 .4-1.6.3-1-.2-2.2-.8-3.4-2-1.1-1.1-1.8-2.4-2-3.4-.1-.6 0-1.1.2-1.5Z" fill="currentColor"/></svg></span><span class="zx-support-copy"><b>Customer Support</b><small>Message us on WhatsApp</small></span><span class="zx-support-arrow" aria-hidden="true">↗</span></a><div class="zx-ai-placeholder" id="zxAiPlaceholder"><div class="zx-ai-launcher" role="img" aria-label="Zenix AI Assistant preview" draggable="false"><span class="zx-ai-orb">✦</span><span>AI Assistant</span><span class="zx-ai-online"></span></div><section class="zx-ai-preview" id="zxAiPreview" hidden>
+<div class="zx-ai-preview-head"><span class="zx-ai-orb">✦</span><div><b>Zenix AI Assistant</b><small>Live conversation preview · sample data</small></div><button type="button" id="zxAiClose" aria-label="Close chatbot preview">×</button></div>
+<div class="zx-mini-chat" id="zxMiniDemoChat" aria-live="polite">
+<div class="zx-mini-typing" data-demo-typing hidden aria-label="Assistant is typing"><i></i><i></i><i></i></div><div class="zx-mini-message assistant" data-demo-item data-demo-text="Hello! Welcome. What can I help you find today?" hidden></div>
+<div class="zx-mini-message customer" data-demo-item data-demo-text="Do you have Smart Watch A?" hidden></div>
+<div class="zx-mini-typing" data-demo-typing hidden aria-label="Assistant is typing"><i></i><i></i><i></i></div>
+<div class="zx-mini-message assistant" data-demo-item data-demo-text="Yes. Smart Watch A is shown as available in this sample preview." hidden></div>
+<div class="zx-mini-product" data-demo-item hidden><span class="zx-mini-product-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="10" height="14" rx="3"/><path d="M9 2h6v3H9zm0 17h6v3H9zM10 10h4m-4 3h4"/></svg></span><span><b>Smart Watch A</b><small>Sample stock preview</small></span><em>In stock</em></div>
+<div class="zx-mini-message customer" data-demo-item data-demo-text="Can I place an order?" hidden></div>
+<div class="zx-mini-typing" data-demo-typing hidden aria-label="Assistant is typing"><i></i><i></i><i></i></div>
+<div class="zx-mini-message assistant" data-demo-item data-demo-text="Certainly — I can guide you through the order details." hidden></div>
+</div>
+<div class="zx-mini-composer"><span>Type a message…</span><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></i></div>
+<small class="zx-ai-preview-note">Sample conversation · not connected to a live business account</small>
+</section></div><script id="zx-preview-chat-demo">
+(function(){
+ const root=document.getElementById("zxDemoChat");
+ const typing=root&&root.querySelector("[data-demo-typing]");
+ const steps=root?Array.from(root.querySelectorAll("[data-demo-step]")):[];
+ if(!root||!steps.length)return;
+
+ const pause=(ms)=>new Promise(resolve=>window.setTimeout(resolve,ms));
+
+ function keepLatestVisible(){
+  window.requestAnimationFrame(function(){root.scrollTop=root.scrollHeight;});
+ }
+
+ async function typeBubble(el){
+  const message=el.dataset.demoText||"";
+  el.textContent=message;
+  el.hidden=false;
+  el.classList.remove("is-arrived","is-typing");
+  void el.offsetWidth;
+  el.classList.add("is-arrived");
+  keepLatestVisible();
+  await pause(280);
+ }
+
+ async function revealCard(el){
+  el.hidden=false;
+  el.classList.remove("is-arrived");
+  void el.offsetWidth;
+  el.classList.add("is-arrived");
+  keepLatestVisible();
+  await pause(el.dataset.demoKind==="order"?720:620);
+ }
+
+ async function playOnce(){
+  steps.forEach(function(el){
+   el.hidden=true;
+   el.classList.remove("is-arrived","is-typing");
+   if(el.dataset.demoText)el.textContent="";
+  });
+
+  if(typing){
+   typing.hidden=true;
+   root.appendChild(typing);
+  }
+
+  for(let i=0;i<steps.length;i++){
+   const el=steps[i];
+   if(el.dataset.demoSpeaker==="bot"&&typing){
+    root.insertBefore(typing,el);
+    typing.hidden=false;
+    keepLatestVisible();
+    await pause(620);
+    typing.hidden=true;
+   }
+
+   if(el.dataset.demoText){
+    await typeBubble(el);
+    await pause(360);
+   }else{
+    await revealCard(el);
+   }
+  }
+ }
+
+ playOnce();
+})();
+</script><style id="zx-real-typing-product-scroll-polish">
+/* Slightly slimmer portrait layout without a device mock-up or hard outline. */
+.zx-visual>div:last-child{max-width:390px!important}
+.zx-chat-window{
+ width:min(100%,390px)!important;max-width:390px!important;
+ transform:none!important;
+ border:1px solid rgba(151,181,220,.22)!important;
+ box-shadow:0 20px 48px rgba(30,79,145,.12)!important;
+}
+.zx-chat-window:before{display:none!important;content:none!important;animation:none!important}
+.zx-demo-chat>.zx-demo-product{
+ width:min(100%,288px)!important;max-width:288px!important;
+ padding:14px 15px!important;gap:13px!important;
+ border:1px solid #d9e7f9!important;border-radius:17px!important;
+ background:linear-gradient(135deg,#fff 0%,#f7fbff 100%)!important;
+ box-shadow:0 11px 26px rgba(35,91,164,.11)!important;
+}
+.zx-demo-product .zx-product-icon{
+ width:55px!important;height:55px!important;flex:0 0 55px!important;
+ border-radius:15px!important;
+}
+.zx-demo-product .zx-product-icon svg{width:29px!important;height:29px!important}
+.zx-demo-product b{font-size:15px!important;line-height:1.3!important;color:#172f52!important}
+.zx-demo-product small{font-size:11px!important;line-height:1.45!important;margin-top:5px!important}
+.zx-demo-product .zx-product-stock{font-size:10px!important;padding:7px 9px!important}
+.zx-demo-message.is-typing{opacity:1!important;transform:none!important}
+.zx-demo-message.is-typing:after{animation:zxTypeCaret .72s steps(2,end) infinite!important}
+@media(min-width:1061px) and (hover:hover) and (pointer:fine){
+ .zx-chat-window{animation:zxChatAuraSoft 7s ease-in-out infinite!important}
+}
+@keyframes zxChatAuraSoft{
+ 0%,100%{box-shadow:0 20px 46px rgba(30,79,145,.11)}
+ 50%{box-shadow:0 24px 53px rgba(30,95,165,.16)}
+}
+@media(max-width:780px){
+ .zx-visual>div:last-child{max-width:410px!important}
+ .zx-chat-window{width:100%!important;max-width:410px!important;margin-inline:auto!important}
+ .zx-demo-chat>.zx-demo-product{width:min(100%,288px)!important;max-width:288px!important}
+}
+@media(max-width:520px){
+ .zx-visual>div:last-child{max-width:100%!important}
+ .zx-chat-window{width:100%!important;max-width:100%!important;border-radius:19px!important}
+ .zx-demo-product b{font-size:14px!important}
+ .zx-demo-product .zx-product-icon{width:51px!important;height:51px!important;flex-basis:51px!important}
+}
+/* Quiet scroll-in motion for major page sections; no layout shifting. */
+body.zx-scroll-reveal-ready .zx-scroll-reveal{
+ opacity:0;transform:translate3d(0,18px,0);
+ transition:opacity .62s ease,transform .62s cubic-bezier(.2,.72,.25,1);
+}
+body.zx-scroll-reveal-ready .zx-scroll-reveal.is-visible{
+ opacity:1;transform:translate3d(0,0,0);
+}
+@media(max-width:780px){
+ body.zx-scroll-reveal-ready .zx-scroll-reveal{transition-duration:.48s}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-chat-window{animation:none!important}
+ body.zx-scroll-reveal-ready .zx-scroll-reveal,
+ body.zx-scroll-reveal-ready .zx-scroll-reveal.is-visible{
+  opacity:1!important;transform:none!important;transition:none!important
+ }
+}
+</style><style id="zx-home-chat-pop-polish">
+/* Compact capability cards live below the chat window, never over the conversation or composer. */
+.zx-chat-stack{
+ width:min(100%,410px)!important;max-width:410px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ gap:11px!important;position:relative!important;z-index:2!important;
+}
+.zx-chat-stack>.zx-chat-window{width:100%!important;max-width:390px!important;margin:0 auto!important}
+.zx-chat-stack>.zx-demo-controls{width:100%;text-align:center}
+.zx-chat-highlights{
+ width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+ align-items:stretch;
+}
+.zx-highlight-card{
+ min-width:0;min-height:55px;display:flex;align-items:center;gap:7px;
+ padding:8px 9px;border:1px solid rgba(215,229,248,.96);border-radius:13px;
+ background:rgba(255,255,255,.91);box-shadow:0 7px 19px rgba(34,78,139,.075),inset 0 1px rgba(255,255,255,.98);
+ transition:box-shadow .2s,border-color .2s,background .2s;
+ animation:zxHighlightDrift 5.8s ease-in-out infinite;
+}
+.zx-highlight-card:nth-child(2){animation-delay:-1.9s}
+.zx-highlight-card:nth-child(3){animation-delay:-3.8s}
+.zx-highlight-card:hover{
+ border-color:#a9c8f2;background:#fff;
+ animation:zxHighlightNudge .38s ease both;
+ box-shadow:0 12px 24px rgba(34,78,139,.13);
+}
+.zx-highlight-icon{
+ width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;
+ border-radius:9px;background:#edf5ff;color:#286fe2;
+}
+.zx-highlight-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.zx-highlight-clock{background:#eaf8f3;color:#169875}
+.zx-highlight-sheet{background:#eaf6ee;color:#16874e}
+.zx-highlight-orders{background:#eef2ff;color:#4b66c8}
+.zx-highlight-card>span:last-child{min-width:0;display:flex;flex-direction:column;gap:3px}
+.zx-highlight-card b{display:block;color:#243a5a;font-size:9px;font-weight:850;line-height:1.2;white-space:nowrap}
+.zx-highlight-card small{display:block;color:#8190a5;font-size:8px;line-height:1.25;white-space:normal}
+@keyframes zxHighlightDrift{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes zxHighlightNudge{0%,100%{transform:translateY(-2px) rotate(0)}25%{transform:translateY(-2px) rotate(-.8deg)}50%{transform:translateY(-2px) rotate(.8deg)}75%{transform:translateY(-2px) rotate(-.35deg)}}
+.zx-demo-chat>.zx-demo-message.is-arrived{
+ opacity:1!important;transform:none!important;
+ animation:zxWhatsAppPop .24s cubic-bezier(.2,.78,.25,1) both!important;
+}
+@keyframes zxWhatsAppPop{
+ 0%{opacity:0;transform:translateY(7px) scale(.965)}
+ 72%{opacity:1;transform:translateY(-1px) scale(1.006)}
+ 100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.zx-demo-chat>.zx-demo-message.is-typing{opacity:1!important;transform:none!important}
+.zx-demo-typing i{animation:zxTypingPulse .86s ease-in-out infinite!important}
+.zx-demo-typing i:nth-child(2){animation-delay:.14s!important}
+.zx-demo-typing i:nth-child(3){animation-delay:.28s!important}
+@keyframes zxTypingPulse{0%,60%,100%{transform:translateY(0);opacity:.38}30%{transform:translateY(-4px);opacity:1}}
+.zx-chat-window .zx-chat-input{position:relative;z-index:2}
+.zx-chat-window .zx-chat-send{transition:transform .18s,box-shadow .18s}
+.zx-chat-window:hover .zx-chat-send{transform:translateY(-1px);box-shadow:0 5px 12px rgba(26,99,225,.2)}
+@media(max-width:780px){
+ .zx-chat-stack{max-width:410px!important}
+ .zx-chat-highlights{gap:6px}
+ .zx-highlight-card{padding:7px 6px;gap:5px;min-height:52px}
+ .zx-highlight-icon{width:25px;height:25px;flex-basis:25px}
+ .zx-highlight-card b{font-size:8.5px}
+ .zx-highlight-card small{font-size:7.5px}
+}
+@media(max-width:520px){
+ .zx-chat-stack{max-width:100%!important;gap:9px!important}
+ .zx-chat-highlights{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .zx-highlight-card{flex-direction:column;justify-content:center;text-align:center;gap:4px;padding:7px 4px;min-height:65px}
+ .zx-highlight-card>span:last-child{align-items:center}
+ .zx-highlight-card b{font-size:8px;white-space:normal}
+ .zx-highlight-card small{font-size:7px}
+ .zx-highlight-icon{width:25px;height:25px;flex-basis:25px}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-highlight-card,.zx-demo-chat>.zx-demo-message.is-arrived,.zx-demo-typing i{animation:none!important}
+ .zx-highlight-card,.zx-chat-window .zx-chat-send{transition:none!important}
+}
+</style>
+<script id="zx-scroll-reveal-effects">
+(function(){
+ const selectors=[
+  ".zx-section-head",".zx-flow-copy",".zx-flow-board",
+  ".zx-google-suite-card",".zx-integration-grid",".zx-solution-grid",
+  ".zx-dashboard-preview",".zx-preview-copy",".zx-cta-panel"
+ ];
+ const items=Array.from(document.querySelectorAll(selectors.join(",")));
+ if(!items.length)return;
+
+ if(!("IntersectionObserver" in window)){
+  items.forEach(el=>el.classList.add("is-visible"));
+  return;
+ }
+
+ document.body.classList.add("zx-scroll-reveal-ready");
+ const observer=new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+   if(entry.isIntersecting){
+    entry.target.classList.add("is-visible");
+    observer.unobserve(entry.target);
+   }
+  });
+ },{threshold:.12,rootMargin:"0px 0px -7% 0px"});
+
+ items.forEach((el,index)=>{
+  el.classList.add("zx-scroll-reveal");
+  el.style.transitionDelay=((index%3)*75)+"ms";
+  observer.observe(el);
+ });
+})();
+</script>
+<style id="zx-reference-chat-sidecards">
+/* Keep the a9a hero composition and give the side cards more room. */
+.zx-visual>div:last-child{width:100%!important;max-width:584px!important}
+.zx-chat-stage{
+  position:relative!important;z-index:2!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,390px) minmax(154px,174px)!important;
+  grid-template-rows:auto auto!important;
+  align-items:center!important;align-content:center!important;
+  gap:10px 14px!important;
+  width:min(100%,584px)!important;max-width:584px!important;
+  margin-inline:auto!important;
+}
+.zx-chat-stage>.zx-chat-window{
+  grid-column:1!important;grid-row:1!important;
+  width:100%!important;max-width:390px!important;margin:0!important;
+  transform:none!important;
+}
+.zx-chat-stage>.zx-demo-controls{
+  grid-column:1!important;grid-row:2!important;
+  width:100%!important;text-align:center!important;padding-top:0!important;
+}
+.zx-chat-callouts{
+  grid-column:2!important;grid-row:1 / span 2!important;
+  display:flex!important;flex-direction:column!important;
+  align-self:center!important;gap:15px!important;min-width:0!important;
+}
+.zx-float-note{
+  min-height:82px!important;padding:13px 12px!important;border-radius:17px!important;
+  gap:10px!important;box-sizing:border-box!important;cursor:default!important;
+  transform-origin:center!important;will-change:transform!important;
+  transition:border-color .25s ease,box-shadow .25s ease,background .25s ease!important;
+}
+.zx-float-note-mark{width:35px!important;height:35px!important;flex:0 0 35px!important;border-radius:11px!important}
+.zx-float-note-copy b{font-size:10px!important;line-height:1.3!important}
+.zx-float-note-copy small{font-size:8.6px!important;line-height:1.4!important}
+.zx-float-note-top{
+  animation:zxSideCardDriftA 6.2s ease-in-out infinite!important;
+}
+.zx-float-note-bottom{
+  animation:zxSideCardDriftB 6.8s ease-in-out -3.1s infinite!important;
+}
+.zx-float-note:hover{
+  border-color:rgba(143,184,241,.95)!important;
+  background:rgba(255,255,255,.98)!important;
+  box-shadow:0 18px 36px rgba(30,75,139,.17),inset 0 1px rgba(255,255,255,.98)!important;
+  animation-play-state:paused!important;
+}
+@keyframes zxSideCardDriftA{
+  0%,100%{transform:translate3d(-4px,0,0) rotate(-.25deg)}
+  50%{transform:translate3d(7px,-5px,0) rotate(.4deg)}
+}
+@keyframes zxSideCardDriftB{
+  0%,100%{transform:translate3d(4px,0,0) rotate(.25deg)}
+  50%{transform:translate3d(-7px,5px,0) rotate(-.4deg)}
+}
+.zx-chat-stage>.zx-chat-window>.zx-demo-chat{
+  overflow:hidden!important;box-sizing:border-box!important;
+}
+.zx-demo-chat>.zx-demo-message.is-arrived{
+  opacity:1!important;transform:none!important;
+  animation:zxWhatsAppPop .24s cubic-bezier(.2,.78,.25,1) both!important;
+}
+@keyframes zxWhatsAppPop{
+  0%{opacity:0;transform:translateY(7px) scale(.965)}
+  72%{opacity:1;transform:translateY(-1px) scale(1.006)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+.zx-demo-typing i{animation:zxTypingPulse .86s ease-in-out infinite!important}
+.zx-demo-typing i:nth-child(2){animation-delay:.14s!important}
+.zx-demo-typing i:nth-child(3){animation-delay:.28s!important}
+@keyframes zxTypingPulse{0%,60%,100%{transform:translateY(0);opacity:.38}30%{transform:translateY(-4px);opacity:1}}
+@media(max-width:1000px){
+  .zx-chat-stage{width:min(100%,584px)!important}
+}
+@media(max-width:780px){
+  .zx-visual>div:last-child{width:100%!important;max-width:410px!important}
+  .zx-chat-stage{
+    width:min(100%,410px)!important;max-width:410px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto auto auto!important;
+    gap:8px!important;
+  }
+  .zx-chat-stage>.zx-chat-window{grid-column:1!important;grid-row:1!important;width:100%!important;max-width:410px!important}
+  .zx-chat-stage>.zx-demo-controls{grid-column:1!important;grid-row:2!important}
+  .zx-chat-callouts{
+    grid-column:1!important;grid-row:3!important;
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;margin-top:3px!important;
+  }
+  .zx-float-note{min-height:70px!important;padding:10px 9px!important;gap:7px!important}
+  .zx-float-note-mark{width:29px!important;height:29px!important;flex-basis:29px!important}
+  .zx-float-note-copy b{font-size:9px!important}
+  .zx-float-note-copy small{font-size:8px!important}
+  .zx-float-note-top{animation:zxSideCardMobileA 6s ease-in-out infinite!important}
+  .zx-float-note-bottom{animation:zxSideCardMobileB 6.4s ease-in-out -3s infinite!important}
+}
+@keyframes zxSideCardMobileA{
+  0%,100%{transform:translate3d(-2px,0,0)}
+  50%{transform:translate3d(3px,-3px,0)}
+}
+@keyframes zxSideCardMobileB{
+  0%,100%{transform:translate3d(2px,0,0)}
+  50%{transform:translate3d(-3px,3px,0)}
+}
+@media(max-width:520px){
+  .zx-chat-stage{width:100%!important;max-width:100%!important}
+  .zx-chat-stage>.zx-chat-window{max-width:100%!important;border-radius:19px!important}
+  .zx-chat-callouts{gap:6px!important}
+  .zx-float-note{min-height:66px!important;padding:8px 6px!important;gap:6px!important}
+  .zx-float-note-mark{width:27px!important;height:27px!important;flex-basis:27px!important}
+  .zx-float-note-copy b{font-size:8.5px!important}
+  .zx-float-note-copy small{font-size:7.5px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .zx-float-note,.zx-float-note-top,.zx-float-note-bottom,.zx-demo-chat>.zx-demo-message.is-arrived,.zx-demo-typing i{
+    animation:none!important;transform:none!important;
+  }
+}
+</style>
+<style id="zx-scroll-morphing-navigation">
+/* Desktop: open editorial header at the top, then morph into a translucent pill on scroll. */
+@media(min-width:1061px){
+ .zx-header{
+  position:sticky!important;top:0!important;z-index:500!important;
+  padding:9px 0 0!important;background:transparent!important;border:0!important;
+  pointer-events:none!important;
+ }
+ .zx-nav-layout{
+  pointer-events:auto!important;position:relative!important;
+  width:min(1320px,calc(100% - 64px))!important;
+  min-height:72px!important;margin:0 auto!important;
+  padding:7px 0!important;display:grid!important;
+  grid-template-columns:170px minmax(0,1fr) max-content!important;
+  align-items:center!important;gap:18px!important;
+  border:1px solid transparent!important;border-radius:999px!important;
+  background:transparent!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  box-shadow:none!important;
+  transform:translateY(0) scale(1)!important;
+  transition:
+   width .48s cubic-bezier(.2,.75,.25,1),
+   min-height .42s cubic-bezier(.2,.75,.25,1),
+   padding .42s ease,
+   border-color .38s ease,
+   background .38s ease,
+   box-shadow .42s ease,
+   transform .48s cubic-bezier(.2,.75,.25,1),
+   backdrop-filter .38s ease,
+   -webkit-backdrop-filter .38s ease!important;
+ }
+ .zx-brand{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;
+  width:154px!important;min-width:0!important;height:56px!important;
+  overflow:visible!important;flex:0 0 auto!important;
+ }
+ .zx-brand img.zx-brand-logo{
+  display:block!important;width:154px!important;height:56px!important;
+  max-width:100%!important;object-fit:contain!important;
+  object-position:left center!important;mix-blend-mode:normal!important;
+ }
+ .zx-glass-nav{
+  position:static!important;display:flex!important;justify-self:center!important;
+  width:max-content!important;max-width:100%!important;min-width:0!important;
+  align-items:center!important;justify-content:center!important;
+  gap:4px!important;padding:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ .zx-glass-nav>a:not(.zx-mobile-menu-brand),.zx-nav-dropdown>button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  padding:11px 13px!important;border:0!important;border-radius:999px!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#465773!important;font-size:12px!important;font-weight:720!important;
+  white-space:nowrap!important;transition:color .2s ease,background .2s ease!important;
+ }
+ .zx-glass-nav>a:hover,.zx-nav-dropdown>button:hover,
+ .zx-nav-dropdown.open>button{
+  background:rgba(225,238,255,.66)!important;color:#1766e8!important;
+ }
+ .zx-glass-nav>a[aria-current=page]{
+  position:relative!important;background:transparent!important;
+  color:#1766e8!important;box-shadow:none!important;
+ }
+ .zx-glass-nav>a[aria-current=page]:after{
+  content:"";position:absolute;left:calc(50% - 10px);bottom:4px;
+  width:20px;height:2px;border-radius:99px;background:#1766e8;
+ }
+ .zx-nav-layout>.zx-nav-actions{
+  display:flex!important;align-items:center!important;align-self:center!important;
+  justify-content:flex-end!important;gap:12px!important;
+  height:auto!important;min-height:0!important;white-space:nowrap!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-login,
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  position:static!important;top:auto!important;margin:0!important;transform:none!important;
+  flex:0 0 auto!important;line-height:1!important;
+ }
+ .zx-nav-layout>.zx-nav-actions>.zx-getstarted-nav{
+  min-height:39px!important;padding:0 17px!important;border-radius:999px!important;
+ }
+ .zx-header.is-scrolled .zx-nav-layout{
+  width:min(1320px,calc(100% - 48px))!important;
+  min-height:66px!important;padding:6px 14px 6px 12px!important;
+  border-color:rgba(255,255,255,.92)!important;
+  background:rgba(255,255,255,.76)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(165%)!important;
+  backdrop-filter:blur(22px) saturate(165%)!important;
+  box-shadow:0 13px 38px rgba(27,70,131,.12),inset 0 1px 0 rgba(255,255,255,.96)!important;
+  transform:translateY(3px) scale(.995)!important;
+ }
+ .zx-header.is-scrolled .zx-glass-nav>a[aria-current=page]{
+  background:rgba(231,241,255,.82)!important;
+  box-shadow:inset 0 0 0 1px rgba(48,112,229,.07)!important;
+ }
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-nav-layout{grid-template-columns:150px minmax(0,1fr) max-content!important;gap:10px!important}
+ .zx-glass-nav{gap:0!important}
+ .zx-glass-nav>a:not(.zx-mobile-menu-brand),.zx-nav-dropdown>button{padding-inline:9px!important;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-nav-layout,.zx-glass-nav>a,.zx-nav-dropdown>button{transition:none!important}
+}
+</style>
+<script id="zx-scroll-morphing-navigation-script">
+(function(){
+ const header=document.querySelector(".zx-header");
+ if(!header)return;
+ const update=()=>header.classList.toggle("is-scrolled",window.scrollY>28);
+ update();
+ window.addEventListener("scroll",update,{passive:true});
+})();
+</script>
+
+<style id="zx-navigation-brand-tone-polish">
+/* Unify the navigation with Zenix's cool blue/white palette and give the logo a little breathing room. */
+@media(min-width:1061px){
+ .zx-header .zx-nav-layout{
+  background:rgba(248,251,255,.18)!important;
+  border-color:rgba(218,232,250,.12)!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:blur(7px) saturate(145%)!important;
+  backdrop-filter:blur(7px) saturate(145%)!important;
+ }
+ .zx-header .zx-brand{
+  transform:translateX(8px)!important;
+  transition:transform .42s cubic-bezier(.2,.75,.25,1)!important;
+ }
+ .zx-header.is-scrolled .zx-nav-layout{
+  background:rgba(246,250,255,.84)!important;
+  border-color:rgba(210,228,250,.88)!important;
+  box-shadow:0 12px 34px rgba(31,79,145,.085),inset 0 1px 0 rgba(255,255,255,.92)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(155%)!important;
+  backdrop-filter:blur(24px) saturate(155%)!important;
+ }
+ .zx-header .zx-glass-nav>a:not(.zx-mobile-menu-brand),
+ .zx-header .zx-nav-dropdown>button{
+  color:#405571!important;
+ }
+ .zx-header .zx-glass-nav>a:hover,
+ .zx-header .zx-nav-dropdown>button:hover,
+ .zx-header .zx-nav-dropdown.open>button{
+  background:rgba(224,238,255,.48)!important;
+  color:#1764df!important;
+ }
+ .zx-header .zx-glass-nav>a[aria-current=page],
+ .zx-header.is-scrolled .zx-glass-nav>a[aria-current=page]{
+  color:#1764df!important;
+  background:rgba(229,240,255,.62)!important;
+  box-shadow:inset 0 0 0 1px rgba(69,130,218,.055)!important;
+ }
+ .zx-header .zx-glass-nav>a[aria-current=page]:after{display:none!important}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-brand{transform:translateX(5px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-header .zx-brand{transition:none!important}
+}
+</style>
+<style id="zx-platform-mega-menu-preview">
+/* Platform mega menu — isolated to home-preview.html. */
+@media(min-width:1061px){
+ .zx-header .zx-platform-dropdown{position:relative!important;z-index:510!important}
+ .zx-header .zx-platform-mega{
+  position:absolute!important;top:calc(100% + 13px)!important;left:50%!important;
+  width:min(790px,calc(100vw - 44px))!important;max-width:790px!important;
+  display:grid!important;grid-template-columns:minmax(218px,.78fr) minmax(0,1.35fr)!important;
+  gap:0!important;padding:10px!important;margin:0!important;
+  border:1px solid rgba(211,226,247,.96)!important;border-radius:23px!important;
+  background:rgba(255,255,255,.97)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(155%)!important;backdrop-filter:blur(24px) saturate(155%)!important;
+  box-shadow:0 26px 72px rgba(24,62,120,.18),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transform:translate(-28%,11px)!important;
+  transition:opacity .22s ease,visibility .22s ease,transform .28s cubic-bezier(.2,.8,.2,1)!important;
+  z-index:520!important;
+ }
+ .zx-nav-dropdown:hover .zx-platform-mega,
+ .zx-nav-dropdown:focus-within .zx-platform-mega,
+ .zx-nav-dropdown.open .zx-platform-mega{
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  transform:translate(-28%,0)!important;
+ }
+ .zx-platform-mega:before{content:"";position:absolute;left:0;right:0;top:-15px;height:16px}
+ .zx-platform-mega-intro{
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;
+  min-width:0;padding:23px 20px 17px;border-radius:16px;
+  background:linear-gradient(145deg,#edf5ff 0%,#f6faff 68%,#eef8ff 100%);
+  border:1px solid #e4eefb;
+ }
+ .zx-platform-mega-eyebrow{color:#6482ad;font-size:9px;font-weight:900;letter-spacing:.14em}
+ .zx-platform-mega-mark{display:grid;place-items:center;width:43px;height:43px;margin:18px 0 12px;border:1px solid #d8e7fc;border-radius:14px;background:rgba(255,255,255,.82);color:#256fe5;box-shadow:0 7px 17px rgba(35,100,194,.08)}
+ .zx-platform-mega-mark svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+ .zx-platform-mega-intro h2{margin:0;color:#172e51;font-size:20px;line-height:1.2;font-weight:850;letter-spacing:-.035em}
+ .zx-platform-mega-intro p{margin:10px 0 17px;color:#687c99;font-size:11px;line-height:1.75}
+ .zx-platform-mega-cta{display:inline-flex;align-items:center;gap:10px;padding:10px 13px;border-radius:999px;background:linear-gradient(105deg,#1764e8,#3189f5);color:#fff!important;font-size:10px;font-weight:800;box-shadow:0 8px 19px rgba(35,105,225,.2);transition:transform .2s,box-shadow .2s}
+ .zx-platform-mega-cta:hover{transform:translateY(-2px);box-shadow:0 12px 23px rgba(35,105,225,.26)}
+ .zx-platform-mega-foot{margin-top:auto;padding-top:16px;color:#8a9bb2;font-size:9px;font-weight:650;letter-spacing:.02em}
+ .zx-platform-mega-main{min-width:0;padding:17px 17px 12px 19px}
+ .zx-platform-mega-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 1px 13px}
+ .zx-platform-mega-heading span{color:#526b8e;font-size:9px;font-weight:900;letter-spacing:.1em}
+ .zx-platform-mega-heading small{color:#9aa9bc;font-size:8px;font-weight:800;letter-spacing:.09em}
+ .zx-platform-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .zx-platform-feature{display:flex;align-items:flex-start;gap:9px;min-width:0;min-height:77px;padding:11px 9px;border:1px solid #e7eef8;border-radius:13px;background:rgba(250,252,255,.92);transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+ .zx-platform-feature:hover{transform:translateY(-2px);border-color:#cbdcf5;background:#fff;box-shadow:0 8px 18px rgba(37,82,145,.07)}
+ .zx-platform-feature-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #e0ebfa;border-radius:10px;background:#eff5ff;color:#3478dc}
+ .zx-platform-feature-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+ .zx-platform-feature>span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+ .zx-platform-feature b{color:#263c5d;font-size:10px;line-height:1.3;font-weight:820}
+ .zx-platform-feature small{color:#8190a5;font-size:8.5px;line-height:1.55}
+ .zx-platform-mega-note{display:flex;align-items:center;gap:7px;margin:12px 2px 0;color:#8293aa;font-size:9px;line-height:1.5}
+ .zx-platform-mega-note span{color:#3982e8;font-size:12px}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-platform-mega{width:min(730px,calc(100vw - 36px))!important;transform:translate(-25%,11px)!important}
+ .zx-nav-dropdown:hover .zx-platform-mega,.zx-nav-dropdown:focus-within .zx-platform-mega,.zx-nav-dropdown.open .zx-platform-mega{transform:translate(-25%,0)!important}
+ .zx-platform-mega-intro{padding:19px 16px 15px}
+ .zx-platform-mega-main{padding:14px 12px 10px 15px}
+ .zx-platform-feature{min-height:72px;padding:9px 7px}
+}
+@media(max-width:1060px){
+ .zx-header .zx-platform-dropdown{width:100%!important}
+ .zx-header .zx-platform-mega{
+  position:static!important;top:auto!important;left:auto!important;right:auto!important;
+  width:100%!important;max-width:none!important;display:none!important;
+  grid-template-columns:1fr!important;gap:8px!important;padding:7px!important;margin:6px 0 2px!important;
+  border:1px solid #e4edf9!important;border-radius:17px!important;background:#f8fbff!important;
+  box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important;
+ }
+ .zx-header .zx-platform-dropdown.open .zx-platform-mega{display:grid!important}
+ .zx-platform-mega-intro{padding:15px 14px 13px;border:1px solid #e5eefb;border-radius:13px;background:linear-gradient(145deg,#edf5ff,#f8fbff)}
+ .zx-platform-mega-eyebrow{color:#6482ad;font-size:8px;font-weight:900;letter-spacing:.13em}
+ .zx-platform-mega-mark{width:34px;height:34px;margin:10px 0 8px;border:1px solid #dce9fb;border-radius:11px;background:#fff;color:#256fe5}
+ .zx-platform-mega-mark svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.45}
+ .zx-platform-mega-intro h2{margin:0;color:#172e51;font-size:16px;font-weight:850}
+ .zx-platform-mega-intro p{margin:7px 0 11px;color:#687c99;font-size:10px;line-height:1.6}
+ .zx-platform-mega-cta{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:999px;background:#1768e8;color:#fff!important;font-size:10px;font-weight:800}
+ .zx-platform-mega-foot{margin-top:10px;color:#8a9bb2;font-size:8px}
+ .zx-platform-mega-main{padding:9px 5px 5px;min-width:0}
+ .zx-platform-mega-heading{display:flex;justify-content:space-between;gap:8px;margin:1px 2px 9px}
+ .zx-platform-mega-heading span{color:#526b8e;font-size:8px;font-weight:900;letter-spacing:.09em}
+ .zx-platform-mega-heading small{color:#9aa9bc;font-size:7px;font-weight:800}
+ .zx-platform-feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .zx-platform-feature{display:flex;align-items:flex-start;gap:7px;min-width:0;min-height:62px;padding:8px 7px;border:1px solid #e7eef8;border-radius:11px;background:#fff}
+ .zx-platform-feature-icon{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border:1px solid #e0ebfa;border-radius:8px;background:#eff5ff;color:#3478dc}
+ .zx-platform-feature-icon svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.65}
+ .zx-platform-feature>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+ .zx-platform-feature b{color:#263c5d;font-size:9px;line-height:1.3;font-weight:820}
+ .zx-platform-feature small{color:#8190a5;font-size:8px;line-height:1.45}
+ .zx-platform-mega-note{display:flex;align-items:center;gap:6px;margin:8px 2px 0;color:#8293aa;font-size:8px;line-height:1.5}
+ .zx-platform-mega-note span{color:#3982e8;font-size:11px}
+}
+@media(max-width:520px){
+ .zx-platform-feature-grid{grid-template-columns:1fr!important}
+ .zx-platform-feature{min-height:0!important;padding:9px!important}
+ .zx-platform-feature small{font-size:8.5px!important}
+ .zx-platform-mega-intro{padding:13px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .zx-platform-mega,.zx-platform-feature,.zx-platform-mega-cta{transition:none!important}
+ .zx-platform-feature:hover,.zx-platform-mega-cta:hover{transform:none!important}
+}
+</style>
+<style id="zx-platform-mega-expanded-content">
+/* Expand the preview mega menu so the full customer-to-order story is easy to scan. */
+@media(min-width:1061px){
+ .zx-header .zx-platform-mega{width:min(900px,calc(100vw - 44px))!important;max-width:900px!important}
+ .zx-platform-mega-intro{padding:24px 21px 18px!important}
+ .zx-platform-mega-intro p{font-size:11.5px!important;line-height:1.8!important}
+ .zx-platform-mega-main{padding:18px 18px 13px 20px!important}
+ .zx-platform-feature{min-height:84px!important;padding:11px 10px!important}
+ .zx-platform-feature b{font-size:10.5px!important}
+ .zx-platform-feature small{font-size:9px!important;line-height:1.6!important}
+}
+@media(min-width:1061px) and (max-width:1220px){
+ .zx-header .zx-platform-mega{width:min(820px,calc(100vw - 36px))!important}
+ .zx-platform-feature{min-height:82px!important;padding:9px 8px!important}
+ .zx-platform-feature small{font-size:8.5px!important}
+}
+@media(max-width:1060px){
+ .zx-platform-mega-intro p{font-size:10.5px!important;line-height:1.65!important}
+ .zx-platform-feature{min-height:68px!important;padding:9px 8px!important}
+ .zx-platform-feature small{font-size:8.5px!important;line-height:1.5!important}
+}
+</style>
+</body></html>

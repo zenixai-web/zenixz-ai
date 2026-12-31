@@ -4,12 +4,12 @@
     document.querySelector("script[data-client-id]");
   if (!scriptEl) return;
 
-  const API_BASE = (
-    scriptEl.getAttribute("data-api-base") || "https://zenixz-ai-1.onrender.com"
-  ).replace(/\/+$/, "");
+  const API_BASE = "https://zenixz-ai-bcab.onrender.com";
+  const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/Logo%203.png";
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
     .toUpperCase();
+  const IS_PREVIEW_MODE = scriptEl.getAttribute("data-preview-mode") === "true";
   let clientName = (
     scriptEl.getAttribute("data-client-name") ||
     CLIENT_ID ||
@@ -18,14 +18,19 @@
 
   if (!CLIENT_ID) return;
 
-  const STORAGE_KEY = `zenix_widget_state_${CLIENT_ID}`;
-  const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+  const STORAGE_KEY = IS_PREVIEW_MODE
+    ? `zenix_widget_preview_state_${CLIENT_ID}`
+    : `zenix_widget_state_${CLIENT_ID}`;
+  const FIVE_MIN_MS = 5 * 60 * 1000;
 
+  let lastActivityAt = Date.now();
+  let orderDetailsExpired = false;
+  let repeatOrderExpired = false;
   let sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   let chatHistory = [];
   let draftText = "";
   let draftCaret = 0;
-  let isOpen = false;
+  let isOpen = IS_PREVIEW_MODE;
   let isDark = true;
   let lang = "si";
   let isSending = false;
@@ -43,6 +48,9 @@
   let lastOrderRepeatButton = null;
   let attachedFile = null;
   let appearance = {};
+  let appliedPreferredTheme = false;
+  let widgetStatusLoaded = false;
+  let pendingPreviewAppearance = null;
   let widgetOptions = {
     show_language_switcher: true,
     show_theme_toggle: true,
@@ -63,7 +71,7 @@
         typing: "ටයිප් කරමින්...",
         attachTitle: "ගොනුවක් ඇටෑච් කරන්න (Attach file)",
         resetTitle: "අලුත් චැට් එකක් (Reset)",
-        welcome: `ආයුබෝවන්! මම ${clientName}. ඔබට අවශ්‍ය දේ මගෙන් අහන්න.`,
+        welcome: `ආයුබෝවන්! මම ${clientName} වෙනුවෙන් Zenix AI සහායක ලෙස ඔබට උදව් කරන්න සූදානම්. ඔබට අවශ්‍ය දේ මගෙන් අහන්න.`,
         choiceTitle: "සේවා විස්තර දැනගන්න",
         choiceMsg: "සේවා විස්තර දැනගන්න",
         productChoiceTitle: "අපේ Products ගැන දැනගන්න",
@@ -80,7 +88,7 @@
         typing: "Typing...",
         attachTitle: "Attach file",
         resetTitle: "Reset chat",
-        welcome: `Hello! I’m ${clientName}. How can I help you today?`,
+        welcome: `Hello! I’m the Zenix AI assistant for ${clientName}. How can I help you today?`,
         choiceTitle: "Learn About Our Services",
         choiceMsg: "Learn About Our Services",
         productChoiceTitle: "Explore Our Products",
@@ -102,12 +110,34 @@
       .trim();
   }
 
+  function detectConversationLanguage(messages, fallback = "si") {
+    const internalOrderMessages = /^(please submit my order\.?|please submit my bank transfer order\.?|කරුණාකර මගේ order එක submit කරන්න\.?|කරුණාකර මගේ bank transfer order එක submit කරන්න\.?|payment proof eka samaga mage order eka submit karanna\.?|attached payment proof:|payment proof එක attach කළා:)/i;
+    const customerText = (Array.isArray(messages) ? messages : [])
+      .filter((message) => message && message.role === "user")
+      .map((message) => String(message.content || "").trim())
+      .filter((message) => message && !internalOrderMessages.test(message))
+      .join("\n");
+    const sinhalaCount = (customerText.match(/[\u0D80-\u0DFF]/g) || []).length;
+    const englishCount = (customerText.match(/[A-Za-z]/g) || []).length;
+    const singlishWords = (customerText.match(/\b(mata|mage|oya|oyata|karanna|puluwan|kohomada|mokak|monawada|kiyala|thiyenawa|thiyenne|wenawa|nisa|mehema|ganna|balanna|karala|hari|hondai|istuthi|bohoma|denna|danna|neda|nehe|nathi|ekata|eka)\b/gi) || []).length;
+
+    if (sinhalaCount >= 2 && sinhalaCount >= Math.max(3, englishCount * 0.08)) {
+      return "si";
+    }
+    if (singlishWords >= 2) return "si";
+    if (englishCount >= 3) return "en";
+    return fallback === "en" ? "en" : "si";
+  }
+
   function saveLocalCache() {
     try {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
           savedAt: Date.now(),
+          lastActivityAt,
+          orderDetailsExpired,
+          repeatOrderExpired,
           orderSavedAt: orderConversation ? Date.now() : null,
           orderConversation: orderConversation ? JSON.parse(JSON.stringify(orderConversation)) : null,
           lastCompletedOrder: lastCompletedOrder ? JSON.parse(JSON.stringify(lastCompletedOrder)) : null,
@@ -129,22 +159,28 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
-      const recoverableOrder = Boolean(
-        parsed && (parsed.orderConversation || parsed.lastCompletedOrder) &&
-        Date.now() - Number(parsed.orderSavedAt || parsed.savedAt || 0) <= 24 * 60 * 60 * 1000
-      );
-      if (!parsed || (Date.now() - Number(parsed.savedAt || 0) > FIFTEEN_MIN_MS && !recoverableOrder)) {
+      const cachedActivityAt = Number(parsed && (parsed.lastActivityAt || parsed.savedAt) || 0);
+      if (!parsed || !cachedActivityAt) {
         localStorage.removeItem(STORAGE_KEY);
         return false;
       }
+      lastActivityAt = cachedActivityAt;
+      orderDetailsExpired = parsed.orderDetailsExpired === true;
+      repeatOrderExpired = parsed.repeatOrderExpired === true;
+      const sessionExpired = Date.now() - cachedActivityAt > FIVE_MIN_MS;
       if (parsed.sessionId) sessionId = parsed.sessionId;
       if (parsed.lang === "en" || parsed.lang === "si") lang = parsed.lang;
       if (typeof parsed.isDark === "boolean") isDark = parsed.isDark;
       if (parsed.clientName) clientName = String(parsed.clientName).trim();
       if (typeof parsed.isSuspendedAccount === "boolean") isSuspendedAccount = parsed.isSuspendedAccount;
       chatHistory = Array.isArray(parsed.messages) ? parsed.messages : [];
-      orderConversation = recoverableOrder ? parsed.orderConversation : null;
+      orderConversation = !sessionExpired && parsed.orderConversation && typeof parsed.orderConversation === "object" ? parsed.orderConversation : null;
       lastCompletedOrder = parsed.lastCompletedOrder && typeof parsed.lastCompletedOrder === "object" ? parsed.lastCompletedOrder : null;
+      if (sessionExpired) {
+        orderDetailsExpired = true;
+        repeatOrderExpired = true;
+        lastActivityAt = Date.now();
+      }
       draftText = typeof parsed.draftText === "string" ? parsed.draftText : "";
       draftCaret = Number.isInteger(parsed.draftCaret) ? parsed.draftCaret : draftText.length;
       return true;
@@ -153,13 +189,41 @@
     }
   }
 
+  function expireInactiveSession() {
+    if (Date.now() - Number(lastActivityAt || 0) <= FIVE_MIN_MS) return false;
+    // Expire only temporary, unsubmitted order details. Never delete completed orders.
+    orderConversation = null;
+    orderDetailsExpired = true;
+    repeatOrderExpired = true;
+    lastOrderRepeatButton = null;
+    if (ui && ui.orderForm) ui.orderForm.hidden = true;
+    if (ui && ui.orderWrap) ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    if (ui && ui.orderOpen) ui.orderOpen.hidden = false;
+    if (ui && ui.messagesEl) {
+      const repeatButtons = ui.messagesEl.querySelectorAll(".zx-order-open");
+      repeatButtons.forEach((button) => {
+        if (button.textContent && /another order|තවත් Order එකක් දාන්න/i.test(button.textContent)) button.remove();
+      });
+    }
+    lastActivityAt = Date.now();
+    saveLocalCache();
+    syncOrderWrapVisibility();
+    return true;
+  }
+
+  function markUserActivity() {
+    if (expireInactiveSession()) return;
+    lastActivityAt = Date.now();
+    saveLocalCache();
+  }
+
   function ensureGeminiFont() {
     if (document.getElementById("zenix-gemini-font-link")) return;
     const link = document.createElement("link");
     link.id = "zenix-gemini-font-link";
     link.rel = "stylesheet";
     link.href =
-      "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Google+Sans+Text:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
+      "https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap";
     (document.head || document.documentElement).appendChild(link);
   }
 
@@ -225,7 +289,7 @@
       #zenix-chat-panel.open ~ #zenix-guide-panel { display:none !important; }
       #zenix-chat-panel,
       #zenix-chat-panel * {
-        font-family: "Google Sans Text", "Google Sans", "Noto Sans Sinhala", system-ui, -apple-system, sans-serif !important;
+        font-family: var(--zx-font-family, "Google Sans", "Inter", "Noto Sans Sinhala", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
       }
@@ -449,7 +513,7 @@
         transform: translateY(-1px);
       }
       .zx-choice-title { font-size:12.5px;font-weight:600; }
-      .zx-order-wrap{padding:0 14px 10px;flex-shrink:0}.zx-order-open{width:100%;border:1px solid #2563eb;border-radius:12px;padding:11px 13px;background:linear-gradient(110deg,#2563eb,#4f7cff);color:#fff;font-size:13px;font-weight:750;cursor:pointer;box-shadow:0 5px 14px rgba(37,99,235,.18)}.zx-order-open:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.35);box-shadow:none}
+      .zx-order-wrap{padding:0 14px 10px;flex-shrink:0}.zx-order-open{width:100%;min-height:58px;display:flex;align-items:center;justify-content:flex-start;gap:12px;border:1px solid rgba(96,165,250,.32);border-radius:16px;padding:11px 14px;background:linear-gradient(115deg,rgba(37,99,235,.16),rgba(99,102,241,.09));color:inherit;text-align:left;font-size:13px;font-weight:750;cursor:pointer;box-shadow:0 5px 18px rgba(15,23,42,.12);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.zx-order-open:hover{transform:translateY(-1px);border-color:rgba(96,165,250,.7);box-shadow:0 8px 22px rgba(37,99,235,.16)}.zx-order-open>svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:#60a5fa;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.zx-order-open .zx-order-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.zx-order-open .zx-order-copy span{font-size:13px;line-height:1.25;font-weight:750}.zx-order-open .zx-order-copy small{font-size:10.5px;line-height:1.35;font-weight:500;opacity:.72}.zx-order-open:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.35);box-shadow:none;transform:none}.light .zx-order-open{background:linear-gradient(115deg,#eff6ff,#f5f3ff);border-color:#bfdbfe;color:#172554}.light .zx-order-open>svg{stroke:#2563eb}
       .zx-order-form{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px;padding:12px;border:1px solid rgba(59,130,246,.35);border-radius:13px;background:rgba(37,99,235,.07)}.zx-order-form label{display:flex;flex-direction:column;gap:5px;min-width:0;color:inherit;font-size:11.5px;font-weight:650}.zx-order-form label.full{grid-column:1/-1}.zx-order-form input,.zx-order-form select{width:100%;min-width:0;border:1px solid rgba(148,163,184,.4);border-radius:9px;padding:9px;background:var(--bg-input,#1e293b);color:inherit;font-size:12px}.zx-order-form input[type=file]{padding:7px}.zx-order-form-actions{grid-column:1/-1;display:flex;gap:8px}.zx-order-form-actions button{flex:1;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:700;cursor:pointer}.zx-order-submit{background:#2563eb;color:#fff}.zx-order-cancel{background:rgba(148,163,184,.18);color:inherit}.light .zx-order-form{background:#eff6ff}.light .zx-order-form input,.light .zx-order-form select{background:#fff;color:#0f172a}@media(max-width:380px){.zx-order-form{grid-template-columns:1fr}.zx-order-form label.full,.zx-order-form-actions{grid-column:1}}
       .zx-footer {
         padding: 10px 12px;
@@ -564,7 +628,731 @@
       @keyframes zxOrderChoicesIn { from { opacity:0; transform:translateY(9px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
       @media(prefers-reduced-motion:reduce) { .zx-order-payment-choices,.zx-product-confirm-card { animation:none!important; } .zx-order-payment-choices .zx-payment-choice { transition:none!important; } }
     `;
+
+    style.textContent += `
+      /* Premium chat layout and pattern layer */
+      #zenix-chat-panel { border-radius:24px; border:1px solid rgba(148,163,184,.22); }
+      #zenix-chat-panel .zx-header {
+        min-height:62px; padding:13px 15px; position:relative; z-index:2;
+        border-bottom:1px solid rgba(255,255,255,.30);
+        box-shadow:0 1px 0 rgba(15,23,42,.10),0 8px 22px rgba(30,64,175,.18);
+      }
+      #zenix-chat-panel .zx-brand-title { font-size:14px; font-weight:700; letter-spacing:-.015em; }
+      #zenix-chat-panel .zx-brand-sub { font-size:11px; letter-spacing:.01em; }
+      #zenix-chat-panel .zx-header-actions { gap:7px; }
+      #zenix-chat-panel .zx-icon-btn { height:34px; min-width:34px; border-radius:11px; font-size:12px; backdrop-filter:blur(8px); }
+      #zenix-chat-panel .zx-messages {
+        padding:22px 17px 20px; gap:14px; min-height:0; flex:1 1 auto;
+        background-color:var(--zx-canvas-bg,#0b1020);
+        background-image:var(--zx-pattern-image,none) !important;
+        background-repeat:repeat; background-blend-mode:soft-light;
+        background-attachment:local; border-top:1px solid rgba(148,163,184,.10);
+      }
+      #zenix-chat-panel .zx-msg {
+        max-width:min(88%, 330px); padding:13px 16px; border-radius:18px;
+        font-size:14px; line-height:1.68; letter-spacing:.005em;
+        overflow-wrap:anywhere; box-shadow:0 6px 18px rgba(2,8,23,.10);
+      }
+      #zenix-chat-panel .zx-msg.bot { border-bottom-left-radius:7px; }
+      #zenix-chat-panel .zx-msg.user {
+        border-bottom-right-radius:7px;
+        background-image:linear-gradient(145deg,rgba(255,255,255,.15),transparent 68%);
+        box-shadow:0 8px 20px rgba(37,99,235,.22);
+      }
+      #zenix-chat-panel .zx-choices {
+        margin:0 12px 10px; padding:10px; border-radius:16px;
+        border:1px solid rgba(148,163,184,.14);
+      }
+      #zenix-chat-panel .zx-choice-card {
+        min-height:46px; padding:12px 14px; border-radius:13px;
+        text-align:left; line-height:1.45; font-weight:650;
+      }
+      #zenix-chat-panel .zx-order-wrap {
+        padding:12px 13px 10px; border-top:1px solid rgba(148,163,184,.16);
+        background:linear-gradient(180deg,rgba(37,99,235,.035),transparent);
+      }
+      #zenix-chat-panel .zx-order-open {
+        display:flex; align-items:center; justify-content:center;
+        width:100%; min-height:54px; margin:0; border-radius:16px;
+        gap:11px; padding:13px 16px; font-size:14px; line-height:1.4;
+        color:#fff !important; border:1px solid rgba(199,210,254,.52) !important;
+        background:linear-gradient(112deg,#3730a3 0%,#4f46e5 52%,#6d5dfc 100%) !important;
+        background-image:linear-gradient(112deg,rgba(255,255,255,.20),transparent 60%) !important;
+        box-shadow:0 9px 24px rgba(67,56,202,.30),inset 0 1px 0 rgba(255,255,255,.18);
+        transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;
+      }
+      #zenix-chat-panel .zx-order-open:hover:not(:disabled) {
+        transform:translateY(-1px); filter:brightness(1.07);
+        box-shadow:0 12px 28px rgba(67,56,202,.36),inset 0 1px 0 rgba(255,255,255,.2);
+      }
+      #zenix-chat-panel .zx-order-open svg { stroke:#fff; }
+      #zenix-chat-panel .zx-footer {
+        gap:9px; padding:12px 13px; min-height:64px;
+        border-top:1px solid rgba(148,163,184,.20);
+        backdrop-filter:blur(14px);
+        box-shadow:0 -5px 18px rgba(2,8,23,.06);
+      }
+      #zenix-chat-panel .zx-input {
+        min-width:0; height:43px; border-radius:13px; padding:10px 13px;
+        font-size:13px; line-height:1.4;
+      }
+      #zenix-chat-panel .zx-attach-btn,
+      #zenix-chat-panel .zx-mic-btn,
+      #zenix-chat-panel .zx-send-btn {
+        width:43px; min-width:43px; height:43px; border-radius:14px;
+      }
+      #zenix-chat-panel .zx-powered-by { padding:7px 10px 9px; font-size:10px; }
+      #zenix-chat-panel.light { border-color:rgba(100,125,165,.22); }
+      #zenix-chat-panel.light .zx-msg.bot {
+        box-shadow:0 6px 18px rgba(30,64,110,.07); border-color:rgba(100,125,165,.17);
+      }
+      #zenix-chat-panel.dark .zx-msg.bot {
+        box-shadow:0 7px 20px rgba(0,0,0,.18); border-color:rgba(148,183,235,.14);
+      }
+      #zenix-chat-panel .zx-messages::-webkit-scrollbar { display:block; width:5px; }
+      #zenix-chat-panel .zx-messages::-webkit-scrollbar-thumb { background:rgba(148,163,184,.28); border-radius:20px; }
+      @media (max-width:640px) {
+        #zenix-chat-panel {
+          right:0; bottom:0; inset:auto 0 0 0; width:100vw; max-width:100vw;
+          height:100dvh; max-height:100dvh; border-radius:20px 20px 0 0;
+          border-left:0; border-right:0; border-bottom:0;
+        }
+        #zenix-chat-panel .zx-header { padding:calc(12px + env(safe-area-inset-top)) 13px 12px; min-height:66px; }
+        #zenix-chat-panel .zx-messages { padding:17px 13px 14px; gap:12px; }
+        #zenix-chat-panel .zx-msg { max-width:91%; padding:12px 14px; font-size:14px; }
+        #zenix-chat-panel .zx-order-wrap { padding:0 11px 9px; }
+        #zenix-chat-panel .zx-order-open { min-height:50px; }
+        #zenix-chat-panel .zx-footer { padding:10px 11px max(11px,env(safe-area-inset-bottom)); gap:7px; }
+      }
+      @media (max-width:370px) {
+        #zenix-chat-panel .zx-header { gap:5px; padding-left:10px; padding-right:10px; }
+        #zenix-chat-panel .zx-header-actions { gap:4px; }
+        #zenix-chat-panel .zx-icon-btn { min-width:30px; height:32px; padding:0 5px; }
+        #zenix-chat-panel .zx-brand-title { max-width:115px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #zenix-chat-panel .zx-footer { gap:5px; padding-left:8px; padding-right:8px; }
+        #zenix-chat-panel .zx-attach-btn,
+        #zenix-chat-panel .zx-mic-btn,
+        #zenix-chat-panel .zx-send-btn { width:38px; min-width:38px; height:40px; }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        #zenix-chat-panel, #zenix-chat-panel * { scroll-behavior:auto!important; transition:none!important; }
+      }
+      /* Compact payment recovery controls and mobile-first order form spacing. */
+      #zenix-chat-panel .zx-payment-recovery,
+      #zenix-chat-panel .zx-proof-attach-action {
+        box-sizing:border-box; width:100%; min-height:39px; height:auto;
+        margin:7px 0 2px; padding:8px 11px; border-radius:11px;
+        font-size:11.5px; font-weight:650; line-height:1.35;
+        letter-spacing:0; white-space:normal; overflow-wrap:anywhere;
+        box-shadow:0 3px 9px rgba(37,99,235,.12);
+      }
+      #zenix-chat-panel .zx-payment-recovery-message {
+        padding:10px 12px; margin-top:7px; font-size:12px; line-height:1.55;
+        border-radius:12px;
+      }
+      #zenix-chat-panel .zx-order-form { gap:7px; margin-top:7px; padding:10px; border-radius:12px; }
+      #zenix-chat-panel .zx-order-form label { gap:4px; font-size:10.5px; }
+      #zenix-chat-panel .zx-order-form input,
+      #zenix-chat-panel .zx-order-form select {
+        min-height:37px; padding:8px 9px; border-radius:9px; font-size:11.5px;
+      }
+      #zenix-chat-panel .zx-order-form input[type=file] { min-height:35px; padding:6px; }
+      #zenix-chat-panel .zx-order-form-actions { gap:7px; }
+      #zenix-chat-panel .zx-order-form-actions button { min-height:38px; padding:8px 10px; border-radius:9px; font-size:11px; }
+      #zenix-chat-panel .zx-order-proof-preview {
+        gap:8px; margin-top:7px; padding:7px; border-radius:10px;
+        font-size:11px; line-height:1.4; min-width:0;
+      }
+      #zenix-chat-panel .zx-order-proof-preview img { width:48px; height:48px; flex:0 0 48px; }
+      #zenix-chat-panel .zx-order-open { min-height:45px; padding:10px 12px; font-size:12px; border-radius:13px; }
+      @media (max-width:640px) {
+        #zenix-chat-panel .zx-order-wrap { padding:0 10px 8px; }
+        #zenix-chat-panel .zx-payment-choices { gap:7px; }
+        #zenix-chat-panel .zx-payment-choice { min-height:40px; padding:9px 10px; font-size:11.5px; border-radius:10px; }
+        #zenix-chat-panel .zx-payment-recovery,
+        #zenix-chat-panel .zx-proof-attach-action { min-height:37px; margin-top:6px; padding:7px 9px; font-size:11px; }
+        #zenix-chat-panel .zx-payment-recovery-message { padding:9px 10px; font-size:11.5px; line-height:1.5; }
+        #zenix-chat-panel .zx-order-bank-account { padding:9px; font-size:11.5px; line-height:1.6; overflow-wrap:anywhere; }
+        #zenix-chat-panel .zx-order-form { grid-template-columns:1fr 1fr; gap:6px; padding:9px; }
+      }
+      @media (max-width:360px) {
+        #zenix-chat-panel .zx-order-form { grid-template-columns:1fr; }
+        #zenix-chat-panel .zx-order-form label.full,
+        #zenix-chat-panel .zx-order-form-actions { grid-column:1; }
+        #zenix-chat-panel .zx-payment-recovery,
+        #zenix-chat-panel .zx-proof-attach-action { font-size:10.5px; }
+      }
+    `;
+
+
+    /* Final visual hierarchy pass: keep transcript, order CTA and composer in
+       separate flex regions so none of them can cover the chat history. */
+    style.textContent += `
+      #zenix-chat-panel {
+        box-sizing:border-box; min-width:0; min-height:0;
+        display:none; flex-direction:column; overflow:hidden;
+        border-radius:24px; isolation:isolate;
+      }
+      #zenix-chat-panel.open { display:flex; }
+      #zenix-chat-panel > .zx-header {
+        position:relative; z-index:3; flex:0 0 auto;
+        min-height:70px; box-sizing:border-box;
+        padding:12px 15px;
+        border:0; border-bottom:1px solid rgba(255,255,255,.24);
+        background-image:linear-gradient(112deg,rgba(255,255,255,.17),transparent 48%,rgba(4,12,32,.12));
+        box-shadow:0 6px 18px rgba(4,12,32,.16);
+      }
+      #zenix-chat-panel [data-zx-avatar] {
+        border:2px solid rgba(255,255,255,.42);
+        box-shadow:0 3px 10px rgba(5,12,32,.2);
+      }
+      #zenix-chat-panel .zx-brand-title { font-size:14px; font-weight:750; line-height:1.25; }
+      #zenix-chat-panel .zx-brand-sub { font-size:10.5px; opacity:.88; }
+      #zenix-chat-panel .zx-header-actions { gap:6px; flex:0 0 auto; }
+      #zenix-chat-panel .zx-icon-btn {
+        height:34px; min-width:34px; border-radius:11px;
+        border:1px solid rgba(255,255,255,.15);
+        background:rgba(255,255,255,.15);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+        backdrop-filter:blur(8px);
+      }
+      #zenix-chat-panel > .zx-messages {
+        order:1; position:relative; z-index:0;
+        flex:1 1 0%; min-height:0; height:auto;
+        overflow-x:hidden; overflow-y:auto;
+        padding:20px 15px 18px; gap:13px;
+        background-color:var(--zx-canvas-bg,#0b1220);
+        background-image:var(--zx-pattern-image,radial-gradient(ellipse at 12% 8%,rgba(59,130,246,.14),transparent 48%),radial-gradient(ellipse at 88% 82%,rgba(124,58,237,.12),transparent 48%));
+        background-repeat:repeat; background-attachment:local;
+        overscroll-behavior:contain; scrollbar-width:thin;
+        scrollbar-color:rgba(148,163,184,.28) transparent;
+        -webkit-overflow-scrolling:touch;
+        border-top:0;
+      }
+      #zenix-chat-panel > .zx-messages::-webkit-scrollbar { display:block; width:5px; }
+      #zenix-chat-panel > .zx-messages::-webkit-scrollbar-thumb { background:rgba(148,163,184,.27); border-radius:10px; }
+      #zenix-chat-panel .zx-msg {
+        box-sizing:border-box; max-width:min(88%,330px);
+        padding:12px 15px; border-radius:17px;
+        font-size:14px; line-height:1.62; letter-spacing:0;
+        white-space:pre-wrap; overflow-wrap:anywhere; word-break:normal;
+        box-shadow:0 5px 16px rgba(0,0,0,.10);
+        animation:zxMessageEnter .18s ease-out both;
+      }
+      #zenix-chat-panel .zx-msg.bot {
+        align-self:flex-start; border-bottom-left-radius:6px;
+        border:1px solid rgba(148,163,184,.17);
+        background-image:linear-gradient(145deg,rgba(255,255,255,.055),transparent 70%);
+      }
+      #zenix-chat-panel .zx-msg.user {
+        align-self:flex-end; border-bottom-right-radius:6px;
+        background-image:linear-gradient(145deg,rgba(255,255,255,.18),transparent 72%);
+        border:1px solid rgba(255,255,255,.12);
+        box-shadow:0 7px 18px rgba(37,99,235,.20);
+      }
+      @keyframes zxMessageEnter {
+        from { opacity:0; transform:translateY(5px); }
+        to { opacity:1; transform:translateY(0); }
+      }
+      #zenix-chat-panel > .zx-typing-wrap,
+      #zenix-chat-panel > .zx-attach-preview,
+      #zenix-chat-panel > .zx-choices,
+      #zenix-chat-panel > .zx-order-wrap,
+      #zenix-chat-panel > .zx-footer,
+      #zenix-chat-panel > .zx-powered-by { flex:0 0 auto; min-width:0; }
+      #zenix-chat-panel > .zx-typing-wrap { order:2; margin:0 14px 7px; }
+      #zenix-chat-panel > .zx-attach-preview { order:3; }
+      #zenix-chat-panel > .zx-choices {
+        order:4; margin:0 11px 8px; padding:9px;
+        border-radius:15px; border:1px solid rgba(148,163,184,.14);
+      }
+      #zenix-chat-panel > .zx-order-wrap {
+        order:5; display:block; box-sizing:border-box; width:100%;
+        padding:11px 12px 10px;
+        border-top:1px solid rgba(148,163,184,.20);
+        background:linear-gradient(180deg,rgba(99,102,241,.085),rgba(99,102,241,.025));
+      }
+      #zenix-chat-panel > .zx-order-wrap[hidden] { display:none !important; }
+      #zenix-chat-panel .zx-order-open {
+        display:flex; align-items:center; justify-content:center;
+        box-sizing:border-box; width:100%; min-height:52px; margin:0;
+        padding:12px 15px; gap:10px; border-radius:15px;
+        color:#fff !important; font-size:14px; font-weight:750;
+        line-height:1.4; letter-spacing:.01em;
+        background-color:#5145df !important;
+        background-image:linear-gradient(112deg,#3730a3 0%,#5145df 52%,#6d5dfc 100%) !important;
+        border:1px solid rgba(224,231,255,.48) !important;
+        box-shadow:0 7px 19px rgba(67,56,202,.26),inset 0 1px 0 rgba(255,255,255,.16);
+      }
+      #zenix-chat-panel .zx-order-open svg { width:21px; height:21px; stroke:#fff; }
+      #zenix-chat-panel .zx-order-open:active { transform:scale(.99); }
+      #zenix-chat-panel > .zx-footer {
+        order:6; display:flex; align-items:center; box-sizing:border-box;
+        min-height:64px; padding:11px 12px; gap:8px;
+        border-top:1px solid rgba(148,163,184,.20);
+        background-image:linear-gradient(180deg,rgba(255,255,255,.025),transparent);
+        box-shadow:0 -5px 18px rgba(0,0,0,.055);
+      }
+      #zenix-chat-panel .zx-input {
+        flex:1 1 auto; width:0; min-width:0; height:44px;
+        box-sizing:border-box; padding:10px 13px;
+        border-radius:13px; line-height:1.4; font-size:13px;
+      }
+      #zenix-chat-panel .zx-attach-btn,
+      #zenix-chat-panel .zx-mic-btn,
+      #zenix-chat-panel .zx-send-btn {
+        flex:0 0 42px; width:42px; min-width:42px; height:42px;
+        border-radius:13px;
+      }
+      #zenix-chat-panel > .zx-powered-by {
+        order:7; min-height:25px; padding:5px 10px 7px;
+        border-top:1px solid rgba(148,163,184,.10);
+        font-size:10px; letter-spacing:.12px;
+      }
+      #zenix-chat-panel.light > .zx-header { border-bottom-color:rgba(255,255,255,.40); }
+      #zenix-chat-panel.light > .zx-messages { background-color:var(--zx-canvas-bg,#f4f7ff); }
+      #zenix-chat-panel.light .zx-msg.bot {
+        border-color:rgba(100,125,165,.18);
+        box-shadow:0 5px 16px rgba(30,64,110,.065);
+        background-image:linear-gradient(145deg,rgba(255,255,255,.62),transparent 78%);
+      }
+      #zenix-chat-panel.light > .zx-order-wrap { border-top-color:rgba(100,125,165,.19); }
+      #zenix-chat-panel.light > .zx-footer { border-top-color:rgba(100,125,165,.20); }
+      @media (max-width:640px) {
+        #zenix-chat-panel {
+          position:fixed; inset:auto 0 0 0; width:100vw; max-width:100vw;
+          height:100dvh; max-height:100dvh; border-radius:19px 19px 0 0;
+          border-left:0; border-right:0; border-bottom:0;
+        }
+        #zenix-chat-panel > .zx-header {
+          min-height:68px; padding:calc(10px + env(safe-area-inset-top)) 12px 10px;
+        }
+        #zenix-chat-panel .zx-header-actions { gap:4px; }
+        #zenix-chat-panel .zx-icon-btn { height:33px; min-width:33px; padding:0 6px; }
+        #zenix-chat-panel > .zx-messages { padding:16px 12px 14px; gap:11px; }
+        #zenix-chat-panel .zx-msg { max-width:91%; padding:11px 13px; font-size:13.5px; line-height:1.6; }
+        #zenix-chat-panel > .zx-order-wrap { padding:9px 10px 8px; }
+        #zenix-chat-panel .zx-order-open { min-height:49px; border-radius:14px; font-size:13.5px; }
+        #zenix-chat-panel > .zx-footer { min-height:61px; padding:9px 10px max(9px,env(safe-area-inset-bottom)); gap:7px; }
+        #zenix-chat-panel .zx-input { height:42px; padding:9px 11px; }
+        #zenix-chat-panel .zx-attach-btn,
+        #zenix-chat-panel .zx-mic-btn,
+        #zenix-chat-panel .zx-send-btn { flex-basis:40px; width:40px; min-width:40px; height:40px; }
+      }
+      @media (max-width:370px) {
+        #zenix-chat-panel > .zx-header { padding-left:9px; padding-right:9px; }
+        #zenix-chat-panel .zx-brand-title { max-width:105px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #zenix-chat-panel .zx-header-actions { gap:3px; }
+        #zenix-chat-panel .zx-icon-btn { min-width:29px; height:31px; padding:0 4px; }
+        #zenix-chat-panel > .zx-messages { padding-left:10px; padding-right:10px; }
+        #zenix-chat-panel > .zx-footer { gap:5px; padding-left:8px; padding-right:8px; }
+        #zenix-chat-panel .zx-attach-btn,
+        #zenix-chat-panel .zx-mic-btn,
+        #zenix-chat-panel .zx-send-btn { flex-basis:37px; width:37px; min-width:37px; }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        #zenix-chat-panel .zx-msg { animation:none !important; }
+      }
+    `;
+
+    style.textContent += `
+      /* Reference-style circular identities beside customer and bot messages. */
+      #zenix-chat-panel .zx-msg-row {
+        display:flex;align-items:flex-end;gap:8px;width:100%;min-width:0;
+      }
+      #zenix-chat-panel .zx-msg-row.bot { justify-content:flex-start; }
+      #zenix-chat-panel .zx-msg-row.user { justify-content:flex-end; }
+      #zenix-chat-panel .zx-msg-row .zx-msg {
+        min-width:0;flex:0 1 auto;margin:0;align-self:auto;
+      }
+      #zenix-chat-panel .zx-msg-avatar {
+        width:27px;height:27px;min-width:27px;flex:0 0 27px;
+        display:grid;place-items:center;overflow:hidden;border-radius:50%;
+        background:#e8eef8;color:#546b8c;border:1px solid rgba(148,163,184,.24);
+        font-size:10px;font-weight:800;
+      }
+      #zenix-chat-panel .zx-msg-avatar img {
+        width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;
+      }
+      #zenix-chat-panel.dark .zx-msg-avatar.bot-avatar {
+        background:#f8fafc;color:#365f9d;border-color:rgba(148,163,184,.32);
+      }
+      #zenix-chat-panel.light .zx-msg-avatar.customer-avatar {
+        background:#e8edf5;color:#64748b;
+      }
+      #zenix-chat-panel .zx-msg-avatar svg {
+        width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;
+        stroke-linecap:round;stroke-linejoin:round;
+      }
+      #zenix-chat-panel .zx-feedback-actions {
+        display:flex;justify-content:flex-end;gap:5px;margin-top:8px;
+      }
+      #zenix-chat-panel .zx-feedback-actions button {
+        width:25px;height:24px;border:1px solid rgba(148,163,184,.25);
+        border-radius:7px;background:rgba(148,163,184,.08);color:inherit;
+        cursor:pointer;font-size:12px;line-height:1;
+      }
+      #zenix-chat-panel .zx-feedback-actions button.selected {
+        border-color:#3b82f6;background:rgba(59,130,246,.17);color:#2563eb;
+      }
+      #zenix-fab-btn img {
+        width:100%;height:100%;display:block;object-fit:cover;border-radius:50%;
+      }
+      #zenix-fab-btn.zx-custom-launcher {
+        width:auto;min-width:112px;padding:0 17px;border-radius:24px;
+        display:flex;align-items:center;justify-content:center;gap:8px;
+        white-space:nowrap;font-size:13px;font-weight:750;
+      }
+      #zenix-fab-btn.zx-custom-launcher img {
+        width:27px;height:27px;flex:0 0 27px;border-radius:50%;
+        object-fit:cover;object-position:center;overflow:hidden;
+        clip-path:circle(50% at 50% 50%);
+      }
+      #zenix-chat-panel .zx-choice-card[hidden],
+      #zenix-chat-panel [data-zx-choice-card][hidden] { display:none!important; }
+      #zenix-chat-panel .zx-choice-card:hover {
+        filter:brightness(1.04);border-color:rgba(148,163,184,.42)!important;
+        transform:none!important;box-shadow:none!important;
+      }
+      #zenix-fab-btn:not(.zx-custom-launcher) img {
+        width:100%;height:100%;border-radius:50%;object-fit:cover;
+        object-position:center;clip-path:circle(50% at 50% 50%);
+      }
+      #zenix-chat-panel.header-minimal > .zx-header {
+        background-image:none!important;
+        box-shadow:0 1px 0 rgba(148,163,184,.18)!important;
+      }
+      #zenix-chat-panel.light.header-minimal > .zx-header {
+        background:#fff!important;color:#202938!important;border-bottom:1px solid #e5e9ef!important;
+      }
+      #zenix-chat-panel.dark.header-minimal > .zx-header {
+        background:#151a23!important;color:#f1f5f9!important;border-bottom:1px solid rgba(255,255,255,.08)!important;
+      }
+
+      /* Rounded customer-facing logo and consistent, accessible header controls. */
+      #zenix-chat-panel [data-zx-avatar] {
+        width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important;
+        border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;
+        overflow:hidden!important;padding:0!important;background:#e9eef6!important;
+        display:flex!important;align-items:center!important;justify-content:center!important;
+      }
+      #zenix-chat-panel [data-zx-avatar] img {
+        display:block!important;width:100%!important;height:100%!important;
+        object-fit:cover!important;object-position:center!important;
+        border-radius:50%!important;clip-path:circle(50% at 50% 50%)!important;padding:0!important;
+      }
+      #zenix-chat-panel .zx-header-actions { gap:6px!important; }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn {
+        box-sizing:border-box;position:relative;flex:0 0 36px;
+        width:36px;min-width:36px;height:36px;padding:0;
+        display:inline-flex;align-items:center;justify-content:center;gap:5px;
+        border-radius:12px;border:1px solid rgba(148,163,184,.30);
+        cursor:pointer;touch-action:manipulation;
+        transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn svg {
+        display:block;width:17px;height:17px;flex:0 0 17px;
+        fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn:hover {
+        transform:translateY(-1px);box-shadow:0 4px 11px rgba(15,23,42,.13);
+      }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn:active { transform:scale(.96); }
+      #zenix-chat-panel .zx-header-actions .zx-icon-btn:focus-visible {
+        outline:3px solid rgba(59,130,246,.55);outline-offset:2px;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-lang-btn {
+        flex:0 0 42px;width:42px;min-width:42px;gap:3px;
+        flex-direction:column;font-size:9px;font-weight:750;line-height:1;
+      }
+      #zenix-chat-panel .zx-header-actions .zx-lang-btn svg { width:14px;height:14px;flex-basis:14px; }
+      #zenix-chat-panel .zx-header-actions .zx-reset-btn {
+        background:rgba(59,130,246,.13);border-color:rgba(59,130,246,.30);
+      }
+      #zenix-chat-panel.light .zx-header-actions .zx-icon-btn {
+        background:rgba(255,255,255,.96);color:#344256;border-color:#dce3ec;
+        box-shadow:0 2px 6px rgba(15,23,42,.06),inset 0 1px 0 rgba(255,255,255,.9);
+      }
+      #zenix-chat-panel.light .zx-header-actions .zx-reset-btn {
+        background:#eaf2ff;color:#2563eb;border-color:#c9dcff;
+      }
+      #zenix-chat-panel.dark .zx-header-actions .zx-icon-btn {
+        background:#202936;color:#e6edf7;border-color:#3a4656;
+        box-shadow:0 2px 7px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.045);
+      }
+      #zenix-chat-panel.dark .zx-header-actions .zx-reset-btn {
+        background:rgba(59,130,246,.17);color:#a9caff;border-color:rgba(79,143,255,.38);
+      }
+      #zenix-chat-panel .zx-header-actions [data-zx-close]:hover {
+        color:#ef4444;border-color:rgba(239,68,68,.35);
+        background:rgba(239,68,68,.09);
+      }
+      @media(max-width:370px) {
+        #zenix-chat-panel [data-zx-avatar] { width:35px!important;height:35px!important;min-width:35px!important;flex-basis:35px!important; }
+        #zenix-chat-panel .zx-header-actions { gap:4px!important; }
+        #zenix-chat-panel .zx-header-actions .zx-icon-btn { width:33px;min-width:33px;flex-basis:33px;height:33px;border-radius:10px; }
+        #zenix-chat-panel .zx-header-actions .zx-lang-btn { width:39px;min-width:39px;flex-basis:39px; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        #zenix-chat-panel .zx-header-actions .zx-icon-btn { transition:none!important; }
+      }
+    `;
+    if (IS_PREVIEW_MODE) {
+      style.textContent += `
+        html,body {
+          display:block!important;width:100%!important;height:100%!important;
+          min-height:100%!important;margin:0!important;padding:0!important;
+          overflow:hidden!important;background:#0d1117!important;
+        }
+        body { position:relative!important; }
+        #zenix-fab-btn,#zenix-guide-tab,#zenix-guide-panel { display:none!important; }
+        #zenix-chat-panel {
+          position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+          bottom:auto!important;left:auto!important;transform:none!important;
+          width:100%!important;min-width:0!important;max-width:100%!important;
+          height:100%!important;min-height:100%!important;max-height:100%!important;
+          margin:0!important;border-radius:16px!important;border:0!important;
+          box-shadow:none!important;overflow:hidden!important;
+        }
+        #zenix-chat-panel.open { display:flex!important; }
+        #zenix-chat-panel:not(.open) { display:none!important; }
+        #zenix-chat-panel > .zx-header { flex-shrink:0!important; }
+        #zenix-chat-panel > .zx-messages { min-height:0!important; }
+      `;
+    }
     (document.head || document.documentElement).appendChild(style);
+    if (!document.getElementById("zenix-widget-theme-system")) {
+      const themeStyle = document.createElement("style");
+      themeStyle.id = "zenix-widget-theme-system";
+      themeStyle.textContent = `
+        /* True monochrome themes. Accent colour is reserved for actions only. */
+        #zenix-chat-panel.no-header-avatar [data-zx-avatar] { display:none!important; }
+
+        #zenix-chat-panel.dark {
+          background:#050505!important;
+          background-image:none!important;
+          color:#f5f5f5!important;
+          border-color:#292929!important;
+          box-shadow:0 24px 64px rgba(0,0,0,.62)!important;
+        }
+        #zenix-chat-panel.light {
+          background:#ffffff!important;
+          background-image:none!important;
+          color:#202020!important;
+          border-color:#e6e6e6!important;
+          box-shadow:0 22px 55px rgba(15,23,42,.12)!important;
+        }
+
+        /* Header */
+        #zenix-chat-panel.dark > .zx-header {
+          background:var(--zx-header-bg,#050505)!important;background-image:none!important;
+          color:var(--zx-header-foreground,#f5f5f5)!important;border-bottom:1px solid #262626!important;
+          box-shadow:0 2px 10px rgba(0,0,0,.24)!important;
+        }
+        #zenix-chat-panel.light > .zx-header {
+          background:var(--zx-header-bg,#ffffff)!important;background-image:none!important;
+          color:var(--zx-header-foreground,#202020)!important;border-bottom:1px solid #ededed!important;
+          box-shadow:0 2px 10px rgba(15,23,42,.035)!important;
+        }
+        #zenix-chat-panel.dark.header-minimal .zx-brand-title,
+        #zenix-chat-panel.light.header-minimal .zx-brand-title { color:var(--zx-header-foreground)!important; }
+        #zenix-chat-panel.dark.header-minimal .zx-brand-sub,
+        #zenix-chat-panel.light.header-minimal .zx-brand-sub { color:var(--zx-header-foreground)!important;opacity:.76!important; }
+        #zenix-chat-panel.dark.header-solid > .zx-header,
+        #zenix-chat-panel.light.header-solid > .zx-header {
+          background:var(--zx-header-bg,#3478f6)!important;
+          background-image:none!important;color:var(--zx-header-foreground,#ffffff)!important;
+          border-bottom:1px solid rgba(128,128,128,.18)!important;
+        }
+        #zenix-chat-panel.dark.header-solid .zx-brand-title,
+        #zenix-chat-panel.light.header-solid .zx-brand-title { color:var(--zx-header-foreground,#ffffff)!important; }
+        #zenix-chat-panel.dark.header-solid .zx-brand-sub,
+        #zenix-chat-panel.light.header-solid .zx-brand-sub { color:var(--zx-header-foreground,#ffffff)!important;opacity:.76!important; }
+        #zenix-chat-panel.dark .zx-brand-title { color:#fafafa!important; }
+        #zenix-chat-panel.dark .zx-brand-sub { color:#a3a3a3!important;opacity:1!important; }
+        #zenix-chat-panel.light .zx-brand-title { color:#202020!important; }
+        #zenix-chat-panel.light .zx-brand-sub { color:#737373!important;opacity:1!important; }
+
+        /* Header action buttons retain the existing icons and geometry. */
+        #zenix-chat-panel.dark .zx-header-actions .zx-icon-btn {
+          background:#171717!important;color:#e5e5e5!important;
+          border:1px solid #333333!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-header-actions .zx-icon-btn {
+          background:#ffffff!important;color:#404040!important;
+          border:1px solid #e5e5e5!important;box-shadow:0 1px 3px rgba(0,0,0,.035)!important;
+        }
+        #zenix-chat-panel.dark .zx-header-actions .zx-icon-btn:hover { background:#262626!important; }
+        #zenix-chat-panel.light .zx-header-actions .zx-icon-btn:hover { background:#f5f5f5!important; }
+
+        /* Conversation canvas */
+        #zenix-chat-panel.dark > .zx-messages {
+          background:var(--zx-canvas-bg,#080808)!important;background-image:none!important;
+          background-color:var(--zx-canvas-bg,#080808)!important;color:var(--zx-font-color,#f1f1f1)!important;
+        }
+        #zenix-chat-panel.light > .zx-messages {
+          background:var(--zx-canvas-bg,#ffffff)!important;background-image:none!important;
+          background-color:var(--zx-canvas-bg,#ffffff)!important;color:var(--zx-font-color,#262626)!important;
+        }
+        #zenix-chat-panel.dark .zx-msg.bot {
+          background:var(--zx-bot-bg,#171717)!important;background-image:none!important;
+          color:var(--zx-font-color,#f2f2f2)!important;border:1px solid #303030!important;
+          box-shadow:0 4px 14px rgba(0,0,0,.25)!important;
+        }
+        #zenix-chat-panel.light .zx-msg.bot {
+          background:var(--zx-bot-bg,#ffffff)!important;background-image:none!important;
+          color:var(--zx-font-color,#262626)!important;border:1px solid #e8e8e8!important;
+          box-shadow:0 3px 12px rgba(0,0,0,.045)!important;
+        }
+        /* Customer bubbles retain the Zenix brand accent for message distinction. */
+        #zenix-chat-panel .zx-msg.user {
+          background:var(--zx-user-bg,var(--zx-accent,#3478f6))!important;
+          background-image:none!important;
+          color:#ffffff!important;border:1px solid rgba(255,255,255,.14)!important;
+        }
+
+        /* Typing, attachments and quick-action area */
+        #zenix-chat-panel.dark > .zx-typing-wrap {
+          background:#171717!important;color:#bdbdbd!important;border:1px solid #303030!important;
+        }
+        #zenix-chat-panel.light > .zx-typing-wrap {
+          background:#ffffff!important;color:#666666!important;border:1px solid #eeeeee!important;
+        }
+        #zenix-chat-panel.dark > .zx-attach-preview {
+          background:#111111!important;color:#e5e5e5!important;border-top:1px solid #292929!important;
+        }
+        #zenix-chat-panel.light > .zx-attach-preview {
+          background:#ffffff!important;color:#404040!important;border-top:1px solid #ededed!important;
+        }
+        #zenix-chat-panel.dark > .zx-choices {
+          background:#080808!important;background-image:none!important;
+          border:1px solid #252525!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.light > .zx-choices {
+          background:#ffffff!important;background-image:none!important;
+          border:1px solid #eeeeee!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.dark .zx-choice-card {
+          background:#151515!important;color:#ededed!important;border:1px solid #353535!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.dark .zx-choice-title { color:#ededed!important; }
+        #zenix-chat-panel.light .zx-choice-card {
+          background:#ffffff!important;color:#303030!important;border:1px solid #e5e5e5!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-choice-title { color:#303030!important; }
+
+        /* Order section: same uninterrupted theme as the chat canvas. */
+        #zenix-chat-panel.dark > .zx-order-wrap {
+          background:#080808!important;background-image:none!important;
+          border-top:1px solid #282828!important;
+        }
+        #zenix-chat-panel.light > .zx-order-wrap {
+          background:#ffffff!important;background-image:none!important;
+          border-top:1px solid #ededed!important;
+        }
+        #zenix-chat-panel .zx-order-open {
+          color:#ffffff!important;
+          background:linear-gradient(112deg,var(--zx-accent,#3478f6),#6550dc)!important;
+          border:1px solid rgba(255,255,255,.16)!important;
+          box-shadow:0 5px 16px rgba(70,70,180,.16)!important;
+        }
+        #zenix-chat-panel .zx-order-open .zx-order-copy span,
+        #zenix-chat-panel .zx-order-open .zx-order-copy small,
+        #zenix-chat-panel .zx-order-open svg { color:#ffffff!important;stroke:#ffffff!important; }
+        #zenix-chat-panel.dark .zx-order-form,
+        #zenix-chat-panel.dark .zx-order-payment-choices {
+          background:#141414!important;background-image:none!important;
+          border:1px solid #333333!important;color:#f0f0f0!important;
+        }
+        #zenix-chat-panel.light .zx-order-form,
+        #zenix-chat-panel.light .zx-order-payment-choices {
+          background:#ffffff!important;background-image:none!important;
+          border:1px solid #e8e8e8!important;color:#262626!important;
+        }
+        #zenix-chat-panel.dark .zx-order-form label { color:#e5e5e5!important; }
+        #zenix-chat-panel.light .zx-order-form label { color:#333333!important; }
+        #zenix-chat-panel.dark .zx-order-form input,
+        #zenix-chat-panel.dark .zx-order-form select {
+          background:#0b0b0b!important;color:#f3f3f3!important;border:1px solid #3a3a3a!important;
+        }
+        #zenix-chat-panel.light .zx-order-form input,
+        #zenix-chat-panel.light .zx-order-form select {
+          background:#ffffff!important;color:#222222!important;border:1px solid #dedede!important;
+        }
+        #zenix-chat-panel.dark .zx-payment-choice {
+          background:#1b1b1b!important;color:#f1f1f1!important;border:1px solid #3b3b3b!important;
+        }
+        #zenix-chat-panel.light .zx-payment-choice {
+          background:#ffffff!important;color:#292929!important;border:1px solid #e2e2e2!important;
+        }
+
+        /* Composer and footer */
+        #zenix-chat-panel.dark > .zx-footer {
+          background:#050505!important;background-image:none!important;
+          border-top:1px solid #272727!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.light > .zx-footer {
+          background:#ffffff!important;background-image:none!important;
+          border-top:1px solid #ededed!important;box-shadow:none!important;
+        }
+        #zenix-chat-panel.dark .zx-input {
+          background:#171717!important;color:#f5f5f5!important;border:1px solid #383838!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-input {
+          background:#ffffff!important;color:#202020!important;border:1px solid #dedede!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel .zx-input::placeholder { color:#999999!important;opacity:1!important; }
+        #zenix-chat-panel.dark .zx-attach-btn,
+        #zenix-chat-panel.dark .zx-mic-btn {
+          background:#171717!important;color:#eeeeee!important;border:1px solid #383838!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel.light .zx-attach-btn,
+        #zenix-chat-panel.light .zx-mic-btn {
+          background:#ffffff!important;color:#404040!important;border:1px solid #e2e2e2!important;
+          box-shadow:none!important;
+        }
+        #zenix-chat-panel .zx-send-btn {
+          background:var(--zx-accent,#3478f6)!important;color:#ffffff!important;border:1px solid transparent!important;
+        }
+        #zenix-chat-panel.dark > .zx-powered-by {
+          background:#050505!important;background-image:none!important;
+          color:#3478f6!important;border-top:1px solid #242424!important;
+        }
+        #zenix-chat-panel.light > .zx-powered-by {
+          background:#ffffff!important;background-image:none!important;
+          color:#3478f6!important;border-top:1px solid #eeeeee!important;
+        }
+        #zenix-chat-panel .zx-powered-by,
+        #zenix-chat-panel .zx-powered-by strong { color:#3478f6!important; }
+
+        /* Small avatar rings and feedback controls also follow the selected mode. */
+        #zenix-chat-panel.dark .zx-msg-avatar.bot-avatar {
+          background:#f5f5f5!important;border:1px solid #555555!important;
+        }
+        #zenix-chat-panel.light .zx-msg-avatar.bot-avatar {
+          background:#ffffff!important;border:1px solid #e5e5e5!important;
+        }
+        #zenix-chat-panel.dark .zx-msg-avatar.customer-avatar {
+          background:#202020!important;color:#e5e5e5!important;border:1px solid #3b3b3b!important;
+        }
+        #zenix-chat-panel.light .zx-msg-avatar.customer-avatar {
+          background:#ffffff!important;color:#666666!important;border:1px solid #e5e5e5!important;
+        }
+        #zenix-chat-panel.dark .zx-feedback-actions button {
+          background:#1d1d1d!important;color:#ededed!important;border-color:#3a3a3a!important;
+        }
+        #zenix-chat-panel.light .zx-feedback-actions button {
+          background:#ffffff!important;color:#4a4a4a!important;border-color:#e5e5e5!important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(themeStyle);
+    }
+
   }
 
   let ui = {};
@@ -580,7 +1368,7 @@
 
     const panel = document.createElement("div");
     panel.id = "zenix-chat-panel";
-    panel.className = isDark ? "dark" : "light";
+    panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
 
     panel.innerHTML = `
       <div class="zx-header" data-zenix-header="1">
@@ -592,10 +1380,18 @@
           </div>
         </div>
         <div class="zx-header-actions">
-          <button type="button" class="zx-icon-btn" data-zx-lang>සිං / EN</button>
-          <button type="button" class="zx-icon-btn" data-zx-theme>${isDark ? "☀️" : "🌙"}</button>
-          <button type="button" class="zx-icon-btn" data-zx-reset title="Reset chat">↻</button>
-          <button type="button" class="zx-icon-btn" data-zx-close title="Close">✕</button>
+          <button type="button" class="zx-icon-btn zx-lang-btn" data-zx-lang title="Switch language to English" aria-label="Switch language to English">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg><span>EN</span>
+          </button>
+          <button type="button" class="zx-icon-btn" data-zx-theme title="Switch theme" aria-label="Switch theme">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+          </button>
+          <button type="button" class="zx-icon-btn zx-reset-btn" data-zx-reset title="Start a new chat" aria-label="Start a new chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2.7 6.4"></path><path d="M3 4v7h7"></path><path d="M12 7v5l3 2"></path></svg>
+          </button>
+          <button type="button" class="zx-icon-btn" data-zx-close title="Close chat" aria-label="Close chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
+          </button>
         </div>
       </div>
       <div class="zx-messages" data-zenix-messages="1"></div>
@@ -619,7 +1415,7 @@
         </button>
       </div>
       <div class="zx-order-wrap" data-zx-order-wrap hidden>
-        <button type="button" class="zx-order-open" data-zx-order-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>Place an order</span></button>
+        <button type="button" class="zx-order-open" data-zx-order-open><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span class="zx-order-copy"><span>Place an order</span><small>Choose your product and enter delivery details</small></span></button>
         <input data-zx-order-proof type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" style="display:none" />
       </div>
       <form class="zx-footer" data-zx-form>
@@ -699,32 +1495,211 @@
     bindEvents();
   }
 
+  function getBotProfileAvatarUrl(config = appearance) {
+    const source = config && typeof config === "object" ? config : {};
+    const candidates = [
+      source.avatarSvgUrl,
+      source.botAvatarUrl,
+      source.bot_avatar_url,
+      source.profilePictureUrl,
+      source.profile_picture_url,
+    ];
+    const selected = candidates.map(value => String(value || "").trim()).find(value =>
+      value &&
+      !value.toLowerCase().includes("brand-mark.svg") &&
+      (/^https?:\/\//i.test(value) || /^data:image\//i.test(value))
+    );
+    return selected || DEFAULT_BOT_LOGO_URL;
+  }
+
+  function syncExistingBotMessageAvatars(config = appearance) {
+    if (!ui || !ui.panel) return;
+    const avatarUrl = getBotProfileAvatarUrl(config);
+    ui.panel.querySelectorAll(".zx-msg-avatar.bot-avatar").forEach(avatar => {
+      let image = avatar.querySelector("img");
+      if (!image) {
+        avatar.replaceChildren();
+        image = document.createElement("img");
+        avatar.appendChild(image);
+      }
+      image.alt = "Bot profile picture";
+      image.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%";
+      if (image.getAttribute("src") !== avatarUrl) image.src = avatarUrl;
+      image.onerror = () => {
+        if (image.src !== DEFAULT_BOT_LOGO_URL) image.src = DEFAULT_BOT_LOGO_URL;
+        else avatar.textContent = String(config.botName || clientName || "Z").charAt(0).toUpperCase();
+      };
+    });
+  }
+
   function applyAppearance() {
     if (!ui.panel || !appearance || typeof appearance !== "object") return;
     const a = appearance;
+    if (!appliedPreferredTheme && (a.defaultTheme === "light" || a.defaultTheme === "dark")) {
+      isDark = a.defaultTheme === "dark";
+      appliedPreferredTheme = true;
+    }
+    ui.panel.classList.toggle("dark", isDark);
+    ui.panel.classList.toggle("light", !isDark);
+    ui.panel.classList.toggle("header-minimal", a.headerStyle === "minimal");
+    ui.panel.classList.toggle("header-solid", a.headerStyle === "solid");
+    ui.panel.classList.toggle("no-header-avatar", a.showHeaderAvatar === false);
+    const themeAccent = /^#[0-9a-f]{6}$/i.test(String(a.primaryColor || "")) ? a.primaryColor : "#3478f6";
+    ui.panel.style.setProperty("--zx-accent", themeAccent);
+    const fontFamilies = {
+      "Google Sans": '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif',
+      "Inter": '"Inter", "Noto Sans Sinhala", "Google Sans", system-ui, sans-serif',
+      "Noto Sans Sinhala": '"Noto Sans Sinhala", "Google Sans", "Inter", system-ui, sans-serif',
+      "Roboto": '"Roboto", "Noto Sans Sinhala", sans-serif',
+      "Arial": '"Arial", "Noto Sans Sinhala", sans-serif',
+      "system-ui": "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+    };
+    if (a.fontFamily && fontFamilies[a.fontFamily]) {
+      ui.panel.style.setProperty("--zx-font-family", fontFamilies[a.fontFamily]);
+    }
+    const selectedWidgetFont = ui.panel.style.getPropertyValue("--zx-font-family") || '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif';
+    if (ui.input) ui.input.style.setProperty("font-family", selectedWidgetFont, "important");
+    // The floating launcher is outside #zenix-chat-panel, so explicitly apply the selected widget font to it too.
+    if (ui.fab) ui.fab.style.setProperty("font-family", selectedWidgetFont, "important");
+    const activePalette = a.themePalettes && typeof a.themePalettes === "object"
+      ? a.themePalettes[isDark ? "dark" : "light"] || {}
+      : {};
+    const normalizeDefaultSurface = (value, kind) => {
+      const hex = String(value || "").trim().toLowerCase();
+      const legacyDark = {
+        canvas: ["#0b1020","#0c1426","#0d1420","#10151d"],
+        bot: ["#161f38","#18243a","#1a2638","#1b2431"],
+        text: ["#eef2ff","#edf2f8","#eff5ff"]
+      };
+      const legacyLight = {
+        canvas: ["#f4f7ff","#f4f8ff","#f4f7fb"],
+        bot: ["#e2e8f0","#f3f5f8","#f3f5f7"],
+        text: ["#0f172a","#202938"]
+      };
+      if (isDark && (legacyDark[kind] || []).includes(hex)) {
+        return kind === "canvas" ? "#050505" : (kind === "bot" ? "#171717" : "#f5f5f5");
+      }
+      if (!isDark && (legacyLight[kind] || []).includes(hex)) {
+        return kind === "canvas" || kind === "bot" ? "#ffffff" : "#202020";
+      }
+      return value;
+    };
+    const effectiveHeaderBg = activePalette.headerColor || a.headerBg || (isDark ? "#050505" : "#ffffff");
+    const headerHex = /^#[0-9a-f]{6}$/i.test(String(effectiveHeaderBg)) ? effectiveHeaderBg : (isDark ? "#050505" : "#ffffff");
+    const headerRgb = [1,3,5].map(index => parseInt(headerHex.slice(index,index+2),16));
+    const headerBrightness = (headerRgb[0]*299 + headerRgb[1]*587 + headerRgb[2]*114) / 1000;
+    const headerForeground = headerBrightness > 160 ? "#202020" : "#ffffff";
+    ui.panel.style.setProperty("--zx-header-bg", effectiveHeaderBg);
+    ui.panel.style.setProperty("--zx-header-foreground", headerForeground);
     if (a.botName) clientName = String(a.botName).slice(0, 120);
-    if (ui.title) ui.title.textContent = a.botName || clientName;
+    if (ui.title) ui.title.textContent = a.botName || `${clientName} Assistant`;
     if (ui.sub && a.subTitle) ui.sub.textContent = a.subTitle;
-    if (ui.header && a.headerBg) ui.header.style.background = a.headerBg;
+    if (ui.header) {
+      if (a.headerStyle === "minimal") {
+        ui.header.style.backgroundColor = effectiveHeaderBg;
+        ui.header.style.backgroundImage = "none";
+        ui.header.style.color = headerForeground;
+      } else {
+        ui.header.style.backgroundColor = effectiveHeaderBg;
+        ui.header.style.backgroundImage = "none";
+        ui.header.style.color = "#ffffff";
+      }
+    }
+    ui.panel.querySelectorAll(".bot-avatar").forEach(el => {
+      const visible = a.showBotMessageAvatar !== false;
+      el.hidden = !visible;
+      el.style.display = visible ? "grid" : "none";
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
+    });
+    // The welcome bubble may render before /api/widget/status returns.
+    // Update existing message avatars once the customer's saved DP arrives.
+    syncExistingBotMessageAvatars(a);
+    ui.panel.querySelectorAll(".customer-avatar").forEach(el => {
+      const visible = a.showCustomerAvatar !== false;
+      el.hidden = !visible;
+      el.style.display = visible ? "grid" : "none";
+      el.setAttribute("aria-hidden", visible ? "false" : "true");
+    });
+    ui.panel.querySelectorAll(".zx-msg.bot").forEach(bubble => {
+      let actions = bubble.querySelector(".zx-feedback-actions");
+      if (a.showMessageFeedback !== true) {
+        if (actions) actions.remove();
+      } else if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "zx-feedback-actions";
+        [["up","👍"],["down","👎"]].forEach(([value,label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.setAttribute("aria-label", value === "up" ? "Helpful response" : "Not helpful");
+          button.addEventListener("click", () => {
+            actions.querySelectorAll("button").forEach(item => item.classList.toggle("selected", item === button));
+          });
+          actions.appendChild(button);
+        });
+        bubble.appendChild(actions);
+      }
+    });
     if (ui.avatar) {
-      const avatarUrl = String(a.avatarSvgUrl || "").trim();
-      if (avatarUrl && /^(https?:\/\/|data:image\/)/i.test(avatarUrl)) {
-        ui.avatar.innerHTML = "";
-        const img = document.createElement("img"); img.src = avatarUrl; img.alt = "Bot avatar";
-        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:inherit";
-        ui.avatar.appendChild(img);
-      } else { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); }
+      const avatarUrl = getBotProfileAvatarUrl(a);
+      ui.avatar.replaceChildren();
+      const img = document.createElement("img");
+      img.src = avatarUrl;
+      img.alt = "Bot profile picture";
+      img.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;padding:0";
+      img.onerror = () => { ui.avatar.textContent = String(a.botName || clientName || "Z").charAt(0).toUpperCase(); };
+      ui.avatar.appendChild(img);
     }
     if (ui.panel && a.shape) {
       const radius = a.shape === "pill" ? "26px" : a.shape === "sharp" ? "6px" : a.shape === "leaf" ? "20px" : "18px";
       ui.panel.style.borderRadius = radius;
     }
-    if (ui.messagesEl && a.canvasBg) ui.messagesEl.style.background = a.canvasBg;
-    if (ui.footer && a.canvasBg) ui.footer.style.background = a.canvasBg;
+    const canvasColor = String(normalizeDefaultSurface(activePalette.canvasColor || a.canvasBg || (isDark ? "#050505" : "#ffffff"), "canvas")).trim();
+    const botBubbleColor = String(normalizeDefaultSurface(activePalette.botColor || a.botBg || (isDark ? "#171717" : "#ffffff"), "bot")).trim();
+    const textColor = String(normalizeDefaultSurface(activePalette.textColor || a.fontColor || (isDark ? "#f5f5f5" : "#202020"), "text")).trim();
+    const userBubbleColor = String(activePalette.userColor || a.userBg || "#3478f6").trim();
+    // Keep every surface tied to the current dashboard colour controls.
+    if (canvasColor) {
+      ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
+      if (ui.messagesEl) ui.messagesEl.style.backgroundColor = canvasColor;
+      if (ui.footer) ui.footer.style.backgroundColor = canvasColor;
+    }
+    let patternName = String(a.canvasPattern || "none").toLowerCase();
+    const sourceCanvas = String(activePalette.canvasColor || a.canvasBg || "").toLowerCase();
+    if (patternName === "soft-glow" && ["#0b1020","#0c1426","#0d1420","#10151d"].includes(sourceCanvas)) patternName = "none";
+    const patternInk = ui.panel.classList.contains("light") ? "rgba(30,64,110,.075)" : "rgba(191,219,254,.095)";
+    const patternImages = {
+      none: "none",
+      dots: `radial-gradient(circle, ${patternInk} 1px, transparent 1.5px)`,
+      grid: `linear-gradient(${patternInk} 1px, transparent 1px), linear-gradient(90deg, ${patternInk} 1px, transparent 1px)`,
+      "soft-glow": "radial-gradient(ellipse at 12% 8%, rgba(59,130,246,.16), transparent 48%), radial-gradient(ellipse at 88% 82%, rgba(124,58,237,.13), transparent 48%)",
+      diagonal: `repeating-linear-gradient(135deg, ${patternInk} 0, ${patternInk} 1px, transparent 1px, transparent 18px)`,
+    };
+    if (ui.messagesEl) {
+      // Apply the selected texture as an inline background layer so legacy
+      // dark/light gradient rules cannot silently hide the dashboard selection.
+      const selectedPatternImage = patternImages[patternName] || patternImages.none;
+      ui.messagesEl.style.setProperty("--zx-pattern-image", selectedPatternImage);
+      ui.messagesEl.style.backgroundColor = canvasColor || (ui.panel.classList.contains("light") ? "#f4f8ff" : "#0b1220");
+      ui.messagesEl.style.backgroundImage = selectedPatternImage;
+      ui.messagesEl.style.backgroundRepeat = patternName === "soft-glow" ? "no-repeat" : "repeat";
+      ui.messagesEl.style.backgroundBlendMode = "soft-light";
+      ui.messagesEl.style.backgroundSize = patternName === "dots" ? "20px 20px" : patternName === "grid" ? "24px 24px" : "auto";
+      ui.messagesEl.style.backgroundPosition = "center top";
+    }
+    if (canvasColor) ui.panel.style.setProperty("--zx-canvas-bg", canvasColor);
+    if (botBubbleColor) ui.panel.style.setProperty("--zx-bot-bg", botBubbleColor);
+    if (textColor) ui.panel.style.setProperty("--zx-font-color", textColor);
+    if (userBubbleColor) ui.panel.style.setProperty("--zx-user-bg", userBubbleColor);
+    if (ui.input) {
+      if (botBubbleColor) ui.input.style.background = botBubbleColor;
+      if (textColor) ui.input.style.color = textColor;
+    }
+    if (ui.sendBtn && userBubbleColor) ui.sendBtn.style.background = userBubbleColor;
     if (a.fontSize) ui.panel.querySelectorAll(".zx-msg, .zx-input, .zx-send-btn").forEach(el => { el.style.fontSize = a.fontSize; });
     if (a.shape) ui.panel.querySelectorAll(".zx-msg").forEach(el => { el.style.borderRadius = a.shape === "pill" ? "20px" : a.shape === "sharp" ? "5px" : a.shape === "leaf" ? "16px 16px 16px 4px" : "14px"; });
     if (ui.input && a.fontSize) ui.input.style.fontSize = a.fontSize;
-    if (ui.sendBtn && a.userBg) ui.sendBtn.style.background = a.userBg;
+    if (ui.sendBtn && a.userBg) ui.sendBtn.style.backgroundColor = a.userBg;
     if (ui.fab) {
       const scheme = String(a.chatIconScheme || "gradient").toLowerCase();
       const styles = {
@@ -732,10 +1707,53 @@
         bubble: { background: "#2563eb", border: "0", radius: "18px 18px 5px 18px", shadow: "0 10px 25px rgba(37,99,235,.35)" },
         outline: { background: "#0f172a", border: "2px solid #60a5fa", radius: "16px", shadow: "0 8px 22px rgba(0,0,0,.28)" },
         minimal: { background: "#111827", border: "1px solid rgba(148,163,184,.45)", radius: "14px", shadow: "0 8px 20px rgba(0,0,0,.22)" },
+        black: { background: "#050505", border: "1px solid #303030", radius: "999px", shadow: "0 10px 25px rgba(0,0,0,.4)" },
+        primary: { background: themeAccent, border: "0", radius: "999px", shadow: "0 10px 25px rgba(37,99,235,.3)" },
       };
       const chosen = styles[scheme] || styles.gradient;
+      ui.fab.classList.toggle("zx-custom-launcher", a.launcherStyle === "custom-element");
       ui.fab.style.background = chosen.background; ui.fab.style.border = chosen.border;
-      ui.fab.style.borderRadius = chosen.radius; ui.fab.style.boxShadow = chosen.shadow;
+      ui.fab.style.borderRadius = a.launcherStyle === "custom-element" ? "24px" : chosen.radius;
+      ui.fab.style.boxShadow = chosen.shadow;
+      if (a.launcherStyle === "custom-element") {
+        ui.fab.style.width = "auto";
+        ui.fab.style.minWidth = "112px";
+        ui.fab.style.height = "52px";
+      } else {
+        ui.fab.style.width = "58px";
+        ui.fab.style.minWidth = "58px";
+        ui.fab.style.height = "58px";
+      }
+      const launcherImage = String(a.buttonImageUrl || a.avatarSvgUrl || "").trim();
+      const isLegacySvgLauncher = /brand-mark\.svg(?:[?#]|$)/i.test(launcherImage);
+      const useAvatar = false;
+      const imageUrl = launcherImage && !isLegacySvgLauncher && /^(https?:\/\/|data:image\/)/i.test(launcherImage)
+        ? launcherImage
+        : DEFAULT_BOT_LOGO_URL;
+      ui.fab.replaceChildren();
+      if (useAvatar) {
+        const img = document.createElement("img");
+        img.src = imageUrl;
+        img.alt = "Open chat";
+        img.style.cssText = "width:100%;height:100%;display:block;object-fit:cover;object-position:center;border-radius:50%;clip-path:circle(50% at 50% 50%);";
+        img.onerror = () => { img.onerror = null; img.src = DEFAULT_BOT_LOGO_URL; };
+        ui.fab.appendChild(img);
+      } else {
+        ui.fab.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>';
+      }
+      if (a.launcherStyle === "custom-element") {
+        const label = document.createElement("span");
+        label.textContent = String(a.launcherLabel || a.launcherLabelEn || a.launcherLabelSi || "අප සමඟ කතා කරන්න");
+        // Apply the selected widget font directly to the label so host-page button/span CSS cannot override inheritance.
+        label.style.setProperty("font-family", selectedWidgetFont, "important");
+        ui.fab.appendChild(label);
+        if (!useAvatar) ui.fab.style.padding = "0 18px";
+      } else {
+        ui.fab.style.padding = "0";
+      }
+      const launcherTooltip = String(a.launcherLabel || a.launcherLabelEn || a.launcherLabelSi || "අප සමඟ කතා කරන්න").trim();
+      ui.fab.title = launcherTooltip;
+      ui.fab.setAttribute("aria-label", launcherTooltip || "Open chat");
     }
     const guideText = String(a.userGuide || "").trim();
     const rulesText = String(a.usageRules || "").trim();
@@ -751,17 +1769,24 @@
     });
     if (ui.input && a.fontColor) ui.input.style.color = a.fontColor;
     ui.panel.querySelectorAll(".zx-msg.bot").forEach(el => {
-      if (a.botBg) el.style.background = a.botBg;
+      if (a.botBg) el.style.backgroundColor = a.botBg;
       if (a.fontColor) el.style.color = a.fontColor;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
     ui.panel.querySelectorAll(".zx-msg.user").forEach(el => {
-      if (a.userBg) el.style.background = a.userBg;
+      if (a.userBg) el.style.backgroundColor = a.userBg;
       if (a.fontSize) el.style.fontSize = a.fontSize;
     });
-    if (a.welcomeMsg && !chatHistory.length && ui.messagesEl) {
+    if ((a.welcomeMsg || a.welcomeMsgEn) && !chatHistory.length && ui.messagesEl) {
       ui.messagesEl.innerHTML = "";
-      let welcomeText = String(a.welcomeMsg).replace(/\{business_name\}/gi, clientName);
+      const welcomeSource = lang === "en" ? (a.welcomeMsgEn || a.welcomeMsg) : a.welcomeMsg;
+      let welcomeText = String(welcomeSource || "").replace(/\{business_name\}/gi, clientName);
+      if (!/Zenix AI/i.test(welcomeText)) {
+        const brandIntro = lang === "si"
+          ? `මම Zenix AI සහායක. ${clientName} වෙනුවෙන් ඔබට උදව් කරන්න සූදානම්.`
+          : `I’m the Zenix AI assistant for ${clientName}. How can I help you today?`;
+        welcomeText = brandIntro + (welcomeText.trim() ? "\n" + welcomeText.trim() : "");
+      }
       appendBubble("bot", welcomeText);
     }
     if (a.quickCard && ui.c1Title) ui.c1Title.textContent = a.quickCard;
@@ -794,17 +1819,30 @@
 
   function syncOrderWrapVisibility() {
     if (!ui || !ui.orderWrap) return;
-    const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id);
-    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount;
+    const orderAlreadyCompleted = Boolean(lastCompletedOrder && lastCompletedOrder.order_id && !repeatOrderExpired);
+    ui.orderWrap.hidden = !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount || Boolean(orderConversation) || orderAlreadyCompleted;
     if (ui.orderOpen) ui.orderOpen.hidden = Boolean(orderConversation) || orderAlreadyCompleted;
   }
 
   function applyTexts() {
     const i18n = getI18N();
     const t = i18n[lang] || i18n.si;
-    if (ui.title) ui.title.textContent = appearance.botName || clientName;
-    ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : (appearance.subTitle || t.subtitle);
-    ui.input.placeholder = t.placeholder;
+    if (ui.title) ui.title.textContent = appearance.botName || `${clientName} Assistant`;
+    if (ui.fab && appearance.launcherStyle === "custom-element") {
+      const launcherLabel = ui.fab.querySelector("span");
+      const labelText = String(appearance.launcherLabel || appearance.launcherLabelEn || appearance.launcherLabelSi || "අප සමඟ කතා කරන්න");
+      if (launcherLabel) launcherLabel.textContent = labelText;
+      ui.fab.title = labelText;
+      ui.fab.setAttribute("aria-label", labelText || "Open chat");
+    }
+    const localizedSubtitle = lang === "en"
+      ? (appearance.subTitleEn || appearance.subTitle || t.subtitle)
+      : (appearance.subTitle || t.subtitle);
+    const localizedPlaceholder = lang === "en"
+      ? (appearance.placeholderEn || "Type your message here...")
+      : (appearance.placeholder || t.placeholder);
+    ui.sub.textContent = isSuspendedAccount ? t.suspendedSub : localizedSubtitle;
+    ui.input.placeholder = localizedPlaceholder;
     updateComposerControls();
     ui.typingText.textContent = t.typing;
     ui.attachBtn.title = t.attachTitle;
@@ -814,12 +1852,15 @@
     updateComposerControls();
     if (ui.poweredBy) ui.poweredBy.style.display = widgetOptions.hide_branding === true ? "none" : "block";
     ui.resetBtn.title = t.resetTitle;
-    if (ui.resetBtn) ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
+    if (ui.resetBtn) {
+      ui.resetBtn.style.display = widgetOptions.show_refresh_button === false ? "none" : "inline-flex";
+      ui.resetBtn.setAttribute("aria-label", t.resetTitle || (lang === "si" ? "අලුත් chat එකක් ආරම්භ කරන්න" : "Start a new chat"));
+    }
     ui.c1Title.textContent = getQuickCardLabel("services");
     if (ui.c2Title) ui.c2Title.textContent = getQuickCardLabel("products");
     if (ui.c3Title) ui.c3Title.textContent = getQuickCardLabel("custom");
     syncOrderWrapVisibility();
-    if (lastCompletedOrder) appendRepeatOrderButton();
+    if (lastCompletedOrder && !repeatOrderExpired) appendRepeatOrderButton();
     const orderLabels=[["[data-zx-order-open]","orderButton"],["[data-zx-order-item-label]","orderItem"],["[data-zx-order-qty-label]","orderQuantity"],["[data-zx-order-name-label]","orderCustomer"],["[data-zx-order-phone-label]","orderPhone"],["[data-zx-order-city-label]","orderCity"],["[data-zx-order-address-label]","orderAddress"],["[data-zx-order-payment-label]","orderPayment"],["[data-zx-order-proof-label]","orderProof"],["[data-zx-order-submit]","orderSubmit"],["[data-zx-order-cancel]","orderCancel"]];
     orderLabels.forEach(([selector,key])=>{
       const el=ui.panel.querySelector(selector);
@@ -835,9 +1876,23 @@
     const codOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="COD"]');if(codOpt)codOpt.textContent=t.orderCod;
     const bankOpt=ui.orderPayment&&ui.orderPayment.querySelector('option[value="Bank Transfer"]');if(bankOpt)bankOpt.textContent=t.orderBank;const codCard=ui.panel.querySelector('[data-zx-payment-choice="COD"]');if(codCard)codCard.textContent=t.orderCod;const bankCard=ui.panel.querySelector('[data-zx-payment-choice="Bank Transfer"]');if(bankCard)bankCard.textContent=t.orderBank;
     const cardCount = Math.max(0, Math.min(3, Number(appearance.quickCardCount ?? widgetOptions.quick_card_count ?? 2)));
-    if (ui.c1Btn) ui.c1Btn.style.display = cardCount >= 1 ? "block" : "none";
-    if (ui.c2Btn) ui.c2Btn.style.display = cardCount >= 2 ? "block" : "none";
-    if (ui.c3Btn) ui.c3Btn.style.display = cardCount >= 3 ? "block" : "none";
+    const showServiceCard = appearance.showServiceCard !== false;
+    const showProductCard = appearance.showProductCard !== false;
+    const showExtraCard = appearance.showExtraCard !== false;
+    [[ui.c1Btn, cardCount >= 1 && showServiceCard],
+     [ui.c2Btn, cardCount >= 2 && showProductCard],
+     [ui.c3Btn, cardCount >= 3 && showExtraCard]].forEach(([button, visible]) => {
+      if (!button) return;
+      button.hidden = !visible;
+      button.disabled = !visible;
+      button.style.display = visible ? "block" : "none";
+      button.setAttribute("aria-hidden", visible ? "false" : "true");
+      button.tabIndex = visible ? 0 : -1;
+    });
+    const hasVisibleQuickCard =
+      (cardCount >= 1 && showServiceCard) ||
+      (cardCount >= 2 && showProductCard) ||
+      (cardCount >= 3 && showExtraCard);
     if (ui.themeBtn) {
       ui.themeBtn.innerHTML = isDark
         ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg>'
@@ -846,6 +1901,11 @@
       ui.themeBtn.title = isDark ? "Switch to light mode" : "Switch to dark mode";
     }
     if (ui.langBtn) {
+      const nextLang = lang === "si" ? "EN" : "සිං";
+      ui.langBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"></path></svg><span>' + nextLang + '</span>';
+      const languageLabel = lang === "si" ? "Switch language to English" : "භාෂාව සිංහලට මාරු කරන්න";
+      ui.langBtn.title = languageLabel;
+      ui.langBtn.setAttribute("aria-label", languageLabel);
       ui.langBtn.style.display =
         widgetOptions.show_language_switcher === false ? "none" : "inline-flex";
     }
@@ -855,7 +1915,7 @@
     }
     if (ui.choicesEl) {
       ui.choicesEl.style.display =
-        widgetOptions.show_choice_cards === false || cardCount === 0 || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable
+        widgetOptions.show_choice_cards === false || !hasVisibleQuickCard || isBlockedByStatus || isSuspendedAccount || !aiCreditsAvailable
           ? "none"
           : "flex";
     }
@@ -878,6 +1938,9 @@
         : (lang === "si" ? "Bank Transfer" : "Bank Transfer");
     }
     ui.panel.className = `${isOpen ? "open " : ""}${isDark ? "dark" : "light"}`;
+    ui.panel.classList.toggle("header-minimal", appearance.headerStyle === "minimal");
+    ui.panel.classList.toggle("no-header-avatar", appearance.showHeaderAvatar === false);
+    if (!chatHistory.length) renderAllMessages();
   }
 
   function setTyping(active) {
@@ -900,18 +1963,74 @@
   function appendBubble(role, text) {
     const cleaned = role === "user" ? String(text || "").trim() : cleanDisplayText(text);
     if (!cleaned || !ui.messagesEl) return;
+    const isUser = role === "user";
+    const row = document.createElement("div");
+    row.className = "zx-msg-row " + (isUser ? "user" : "bot");
     const bubble = document.createElement("div");
-    bubble.className = `zx-msg ${role === "user" ? "user" : "bot"}`;
+    bubble.className = `zx-msg ${isUser ? "user" : "bot"}`;
     bubble.textContent = cleaned;
+    const selectedWidgetFont = ui.panel
+      ? getComputedStyle(ui.panel).getPropertyValue("--zx-font-family").trim()
+      : "";
+    bubble.style.fontFamily = selectedWidgetFont || '"Google Sans", "Inter", "Noto Sans Sinhala", system-ui, sans-serif';
     if (appearance && typeof appearance === "object") {
-      if (role === "bot") {
+      if (!isUser) {
         if (appearance.botBg) bubble.style.background = appearance.botBg;
         if (appearance.fontColor) bubble.style.color = appearance.fontColor;
       } else if (appearance.userBg) bubble.style.background = appearance.userBg;
       if (appearance.fontSize) bubble.style.fontSize = appearance.fontSize;
     }
-    ui.messagesEl.appendChild(bubble);
+    const avatar = document.createElement("div");
+    avatar.className = "zx-msg-avatar " + (isUser ? "customer-avatar" : "bot-avatar");
+    if (isUser) {
+      avatar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+      avatar.style.display = appearance.showCustomerAvatar === false ? "none" : "grid";
+      row.appendChild(bubble);
+      row.appendChild(avatar);
+    } else {
+      const avatarUrl = getBotProfileAvatarUrl(appearance);
+      const img = document.createElement("img");
+      img.src = avatarUrl;
+      img.alt = "Zenix AI logo";
+      img.onerror = () => { avatar.textContent = String(appearance.botName || clientName || "Z").charAt(0).toUpperCase(); };
+      avatar.appendChild(img);
+      avatar.style.display = appearance.showBotMessageAvatar === false ? "none" : "grid";
+      row.appendChild(avatar);
+      row.appendChild(bubble);
+      if (appearance.showMessageFeedback === true) {
+        const feedback = document.createElement("div");
+        feedback.className = "zx-feedback-actions";
+        [["up","👍"],["down","👎"]].forEach(([value,label]) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = label;
+          button.setAttribute("aria-label", value === "up" ? "Helpful response" : "Not helpful");
+          button.addEventListener("click", () => {
+            feedback.querySelectorAll("button").forEach(item => item.classList.toggle("selected", item === button));
+          });
+          feedback.appendChild(button);
+        });
+        bubble.appendChild(feedback);
+      }
+    }
+    ui.messagesEl.appendChild(row);
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
+    if (!isUser && chatHistory.length > 0 && appearance.messageNotificationSound === true) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const oscillator = ctx.createOscillator();
+          const gain = ctx.createGain();
+          oscillator.frequency.value = 740;
+          gain.gain.setValueAtTime(0.045, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+          oscillator.connect(gain); gain.connect(ctx.destination);
+          oscillator.start(); oscillator.stop(ctx.currentTime + 0.12);
+          oscillator.onended = () => ctx.close();
+        }
+      } catch (_) {}
+    }
   }
 
   function pushOrderTurn(role, message) {
@@ -921,7 +2040,7 @@
   }
 
   function appendRepeatOrderButton(replaceExisting = false) {
-    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
+    if (!ui || !ui.messagesEl || !lastCompletedOrder || !lastCompletedOrder.order_id || repeatOrderExpired || !orderWorkflowEnabled || isBlockedByStatus || isSuspendedAccount) return;
     if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) {
       if (!replaceExisting) return;
       lastOrderRepeatButton.remove();
@@ -935,7 +2054,7 @@
       : "";
     again.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h2l2.2 11.2a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/></svg><span>' + (lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order") + '</span>';
     again.addEventListener("click", () => {
-      if (again.disabled) return;
+      if (again.disabled || repeatOrderExpired) return;
       again.disabled = true;
       pushOrderTurn("user", lang === "si" ? "තවත් Order එකක් දාන්න" : "Place another order");
       startOrderConversation(true);
@@ -1141,8 +2260,36 @@
     return true;
   }
 
-  function cancelOrderConversation() {
+  async function requestOrderStockReservation(action, item, quantity, reservationId) {
+    const response = await fetch(API_BASE + "/api/public/stock/reservations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_id: CLIENT_ID,
+        action,
+        item: item || "",
+        quantity: Math.max(1, Number(quantity || 1)),
+        reservation_id: reservationId || ""
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.detail || data.reservation?.error || "Could not reserve stock. Please try again.");
+    return data;
+  }
+
+  async function cancelOrderConversation() {
     if (!orderConversation) return;
+    const reservationId = String(orderConversation.order?.stock_reservation_id || "");
+    if (reservationId) {
+      try {
+        await requestOrderStockReservation("release", orderConversation.order.item, 1, reservationId);
+      } catch (error) {
+        pushOrderTurn("assistant", lang === "si"
+          ? "Stock reservation එක release කරන්න බැරි වුණා. කරුණාකර නැවත උත්සාහ කරන්න."
+          : "I couldn't release the stock reservation yet. Please try again.");
+        return;
+      }
+    }
     orderConversation = null;
     if (lastOrderRepeatButton && lastOrderRepeatButton.isConnected) lastOrderRepeatButton.disabled = false;
     syncOrderWrapVisibility();
@@ -1158,7 +2305,259 @@
       const style = document.createElement("style");
       style.id = "zx-order-choice-motion-style";
       style.textContent = ".zx-order-payment-choices{overflow:hidden;animation:zxOrderChoicesIn .24s ease-out both}.zx-order-payment-choices .zx-payment-choice{border-radius:14px;transition:transform .18s ease,background .18s ease,border-color .18s ease;box-shadow:0 3px 12px rgba(15,23,42,.10)}.zx-order-payment-choices .zx-payment-choice:hover{transform:translateY(-2px);border-color:rgba(99,102,241,.75);background:rgba(99,102,241,.10)}@keyframes zxOrderChoicesIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.zx-order-payment-choices{animation:none}.zx-order-payment-choices .zx-payment-choice{transition:none}}";
-      document.head.appendChild(style);
+  
+    style.textContent += `
+      /* Refined customer widget themes — shared by the live widget and dashboard iframe preview. */
+      #zenix-chat-panel { transition: background .22s ease, color .22s ease, border-color .22s ease, box-shadow .22s ease; }
+      #zenix-chat-panel.dark {
+        background: linear-gradient(160deg,#0b1220 0%,#101a2e 58%,#0c1425 100%);
+        color:#edf4ff;
+        border-color:rgba(125,160,220,.22);
+        box-shadow:0 24px 64px rgba(2,8,23,.48),0 0 0 1px rgba(96,165,250,.06);
+      }
+      #zenix-chat-panel.light {
+        background:linear-gradient(160deg,#ffffff 0%,#f6f9ff 58%,#eef4ff 100%);
+        color:#17243b;
+        border-color:rgba(100,125,165,.22);
+        box-shadow:0 24px 60px rgba(30,64,110,.18),0 0 0 1px rgba(59,130,246,.05);
+      }
+      #zenix-chat-panel .zx-header {
+        background:linear-gradient(112deg,#2563eb 0%,#3457d5 52%,#6546d9 100%);
+        box-shadow:0 5px 18px rgba(30,64,175,.22);
+      }
+      #zenix-chat-panel.dark .zx-messages { background:linear-gradient(180deg,#0b1220 0%,#101a2c 100%); }
+      #zenix-chat-panel.light .zx-messages { background:linear-gradient(180deg,#f8fbff 0%,#eef4ff 100%); }
+      #zenix-chat-panel.dark .zx-msg.bot {
+        background:linear-gradient(145deg,#17243b 0%,#1b2a43 100%);
+        color:#edf4ff;border:1px solid rgba(148,183,235,.15);
+        box-shadow:0 5px 16px rgba(0,0,0,.16);
+      }
+      #zenix-chat-panel.light .zx-msg.bot {
+        background:linear-gradient(145deg,#ffffff 0%,#f8fbff 100%);
+        color:#17243b;border:1px solid rgba(100,125,165,.18);
+        box-shadow:0 5px 16px rgba(30,64,110,.07);
+      }
+      #zenix-chat-panel .zx-msg.user {
+        background:linear-gradient(120deg,#2563eb 0%,#4f46e5 100%);
+        color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.2);
+      }
+      #zenix-chat-panel.dark .zx-choices {
+        background:rgba(18,31,52,.92);border:1px solid rgba(125,160,220,.16);
+        box-shadow:0 8px 22px rgba(0,0,0,.18);
+      }
+      #zenix-chat-panel.light .zx-choices {
+        background:rgba(255,255,255,.88);border:1px solid rgba(100,125,165,.16);
+        box-shadow:0 8px 22px rgba(30,64,110,.07);
+      }
+      #zenix-chat-panel.light .zx-choice-card {
+        background:linear-gradient(120deg,#fff 0%,#edf4ff 100%);
+        color:#17243b;border-color:#d6e3f7;
+      }
+      #zenix-chat-panel.light .zx-choice-title { color:#17243b; }
+      #zenix-chat-panel.dark .zx-choice-card {
+        background:linear-gradient(120deg,#172943 0%,#1c3150 100%);
+        color:#edf4ff;border-color:rgba(148,183,235,.2);
+      }
+      #zenix-chat-panel.dark .zx-choice-title { color:#edf4ff; }
+      #zenix-chat-panel.dark .zx-footer {
+        background:linear-gradient(180deg,#101a2c 0%,#0b1220 100%);
+        border-top:1px solid rgba(148,183,235,.14);
+      }
+      #zenix-chat-panel.light .zx-footer {
+        background:linear-gradient(180deg,#ffffff 0%,#f3f7ff 100%);
+        border-top:1px solid rgba(100,125,165,.16);
+      }
+      #zenix-chat-panel.dark .zx-input {
+        background:#1b2940;color:#f1f5f9;border:1px solid rgba(148,183,235,.22);
+      }
+      #zenix-chat-panel.light .zx-input {
+        background:#fff;color:#17243b;border:1px solid #d6e1f1;
+        box-shadow:inset 0 1px 2px rgba(30,64,110,.03);
+      }
+      #zenix-chat-panel .zx-input:focus {
+        border-color:#4f7cff;box-shadow:0 0 0 3px rgba(79,124,255,.14);
+      }
+      #zenix-chat-panel .zx-attach-btn,
+      #zenix-chat-panel .zx-mic-btn {
+        border-radius:13px;transition:background .18s ease,border-color .18s ease,transform .18s ease;
+      }
+      #zenix-chat-panel.light .zx-attach-btn,
+      #zenix-chat-panel.light .zx-mic-btn {
+        background:linear-gradient(145deg,#fff,#eaf1ff);color:#24436f;
+        border-color:#cfdbef;box-shadow:0 3px 10px rgba(30,64,110,.08);
+      }
+      #zenix-chat-panel.dark .zx-attach-btn,
+      #zenix-chat-panel.dark .zx-mic-btn {
+        background:linear-gradient(145deg,#263750,#17243a);color:#e7efff;
+        border-color:rgba(148,183,235,.24);
+      }
+      #zenix-chat-panel.light .zx-powered-by { background:#f3f7ff;color:#52627b;border-top:1px solid #e3ebf8; }
+      #zenix-chat-panel.dark .zx-powered-by { background:#0b1220;color:#9fb0ca;border-top:1px solid rgba(148,183,235,.1); }
+      #zenix-chat-panel .zx-order-open { box-shadow:0 9px 22px rgba(79,70,229,.22); }
+      #zenix-chat-panel { min-height:0; min-width:0; overscroll-behavior:contain; }
+      #zenix-chat-panel .zx-messages { min-height:0; flex:1 1 auto; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+      #zenix-chat-panel .zx-footer { flex:0 0 auto; min-width:0; }
+      #zenix-chat-panel .zx-input { min-width:0; max-width:100%; }
+      #zenix-chat-panel .zx-msg { overflow-wrap:anywhere; word-break:normal; }
+      #zenix-chat-panel .zx-header, #zenix-chat-panel .zx-header-actions { min-width:0; }
+      #zenix-chat-panel .zx-icon-btn { flex:0 0 auto; touch-action:manipulation; }
+      #zenix-chat-panel .zx-choice-card, #zenix-chat-panel .zx-order-open { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+      @media (max-width:640px) {
+        #zenix-chat-panel { inset:auto 0 0 0; width:100%; max-width:100%; height:100dvh; max-height:100dvh; border-radius:18px 18px 0 0; }
+        #zenix-chat-panel .zx-header { padding-top:max(11px,env(safe-area-inset-top)); }
+        #zenix-chat-panel .zx-messages { padding-left:13px; padding-right:13px; }
+        #zenix-chat-panel .zx-footer { padding-bottom:max(12px,env(safe-area-inset-bottom)); }
+      }
+      @media (max-width:360px) {
+        #zenix-chat-panel .zx-brand-title { max-width:104px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #zenix-chat-panel .zx-header-actions { gap:3px; }
+        #zenix-chat-panel .zx-icon-btn { min-width:28px; padding-left:5px; padding-right:5px; }
+        #zenix-chat-panel .zx-footer { gap:5px; }
+      }
+      #zenix-chat-panel.light .zx-order-form { background:#f2f6ff;border:1px solid #d9e5f7;color:#17243b; }
+      #zenix-chat-panel.light .zx-order-form input,
+      #zenix-chat-panel.light .zx-order-form select { background:#fff;color:#17243b;border-color:#d4e0f2; }
+      #zenix-chat-panel.dark .zx-order-form { background:#142139;border:1px solid rgba(148,183,235,.16);color:#edf4ff; }
+      #zenix-chat-panel.dark .zx-order-form input,
+      #zenix-chat-panel.dark .zx-order-form select { background:#1b2940;color:#edf4ff;border-color:rgba(148,183,235,.2); }
+      #zenix-chat-panel .zx-icon-btn:focus-visible,
+      #zenix-chat-panel .zx-attach-btn:focus-visible,
+      #zenix-chat-panel .zx-send-btn:focus-visible { outline:2px solid #93c5fd;outline-offset:2px; }
+      @media (prefers-reduced-motion: reduce) {
+        #zenix-chat-panel, #zenix-chat-panel * { scroll-behavior:auto!important;transition:none!important; }
+      }
+    `;
+
+    
+    style.textContent += `
+      /* Minimal, monochrome Order Collection action shared by the website widget and Bot Studio live preview. */
+      #zenix-chat-panel .zx-order-wrap {
+        overflow:hidden;
+        max-height:100px;
+      }
+      #zenix-chat-panel .zx-order-open {
+        display:flex;
+        align-items:center;
+        justify-content:flex-start;
+        gap:11px;
+        width:100%;
+        min-height:54px;
+        padding:12px 15px;
+        border:1px solid rgba(148,163,184,.25);
+        border-radius:13px;
+        background:rgba(148,163,184,.065);
+        color:inherit;
+        text-align:left;
+        font-size:13px;
+        font-weight:650;
+        letter-spacing:0;
+        box-shadow:0 2px 8px rgba(0,0,0,.07);
+        transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+      }
+      #zenix-chat-panel.dark .zx-order-open {
+        background:#182232;
+        border-color:#344256;
+        color:#e7edf5;
+        box-shadow:0 2px 9px rgba(0,0,0,.14);
+      }
+      #zenix-chat-panel.light .zx-order-open {
+        background:#fff;
+        border-color:#dce3ec;
+        color:#273449;
+        box-shadow:0 2px 8px rgba(30,41,59,.055);
+      }
+      #zenix-chat-panel .zx-order-open>svg {
+        stroke:currentColor;
+        opacity:.76;
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy span {
+        font-size:13px;
+        font-weight:650;
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy small {
+        font-size:10.5px;
+        font-weight:450;
+        opacity:.62;
+      }
+      #zenix-chat-panel .zx-order-open:hover:not(:disabled) {
+        transform:translateY(-1px);
+        border-color:rgba(148,163,184,.48);
+        background:rgba(148,163,184,.11);
+        box-shadow:0 4px 12px rgba(0,0,0,.08);
+      }
+      #zenix-chat-panel .zx-order-open:disabled {
+        opacity:.52;
+        cursor:not-allowed;
+        box-shadow:none;
+      }
+      #zenix-chat-panel .zx-order-wrap-dismissing {
+        pointer-events:none;
+        animation:zxOrderCardSlideAway .28s cubic-bezier(.22,.68,.25,1) forwards;
+      }
+      @keyframes zxOrderCardSlideAway {
+        0% { opacity:1; transform:translateY(0); max-height:100px; padding-bottom:12px; }
+        65% { opacity:.32; transform:translateY(17px); max-height:64px; }
+        100% { opacity:0; transform:translateY(26px); max-height:0; padding-bottom:0; }
+      }
+      @media(prefers-reduced-motion:reduce) {
+        #zenix-chat-panel .zx-order-wrap-dismissing { animation-duration:.01ms; }
+        #zenix-chat-panel .zx-order-open { transition:none; }
+      }
+    `;
+
+
+    style.textContent += `
+      /* Refined monochrome Order Collection button; keeps the existing click/dismiss flow unchanged. */
+      #zenix-chat-panel .zx-order-open {
+        min-height:54px;
+        padding:13px 16px;
+        border-radius:14px;
+        font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-size:14px;
+        font-weight:650;
+        letter-spacing:.12px;
+        line-height:1.45;
+        -webkit-font-smoothing:antialiased;
+        box-shadow:0 2px 9px rgba(0,0,0,.08);
+      }
+      #zenix-chat-panel.dark .zx-order-open {
+        background:linear-gradient(145deg,#1b2636,#151f2d);
+        border:1px solid #465366;
+        color:#f8fafc;
+        box-shadow:0 3px 12px rgba(0,0,0,.2);
+      }
+      #zenix-chat-panel.light .zx-order-open {
+        background:linear-gradient(145deg,#ffffff,#f7f8fa);
+        border:1px solid #d5dbe3;
+        color:#202938;
+        box-shadow:0 3px 10px rgba(15,23,42,.055);
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy span {
+        font-size:14px;
+        font-weight:700;
+        letter-spacing:.12px;
+        line-height:1.4;
+      }
+      #zenix-chat-panel .zx-order-open .zx-order-copy small {
+        font-size:10.5px;
+        font-weight:450;
+        letter-spacing:.08px;
+        opacity:.68;
+      }
+      #zenix-chat-panel.dark .zx-order-open>svg { color:#e2e8f0;stroke:#e2e8f0;opacity:.88; }
+      #zenix-chat-panel.light .zx-order-open>svg { color:#475569;stroke:#475569;opacity:.82; }
+      #zenix-chat-panel.dark .zx-order-open:hover:not(:disabled) {
+        background:linear-gradient(145deg,#222f42,#192638);
+        border-color:#64748b;
+        box-shadow:0 5px 14px rgba(0,0,0,.24);
+      }
+      #zenix-chat-panel.light .zx-order-open:hover:not(:disabled) {
+        background:linear-gradient(145deg,#fff,#f1f4f7);
+        border-color:#b8c2ce;
+        box-shadow:0 5px 13px rgba(15,23,42,.09);
+      }
+    `;
+    document.head.appendChild(style);
     }
     const wrap = document.createElement("div");
     wrap.className = "zx-choices zx-order-payment-choices";
@@ -1292,7 +2691,7 @@
     }
   }
 
-  function handleOrderConversationInput(value) {
+  async function handleOrderConversationInput(value) {
     if (!orderConversation) return false;
     if (orderConversation.step === "repeat_customer_details" || orderConversation.step === "repeat_product_choice") {
       pushOrderTurn("assistant", lang === "si" ? "කරුණාකර ඉහළ ඇති විකල්ප දෙකෙන් එකක් තෝරන්න." : "Please choose one of the options above.");
@@ -1350,6 +2749,16 @@
           ? "කණගාටුයි. " + orderConversation.order.item + " දැනට units " + availableUnits + "ක් පමණයි තිබෙන්නේ. කරුණාකර එම ප්‍රමාණයට සමාන හෝ අඩු quantity එකක් දෙන්න."
           : "Sorry, only " + availableUnits + " units of " + orderConversation.order.item + " are currently available. Please enter that quantity or less.");
         return true;
+      }
+      if (orderConversation.order.stock_reservation_id) {
+        try {
+          await requestOrderStockReservation("resize", orderConversation.order.item, qty, orderConversation.order.stock_reservation_id);
+        } catch (error) {
+          pushOrderTurn("assistant", lang === "si"
+            ? "කණගාටුයි. ඒ Quantity එකට ප්‍රමාණවත් Stock දැන් නැහැ. " + (error.message || "")
+            : "Sorry, that quantity is no longer available. " + (error.message || ""));
+          return true;
+        }
       }
       orderConversation.order.quantity = qty;
     } else if (step === "phone") {
@@ -1431,25 +2840,45 @@
     const info = getOrderStockInfo(productName) || {};
     const details = document.createElement("p");
     const available = Number(info.quantity ?? info.stock ?? 0);
+    const reservationAvailable = info.reservation_available !== false;
     const unitPrice = parseOrderMoney(info.price_amount ?? info.price);
     const unitPriceLabel = String(info.price ?? "").trim() || (unitPrice > 0 ? unitPrice.toLocaleString() : "");
     details.textContent = lang === "si"
-      ? "දැනට Stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
-      : "Available stock: " + available.toLocaleString() + " units" + (unitPriceLabel ? " | Unit price: " + unitPriceLabel : "");
+      ? (reservationAvailable ? "දැනට Available Stock: " : "Google Sheet එකේ Physical Stock: ") + available.toLocaleString() + " units" + (unitPriceLabel ? " | එක් Unit එකක මිල: " + unitPriceLabel : "")
+      : (reservationAvailable ? "Available stock: " : "Physical stock in Google Sheet: ") + available.toLocaleString() + " units" + (unitPriceLabel ? " | Unit price: " + unitPriceLabel : "");
     const note = document.createElement("p");
-    note.textContent = lang === "si"
-      ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
-      : "Confirm if this is correct, or choose Change Product.";
+    note.textContent = reservationAvailable
+      ? (lang === "si"
+          ? "මේ නිෂ්පාදිතයම නම් Confirm කරන්න. වෙනත් එකක් නම් Change Product තෝරන්න."
+          : "Confirm if this is correct, or choose Change Product.")
+      : (lang === "si"
+          ? "දැනට Stock Reservation සේවාව සම්බන්ධ විය නොහැකියි. Stock අගය Sheet එකෙන් පෙන්වයි, නමුත් Order එකක් තහවුරු කළ නොහැකියි."
+          : "Stock reservation is temporarily unavailable. The Sheet quantity is shown, but an order cannot be confirmed right now.");
     const confirm = document.createElement("button");
     confirm.type = "button";
     confirm.className = "zx-payment-choice zx-product-confirm-primary";
     confirm.textContent = lang === "si" ? "ඔව්, මේ Product එකයි" : "Yes, confirm this product";
-    confirm.addEventListener("click", () => {
-      if (!orderConversation || !dismissChoiceGroup(confirm)) return;
-      orderConversation.order.item = productName;
-      orderConversation.pendingDetectedProduct = "";
-      pushOrderTurn("user", productName);
-      askOrderStep("quantity");
+    confirm.disabled = !reservationAvailable;
+    confirm.title = reservationAvailable ? "" : (lang === "si" ? "Stock Reservation සේවාව දැනට ලබාගත නොහැකියි" : "Stock reservation service is unavailable");
+    confirm.addEventListener("click", async () => {
+      if (!orderConversation || confirm.disabled) return;
+      confirm.disabled = true;
+      try {
+        const reservation = await requestOrderStockReservation("reserve", productName, 1, "");
+        if (!orderConversation) return;
+        orderConversation.order.item = productName;
+        orderConversation.order.stock_reservation_id = reservation.reservation_id;
+        orderConversation.pendingDetectedProduct = "";
+        saveLocalCache();
+        if (!dismissChoiceGroup(confirm)) return;
+        pushOrderTurn("user", productName);
+        askOrderStep("quantity");
+      } catch (error) {
+        confirm.disabled = false;
+        pushOrderTurn("assistant", lang === "si"
+          ? "කණගාටුයි. මේ Product එකේ Stock එක දැන් Reserve කරන්න බැහැ. " + (error.message || "")
+          : "Sorry, this product could not be reserved right now. " + (error.message || ""));
+      }
     });
     const change = document.createElement("button");
     change.type = "button";
@@ -1483,7 +2912,7 @@
       orderConversation.order.item = String(orderConversation.pendingDetectedProduct || "");
       delete orderConversation.order.quantity;
       pushOrderTurn("user", same.textContent);
-      askOrderStep("quantity");
+      showProductConfirmationCard(orderConversation.order.item);
     });
     const different = document.createElement("button");
     different.type = "button"; different.className = "zx-payment-choice";
@@ -1539,7 +2968,7 @@
     if (ui.orderForm) ui.orderForm.hidden = true;
     clearAttachment();
     if (ui.orderProof) ui.orderProof.value = "";
-    if (repeatPrevious && lastCompletedOrder) {
+    if (repeatPrevious && lastCompletedOrder && !repeatOrderExpired) {
       const previous = lastCompletedOrder;
       const repeatedOrder = {
         customer_name: String(previous.customer_name || ""),
@@ -1558,13 +2987,15 @@
       showRepeatCustomerChoice();
       return;
     }
-    const detectedProduct = findRecentStockProduct();
-    const previousName = findPreviousAnswer(/name|full name|නම/i);
-    const previousPhone = findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i);
-    const previousEmail = findPreviousAnswer(/email|ඊමේල්/i);
-    const previousCity = findPreviousAnswer(/city|town|නගරය/i);
-    const previousAddress = findPreviousAnswer(/address|ලිපිනය/i);
-    const previousPostal = findPreviousAnswer(/postal|zip|තැපැල් කේතය/i);
+    const canReuseTemporaryDetails = !orderDetailsExpired;
+    const detectedProduct = canReuseTemporaryDetails ? findRecentStockProduct() : "";
+    const previousName = canReuseTemporaryDetails ? findPreviousAnswer(/name|full name|නම/i) : "";
+    const previousPhone = canReuseTemporaryDetails ? findPreviousAnswer(/phone|contact|දුරකථන|අංකය/i) : "";
+    const previousEmail = canReuseTemporaryDetails ? findPreviousAnswer(/email|ඊමේල්/i) : "";
+    const previousCity = canReuseTemporaryDetails ? findPreviousAnswer(/city|town|නගරය/i) : "";
+    const previousAddress = canReuseTemporaryDetails ? findPreviousAnswer(/address|ලිපිනය/i) : "";
+    const previousPostal = canReuseTemporaryDetails ? findPreviousAnswer(/postal|zip|තැපැල් කේතය/i) : "";
+    orderDetailsExpired = false;
     const order = { quantity: 1 };
     if (previousName && previousName.length > 1) order.customer_name = previousName;
     if (previousPhone && previousPhone.replace(/\D/g, "").length >= 9) order.phone = previousPhone;
@@ -1589,18 +3020,24 @@
       return;
     }
     if (!chatHistory.length) {
-      appendBubble("bot", String(appearance.welcomeMsg || t.welcome).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
+      const welcomeSource = lang === "en"
+        ? (appearance.welcomeMsgEn || appearance.welcomeMsg || t.welcome)
+        : (appearance.welcomeMsg || t.welcome);
+      appendBubble("bot", String(welcomeSource).replace(/\\{business_name\\}/gi, clientName).replace(/Zenix AI/gi, clientName || "our team"));
     } else {
       chatHistory.forEach((m) => appendBubble(m.role, m.content));
     }
     lastOrderRepeatButton = null;
-    if (lastCompletedOrder) appendRepeatOrderButton();
+    if (lastCompletedOrder && !repeatOrderExpired) appendRepeatOrderButton();
   }
 
   function resetConversation() {
     orderConversation = null;
     lastCompletedOrder = null;
     lastOrderRepeatButton = null;
+    orderDetailsExpired = false;
+    repeatOrderExpired = false;
+    lastActivityAt = Date.now();
     sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     chatHistory = [];
     draftText = "";
@@ -1617,7 +3054,7 @@
   async function sendMessage(text, quickAction, orderPayload = null, fileOverride = null) {
     if (isBlockedByStatus || isSuspendedAccount) return;
     const rawText = (text || "").trim();
-    if (!orderPayload && orderConversation && handleOrderConversationInput(rawText)) { if (ui.input) ui.input.value = ""; return; }
+    if (!orderPayload && orderConversation && await handleOrderConversationInput(rawText)) { if (ui.input) ui.input.value = ""; return; }
     const combined = rawText;
     const fileToUpload = fileOverride || attachedFile;
     const outgoingOrder = orderPayload && typeof orderPayload === "object" ? { ...orderPayload } : null;
@@ -1632,6 +3069,12 @@
 
     appendBubble("user", combined);
     const historySnapshot = chatHistory.slice(-8);
+    const responseLanguage = outgoingOrder
+      ? detectConversationLanguage(
+          chatHistory.slice(-30).concat([{ role: "user", content: combined }]),
+          lang
+        )
+      : lang;
     chatHistory.push({ role: "user", content: combined });
     saveLocalCache();
 
@@ -1647,7 +3090,25 @@
         fd.append("session_id", sessionId);
         fd.append("purpose", outgoingOrder ? "payment_proof" : "attachment");
         fd.append("file", fileToUpload);
-        const upRes = await fetch(`${API_BASE}/api/customer/upload`, { method: "POST", body: fd });
+        const uploadController = new AbortController();
+        const uploadTimeout = setTimeout(() => uploadController.abort(), 105000);
+        let upRes;
+        try {
+          upRes = await fetch(`${API_BASE}/api/customer/upload`, {
+            method: "POST",
+            body: fd,
+            signal: uploadController.signal,
+          });
+        } catch (uploadError) {
+          if (uploadError && uploadError.name === "AbortError") {
+            throw new Error(lang === "si"
+              ? "Payment Proof upload එකට වැඩි වේලාවක් ගතවුණා. ඔබගේ Order details ආරක්ෂිතයි. නැවත උත්සාහ කරන්න."
+              : "The Payment Proof upload timed out. Your order details are preserved. Please try again.");
+          }
+          throw uploadError;
+        } finally {
+          clearTimeout(uploadTimeout);
+        }
         const upData = await upRes.json().catch(() => ({}));
         if (!upRes.ok || !upData.upload) throw new Error(upData.detail || "File upload failed");
         uploaded = upData.upload;
@@ -1676,8 +3137,9 @@
             session_id: sessionId,
             message: finalMessage,
             history: historySnapshot,
-            language: lang,
+            language: responseLanguage,
             quick_action: quickAction || null,
+            quick_action_label: quickAction === "card" ? rawText : null,
             order: outgoingOrder,
           }),
           signal: chatController.signal,
@@ -1690,6 +3152,7 @@
       if (outgoingOrder) { orderConversation = null; syncOrderWrapVisibility(); }
       if (data && data.order && data.order.order_id) {
         lastCompletedOrder = { ...data.order };
+        repeatOrderExpired = false;
         syncOrderWrapVisibility();
       }
       setTyping(false);
@@ -1711,7 +3174,7 @@
           : t.errNet;
       if (uploaded) {
         const orderWasSaved = Boolean(outgoingOrder && data && data.order && data.order.order_id);
-        const uploadNotice = lang === "si"
+        const uploadNotice = responseLanguage === "si"
           ? (orderWasSaved
               ? `ස්තූතියි! Payment Proof එක සාර්ථකව ලැබුණා. ඔබගේ Order එකත් යොමු කර තිබෙනවා.\\n`
               : `Payment Proof එක සාර්ථකව upload වුණා: ${uploaded.file_name}.\\n`)
@@ -1729,7 +3192,7 @@
         reply += `\n\nOrder ID: ${data.order.order_id}`;
         if (customerPhone) reply += `\nPhone: ${customerPhone}`;
         if (customerEmail) reply += `\nEmail: ${customerEmail}`;
-        reply += lang === "si"
+        reply += responseLanguage === "si"
           ? "\nOrder updates ඔබ ලබාදුන් Email address එකට එවනු ලැබේ. කරුණාකර ඔබගේ Email inbox එක පරීක්ෂා කරන්න."
           : "\nFurther order updates will be sent to your email address. Please check your inbox.";
       }
@@ -1838,7 +3301,12 @@
       orderBankAccounts = st && Array.isArray(st.bank_accounts) ? st.bank_accounts : [];
       orderBankInstructions = st && typeof st.bank_details === "string" ? st.bank_details : "";
       orderStockInventory = st && st.stock_inventory && typeof st.stock_inventory === "object" ? st.stock_inventory : {};
-      if (st && st.appearance && typeof st.appearance === "object") { appearance = st.appearance; applyAppearance(); }
+      if (st && st.appearance && typeof st.appearance === "object") {
+        appearance = IS_PREVIEW_MODE && pendingPreviewAppearance
+          ? { ...st.appearance, ...pendingPreviewAppearance }
+          : st.appearance;
+        applyAppearance();
+      }
       isSuspendedAccount = Boolean(st && (st.suspended || st.reason === "suspended"));
       if (st && (st.maintenance_mode || st.reason === "limit_reached")) {
         isBlockedByStatus = true;
@@ -1868,8 +3336,13 @@
         isBlockedByStatus = false;
       }
       applyTexts();
+      widgetStatusLoaded = true;
+      if (IS_PREVIEW_MODE && pendingPreviewAppearance) applyPreviewAppearance(pendingPreviewAppearance);
       saveLocalCache();
-    } catch (_) {}
+    } catch (_) {
+      widgetStatusLoaded = true;
+      if (IS_PREVIEW_MODE && pendingPreviewAppearance) applyPreviewAppearance(pendingPreviewAppearance);
+    }
   }
 
   async function restore15MinIpHistory() {
@@ -1948,6 +3421,8 @@
     ui.themeBtn.addEventListener("click", () => {
       isDark = !isDark;
       applyTexts();
+      // Recompute pattern contrast after switching theme without changing saved colours.
+      applyAppearance();
       saveLocalCache();
     });
 
@@ -1983,10 +3458,21 @@
     if (ui.orderOpen) {
       ui.orderOpen.addEventListener("click", () => {
         const label = lang === "si" ? "ඇණවුමක් ලබාදෙන්න" : "Place an order";
-        pushOrderTurn("user", label);
-        startOrderConversation(false);
+        if (orderConversation || ui.orderOpen.disabled) return;
+        const orderWrap = ui.orderWrap;
+        if (orderWrap) {
+          orderWrap.classList.remove("zx-order-wrap-dismissing");
+          void orderWrap.offsetWidth;
+          orderWrap.classList.add("zx-order-wrap-dismissing");
+        }
+        ui.orderOpen.disabled = true;
+        window.setTimeout(() => {
+          if (orderWrap) orderWrap.classList.remove("zx-order-wrap-dismissing");
+          pushOrderTurn("user", label);
+          startOrderConversation(false);
+        }, 280);
       });
-      if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; syncOrderWrapVisibility(); if (ui.orderForm) ui.orderForm.hidden = true; });
+      if (ui.orderCancel) ui.orderCancel.addEventListener("click", () => { orderConversation = null; if (ui.orderForm) ui.orderForm.hidden = true; syncOrderWrapVisibility(); saveLocalCache(); });
       const proofPick = ui.panel.querySelector("[data-zx-proof-pick]");
       if (proofPick && ui.orderProof) proofPick.addEventListener("click", () => ui.orderProof.click());
       if (ui.orderProof) ui.orderProof.addEventListener("change", () => {
@@ -2009,14 +3495,16 @@
       });
     }
     ui.c1Btn.addEventListener("click", () => {
-      sendMessage(getQuickCardLabel("services"), "services");
+      const label = getQuickCardLabel("services");
+      sendMessage(label, "card");
     });
     if (ui.c2Btn) ui.c2Btn.addEventListener("click", () => {
-      sendMessage(getQuickCardLabel("products"), "products");
+      const label = getQuickCardLabel("products");
+      sendMessage(label, "card");
     });
     if (ui.c3Btn) ui.c3Btn.addEventListener("click", () => {
-      // Custom card text is sent as a normal customer question, not a forced service/product action.
-      sendMessage(getQuickCardLabel("custom"));
+      const label = getQuickCardLabel("custom");
+      sendMessage(label, "card");
     });
 
     let speechRecognition = null;
@@ -2130,35 +3618,30 @@
   }
 
 
+  function applyPreviewAppearance(nextAppearance) {
+    if (!IS_PREVIEW_MODE || !nextAppearance || typeof nextAppearance !== "object") return;
+    if (typeof nextAppearance.showAttachmentButton === "boolean") widgetOptions.show_attachment_button = nextAppearance.showAttachmentButton;
+    if (typeof nextAppearance.showLanguageSwitcher === "boolean") widgetOptions.show_language_switcher = nextAppearance.showLanguageSwitcher;
+    if (typeof nextAppearance.showThemeToggle === "boolean") widgetOptions.show_theme_toggle = nextAppearance.showThemeToggle;
+    if (typeof nextAppearance.showRefreshButton === "boolean") widgetOptions.show_refresh_button = nextAppearance.showRefreshButton;
+    if (typeof nextAppearance.showMicrophoneButton === "boolean") widgetOptions.show_microphone_button = nextAppearance.showMicrophoneButton;
+    if (typeof nextAppearance.showChoiceCards === "boolean") widgetOptions.show_choice_cards = nextAppearance.showChoiceCards;
+    if (Number.isFinite(Number(nextAppearance.quickCardCount))) {
+      widgetOptions.quick_card_count = Math.max(0, Math.min(3, Number(nextAppearance.quickCardCount)));
+    }
+    if (typeof nextAppearance.hideBranding === "boolean") widgetOptions.hide_branding = nextAppearance.hideBranding;
+    appearance = { ...appearance, ...nextAppearance };
+    appliedPreferredTheme = false;
+    applyTexts();
+    applyAppearance();
+  }
+
   window.addEventListener("message", (event) => {
+    if (!IS_PREVIEW_MODE || event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = event.data;
     if (!message || message.type !== "ZENIX_PREVIEW_APPEARANCE" || !message.appearance) return;
-    if (typeof message.appearance.showAttachmentButton === "boolean") {
-      widgetOptions.show_attachment_button = message.appearance.showAttachmentButton;
-    }
-    if (typeof message.appearance.showLanguageSwitcher === "boolean") {
-      widgetOptions.show_language_switcher = message.appearance.showLanguageSwitcher;
-    }
-    if (typeof message.appearance.showThemeToggle === "boolean") {
-      widgetOptions.show_theme_toggle = message.appearance.showThemeToggle;
-    }
-    if (typeof message.appearance.showRefreshButton === "boolean") {
-      widgetOptions.show_refresh_button = message.appearance.showRefreshButton;
-    }
-    if (typeof message.appearance.showMicrophoneButton === "boolean") {
-      widgetOptions.show_microphone_button = message.appearance.showMicrophoneButton;
-    }
-    if (typeof message.appearance.showChoiceCards === "boolean") {
-      widgetOptions.show_choice_cards = message.appearance.showChoiceCards;
-    }
-    if (Number.isFinite(Number(message.appearance.quickCardCount))) {
-      widgetOptions.quick_card_count = Math.max(0, Math.min(3, Number(message.appearance.quickCardCount)));
-    }
-    if (typeof message.appearance.hideBranding === "boolean") {
-      widgetOptions.hide_branding = message.appearance.hideBranding;
-    }
-    appearance = { ...appearance, ...message.appearance };
-    applyTexts();
+    pendingPreviewAppearance = message.appearance;
+    if (widgetStatusLoaded) applyPreviewAppearance(pendingPreviewAppearance);
   });
 
   function restoreOrderRecoveryControls() {
@@ -2183,14 +3666,30 @@
       });
       ui.messagesEl.appendChild(retryBtn);
     }
+    syncOrderWrapVisibility();
     ui.messagesEl.scrollTop = ui.messagesEl.scrollHeight;
   }
 
   function init() {
     loadLocalCache();
     buildUI();
+    if (ui && ui.panel) {
+      ["pointerdown", "keydown", "input", "change"].forEach((eventName) => {
+        ui.panel.addEventListener(eventName, markUserActivity, true);
+      });
+    }
+    if (ui && ui.fab) ui.fab.addEventListener("click", markUserActivity, true);
+    window.setInterval(expireInactiveSession, 15000);
     renderAllMessages();
     restoreOrderRecoveryControls();
+    if (IS_PREVIEW_MODE) {
+      window.addEventListener("message", (event) => {
+        if (event.source !== window.parent || !event.data) return;
+        if (event.data.type === "ZENIX_PREVIEW_RESET_CHAT") {
+          resetConversation();
+        }
+      });
+    }
     if (window.parent && window.parent !== window) {
       window.parent.postMessage({ type: "ZENIX_PREVIEW_WIDGET_READY" }, "*");
     }

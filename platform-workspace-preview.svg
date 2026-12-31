@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="620" viewBox="0 0 720 620" fill="none">
+<defs>
+ <linearGradient id="bg" x1="30" y1="20" x2="680" y2="600" gradientUnits="userSpaceOnUse"><stop stop-color="#F7FAFF"/><stop offset="1" stop-color="#EAF2FF"/></linearGradient>
+ <linearGradient id="side" x1="40" y1="55" x2="170" y2="560" gradientUnits="userSpaceOnUse"><stop stop-color="#142B50"/><stop offset="1" stop-color="#0C1C37"/></linearGradient>
+ <linearGradient id="blue" x1="420" y1="130" x2="630" y2="180" gradientUnits="userSpaceOnUse"><stop stop-color="#1761E8"/><stop offset="1" stop-color="#16A8E3"/></linearGradient>
+ <filter id="shadow" x="0" y="0" width="720" height="620" filterUnits="userSpaceOnUse"><feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#42618F" flood-opacity=".13"/></filter>
+</defs>
+<rect x="14" y="14" width="692" height="592" rx="25" fill="url(#bg)"/>
+<g filter="url(#shadow)">
+ <rect x="34" y="34" width="652" height="552" rx="18" fill="#fff"/>
+ <path d="M52 34h124v552H52a18 18 0 0 1-18-18V52a18 18 0 0 1 18-18Z" fill="url(#side)"/>
+ <circle cx="66" cy="67" r="13" fill="url(#blue)"/><path d="m66 58 3 7 7 2-7 3-3 7-3-7-7-3 7-2 3-7Z" fill="#fff"/>
+ <text x="88" y="72" fill="#fff" font-family="Arial,sans-serif" font-size="15" font-weight="700">Zenix AI</text>
+ <text x="54" y="119" fill="#8FA8CD" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1.2">WORKSPACE</text>
+ <rect x="48" y="133" width="128" height="34" rx="8" fill="#244574"/><rect x="58" y="144" width="12" height="12" rx="3" fill="#6BB8FF"/><text x="78" y="155" fill="#fff" font-family="Arial,sans-serif" font-size="11" font-weight="700">Overview</text>
+ <g fill="#C0CDE1" font-family="Arial,sans-serif" font-size="10"><text x="78" y="196">Bot Studio</text><text x="78" y="231">Knowledge</text><text x="78" y="266">Orders</text><text x="78" y="301">Analytics</text><text x="78" y="336">Integrations</text></g>
+ <g stroke="#AFC3E0" stroke-width="1.5" opacity=".85"><rect x="57" y="183" width="12" height="12" rx="3"/><path d="M60 189h6m-3-3v6"/><rect x="57" y="218" width="12" height="12" rx="3"/><path d="M60 222h6m-6 3h4"/><rect x="57" y="253" width="12" height="12" rx="3"/><path d="M60 256h6v6h-6z"/><rect x="57" y="288" width="12" height="12" rx="3"/><path d="M60 294h6m-6-3h6"/><rect x="57" y="323" width="12" height="12" rx="3"/></g>
+ <path d="M48 536h128" stroke="#355174"/><circle cx="68" cy="558" r="12" fill="#31527F"/><text x="88" y="555" fill="#E7F0FF" font-family="Arial,sans-serif" font-size="10" font-weight="700">Business account</text><text x="88" y="569" fill="#8FA8CD" font-family="Arial,sans-serif" font-size="8">Workspace admin</text>
+ <rect x="176" y="34" width="510" height="55" fill="#fff"/><path d="M176 89h510" stroke="#E8EEF7"/>
+ <text x="199" y="66" fill="#203757" font-family="Arial,sans-serif" font-size="14" font-weight="700">Business overview</text><rect x="575" y="49" width="88" height="25" rx="12" fill="#F0F5FD"/><circle cx="590" cy="61" r="4" fill="#27B58A"/><text x="601" y="65" fill="#56708F" font-family="Arial,sans-serif" font-size="9">Live preview</text>
+ <text x="199" y="118" fill="#8292A9" font-family="Arial,sans-serif" font-size="9" font-weight="700" letter-spacing="1">TODAY AT A GLANCE</text>
+ <g><rect x="198" y="130" width="143" height="82" rx="10" fill="#FBFCFF" stroke="#E7EDF6"/><rect x="353" y="130" width="143" height="82" rx="10" fill="#FBFCFF" stroke="#E7EDF6"/><rect x="508" y="130" width="153" height="82" rx="10" fill="#FBFCFF" stroke="#E7EDF6"/>
+ <g fill="#8797AD" font-family="Arial,sans-serif" font-size="9"><text x="211" y="151">Conversations</text><text x="366" y="151">Orders today</text><text x="521" y="151">Response rate</text></g>
+ <g fill="#203757" font-family="Arial,sans-serif" font-size="22" font-weight="700"><text x="211" y="184">248</text><text x="366" y="184">36</text><text x="521" y="184">98%</text></g>
+ <g fill="#20A47B" font-family="Arial,sans-serif" font-size="8"><text x="211" y="201">+12.8% this week</text><text x="366" y="201">+8 new orders</text><text x="521" y="201">+4.2% this week</text></g></g>
+ <rect x="198" y="228" width="304" height="190" rx="11" fill="#fff" stroke="#E7EDF6"/><text x="214" y="252" fill="#203757" font-family="Arial,sans-serif" font-size="11" font-weight="700">Business activity</text><text x="214" y="269" fill="#94A2B5" font-family="Arial,sans-serif" font-size="8">Customer conversations · last 7 days</text>
+ <path d="M216 376H483M216 342H483M216 308H483" stroke="#EDF1F7" stroke-dasharray="3 4"/>
+ <path d="M217 361C246 353 251 365 276 345S317 355 341 327 379 344 401 315 448 324 482 289" stroke="#2879E8" stroke-width="3" stroke-linecap="round"/>
+ <path d="M217 361C246 353 251 365 276 345S317 355 341 327 379 344 401 315 448 324 482 289V390H217Z" fill="#2879E8" opacity=".08"/>
+ <rect x="514" y="228" width="147" height="190" rx="11" fill="#fff" stroke="#E7EDF6"/><text x="528" y="252" fill="#203757" font-family="Arial,sans-serif" font-size="11" font-weight="700">Assistant</text><rect x="527" y="266" width="120" height="43" rx="8" fill="#EEF4FF"/><text x="536" y="282" fill="#55708F" font-family="Arial,sans-serif" font-size="8">How can I help today?</text><text x="536" y="296" fill="#55708F" font-family="Arial,sans-serif" font-size="8">Ask about an order.</text><rect x="543" y="320" width="105" height="36" rx="8" fill="url(#blue)"/><text x="553" y="341" fill="#fff" font-family="Arial,sans-serif" font-size="8" font-weight="700">Check order status</text><rect x="527" y="368" width="120" height="25" rx="7" fill="#F7F9FC" stroke="#E7EDF6"/><text x="538" y="384" fill="#A0ADBF" font-family="Arial,sans-serif" font-size="8">Type a message…</text>
+ <rect x="198" y="434" width="463" height="128" rx="11" fill="#FBFCFE" stroke="#E7EDF6"/><text x="214" y="458" fill="#203757" font-family="Arial,sans-serif" font-size="11" font-weight="700">Recent order activity</text>
+ <g fill="#74869F" font-family="Arial,sans-serif" font-size="8"><text x="214" y="483">ORDER</text><text x="320" y="483">CUSTOMER</text><text x="448" y="483">STATUS</text><text x="558" y="483">UPDATED</text></g>
+ <path d="M212 492H647M212 520H647M212 548H647" stroke="#EDF1F7"/>
+ <g fill="#334D70" font-family="Arial,sans-serif" font-size="9"><text x="214" y="510">#ZX-1048</text><text x="320" y="510">Customer 01</text><text x="558" y="510">Just now</text><text x="214" y="538">#ZX-1047</text><text x="320" y="538">Customer 02</text><text x="558" y="538">4 min ago</text></g>
+ <rect x="445" y="499" width="54" height="15" rx="7" fill="#FFF4DF"/><text x="455" y="510" fill="#B47B21" font-family="Arial,sans-serif" font-size="7" font-weight="700">Pending</text><rect x="445" y="527" width="62" height="15" rx="7" fill="#E6F7F0"/><text x="453" y="538" fill="#188C69" font-family="Arial,sans-serif" font-size="7" font-weight="700">Confirmed</text>
+</g>
+</svg>

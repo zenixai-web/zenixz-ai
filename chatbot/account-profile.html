@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5"><link rel="shortcut icon" type="image/svg+xml" href="/favicon.svg?v=5">
+<title>Zenix AI — Account Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050505;--panel:#0c0c0c;--panel2:#121212;--panel3:#191919;--text:#f6f6f6;--muted:#a3a3a3;--line:#292929;--accent:#d4d4d4;--accent2:#a3a3a3;--ok:#45d6a1;--warn:#f5bd65;--danger:#ff7e91;--shadow:0 24px 70px #000a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:68px;padding:0 clamp(16px,4vw,42px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--panel);backdrop-filter:blur(18px);position:sticky;top:0;z-index:5}
+.brand{font-weight:850;letter-spacing:.04em}.brand-mark{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:9px;margin-right:8px;background:transparent;color:#fff;overflow:hidden;vertical-align:middle}.brand-mark img{display:block;width:27px;height:27px;object-fit:contain}.actions{display:flex;gap:9px}
+button,a.btn{border:1px solid var(--line);border-radius:11px;padding:10px 14px;background:var(--panel2);color:var(--text);font:inherit;font-weight:650;text-decoration:none;cursor:pointer;transition:.18s}button:hover,a.btn:hover{border-color:var(--accent);transform:translateY(-1px)}button.primary{background:linear-gradient(135deg,#c7c7c7,#777777);border-color:transparent;color:white}button:disabled{opacity:.55;cursor:wait;transform:none}
+main{width:min(1160px,calc(100% - 30px));margin:34px auto 70px}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}.eyebrow{font-size:10px;letter-spacing:.2em;color:var(--accent);font-weight:850;text-transform:uppercase}.hero h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.045em;line-height:1.12;margin:7px 0}.intro{color:var(--muted);margin:0;max-width:650px}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:20px;align-items:start}
+.side,.card{background:var(--panel);border:1px solid var(--line);border-radius:19px;box-shadow:var(--shadow)}
+.side{padding:12px;position:sticky;top:88px}.side-user{padding:13px 12px 17px;border-bottom:1px solid var(--line);margin-bottom:9px}.side-user strong{display:block;margin-top:10px;font-size:14px}.side-user small{color:var(--muted);font-size:11px}.side-avatar{width:58px;height:58px;border-radius:19px;display:grid;place-items:center;background:linear-gradient(145deg,#2c2c2c,#333333);font-size:26px;overflow:hidden;border:1px solid #ffffff20}.side-avatar img{width:100%;height:100%;object-fit:cover;border:0;outline:0;box-shadow:none}
+.nav{display:grid;gap:4px}.nav button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:10px;color:var(--muted);font-size:12px}.nav button.active,.nav button:hover{background:var(--panel3);color:var(--text)}.nav button span{display:inline-block;width:25px;font-size:15px}
+.content{min-width:0}.card{padding:clamp(18px,3vw,28px);margin-bottom:16px}.card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}.card h2{font-size:17px;letter-spacing:-.02em;margin:0 0 4px}.hint{font-size:12px;color:var(--muted);margin:0}
+.profile-banner{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding:20px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 5% 0%,#ffffff10,transparent 45%),var(--panel2);margin-bottom:18px}
+.avatar-large{width:82px;height:82px;border-radius:25px;display:grid;place-items:center;background:linear-gradient(145deg,#3a3a3a,#454545);border:0;font-size:36px;overflow:hidden;box-shadow:0 12px 30px #0003}.avatar-large img{width:100%;height:100%;object-fit:cover;border:0;outline:0;box-shadow:none}
+.profile-name{font-size:21px;font-weight:800;letter-spacing:-.035em}.profile-meta{color:var(--muted);font-size:12px}.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.chip{padding:4px 9px;border-radius:99px;border:1px solid var(--line);font-size:10px;color:var(--muted);font-weight:750}.chip.ok{color:var(--ok);border-color:#45d6a144;background:#45d6a10c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.07em}
+input,textarea,select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);padding:10px 12px;font:inherit;outline:none}textarea{min-height:88px;resize:vertical}input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 17%,transparent)}input[readonly]{opacity:.7;cursor:not-allowed;border-style:dashed}
+.note{font-size:11px;color:var(--muted)}.avatar-options{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}.avatar-option{display:grid;place-items:center;gap:5px;padding:9px 3px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);cursor:pointer}.avatar-option .face{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px}.avatar-option small{font-size:9px;color:var(--muted)}.avatar-option.selected{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent)}
+.avatar-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.preview-photo{width:52px;height:52px;border-radius:16px;object-fit:cover;border:1px solid var(--line)}
+.bank{padding:15px;border:1px solid var(--line);border-radius:13px;margin:12px 0;background:var(--panel2)}.bank h3{font-size:12px;margin:0 0 12px}
+.status{min-height:20px;color:var(--ok);font-size:12px}.status.error{color:var(--danger)}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-top:18px}
+.plan-card{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:17px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(110deg,#ffffff12,#ffffff10),var(--panel2)}.plan-card strong{font-size:17px}.plan-card p{margin:3px 0 0;color:var(--muted);font-size:11px}
+.section{display:none}.section.active{display:block}.security-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.security-row:last-child{border:0}
+.trial{padding:17px;border:1px solid #d9a85c55;border-radius:14px;background:linear-gradient(120deg,#d9a85c13,#8b6bd00d);margin-bottom:16px}.trial strong{font-size:14px}.trial p{font-size:12px;color:var(--muted);margin:4px 0 12px}
+
+.subscription-intro{margin:14px 0 16px;color:var(--muted);font-size:12px;line-height:1.65}
+.subscription-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.subscription-tier{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);min-width:0}
+.subscription-tier.current{border-color:#45d6a177;box-shadow:inset 0 0 0 1px #45d6a122}
+.subscription-tier h3{font-size:14px;margin:0 0 5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.subscription-tier p{font-size:11px;color:var(--muted);margin:0 0 10px;line-height:1.55}
+.subscription-tier ul,.trial-check-list{margin:0;padding-left:17px;display:grid;gap:7px}
+.subscription-tier li,.trial-check-list li{font-size:11px;color:var(--muted);line-height:1.5}
+.subscription-tier li::marker,.trial-check-list li::marker{color:var(--ok)}
+.subscription-subhead{font-size:12px;font-weight:800;margin:18px 0 8px}
+.subscription-admin-note{margin-top:15px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:11px;color:var(--muted);line-height:1.65}
+.subscription-admin-note strong{color:var(--text)}
+@media(max-width:560px){.subscription-grid{grid-template-columns:1fr}.subscription-tier{padding:14px}}
+
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{position:static}.side-user{display:flex;align-items:center;gap:12px;padding:8px 8px 14px}.side-user strong{margin:0}.side-avatar{width:46px;height:46px;border-radius:15px}.nav{display:flex;overflow:auto;padding-top:8px}.nav button{white-space:nowrap}.profile-banner{grid-template-columns:auto 1fr}.profile-banner .btn{grid-column:1/-1}.avatar-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.hero{display:block}.hero .actions{margin-top:14px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.profile-banner{gap:12px;padding:14px}.avatar-large{width:66px;height:66px;border-radius:20px}.profile-name{font-size:17px}.card{padding:16px}header{height:60px}.actions .btn{padding:8px 10px;font-size:11px}}
+
+/* Account Center visual refresh */
+:root{--accent:#c4c4c4;--accent2:#8a8a8a}
+body{background:var(--bg)}
+.layout{grid-template-columns:230px minmax(0,1fr);gap:24px}
+.side,.card{border-radius:22px}.side{padding:13px}
+.nav button{display:flex;align-items:center;gap:11px;min-height:43px;font-size:12px}
+.nav button span{width:19px;height:19px;display:grid;place-items:center;flex:0 0 19px}
+.nav button span svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button.active{background:linear-gradient(100deg,#c4c4c422,#8a8a8a12);box-shadow:inset 2px 0 var(--accent)}
+.profile-banner{padding:22px;border-radius:19px;background:var(--panel2)}
+.avatar-large{border-radius:27px;box-shadow:0 12px 34px #0004}
+.avatar-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.avatar-option{min-height:96px;padding:12px 7px;border-radius:16px;transition:.18s}
+.avatar-option:hover{transform:translateY(-2px);border-color:var(--accent)}
+.avatar-option .face{width:52px;height:52px;border-radius:18px;color:#fff}
+.avatar-option .face svg{width:100%;height:100%;display:block;overflow:visible}
+.character-face{background:radial-gradient(circle at 32% 22%,#ffffff65,transparent 36%),linear-gradient(145deg,#e7c8a8,#9a6c68);box-shadow:inset 0 1px 0 #ffffff75,0 5px 13px #0002}
+.character-spark{background:linear-gradient(145deg,#f7d3a4,#c87555)}.character-orbit{background:linear-gradient(145deg,#f5d6d7,#a7788c)}.character-nova{background:linear-gradient(145deg,#f4f4f1,#9da9bd)}.character-leaf{background:linear-gradient(145deg,#c8e0c4,#729c8a)}.character-wave{background:linear-gradient(145deg,#f7d9c6,#c58d9b)}.character-ember{background:linear-gradient(145deg,#f6c58c,#bd6651)}.character-luna{background:linear-gradient(145deg,#d8d5ef,#817ca8)}
+.avatar-large svg,.side-avatar svg{width:100%;height:100%;display:block;padding:7px}.avatar-large,.side-avatar{background:linear-gradient(145deg,#e7c8a8,#9a6c68)}.avatar-large img,.side-avatar img{display:block}
+.avatar-option small{font-size:10px;font-weight:700}
+.avatar-actions{align-items:center;margin-top:18px}
+.avatar-actions .btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px}
+.upload-panel{display:flex;align-items:center;gap:15px;padding:16px;border:1px dashed color-mix(in srgb,var(--accent) 55%,var(--line));border-radius:17px;background:color-mix(in srgb,var(--accent) 6%,var(--panel2));margin-top:17px}
+.upload-mark{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(135deg,#ffffff22,#8a8a8a33);color:var(--accent)}
+.upload-mark svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.photo-status{font-size:11px;color:var(--muted);margin-top:4px}.photo-status.loading{color:var(--accent)}.photo-status.error{color:var(--danger)}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.side{padding:10px}}
+@media(max-width:560px){.avatar-options{gap:7px}.avatar-option{min-height:85px}.avatar-option .face{width:45px;height:45px}.upload-panel{align-items:flex-start}.profile-banner{padding:15px}}
+
+.theme-preview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:20px}
+.theme-choice{padding:10px;text-align:left;border:1px solid var(--line);border-radius:17px;background:var(--panel2);min-width:0;transition:border-color .18s,box-shadow .18s,transform .18s}
+.theme-choice:hover{transform:translateY(-2px);border-color:var(--accent)}
+.theme-choice.selected{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 24%,transparent)}
+.theme-shot{height:174px;border-radius:11px;overflow:hidden;padding:9px}
+.theme-shot-dark{background:#080d17;border:1px solid #2a3a52;color:#edf3ff}
+.theme-shot-light{background:#f1f5fb;border:1px solid #d8e1ef;color:#1c2b43}
+.shot-top{height:20px;display:flex;align-items:center;gap:4px;border-bottom:1px solid #ffffff18;padding-bottom:6px}
+.shot-top i{width:5px;height:5px;border-radius:50%;background:#6d91fa}
+.shot-top b{font-size:7px;letter-spacing:1px;margin-left:7px}
+.theme-shot-light .shot-top{border-color:#dbe3ef}
+.theme-shot-light .shot-top i{background:#4778e9}
+.shot-body{display:flex;gap:8px;height:calc(100% - 20px);padding-top:9px}
+.shot-side{width:22%;border-radius:5px;background:#172338;display:flex;flex-direction:column;gap:8px;padding:8px 5px}
+.theme-shot-light .shot-side{background:#fff;border:1px solid #e0e7f1}
+.shot-side i{height:5px;border-radius:4px;background:#647b9e}
+.theme-shot-light .shot-side i{background:#c3d0e3}
+.shot-side i:first-child{background:#6f91f5}
+.shot-main{flex:1;min-width:0}
+.shot-heading{height:13px;width:45%;border-radius:4px;background:#dbe5fa;margin:2px 0 10px}
+.theme-shot-light .shot-heading{background:#1a1a1a}
+.shot-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.shot-stats i{height:34px;border-radius:5px;background:#202020;border:1px solid #333333}
+.theme-shot-light .shot-stats i{background:#fff;border-color:#e0e7f1}
+.shot-chart{height:62px;margin-top:8px;border-radius:5px;background:#161616;border:1px solid #333333;display:flex;align-items:end;gap:6px;padding:7px}
+.theme-shot-light .shot-chart{background:#fff;border-color:#e0e7f1}
+.shot-chart i{flex:1;border-radius:3px 3px 0 0;background:#c4c4c4;height:35%}
+.shot-chart i:nth-child(2){height:55%}.shot-chart i:nth-child(3){height:44%}.shot-chart i:nth-child(4){height:78%}.shot-chart i:nth-child(5){height:62%}.shot-chart i:nth-child(6){height:92%}
+.theme-choice-label{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 3px 2px}
+.theme-choice-label strong{display:block;font-size:13px}.theme-choice-label small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.theme-check{width:21px;height:21px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;font-size:12px;color:transparent}
+.theme-choice.selected .theme-check{background:var(--accent);border-color:var(--accent);color:#fff}
+.theme-live-note{display:flex;align-items:center;gap:9px;margin-top:15px;padding:12px 14px;border-radius:11px;background:var(--panel2);color:var(--muted);font-size:11px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 14%,transparent);flex:0 0 7px}
+@media(max-width:560px){.theme-preview-grid{gap:9px}.theme-shot{height:125px;padding:6px}.shot-stats i{height:25px}.shot-chart{height:43px}.theme-choice{padding:7px}.theme-choice-label strong{font-size:11px}.theme-choice-label small{font-size:9px}}
+
+/* Account health summary */
+.account-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:0 0 19px}
+.insight-tile{display:flex;align-items:center;gap:11px;min-width:0;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.insight-icon{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);font-size:17px}
+.insight-tile small{display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.07em}
+.insight-tile strong{display:block;margin-top:3px;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:560px){.account-insights{grid-template-columns:1fr;gap:8px}.insight-tile{padding:10px}.insight-icon{width:32px;height:32px;flex-basis:32px}}
+/* Account Center — dashboard-aligned responsive refinement */
+:root{
+ --font-sans:"Google Sans","Inter","Noto Sans Sinhala",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --bg:#050505;--panel:#0c0c0c;--panel2:#121212;--panel3:#191919;
+ --text:#f6f6f6;--muted:#a3a3a3;--line:rgba(255,255,255,.12);
+ --accent:#d4d4d4;--accent2:#a3a3a3;
+}
+*,*::before,*::after{font-family:var(--font-sans)}
+body{font-family:var(--font-sans);font-size:14px;line-height:1.5;min-height:100vh}
+main{width:min(1540px,calc(100% - 64px));margin:28px auto 56px}
+.hero{align-items:center;margin-bottom:24px}
+.hero h1{font-size:clamp(28px,3vw,36px)}
+.layout{grid-template-columns:252px minmax(0,1fr);gap:22px}
+.side{top:84px;border-radius:18px;padding:14px}
+.content{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.card{border-radius:18px;padding:clamp(20px,2.1vw,30px);margin-bottom:18px;box-shadow:0 12px 38px #00000012}
+.card-head{align-items:center;margin-bottom:22px}
+.card h2{font-size:18px;font-weight:700}
+.hint{font-size:12px;line-height:1.6}
+.profile-banner{grid-template-columns:auto minmax(0,1fr) auto;gap:20px;padding:22px}
+.grid{gap:16px}
+.field{gap:7px}
+label{font-size:10px;letter-spacing:.075em}
+input,textarea,select{min-height:46px;border-radius:10px}
+.nav{gap:5px}
+.nav button{min-height:45px;border-radius:11px;font-size:12px}
+.nav button span svg{width:18px;height:18px}
+.footer{position:sticky;bottom:12px;z-index:4;padding:12px 14px;margin:8px 0 0;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(16px);box-shadow:0 12px 34px #0002}
+.footer .primary{min-width:180px;min-height:44px}
+.theme-preview-grid{gap:18px}
+.theme-shot{height:188px}
+.avatar-options{grid-template-columns:repeat(4,minmax(0,1fr));max-width:720px}
+@media(min-width:1500px){main{width:min(1640px,calc(100% - 88px))}.layout{grid-template-columns:270px minmax(0,1fr);gap:26px}.card{padding:30px 34px}}
+@media(max-width:1000px){main{width:calc(100% - 36px)}.layout{grid-template-columns:220px minmax(0,1fr);gap:16px}.side{padding:10px}.nav button{padding:9px 10px}}
+@media(max-width:800px){main{width:calc(100% - 28px);margin-top:20px}.layout{grid-template-columns:minmax(0,1fr)}.side{position:static}.side-user{display:flex;align-items:center;gap:12px}.nav{display:flex;overflow-x:auto;scrollbar-width:thin;padding:8px 2px 3px}.nav button{flex:0 0 auto}.content{width:100%}.footer{position:static}}
+@media(max-width:560px){main{width:calc(100% - 20px);margin:14px auto 30px}.card{padding:16px;margin-bottom:12px}.card-head{margin-bottom:16px}.profile-banner{grid-template-columns:auto minmax(0,1fr);padding:14px;gap:12px}.profile-banner>.btn{grid-column:1/-1;width:100%}.grid{grid-template-columns:1fr;gap:13px}.field.full{grid-column:auto}.theme-preview-grid{gap:9px}.theme-shot{height:128px}.avatar-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.avatar-option{min-height:82px}.footer{gap:8px}.footer .primary{width:100%}.actions .btn{white-space:nowrap}}
+
+
+@media(max-width:800px){.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;overflow:visible;padding:9px 0}.nav button{min-width:0;white-space:normal;justify-content:flex-start;text-align:left;min-height:44px;padding:8px 9px;font-size:11px;line-height:1.25}.nav button span{flex:0 0 18px}.layout{gap:14px}}@media(max-width:420px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.nav button{font-size:10.5px}}
+
+.crop-backdrop{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}
+.crop-backdrop.open{display:flex}
+.crop-dialog{width:min(440px,100%);padding:22px;border:1px solid var(--line);border-radius:20px;background:#0c0c0c;color:var(--text);box-shadow:0 28px 90px #000b}
+.crop-dialog h2{font-size:18px;margin:0 0 5px}.crop-dialog p{font-size:12px;color:var(--muted);margin:0 0 16px}
+.profile-crop-stage{width:min(320px,100%);aspect-ratio:1;margin:0 auto 12px;border-radius:16px;overflow:hidden;background:#171717;touch-action:none;cursor:grab}
+.profile-crop-stage:active{cursor:grabbing}.profile-crop-stage canvas{display:block;width:100%;height:100%}
+.profile-crop-resolution{font-size:10px;color:var(--muted);text-align:center;margin-bottom:12px}
+.profile-crop-zoom{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text);letter-spacing:0}
+.profile-crop-zoom input{min-height:0;padding:0;accent-color:#ddd}
+.profile-crop-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+.photo-status.loading{color:var(--warn)}.photo-status.error{color:var(--danger)}
+</style>
+<style id="profile-mobile-dark-nav-fix">
+@media(max-width:800px){.nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;overflow:visible!important;padding:9px 0!important}.nav button{flex:initial!important;min-width:0!important;white-space:normal!important;justify-content:flex-start!important;text-align:left!important;min-height:44px!important;padding:8px 9px!important;font-size:11px!important;line-height:1.25!important}.nav button span{flex:0 0 18px!important}.layout{gap:14px!important}}
+@media(max-width:420px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}.nav button{font-size:10.5px!important}}
+</style>
+<style id="account-mobile-top-navigation">
+@media(max-width:800px){
+header{position:sticky;top:0;z-index:20}
+.side{position:sticky!important;top:60px!important;z-index:15;background:rgba(12,12,12,.97);backdrop-filter:blur(16px);border-radius:14px;padding:9px!important;box-shadow:0 10px 28px #0005}
+.side-user{display:none!important}
+.nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;padding:0!important;overflow:visible!important}
+.nav button{min-width:0!important;min-height:42px!important;padding:7px 8px!important;white-space:normal!important;justify-content:flex-start!important;font-size:10.5px!important;line-height:1.2!important}
+.nav button span{flex:0 0 17px!important;width:17px!important;height:17px!important}
+.nav button span svg{width:16px!important;height:16px!important}
+main{margin-top:12px!important}
+}
+@media(max-width:420px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))!important}.nav button{font-size:10px!important}}
+</style>
+<style id="account-mobile-overflow-menu">
+.mobile-account-menu{display:none;position:relative}
+.mobile-account-menu>summary{list-style:none;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);cursor:pointer}
+.mobile-account-menu>summary::-webkit-details-marker{display:none}
+.mobile-account-menu>summary svg{width:21px;height:21px;fill:currentColor}
+.mobile-menu-panel{position:absolute;right:0;top:calc(100% + 9px);width:min(285px,calc(100vw - 28px));max-height:min(72vh,560px);overflow:auto;padding:9px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 18px 50px #0009;z-index:50}
+.mobile-menu-panel button,.mobile-menu-dashboard{display:flex;width:100%;align-items:center;min-height:42px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:600 12px/1.3 var(--font-sans);text-align:left;text-decoration:none;cursor:pointer}
+.mobile-menu-panel button:hover,.mobile-menu-dashboard:hover,.mobile-menu-panel button.active{background:var(--panel3);transform:none}
+.mobile-menu-dashboard{color:var(--accent);font-weight:750}
+.mobile-menu-divider{height:1px;background:var(--line);margin:6px 3px}
+@media(max-width:800px){
+ .desktop-dashboard-link{display:none!important}
+ .mobile-account-menu{display:block}
+ .side{display:none!important}
+ .layout{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(min-width:801px){.mobile-account-menu{display:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="brand-mark"><img src="/favicon.svg" alt="Zenix AI"></span>ZENIX AI <span style="color:var(--muted);font-weight:500">/ Account Center</span></div><div class="actions"><a class="btn desktop-dashboard-link" href="/dashboard">← Dashboard</a><details class="mobile-account-menu" id="mobileAccountMenu"><summary aria-label="Open account navigation menu" title="Account menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg></summary><div class="mobile-menu-panel"><button type="button" data-go="overview">Overview</button><button type="button" data-go="personal">Personal account details</button><button type="button" data-go="business">Business profile</button><button type="button" data-go="appearance">Profile appearance</button><button type="button" data-go="banking">Payment details</button><button type="button" data-go="security">Security &amp; access</button><button type="button" data-go="connections">Connected accounts</button><button type="button" data-go="subscription">Subscription</button><button type="button" data-go="preferences">Preferences</button><div class="mobile-menu-divider"></div><a class="mobile-menu-dashboard" href="/dashboard">← Back to Dashboard</a></div></details></div></header>
+<main>
+ <div class="hero"><div><div class="eyebrow">Workspace settings</div><h1>Account Center</h1><p class="intro">Your personal identity, business information, security and subscription — managed in one place.</p></div></div>
+ <div class="layout">
+  <aside class="side">
+   <div class="side-user"><div class="side-avatar" id="sideAvatar">✦</div><div><strong id="sideName">Your account</strong><small id="sideEmail">Loading profile…</small></div></div>
+   <nav class="nav" aria-label="Account sections">
+    <button class="active" data-section="overview"><span>◈</span>Overview</button>
+    <button data-section="personal"><span>♙</span>Personal details</button>
+    <button data-section="business"><span>▦</span>Business profile</button>
+    <button data-section="appearance"><span>✧</span>Profile appearance</button>
+    <button data-section="banking"><span>▤</span>Payment details</button>
+    <button data-section="security"><span>⌑</span>Security & access</button>
+    <button data-section="connections"><span>◎</span>Connected accounts</button>
+    <button data-section="subscription"><span>◇</span>Subscription</button>
+    <button data-section="preferences"><span>⚙</span>Preferences</button>
+   </nav>
+  </aside>
+  <div class="content">
+   <section class="section active" id="section-overview">
+    <div class="trial" id="trialOfferCard" hidden><div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start"><div><strong>✦ Your 3-day free trial is available</strong><p>Your account can receive a one-time 3-day trial after business verification. Our team activates trial access through the Admin Portal.</p></div><button type="button" id="dismissTrialOffer" aria-label="Dismiss trial offer" style="padding:4px 9px">×</button></div></div>
+    <div class="card">
+     <div class="card-head"><div><h2>Your account</h2><p class="hint">A quick overview of your Zenix AI identity.</p></div></div>
+     <div class="profile-banner"><div class="avatar-large" id="heroAvatar">✦</div><div><div class="profile-name" id="heroName">Your account</div><div class="profile-meta" id="heroEmail">—</div><div class="chips"><span class="chip" id="verifiedChip">Checking status</span><span class="chip" id="clientChip">Client ID —</span></div></div><button class="btn" type="button" data-go="personal">Edit profile</button></div>
+     <div class="account-insights" aria-label="Account health overview">
+      <div class="insight-tile"><span class="insight-icon">✦</span><div><small>ACCOUNT STATUS</small><strong id="accountHealth">Checking…</strong></div></div>
+      <div class="insight-tile"><span class="insight-icon">▦</span><div><small>BUSINESS VERIFICATION</small><strong id="businessHealth">Checking…</strong></div></div>
+      <div class="insight-tile"><span class="insight-icon">◉</span><div><small>PROFILE COMPLETENESS</small><strong id="profileCompleteness">—</strong></div></div>
+     </div>
+     <div class="grid">
+      <div class="field"><label>BUSINESS NAME</label><input id="overviewBusiness" readonly></div>
+      <div class="field"><label>CURRENT PLAN</label><input id="overviewPlan" readonly></div>
+      <div class="field"><label>ACCOUNT EMAIL</label><input id="overviewEmail" readonly></div>
+      <div class="field"><label>ACCOUNT CREATED / CLIENT ID</label><input id="overviewClient" readonly></div>
+     </div>
+    </div>
+   </section>
+   <section class="section" id="section-personal">
+    <div class="card"><div class="card-head"><div><h2>Personal information</h2><p class="hint">The contact person responsible for this workspace.</p></div></div>
+     <div class="grid">
+      <div class="field"><label>FULL NAME</label><input id="owner" maxlength="120" autocomplete="name" placeholder="Your name"></div>
+      <div class="field"><label>PHONE NUMBER</label><input id="ownerPhone" type="tel" maxlength="40" autocomplete="tel" placeholder="+94 77 123 4567"><span class="note">Your registered contact number.</span></div>
+      <div class="field"><label>ORDER NOTIFICATION EMAIL</label><input id="notifyEmail" type="email" maxlength="254" placeholder="orders@example.com"></div>
+      <div class="field"><label>REGISTERED ACCOUNT EMAIL</label><input id="email" readonly><span class="note">Your sign-in email is protected and cannot be edited here.</span></div>
+      <div class="field"><label>CLIENT ID</label><input id="clientId" readonly></div>
+     </div>
+    </div>
+   </section>
+   <section class="section" id="section-business">
+    <div class="card"><div class="card-head"><div><h2>Business profile</h2><p class="hint">Keep your store details accurate for customer communication and order workflows.</p></div></div>
+     <div class="grid">
+      <div class="field"><label>BUSINESS / STORE NAME</label><input id="storeName" readonly><span class="note">Verified business identity is managed by Admin.</span></div>
+      <div class="field"><label>BUSINESS REGISTRATION NUMBER</label><input id="br" readonly></div>
+      <div class="field"><label>BUSINESS CATEGORY</label><input id="category" maxlength="80" placeholder="e.g. Retail, Fashion, Grocery"></div>
+      <div class="field"><label>WHATSAPP NUMBER</label><input id="whatsapp" type="tel" maxlength="40" placeholder="+94 77 123 4567" required></div>
+      <div class="field full"><label>BUSINESS AREA / LOCATION</label><input id="area" maxlength="180" placeholder="Town / District"></div>
+     </div>
+    </div>
+   </section>
+   <section class="section" id="section-appearance">
+    <div class="card"><div class="card-head"><div><h2>Profile appearance</h2><p class="hint">Choose how your account appears in the dashboard sidebar and account center.</p></div></div>
+     <div class="profile-banner" style="grid-template-columns:auto 1fr"><div class="avatar-large" id="avatarPreview">✦</div><div><strong>Profile photo</strong><div class="profile-meta">This image appears on your dashboard and account menu.</div><div class="photo-status" id="photoStatus">JPG, PNG or WEBP · Maximum 5 MB</div></div></div>
+     <div class="upload-panel"><div class="upload-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div><div style="flex:1;min-width:0"><strong>Upload a profile photo</strong><div class="note">Choose a clear square image for the best result.</div></div><button type="button" id="uploadPhotoBtn" class="primary">Choose photo</button><input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
+     <div class="avatar-actions"><button type="button" id="useGoogle" class="btn" disabled>Checking Google photo…</button><button type="button" id="removePhoto" class="btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:6px"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg>Remove photo</button></div>
+     <p class="note" id="googlePhotoNote" style="margin-top:10px">Checking Google profile photo…</p>
+     <label style="display:block;margin:22px 0 11px">DEFAULT AVATARS</label>
+     <div class="avatar-options" id="avatarOptions"></div>
+    </div>
+   </section>
+   <section class="section" id="section-banking">
+    <div class="card"><div class="card-head"><div><h2>Payment details</h2><p class="hint">Bank accounts shown to customers when they choose bank transfer. Save up to three accounts.</p></div></div><div id="banks"></div></div>
+   </section>
+   <section class="section" id="section-security">
+    <div class="card"><div class="card-head"><div><h2>Security & access</h2><p class="hint">Protect your workspace and keep your account identity safe.</p></div></div>
+     <div class="security-row"><div><strong>Password & sign-in</strong><div class="note">Email + password + OTP or Google sign-in.</div></div><span class="chip ok">Protected</span></div>
+     <div class="security-row"><div><strong>Registered email</strong><div class="note" id="securityEmail">—</div></div><span class="chip">Verified identity</span></div>
+     <div class="security-row"><div><strong>Last login IP</strong><div class="note" id="lastIp">Not available</div></div><span class="chip">Recent activity</span></div>
+     <p class="note" style="margin-top:14px">Password changes and active-session management will be provided through the secure sign-in settings. Never share your OTP with anyone.</p>
+    </div>
+   </section>
+   <section class="section" id="section-connections">
+    <div class="card"><div class="card-head"><div><h2>Connected accounts</h2><p class="hint">External services connected to your Zenix AI workspace.</p></div></div>
+     <div class="security-row"><div><strong>Google account</strong><div class="note" id="googleConnection">Google profile availability is checked from your sign-in.</div></div><span class="chip" id="googleStatus">Not linked</span></div>
+     <div class="security-row"><div><strong>Google Drive / Sheets / Docs / Gmail</strong><div class="note">Manage service connections from the Integrations area in your dashboard.</div></div><a class="btn" href="/dashboard">Open dashboard</a></div>
+    </div>
+   </section>
+   <section class="section" id="section-preferences">
+    <div class="card">
+     <div class="card-head"><div><div class="eyebrow">WORKSPACE APPEARANCE</div><h2>Appearance</h2><p class="hint">Your workspace follows the Dark / Light mode selected on the main Dashboard.</p></div><span class="chip ok" id="themeSavedState">Dark theme · Near-black</span></div>
+     <div class="theme-live-note"><span class="live-dot"></span><span>To change your theme, use the Dark / Light selector on the main Dashboard. Your selection is saved to your account and applied across workspace pages.</span></div>
+    </div>
+    <div class="card">
+     <div class="card-head"><div><h2>Workspace settings</h2><p class="hint">Adjust your language and dashboard layout.</p></div></div>
+     <div class="grid">
+      <div class="field"><label>DASHBOARD LANGUAGE</label><select id="dashboardLang"><option value="en">English</option><option value="si">Sinhala</option></select></div>
+      <div class="field"><label>DASHBOARD MODE</label><select id="dashboardMode"><option value="basic">Basic</option><option value="advanced">Advanced</option></select></div>
+     </div>
+    </div>
+   </section>
+   <section class="section" id="section-subscription">
+    <div class="card"><div class="card-head"><div><h2>Subscription & plan</h2><p class="hint">Your current access level and billing status.</p></div></div>
+     <div class="plan-card"><div><strong id="planName">Checking plan…</strong><p id="planExpiry">Plan expiry not available</p></div><span class="chip" id="planStatus">Checking</span></div>
+     <p class="subscription-intro">Your subscription determines which chatbot, inventory and automation tools are available to your business. The features below describe the standard plan levels; some options may also depend on Admin-enabled access.</p>
+     <div class="subscription-grid">
+      <article class="subscription-tier" id="starterPlanInfo">
+       <h3>Starter <span class="chip" id="starterPlanBadge">Core plan</span></h3>
+       <p>Core tools to set up and run your business chatbot.</p>
+       <ul>
+        <li>Configure your chatbot, business details and Knowledge Base.</li>
+        <li>Customize the chatbot appearance and preview the customer experience.</li>
+        <li>Connect the chatbot to your website using the embed code.</li>
+        <li>Use standard inventory tools, with the Starter inventory limit.</li>
+        <li>Use standard order collection and tracking when enabled for your account.</li>
+       </ul>
+      </article>
+      <article class="subscription-tier" id="premiumPlanInfo">
+       <h3>Premium <span class="chip">Advanced access</span></h3>
+       <p>Additional tools for businesses that need deeper automation.</p>
+       <ul>
+        <li>Advanced stock tools and supported Google Sheets / Apps Script integration.</li>
+        <li>Automatic stock deduction and related order automation features.</li>
+        <li>Premium order automation controls when enabled.</li>
+        <li>Access to AI credit top-up requests from the dashboard.</li>
+       </ul>
+      </article>
+     </div>
+     <h3 class="subscription-subhead">What can I test during the 3-day free trial?</h3>
+     <div class="trial" style="margin:0">
+      <strong>Explore the Starter-level experience</strong>
+      <p>Your 3-day trial is intended to let you try the core workflow before choosing a subscription.</p>
+      <ul class="trial-check-list">
+       <li>Set up your business details and add information to the Knowledge Base.</li>
+       <li>Customize the chatbot and preview how it responds.</li>
+       <li>Connect the chatbot to your website and test the customer-facing experience.</li>
+       <li>Try standard order collection and inventory features that are enabled for your account.</li>
+      </ul>
+      <p style="margin:10px 0 0">Premium-only automation and advanced stock tools are not included in the standard 3-day trial unless Zenix Admin specifically enables them.</p>
+     </div>
+     <div class="subscription-admin-note"><strong>Plan management</strong><br>Plan upgrades, trial eligibility and activation rules, trial duration, and subscription expiry changes are managed by the Zenix AI Admin Portal. Contact the Zenix AI team if you want to request an upgrade or need help with your plan. These settings cannot be changed from this Account Profile page.</div>
+    </div>
+   </section>
+   <div class="footer"><div id="status" class="status" role="status"></div><button class="primary" id="save" type="button">Save account changes</button></div>
+  </div>
+ </div>
+</main>
+<div class="crop-backdrop" id="profileCropModal" aria-hidden="true"><section class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="profileCropTitle"><h2 id="profileCropTitle">Adjust profile photo</h2><p>Drag the photo to choose the area. Use zoom to crop it exactly how you want.</p><div class="profile-crop-stage" id="profileCropStage"><canvas id="profileCropCanvas" width="320" height="320"></canvas></div><div class="profile-crop-resolution" id="profileCropResolution">Original image: —</div><label class="profile-crop-zoom" for="profileCropZoom">Zoom <input id="profileCropZoom" type="range" min="1" max="3" step="0.01" value="1"></label><div class="profile-crop-actions"><button type="button" id="profileCropCancel">Cancel</button><button type="button" class="primary" id="profileCropSave">Crop & upload</button></div></section></div>
+<script>
+(function(){
+const sessionKey="zenix_auth_pass";let session=null,profile=null,avatarKey="default",avatarSource="default",avatarUrl="",selectedTheme="dark";
+try{session=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch(_){}
+if(!session||!session.token||!session.client_id||Date.now()>Number(session.expires_at||0)){location.replace("/chatbot/login");return}
+const api="https://zenixz-ai-bcab.onrender.com";
+const $=id=>document.getElementById(id),cid=String(session.client_id).toUpperCase(),auth={"Authorization":"Bearer "+session.token};
+const iconPaths=["M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5-5.5-2 5.5-2z","m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z","M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M3 12c2-7 16-7 18 0-2 7-16 7-18 0Z","m12 2 1.8 7.2L21 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z","M20 4C10 4 5 8 5 14a5 5 0 0 0 5 5c6 0 10-5 10-15Z M4 21c3-5 7-8 12-11","M3 9c3-5 6 5 9 0s6 5 9 0M3 15c3-5 6 5 9 0s6 5 9 0","M12 2c2 4-1 5 2 8 1-2 2-3 2-3 4 5 3 12-4 14-6-1-8-7-4-12 0 3 2 3 3 4 2-4-1-6 1-11Z","M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10Z"];
+const avatars=[["default","Bear"],["spark","Rabbit"],["orbit","Opossum"],["nova","Snake"],["leaf","Fox"],["wave","Cat"],["ember","Panda"],["luna","Owl"]];
+function avatarSvg(key){
+ const k=avatars.some(a=>a[0]===key)?key:"default";
+ const stroke="#55404a";
+ const shapes={
+ default:`<circle cx="18" cy="21" r="10" fill="#b87951" stroke="${stroke}" stroke-width="2.2"/><circle cx="46" cy="21" r="10" fill="#b87951" stroke="${stroke}" stroke-width="2.2"/><path d="M9 37Q9 17 32 17t23 20v7Q55 59 32 59 9 59 9 44Z" fill="#c98d62" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="23" cy="35" rx="3.1" ry="4" fill="#302b35"/><ellipse cx="41" cy="35" rx="3.1" ry="4" fill="#302b35"/><circle cx="24" cy="33.5" r="1" fill="#fff"/><circle cx="42" cy="33.5" r="1" fill="#fff"/><ellipse cx="32" cy="45" rx="17" ry="12" fill="#f2d4b6"/><ellipse cx="32" cy="42" rx="4.5" ry="3.2" fill="#5b3d3e"/><path d="M32 45v4m0 0q-5 5-9 0m9 0q5 5 9 0" fill="none" stroke="#5b3d3e" stroke-width="1.8" stroke-linecap="round"/>`,
+ spark:`<path d="M13 33Q3 2 17 5q9 1 14 27M51 33Q61 2 47 5q-9 1-14 27" fill="#e9b8a2" stroke="${stroke}" stroke-width="2.2"/><path d="M10 37Q10 19 32 19t22 18v7Q54 59 32 59 10 59 10 44Z" fill="#d8a58b" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="23" cy="35" rx="3" ry="4" fill="#302b35"/><ellipse cx="41" cy="35" rx="3" ry="4" fill="#302b35"/><circle cx="24" cy="33.5" r="1" fill="#fff"/><circle cx="42" cy="33.5" r="1" fill="#fff"/><ellipse cx="32" cy="46" rx="14" ry="10" fill="#f6e3d7"/><ellipse cx="32" cy="43" rx="3.8" ry="2.8" fill="#9a5962"/><path d="M32 46v3m0 0q-4 4-7 0m7 0q4 4 7 0" fill="none" stroke="#80545b" stroke-width="1.7"/>`,
+ orbit:`<circle cx="17" cy="24" r="10" fill="#d9a4a0" stroke="${stroke}" stroke-width="2.2"/><circle cx="47" cy="24" r="10" fill="#d9a4a0" stroke="${stroke}" stroke-width="2.2"/><path d="M9 38Q12 18 32 19q20-1 23 19v7Q53 59 32 59 11 59 9 45Z" fill="#8d8994" stroke="${stroke}" stroke-width="2.2"/><path d="M16 40Q22 34 32 39q10-5 16 1-4 15-16 15T16 40Z" fill="#f0d9cf"/><path d="M31 43q-5-5-8 0 3 6 8 3 3 3 8-3-3-5-8 0" fill="#e7a2a2" stroke="#8c6269" stroke-width="1.4"/><circle cx="22" cy="35" r="2.5" fill="#302b35"/><circle cx="42" cy="35" r="2.5" fill="#302b35"/>`,
+ nova:`<path d="M9 44Q5 19 25 15q18-4 29 13 7 18-7 29-14 9-29-1Q8 52 9 44Z" fill="#6c9c72" stroke="${stroke}" stroke-width="2.2"/><path d="M17 39q-2-18 10-18 8 0 8 14 0-14 9-14 12 0 8 18-4 15-18 15T17 39Z" fill="#a8c98d"/><ellipse cx="23" cy="34" rx="5" ry="6" fill="#fff"/><ellipse cx="42" cy="34" rx="5" ry="6" fill="#fff"/><circle cx="24" cy="35" r="2.4" fill="#28313a"/><circle cx="41" cy="35" r="2.4" fill="#28313a"/><path d="M29 44q3-4 6 0l-3 4Z" fill="#e6a18c"/><path d="M32 48q-5 5-9 0m9 0q5 5 9 0" fill="none" stroke="#e8b0a1" stroke-width="1.6"/><path d="M27 17q5-8 10 0" fill="none" stroke="#d5e6b9" stroke-width="3"/>`,
+ leaf:`<path d="M10 37 12 7 29 24 35 24 52 7 54 37" fill="#c87b4e" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 38Q15 19 32 19t17 19v7Q49 58 32 58 15 58 15 45Z" fill="#df955f" stroke="${stroke}" stroke-width="2.2"/><path d="M20 43q12-14 24 0-5 13-12 13t-12-13Z" fill="#fff0d8"/><path d="M22 34q5-5 10 0m2 0q5-5 10 0" fill="none" stroke="#7d493d" stroke-width="2"/><ellipse cx="25" cy="37" rx="2.4" ry="3" fill="#302b35"/><ellipse cx="39" cy="37" rx="2.4" ry="3" fill="#302b35"/><path d="M32 44 28 47h8Z" fill="#75434a"/>`,
+ wave:`<path d="M11 34 13 9 29 24 35 24 51 9 53 34" fill="#d59b9d" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round"/><path d="M10 39Q10 19 32 19t22 20v6Q54 59 32 59 10 59 10 45Z" fill="#b8a2a4" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="32" cy="45" rx="16" ry="10" fill="#f0e4df"/><ellipse cx="23" cy="37" rx="2.6" ry="3.2" fill="#302b35"/><ellipse cx="41" cy="37" rx="2.6" ry="3.2" fill="#302b35"/><path d="M32 43 29 46h6Z" fill="#d27f91"/><path d="M18 45 8 43m10 7L8 52m38-7 10-2m-10 9 10 2" stroke="#f4e9e4" stroke-width="1.3" stroke-linecap="round"/>`,
+ ember:`<circle cx="17" cy="21" r="9" fill="#f1f0e9" stroke="${stroke}" stroke-width="2.2"/><circle cx="47" cy="21" r="9" fill="#f1f0e9" stroke="${stroke}" stroke-width="2.2"/><path d="M9 39Q10 17 32 18t23 21v6Q55 59 32 59 9 59 9 45Z" fill="#f4f0e8" stroke="${stroke}" stroke-width="2.2"/><ellipse cx="22" cy="37" rx="7" ry="10" fill="#34363d"/><ellipse cx="42" cy="37" rx="7" ry="10" fill="#34363d"/><ellipse cx="32" cy="46" rx="14" ry="9" fill="#fff"/><ellipse cx="32" cy="43" rx="3.8" ry="2.8" fill="#34363d"/><path d="M32 46v3m0 0q-4 4-7 0m7 0q4 4 7 0" fill="none" stroke="#55515a" stroke-width="1.7"/>`,
+ luna:`<path d="M13 29q-8-13 3-19 8 8 8 18m19 1q0-10 8-19 11 6 3 19" fill="#a8a0ba" stroke="${stroke}" stroke-width="2.2"/><path d="M10 39Q11 19 32 19t22 20v6Q53 59 32 59 11 59 10 45Z" fill="#9c94ad" stroke="${stroke}" stroke-width="2.2"/><path d="M17 37q5-12 15-4 10-8 15 4-4 16-15 16T17 37Z" fill="#eee8df"/><ellipse cx="23" cy="36" rx="4" ry="5" fill="#fff"/><ellipse cx="41" cy="36" rx="4" ry="5" fill="#fff"/><circle cx="24" cy="37" r="2.2" fill="#30303b"/><circle cx="40" cy="37" r="2.2" fill="#30303b"/><path d="M29 45 32 48 35 45Z" fill="#d99b66"/><path d="M29 50q3 3 6 0" fill="none" stroke="#6b5c70" stroke-width="1.5"/>`
+ };
+ return '<svg viewBox="0 0 64 64" role="img" aria-label="'+avatars.find(a=>a[0]===k)[1]+' animal avatar"><defs><linearGradient id="fur-'+k+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#3c2630" stop-opacity=".12"/></linearGradient></defs><g>'+shapes[k]+'</g><path d="M8 18Q20 4 32 8q14-4 24 10" fill="none" stroke="#ffffff" stroke-opacity=".24" stroke-width="2.2" stroke-linecap="round"/></svg>';
+}
+const navIcons={overview:"M3 10 12 3l9 7v10h-6v-6H9v6H3z",personal:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c1-4 3.5-6 8-6s7 2 8 6",business:"M3 7h18v14H3zM8 7V4h8v3M3 12h18",appearance:"M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4",banking:"M3 6h18v14H3zM3 10h18M7 15h4",security:"M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4",connections:"M8 8a3 3 0 1 0 0 .1M17 16a3 3 0 1 0 0 .1M10 10l5 4",subscription:"m12 3 9 9-9 9-9-9zM12 8v8m-3-4h6",preferences:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19m0-14-1.5 1.5m-11 11L5 19"};
+document.querySelectorAll(".nav button").forEach(b=>{const key=b.dataset.section,slot=b.querySelector("span");if(slot)slot.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(navIcons[key]||"")+'"/></svg>'});
+function setAvatar(el,url,key){if(!el)return;el.innerHTML="";if(url){const img=document.createElement("img");img.src=url;img.alt="Profile photo";img.referrerPolicy="no-referrer";img.onerror=()=>{el.innerHTML=avatarSvg(key)};el.appendChild(img)}else{el.innerHTML=avatarSvg(key)}}
+function renderAvatar(){["heroAvatar","avatarPreview","sideAvatar"].forEach(id=>setAvatar($(id),avatarUrl,avatarKey));}
+function renderAvatarOptions(){const root=$("avatarOptions");root.innerHTML="";avatars.forEach(([key,label])=>{const b=document.createElement("button");b.type="button";b.className="avatar-option"+((avatarSource==="default"||avatarSource==="animal")&&avatarKey===key?" selected":"");b.setAttribute("aria-label","Choose "+label+" avatar");b.setAttribute("aria-pressed",String(avatarSource==="default"&&avatarKey===key));const face=document.createElement("span");face.className="face character-face character-"+key;face.innerHTML=avatarSvg(key);const small=document.createElement("small");small.textContent=label;b.append(face,small);b.addEventListener("click",()=>{avatarKey=key;avatarSource="animal";avatarUrl="";renderAvatarOptions();renderAvatar();});root.appendChild(b)})}
+function makeBanks(accounts){const list=Array.isArray(accounts)?accounts.slice(0,3):[];while(list.length<3)list.push({});$("banks").innerHTML="";for(let i=0;i<3;i++){const a=list[i]||{},box=document.createElement("div");box.className="bank";box.innerHTML='<h3>Bank account '+(i+1)+'</h3><div class="grid"><div class="field"><label>BANK NAME</label><input data-bank="bank" maxlength="100"></div><div class="field"><label>BRANCH</label><input data-bank="branch" maxlength="100"></div><div class="field"><label>ACCOUNT HOLDER</label><input data-bank="account_name" maxlength="120"></div><div class="field"><label>ACCOUNT NUMBER</label><input data-bank="account_number" maxlength="60"></div></div>';box.querySelectorAll("[data-bank]").forEach(el=>el.value=String((el.dataset.bank==="bank"?a.bank||a.bank_name:a[el.dataset.bank])||""));$("banks").appendChild(box)}}
+function applyTheme(theme){const selected=theme==="light"?"light":"dark";selectedTheme=selected;document.documentElement.dataset.theme=selected;try{localStorage.setItem("zenix_ui_theme",selected)}catch(_){}document.querySelectorAll("[data-theme-choice]").forEach(btn=>{const active=btn.dataset.themeChoice===selected;btn.classList.toggle("selected",active);btn.setAttribute("aria-pressed",String(active))});const state=$("themeSavedState");if(state)state.textContent=selected==="light"?"Light theme":"Dark theme · Near-black"}
+document.querySelectorAll("[data-theme-choice]").forEach(btn=>btn.addEventListener("click",()=>applyTheme(btn.dataset.themeChoice)));
+function showSection(name){document.querySelectorAll(".section").forEach(el=>el.classList.toggle("active",el.id==="section-"+name));document.querySelectorAll(".nav button").forEach(el=>el.classList.toggle("active",el.dataset.section===name));document.querySelectorAll(".mobile-menu-panel [data-go]").forEach(el=>el.classList.toggle("active",el.dataset.go===name));$("mobileAccountMenu")?.removeAttribute("open");$("status").textContent="";if(name==="appearance")renderAvatar()}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.section)));$("dismissTrialOffer").addEventListener("click",async()=>{const btn=$("dismissTrialOffer");btn.disabled=true;localStorage.setItem("zenix_trial_offer_seen_"+cid,"1");try{const r=await fetch(api+"/api/client/trial-offer/dismiss",{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify({client_id:cid})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.detail||"Could not dismiss the trial offer.");$("trialOfferCard").hidden=true;}catch(err){$("status").className="status error";$("status").textContent=err.message;btn.disabled=false;}});
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showSection(b.dataset.go)));
+async function load(){const res=await fetch(api+"/api/my/dashboard?client_id="+encodeURIComponent(cid),{headers:auth,cache:"no-store"});if(!res.ok)throw new Error("Could not load your account. Please sign in again.");profile=await res.json();const trialSeenKey="zenix_trial_offer_seen_"+cid;const showTrial=profile.trial_offer_available===true&&localStorage.getItem(trialSeenKey)!=="1";$("trialOfferCard").hidden=!showTrial;if(showTrial)localStorage.setItem(trialSeenKey,"1");$("dashboardLang").value=profile.dashboard_lang||"en";$("dashboardMode").value=profile.dashboard_mode||"basic";applyTheme(profile.dashboard_theme||"dark");
+$("email").value=profile.email||session.email||"";$("clientId").value=profile.client_id||cid;$("storeName").value=profile.store_name||"";$("br").value=profile.business_reg_no||profile.br_number||"";$("owner").value=profile.owner_name||"";$("category").value=profile.business_type||"";$("ownerPhone").value=profile.contact_phone||profile.whatsapp_number||"";$("whatsapp").value=profile.whatsapp_number||profile.contact_phone||"";$("notifyEmail").value=profile.order_notification_email||"";$("area").value=profile.business_area||profile.delivery_info||"";
+$("heroName").textContent=profile.owner_name||profile.store_name||profile.username||"Your account";$("heroEmail").textContent=profile.email||session.email||"";$("sideName").textContent=profile.owner_name||profile.store_name||"Your account";$("sideEmail").textContent=profile.email||"";$("clientChip").textContent="Client ID "+cid;$("verifiedChip").textContent=profile.verification_status==="unverified"?"Verification pending":"Verified account";$("verifiedChip").classList.toggle("ok",profile.verification_status!=="unverified");
+$("overviewBusiness").value=profile.store_name||"—";$("overviewPlan").value=profile.plan||"—";$("overviewEmail").value=profile.email||"";$("overviewClient").value=cid;$("securityEmail").textContent=profile.email||"—";$("lastIp").textContent=profile.last_login_ip||"Not available";
+const requiredProfileFields=[profile.owner_name,profile.email,profile.contact_phone||profile.whatsapp_number,profile.business_type,profile.whatsapp_number||profile.contact_phone,profile.business_area||profile.delivery_info,profile.profile_avatar_url||profile.profile_avatar_key];
+const completeCount=requiredProfileFields.filter(value=>String(value||"").trim()).length;
+$("accountHealth").textContent=profile.plan_active?"Active":"Needs attention";$("businessHealth").textContent=profile.verification_status==="unverified"?"Pending review":"Verified";$("profileCompleteness").textContent=Math.round(completeCount/requiredProfileFields.length*100)+"%";
+const normalizedPlan=String(profile.plan||"normal").toLowerCase();const isPremiumPlan=normalizedPlan.includes("premium");$("planName").textContent=String(profile.plan||"Standard").replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());$("planExpiry").textContent=profile.expires_at?"Expires "+new Date(profile.expires_at).toLocaleString():"No expiry date provided";$("planStatus").textContent=profile.plan_active?"Active":"Inactive";$("starterPlanInfo").classList.toggle("current",!isPremiumPlan&&profile.plan_active===true);$("premiumPlanInfo").classList.toggle("current",isPremiumPlan&&profile.plan_active===true);$("starterPlanBadge").textContent=(!isPremiumPlan&&profile.plan_active===true)?"Your current level":"Core plan";$("googleConnection").textContent=profile.google_profile_photo_available?"Google profile photo is available.":"No Google profile photo detected."; $("googleStatus").textContent=profile.google_profile_photo_available?"Available":"Not linked";
+avatarKey=profile.profile_avatar_key||"default";avatarSource=profile.profile_avatar_source||"default";avatarUrl=profile.profile_avatar_url||""; $("useGoogle").disabled=!profile.google_profile_photo_available;$("useGoogle").textContent=profile.google_profile_photo_available?"Use Google photo":"Google photo unavailable";$("googlePhotoNote").textContent=profile.google_profile_photo_available?"Google profile photo is ready. Select it to use it as your Zenix AI avatar.":"No Google profile photo is linked to this account.";
+renderAvatarOptions();renderAvatar();makeBanks(profile.bank_accounts||[]);
+}
+$("uploadPhotoBtn").addEventListener("click",()=>$("avatarFile").click());
+$("useGoogle").addEventListener("click",()=>{if(!profile?.google_profile_photo_available)return;avatarSource="google";avatarUrl=profile.google_profile_photo_url||"";renderAvatarOptions();renderAvatar()});
+let profileCropImage=null,profileCropBase=1,profileCropScale=1,profileCropX=0,profileCropY=0,profileCropDrag=null;
+function drawProfileCrop(){const canvas=$("profileCropCanvas"),ctx=canvas.getContext("2d");ctx.clearRect(0,0,320,320);ctx.fillStyle="#171717";ctx.fillRect(0,0,320,320);if(profileCropImage)ctx.drawImage(profileCropImage,profileCropX,profileCropY,profileCropImage.width*profileCropScale,profileCropImage.height*profileCropScale)}
+function closeProfileCrop(){$("profileCropModal").classList.remove("open");$("profileCropModal").setAttribute("aria-hidden","true");profileCropImage=null;$("avatarFile").value=""}
+function openProfileCrop(image){profileCropImage=image;profileCropBase=Math.max(320/image.width,320/image.height);profileCropScale=profileCropBase;profileCropX=(320-image.width*profileCropScale)/2;profileCropY=(320-image.height*profileCropScale)/2;$("profileCropZoom").value="1";$("profileCropResolution").textContent="Original image: "+image.width+" × "+image.height+" px";drawProfileCrop();$("profileCropModal").classList.add("open");$("profileCropModal").setAttribute("aria-hidden","false")}
+$("profileCropZoom").addEventListener("input",()=>{if(!profileCropImage)return;const next=profileCropBase*Number($("profileCropZoom").value),ratio=next/profileCropScale;profileCropX=160-(160-profileCropX)*ratio;profileCropY=160-(160-profileCropY)*ratio;profileCropScale=next;profileCropX=Math.min(0,Math.max(320-profileCropImage.width*next,profileCropX));profileCropY=Math.min(0,Math.max(320-profileCropImage.height*next,profileCropY));drawProfileCrop()});
+$("profileCropStage").addEventListener("pointerdown",e=>{if(!profileCropImage)return;profileCropDrag={x:e.clientX,y:e.clientY};$("profileCropStage").setPointerCapture(e.pointerId)});
+$("profileCropStage").addEventListener("pointermove",e=>{if(!profileCropDrag||!profileCropImage)return;const rect=$("profileCropStage").getBoundingClientRect(),factor=320/rect.width;profileCropX+=(e.clientX-profileCropDrag.x)*factor;profileCropY+=(e.clientY-profileCropDrag.y)*factor;profileCropDrag={x:e.clientX,y:e.clientY};profileCropX=Math.min(0,Math.max(320-profileCropImage.width*profileCropScale,profileCropX));profileCropY=Math.min(0,Math.max(320-profileCropImage.height*profileCropScale,profileCropY));drawProfileCrop()});
+["pointerup","pointercancel","lostpointercapture"].forEach(name=>$("profileCropStage").addEventListener(name,()=>profileCropDrag=null));
+$("profileCropCancel").addEventListener("click",closeProfileCrop);
+$("profileCropModal").addEventListener("click",e=>{if(e.target===$("profileCropModal"))closeProfileCrop()});
+$("removePhoto").addEventListener("click",()=>{avatarSource="animal";avatarKey="default";avatarUrl="";renderAvatarOptions();renderAvatar();$("photoStatus").className="photo-status";$("photoStatus").textContent="Photo will be removed when you click Save Changes."});
+$("avatarFile").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){$("status").className="status error";$("status").textContent="Choose a JPG, PNG or WEBP photo up to 5 MB.";e.target.value="";return}try{const bitmap=await createImageBitmap(file);openProfileCrop(bitmap)}catch(err){$("status").className="status error";$("status").textContent="Could not open this image. Please choose another photo.";e.target.value=""}});
+$("profileCropSave").addEventListener("click",async()=>{if(!profileCropImage)return;const canvas=document.createElement("canvas");canvas.width=320;canvas.height=320;const ctx=canvas.getContext("2d"),sx=Math.max(0,-profileCropX/profileCropScale),sy=Math.max(0,-profileCropY/profileCropScale),sw=320/profileCropScale,sh=320/profileCropScale;ctx.drawImage(profileCropImage,sx,sy,Math.min(sw,profileCropImage.width-sx),Math.min(sh,profileCropImage.height-sy),0,0,320,320);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.88));if(!blob){$("status").className="status error";$("status").textContent="Could not crop this photo. Please try again.";return}const file=new File([blob],"profile-photo.jpg",{type:"image/jpeg"}),fd=new FormData();fd.append("file",file);const button=$("profileCropSave");button.disabled=true;button.textContent="Uploading…";$("status").className="status";$("status").textContent="Uploading profile photo…";try{const r=await fetch(api+"/api/client/profile-avatar",{method:"POST",headers:auth,body:fd});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.detail||"Upload failed.");avatarUrl=d.profile_avatar_url;avatarSource="upload";renderAvatarOptions();renderAvatar();$("photoStatus").className="photo-status";$("photoStatus").textContent="Photo uploaded. Click Save Changes to confirm your profile settings.";$("status").textContent="Profile photo uploaded successfully.";closeProfileCrop()}catch(err){$("status").className="status error";$("status").textContent=err.message||"Photo upload failed.";$("photoStatus").className="photo-status error";$("photoStatus").textContent="Upload failed. Please try again."}finally{button.disabled=false;button.textContent="Crop & upload"}});
+
+$("save").addEventListener("click",async()=>{const button=$("save"),status=$("status");button.disabled=true;status.className="status";status.textContent="Saving account changes…";try{const bank_accounts=Array.from(document.querySelectorAll(".bank")).map(box=>Object.fromEntries(Array.from(box.querySelectorAll("[data-bank]")).map(el=>[el.dataset.bank,el.value.trim()])));const payload={client_id:cid,owner_name:$("owner").value.trim(),business_type:$("category").value.trim(),whatsapp_number:($("ownerPhone").value.trim()||$("whatsapp").value.trim()),order_notification_email:$("notifyEmail").value.trim(),business_area:$("area").value.trim(),bank_accounts,profile_avatar_key:avatarKey,profile_avatar_source:avatarSource,dashboard_lang:$("dashboardLang").value,dashboard_theme:selectedTheme,dashboard_mode:$("dashboardMode").value};const res=await fetch(api+"/api/client/settings",{method:"POST",headers:{...auth,"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await res.json().catch(()=>({}));if(!res.ok||!data.ok)throw new Error(data.detail||"Could not save account details.");status.textContent="Account changes saved successfully."; $("sideName").textContent=$("owner").value.trim()||$("storeName").value;$("heroName").textContent=$("sideName").textContent;}catch(err){status.className="status error";status.textContent=err.message||"Save failed."}finally{button.disabled=false}});
+load().catch(err=>{$("status").className="status error";$("status").textContent=err.message});
+})();
+</script>
+</body></html>
