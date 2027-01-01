@@ -928,7 +928,7 @@
     .social-auth-buttons{display:grid;grid-template-columns:1fr;gap:10px}
     .social-auth-button{min-height:47px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--input);color:var(--text);font:650 13px/1.2 "Segoe UI",system-ui,sans-serif;opacity:1;cursor:pointer}
     .social-auth-button:disabled{opacity:.72}
-    .social-auth-button .google-mark{font-size:19px;font-weight:800;line-height:1;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 48%,#fbbc05 48% 70%,#ea4335 70% 86%,#4285f4 86%);background-clip:text;-webkit-background-clip:text;color:transparent}
+    .social-auth-button .google-mark{width:19px;height:19px;display:inline-grid;place-items:center;flex:0 0 19px}.social-auth-button .google-mark svg{width:19px;height:19px;display:block}
     .social-auth-note{margin-top:9px;text-align:center;color:var(--muted);font-size:10.5px;line-height:1.45}
     @media(max-width:360px){.social-auth-buttons{grid-template-columns:1fr}}
 
@@ -1012,7 +1012,7 @@
       <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
       <div class="social-auth-buttons" aria-label="Other sign-in options">
         <button type="button" class="social-auth-button" id="googleAuthBtn" data-social-provider="google" title="Continue with Google">
-          <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
+          <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.12 7.14-10.2 7.14-17.56Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.27-8.28 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></span><span>Google</span>
         </button>
       </div>
       <p class="social-auth-note">Secure sign-in with your Google account.</p>
@@ -1129,7 +1129,7 @@ Account verification / Password reset සඳහා OTP එක ඔබගේ email
       <div class="social-auth-divider" aria-hidden="true"><span>OR CONTINUE WITH</span></div>
       <div class="social-auth-buttons" aria-label="Other sign-in options">
         <button type="button" class="social-auth-button" data-social-provider="google" title="Continue with Google">
-          <span class="google-mark" aria-hidden="true">G</span><span>Google</span>
+          <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.72 7.18l7.62 5.91c4.45-4.12 7.14-10.2 7.14-17.56Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.89l-7.62-5.91c-2.12 1.42-4.84 2.27-8.28 2.27-6.26 0-11.57-4.22-13.47-9.91l-7.97 6.19C6.51 42.62 14.62 48 24 48Z"/></svg></span><span>Google</span>
         </button>
       </div>
       <p class="social-auth-note">Continue with Google to sign in or create your Zenix AI account.</p>
