@@ -4,7 +4,7 @@
     document.querySelector("script[data-client-id]");
   if (!scriptEl) return;
 
-  const API_BASE = "https://zenixz-ai-bcab.onrender.com";
+  const API_BASE = (scriptEl.getAttribute("data-api-base") || "https://api.zenixai.online").trim().replace(/\/+$/, "");
   const DEFAULT_BOT_LOGO_URL = API_BASE + "/chatbot/Logo%203.png";
   const CLIENT_ID = (scriptEl.getAttribute("data-client-id") || "")
     .trim()
